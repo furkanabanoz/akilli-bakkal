@@ -1,0 +1,59 @@
+
+# Dependencies
+/node_modules/
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Next.js
+/.next/
+/out/
+/build/
+/.vercel/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Prisma local development files
+/prisma/*.db
+/prisma/*.db-journal
+
+# Testing and coverage
+/coverage/
+/playwright-report/
+/test-results/
+/blob-report/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.log
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Operating system and editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local backups
+*.bak
+*.backup
