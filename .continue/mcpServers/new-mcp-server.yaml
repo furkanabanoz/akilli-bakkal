@@ -1,0 +1,15 @@
+name: Akilli Bakkal Local
+version: 0.0.1
+schema: v1
+
+models:
+  - name: Qwen Coder 7B
+    provider: ollama
+    model: qwen2.5-coder:7b
+    apiBase: http://localhost:11434
+    roles:
+      - chat
+      - edit
+      - apply
+    capabilities:
+      - tool_use

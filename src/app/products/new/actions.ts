@@ -1,0 +1,177 @@
+"use server";
+
+import { Prisma } from "@/generated/prisma/client";
+import { redirect } from "next/navigation";
+
+import { requireRole } from "@/lib/auth-guard";
+import { prisma } from "@/lib/prisma";
+
+const PRODUCT_UNITS = ["PIECE", "KG", "GRAM", "LITER", "METER"] as const;
+
+type ProductUnit = (typeof PRODUCT_UNITS)[number];
+
+function getText(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function getNumber(formData: FormData, key: string): number | null {
+  const value = getText(formData, key);
+
+  if (!value) return null;
+
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+export async function createProduct(formData: FormData) {
+  const user = await requireRole(["OWNER", "MANAGER"]);
+  const storeId = user.storeId;
+
+  const name = getText(formData, "name");
+  const barcode = getText(formData, "barcode");
+  const categoryId = getText(formData, "categoryId");
+  const rawUnit = getText(formData, "unit");
+
+  const unit: ProductUnit = PRODUCT_UNITS.includes(rawUnit as ProductUnit)
+    ? (rawUnit as ProductUnit)
+    : "PIECE";
+
+  const purchasePrice = getNumber(formData, "purchasePrice");
+  const salePrice = getNumber(formData, "salePrice");
+  const vatRate = getNumber(formData, "vatRate");
+  const minStock = getNumber(formData, "minStock");
+  const quantity = getNumber(formData, "quantity");
+
+  const invalid =
+    name.length < 2 ||
+    name.length > 150 ||
+    (barcode.length > 0 && (barcode.length < 3 || barcode.length > 100)) ||
+    purchasePrice === null ||
+    salePrice === null ||
+    vatRate === null ||
+    minStock === null ||
+    quantity === null ||
+    purchasePrice < 0 ||
+    salePrice <= 0 ||
+    vatRate < 0 ||
+    vatRate > 100 ||
+    minStock < 0 ||
+    quantity < 0 ||
+    purchasePrice > 9999999999.99 ||
+    salePrice > 9999999999.99 ||
+    minStock > 999999999.999 ||
+    quantity > 999999999.999;
+
+  if (invalid) {
+    redirect("/products/new?error=validation");
+  }
+
+  if (categoryId) {
+    const category = await prisma.category.findFirst({
+      where: { id: categoryId, storeId },
+      select: { id: true },
+    });
+
+    if (!category) {
+      redirect("/products/new?error=category");
+    }
+  }
+
+  if (barcode) {
+    const existingBarcode = await prisma.productBarcode.findFirst({
+      where: { barcode, storeId },
+      select: { id: true },
+    });
+
+    if (existingBarcode) {
+      redirect("/products/new?error=barcode");
+    }
+  }
+
+  // Aynı isimli ürün varsa, kullanıcı onay kutusunu işaretlemedikçe engelle.
+  const confirmDuplicate = getText(formData, "confirmDuplicateName") === "on";
+
+  if (!confirmDuplicate) {
+    const sameName = await prisma.product.findFirst({
+      where: {
+        storeId,
+        name: { equals: name, mode: "insensitive" },
+      },
+      select: { id: true },
+    });
+
+    if (sameName) {
+      redirect(
+        `/products/new?error=duplicate&name=${encodeURIComponent(name)}`,
+      );
+    }
+  }
+
+  let createdId = "";
+
+  try {
+    createdId = await prisma.$transaction(async (tx) => {
+      const product = await tx.product.create({
+        data: {
+          name,
+          purchasePrice,
+          salePrice,
+          vatRate,
+          minStock,
+          unit,
+          active: true,
+          storeId,
+          categoryId: categoryId || null,
+        },
+      });
+
+      await tx.inventory.create({
+        data: {
+          productId: product.id,
+          storeId,
+          quantity,
+        },
+      });
+
+      if (barcode) {
+        await tx.productBarcode.create({
+          data: {
+            barcode,
+            productId: product.id,
+            storeId,
+          },
+        });
+      }
+
+      if (quantity > 0) {
+        await tx.stockMovement.create({
+          data: {
+            productId: product.id,
+            storeId,
+            userId: user.id,
+            type: "INITIAL",
+            quantityChange: new Prisma.Decimal(quantity),
+            stockBefore: new Prisma.Decimal(0),
+            stockAfter: new Prisma.Decimal(quantity),
+            note: "İlk ürün kaydı",
+          },
+        });
+      }
+
+      return product.id;
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      redirect("/products/new?error=barcode");
+    }
+
+    console.error("Ürün oluşturma hatası:", error);
+    redirect("/products/new?error=save");
+  }
+
+  redirect(`/products/${createdId}?created=1`);
+}

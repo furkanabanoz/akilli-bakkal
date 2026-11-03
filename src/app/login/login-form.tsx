@@ -1,0 +1,140 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { LockKeyhole, Store } from "lucide-react";
+
+export default function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      const result = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        redirect: false,
+      });
+
+      if (!result || result.error) {
+        setError("E-posta veya parola hatalı ya da hesabınız pasif.");
+        return;
+      }
+
+      const requestedCallback = searchParams.get("callbackUrl");
+
+      const destination =
+        requestedCallback?.startsWith("/") &&
+        !requestedCallback.startsWith("//") &&
+        !requestedCallback.includes("\\")
+          ? requestedCallback
+          : "/";
+
+      router.replace(destination);
+      router.refresh();
+    } catch {
+      setError("Giriş sırasında bir hata oluştu. Lütfen tekrar deneyin.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
+            <Store aria-hidden="true" size={28} />
+          </div>
+
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Akıllı Bakkal
+          </h1>
+
+          <p className="mt-2 text-sm text-slate-600">
+            Devam etmek için hesabınıza giriş yapın.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label
+              htmlFor="email"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
+              E-posta adresi
+            </label>
+
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              inputMode="email"
+              required
+              maxLength={254}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="ornek@market.com"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="password"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
+              Parola
+            </label>
+
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Parolanızı girin"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+            />
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              aria-live="polite"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <LockKeyhole size={17} aria-hidden="true" />
+            {isSubmitting ? "Giriş yapılıyor..." : "Giriş yap"}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-xs leading-5 text-slate-500">
+          Hesabınıza erişemiyorsanız işletme yöneticinizle iletişime geçin.
+        </p>
+      </section>
+    </main>
+  );
+}
