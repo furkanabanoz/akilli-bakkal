@@ -27,6 +27,7 @@ vi.mock("next/navigation", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import SalesHistoryPage from "@/app/(workspace)/sales/history/page";
 import {
   cancelSale,
   completeSale,
@@ -66,6 +67,7 @@ type ReportDashboardTestProps = {
     expenses: number;
     netProfit: number;
   };
+  payments: { method: string; amount: number; count: number }[];
 };
 
 let fixtureNumber = 0;
@@ -184,6 +186,26 @@ function textContent(node: ReactNode): string {
     );
   }
   return "";
+}
+
+function countNodesWithAriaLabel(node: ReactNode, label: string): number {
+  if (Array.isArray(node)) {
+    return node.reduce(
+      (count, child) => count + countNodesWithAriaLabel(child, label),
+      0,
+    );
+  }
+  if (node === null || typeof node !== "object" || !("props" in node)) {
+    return 0;
+  }
+  const element = node as ReactElement<{
+    "aria-label"?: string;
+    children?: ReactNode;
+  }>;
+  return (
+    Number(element.props["aria-label"] === label) +
+    countNodesWithAriaLabel(element.props.children, label)
+  );
 }
 
 async function openTill(user: TestUser, openingAmount = "100.00") {
@@ -981,7 +1003,7 @@ describe("PostgreSQL commerce workflows", () => {
     const data = await createFixture();
     await openTill(data.owner);
     signIn(data.cashier);
-    const sale = await completeSale(
+    const cashSale = await completeSale(
       randomUUID(),
       [{ productId: data.product.id, quantity: 1 }],
       "CASH",
@@ -989,8 +1011,21 @@ describe("PostgreSQL commerce workflows", () => {
       "0",
       "12.50",
     );
-    expect(sale.success).toBe(true);
-    if (!sale.success) return;
+    const mixedSale = await completeSale(
+      randomUUID(),
+      [{ productId: data.product.id, quantity: 1 }],
+      "MIXED",
+      undefined,
+      "0",
+      "5.00",
+      [
+        { method: "CASH", amount: "5.00" },
+        { method: "CARD", amount: "7.50" },
+      ],
+    );
+    expect(cashSale.success).toBe(true);
+    expect(mixedSale.success).toBe(true);
+    if (!cashSale.success || !mixedSale.success) return;
 
     signIn(data.owner);
     const today = new Date().toISOString().slice(0, 10);
@@ -1007,18 +1042,36 @@ describe("PostgreSQL commerce workflows", () => {
     );
 
     for (const report of [daily, monthly]) {
-      expect(report.sales.map((item) => item.id)).toContain(sale.saleId);
+      expect(report.sales.map((item) => item.id)).toEqual(
+        expect.arrayContaining([cashSale.saleId, mixedSale.saleId]),
+      );
       expect(report.summary).toMatchObject({
-        salesCount: 1,
-        grossSales: 12.5,
-        netRevenue: 12.5,
-        grossProfit: 5.5,
+        salesCount: 2,
+        grossSales: 25,
+        netRevenue: 25,
+        grossProfit: 11,
         expenses: 0,
-        netProfit: 5.5,
+        netProfit: 11,
       });
+      expect(report.payments).toEqual(
+        expect.arrayContaining([
+          { method: "CASH", amount: 17.5, count: 2 },
+          { method: "CARD", amount: 7.5, count: 1 },
+        ]),
+      );
     }
     expect(monthly.from).toBe(monthStart);
     expect(monthly.to).toBe(today);
+
+    const salesHistory = await SalesHistoryPage({
+      searchParams: Promise.resolve({}),
+    });
+    expect(
+      countNodesWithAriaLabel(
+        salesHistory,
+        "Satış geçmişi sayfaları",
+      ),
+    ).toBe(1);
   });
 
   it("blocks cashiers, inactive users, and stale sessions from protected actions", async () => {

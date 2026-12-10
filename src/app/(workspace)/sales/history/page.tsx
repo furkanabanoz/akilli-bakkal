@@ -144,7 +144,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
             </h1>
 
             <p className="mt-1 text-sm text-gray-500">
-              Son 100 satış işlemi
+              Her sayfada en yeni {PAGE_SIZE} satış listelenir.
             </p>
           </div>
         </div>
@@ -447,37 +447,39 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
                           </details>
                         </div>
                       )}
-                      <nav aria-label="Satış geçmişi sayfaları" className="flex items-center justify-between gap-3">
-                        {page > 1 ? (
-                          <Link
-                            href={`/sales/history?page=${page - 1}`}
-                            className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
-                          >
-                            Önceki
-                          </Link>
-                        ) : (
-                          <span className="rounded-lg border border-gray-100 px-4 py-2 text-sm text-gray-400">
-                            Önceki
-                          </span>
-                        )}
-                        {page < totalPages ? (
-                          <Link
-                            href={`/sales/history?page=${page + 1}`}
-                            className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
-                          >
-                            Sonraki
-                          </Link>
-                        ) : (
-                          <span className="rounded-lg border border-gray-100 px-4 py-2 text-sm text-gray-400">
-                            Sonraki
-                          </span>
-                        )}
-                      </nav>
                   </div>
-
                 </article>
               );
             })}
+            <nav
+              aria-label="Satış geçmişi sayfaları"
+              className="flex items-center justify-between gap-3"
+            >
+              {page > 1 ? (
+                <Link
+                  href={`/sales/history?page=${page - 1}`}
+                  className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
+                >
+                  Önceki
+                </Link>
+              ) : (
+                <span className="rounded-lg border border-gray-100 px-4 py-2 text-sm text-gray-400">
+                  Önceki
+                </span>
+              )}
+              {page < totalPages ? (
+                <Link
+                  href={`/sales/history?page=${page + 1}`}
+                  className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
+                >
+                  Sonraki
+                </Link>
+              ) : (
+                <span className="rounded-lg border border-gray-100 px-4 py-2 text-sm text-gray-400">
+                  Sonraki
+                </span>
+              )}
+            </nav>
           </div>
         )}
       </div>

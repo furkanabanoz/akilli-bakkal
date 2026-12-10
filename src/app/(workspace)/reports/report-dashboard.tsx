@@ -244,7 +244,7 @@ export default function ReportDashboard({
           </div>
 
           <p className="mt-4 text-sm text-gray-500">
-            {cashSales.reduce((sum, payment) => sum + payment.count, 0)} işlem
+            {cashSales.reduce((sum, payment) => sum + payment.count, 0)} satışta kullanıldı
           </p>
         </article>
 
@@ -266,7 +266,7 @@ export default function ReportDashboard({
           </div>
 
           <p className="mt-4 text-sm text-gray-500">
-            {cardSales.reduce((sum, payment) => sum + payment.count, 0)} işlem
+            {cardSales.reduce((sum, payment) => sum + payment.count, 0)} satışta kullanıldı
           </p>
         </article>
 
@@ -288,7 +288,7 @@ export default function ReportDashboard({
           </div>
 
           <p className="mt-4 text-sm text-gray-500">
-            {creditSales.reduce((sum, payment) => sum + payment.count, 0)} işlem
+            {creditSales.reduce((sum, payment) => sum + payment.count, 0)} satışta kullanıldı
           </p>
         </article>
 

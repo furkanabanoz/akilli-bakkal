@@ -27,6 +27,12 @@ type ProductAggregate = {
   unknownCostCount: number;
 };
 
+type PaymentAggregate = {
+  method: "CASH" | "CARD" | "CREDIT" | "MIXED";
+  amount: Prisma.Decimal;
+  count: number;
+};
+
 function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
 }
@@ -124,15 +130,18 @@ export default async function ReportsPage({ searchParams }: Props) {
         _sum: { amount: true },
         orderBy: { method: "asc" },
       }),
-      prisma.salePayment.groupBy({
-        by: ["method"],
-        where: {
-          storeId: user.storeId,
-          sale: { is: { createdAt: dateWhere } },
-        },
-        _sum: { amount: true },
-        _count: { _all: true },
-      }),
+      prisma.$queryRaw<PaymentAggregate[]>`
+        SELECT
+          sp."method" AS "method",
+          COALESCE(SUM(sp."amount"), 0) AS "amount",
+          COUNT(DISTINCT sp."saleId")::INTEGER AS "count"
+        FROM "SalePayment" sp
+        JOIN "Sale" s ON s."id" = sp."saleId"
+        WHERE sp."storeId" = ${user.storeId}
+          AND s."createdAt" >= ${fromDate}
+          AND s."createdAt" < ${endExclusive}
+        GROUP BY sp."method"
+      `,
       prisma.saleReturnPayment.groupBy({
         by: ["method"],
         where: {
@@ -265,8 +274,8 @@ export default async function ReportsPage({ searchParams }: Props) {
     const sale = salesByPaymentMethod.get(method);
     return {
       method,
-      amount: Number(sale?._sum.amount ?? 0) - (returnedByMethod.get(method) ?? 0),
-      count: sale?._count._all ?? 0,
+      amount: Number(sale?.amount ?? 0) - (returnedByMethod.get(method) ?? 0),
+      count: sale?.count ?? 0,
     };
   });
   const salesReport = sales.map((sale) => ({
