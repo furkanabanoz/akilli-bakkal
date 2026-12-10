@@ -25,19 +25,31 @@ export async function requestPasswordReset(email: string) {
   const genericMessage =
     "Bu e-posta kayıtlıysa şifre sıfırlama bağlantısı gönderilecektir.";
 
-  const rateLimit = await consumeRateLimit(
-    "password-reset",
-    normalizedEmail,
-    3,
-    60 * 60 * 1000,
-  );
-  if (!rateLimit.allowed) {
-    return { success: true, message: genericMessage };
-  }
+  let user;
+  try {
+    const rateLimit = await consumeRateLimit(
+      "password-reset",
+      normalizedEmail,
+      3,
+      60 * 60 * 1000,
+    );
+    if (!rateLimit.allowed) {
+      return { success: true, message: genericMessage };
+    }
 
-  const user = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-  });
+    user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+  } catch (error) {
+    console.error("Password reset request preparation failed.", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+
+    return {
+      success: false,
+      error: "Şifre sıfırlama isteği şu anda işlenemiyor. Lütfen daha sonra tekrar deneyin.",
+    };
+  }
 
   if (!user || !user.active) {
     return { success: true, message: genericMessage };
@@ -71,9 +83,18 @@ export async function requestPasswordReset(email: string) {
 
     return { success: true, message: genericMessage };
   } catch (error) {
-    await prisma.passwordResetToken.deleteMany({
-      where: { token: hashedToken },
-    });
+    try {
+      await prisma.passwordResetToken.deleteMany({
+        where: { token: hashedToken },
+      });
+    } catch (cleanupError) {
+      console.error("Password reset token cleanup failed.", {
+        errorName:
+          cleanupError instanceof Error
+            ? cleanupError.name
+            : "UnknownError",
+      });
+    }
 
     console.error("Password reset processing failed.", {
       errorName: error instanceof Error ? error.name : "UnknownError",
