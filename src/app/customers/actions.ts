@@ -1,0 +1,240 @@
+"use server";
+
+import "server-only";
+import { createHash } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireRole } from "@/lib/auth-guard";
+import { createCashMovement } from "@/lib/cash";
+import { prisma } from "@/lib/prisma";
+
+const MAX_AMOUNT = new Prisma.Decimal("9999999999.99");
+
+function field(formData: FormData, key: string, maxLength: number) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function parseAmount(value: string) {
+  const normalized = value.replace(",", ".");
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(normalized)) return null;
+  const amount = new Prisma.Decimal(normalized);
+  return amount.greaterThan(0) && amount.lte(MAX_AMOUNT) ? amount : null;
+}
+
+function validContact(phone: string, email: string) {
+  return (
+    (!phone || /^[0-9+().\s-]{5,30}$/.test(phone)) &&
+    (!email ||
+      (email.length <= 254 &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
+  );
+}
+
+export async function createCustomer(formData: FormData) {
+  const user = await requireRole(["OWNER", "MANAGER"]);
+  const name = field(formData, "name", 100);
+  const phone = field(formData, "phone", 30);
+  const email = field(formData, "email", 254).toLowerCase();
+
+  if (name.length < 2 || !validContact(phone, email)) {
+    redirect("/customers?error=validation");
+  }
+
+  const customer = await prisma.customer.create({
+    data: {
+      storeId: user.storeId,
+      name,
+      phone: phone || null,
+      email: email || null,
+    },
+    select: { id: true },
+  });
+
+  revalidatePath("/customers");
+  redirect(`/customers/${customer.id}?created=1`);
+}
+
+export async function updateCustomer(formData: FormData) {
+  const user = await requireRole(["OWNER", "MANAGER"]);
+  const customerId = field(formData, "customerId", 200);
+  const name = field(formData, "name", 100);
+  const phone = field(formData, "phone", 30);
+  const email = field(formData, "email", 254).toLowerCase();
+
+  if (!customerId || name.length < 2 || !validContact(phone, email)) {
+    redirect("/customers?error=validation");
+  }
+
+  const result = await prisma.customer.updateMany({
+    where: { id: customerId, storeId: user.storeId },
+    data: { name, phone: phone || null, email: email || null },
+  });
+  if (result.count !== 1) redirect("/customers?error=notfound");
+
+  revalidatePath("/customers");
+  revalidatePath(`/customers/${customerId}`);
+  redirect(`/customers/${customerId}?updated=1`);
+}
+
+export async function archiveCustomer(formData: FormData) {
+  const user = await requireRole(["OWNER", "MANAGER"]);
+  const customerId = field(formData, "customerId", 200);
+  if (!customerId) redirect("/customers?error=notfound");
+
+  const result = await prisma.customer.updateMany({
+    where: { id: customerId, storeId: user.storeId, active: true },
+    data: { active: false },
+  });
+  if (result.count !== 1) redirect("/customers?error=notfound");
+
+  revalidatePath("/customers");
+  revalidatePath(`/customers/${customerId}`);
+  redirect(`/customers/${customerId}?archived=1`);
+}
+
+export async function recordCustomerPayment(formData: FormData) {
+  const user = await requireRole(["OWNER", "MANAGER"]);
+  const customerId = field(formData, "customerId", 200);
+  const idempotencyKey = field(formData, "idempotencyKey", 36);
+  const amount = parseAmount(field(formData, "amount", 32));
+  const methodValue = field(formData, "method", 16);
+  const note = field(formData, "note", 300);
+  const method =
+    methodValue === "CASH" || methodValue === "CARD"
+      ? methodValue
+      : null;
+
+  if (
+    !customerId ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      idempotencyKey,
+    ) ||
+    !amount ||
+    !method
+  ) {
+    redirect(`/customers/${encodeURIComponent(customerId)}?error=validation`);
+  }
+
+  const requestFingerprint = createHash("sha256")
+    .update(
+      JSON.stringify({
+        customerId,
+        userId: user.id,
+        amount: amount.toFixed(2),
+        method,
+        note,
+      }),
+    )
+    .digest("hex");
+  const idempotencyWhere = {
+    storeId_idempotencyKey: {
+      storeId: user.storeId,
+      idempotencyKey,
+    },
+  };
+  const existingEntry = await prisma.customerLedgerEntry.findUnique({
+    where: idempotencyWhere,
+    select: {
+      customerId: true,
+      userId: true,
+      requestFingerprint: true,
+    },
+  });
+  if (existingEntry) {
+    if (
+      existingEntry.customerId === customerId &&
+      existingEntry.userId === user.id &&
+      existingEntry.requestFingerprint === requestFingerprint
+    ) {
+      redirect(`/customers/${customerId}?payment=1`);
+    }
+    redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
+  }
+
+  let result: boolean;
+  try {
+    result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.customer.updateMany({
+        where: {
+          id: customerId,
+          storeId: user.storeId,
+          balance: { gte: amount },
+        },
+        data: { balance: { decrement: amount } },
+      });
+      if (updated.count !== 1) return false;
+
+      const customer = await tx.customer.findFirst({
+        where: { id: customerId, storeId: user.storeId },
+        select: { balance: true },
+      });
+      if (!customer) return false;
+
+      const entry = await tx.customerLedgerEntry.create({
+        data: {
+          storeId: user.storeId,
+          customerId,
+          userId: user.id,
+          type: "PAYMENT",
+          amount: amount.negated(),
+          balanceAfter: customer.balance,
+          idempotencyKey,
+          requestFingerprint,
+          method,
+          note: note || null,
+        },
+        select: { id: true },
+      });
+      await createCashMovement(tx, {
+        storeId: user.storeId,
+        userId: user.id,
+        type: "CUSTOMER_PAYMENT",
+        method,
+        amount,
+        customerLedgerEntryId: entry.id,
+        note,
+      });
+      return true;
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      const concurrentEntry = await prisma.customerLedgerEntry.findUnique({
+        where: idempotencyWhere,
+        select: {
+          customerId: true,
+          userId: true,
+          requestFingerprint: true,
+        },
+      });
+      if (concurrentEntry) {
+        if (
+          concurrentEntry.customerId === customerId &&
+          concurrentEntry.userId === user.id &&
+          concurrentEntry.requestFingerprint === requestFingerprint
+        ) {
+          redirect(`/customers/${customerId}?payment=1`);
+        }
+        redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
+      }
+    }
+    if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
+      redirect("/cash?error=session-required");
+    }
+    throw error;
+  }
+
+  if (!result) {
+    redirect(`/customers/${encodeURIComponent(customerId)}?error=balance`);
+  }
+
+  revalidatePath(`/customers/${customerId}`);
+  revalidatePath("/customers");
+  redirect(`/customers/${customerId}?payment=1`);
+}

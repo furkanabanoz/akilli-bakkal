@@ -12,7 +12,11 @@ import {
   stockErrorMessages,
 } from "@/lib/stock";
 import type { StockErrorCode } from "@/lib/stock";
-import { addStockAction, removeStockAction } from "./actions";
+import {
+  addStockAction,
+  removeStockAction,
+  setStockCountAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -93,7 +97,12 @@ export default async function StockPage({ params, searchParams }: Props) {
             role="status"
             className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
           >
-            {query.success === "in" ? "Stok eklendi" : "Stok çıkarıldı"}:{" "}
+            {query.success === "in"
+              ? "Stok eklendi"
+              : query.success === "out"
+                ? "Stok çıkarıldı"
+                : "Stok sayımı kaydedildi"}
+            :{" "}
             <strong>
               {formatQty(query.before)} → {formatQty(query.after)} {short}
             </strong>
@@ -105,7 +114,11 @@ export default async function StockPage({ params, searchParams }: Props) {
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
           >
-            {query.form === "out" ? "Stok çıkışı yapılamadı. " : "Stok girişi yapılamadı. "}
+            {query.form === "out"
+              ? "Stok çıkışı yapılamadı. "
+              : query.form === "count"
+                ? "Stok sayımı kaydedilemedi. "
+                : "Stok girişi yapılamadı. "}
             {errorText}
           </div>
         )}
@@ -126,6 +139,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                   Yeni gelen ürünü stoğa işle.
                 </p>
               </div>
+
             </div>
 
             <div className="space-y-2">
@@ -257,6 +271,56 @@ export default async function StockPage({ params, searchParams }: Props) {
             </button>
           </form>
         </div>
+
+        <form
+          action={setStockCountAction.bind(null, product.id)}
+          className="space-y-4 rounded-2xl border border-blue-200 bg-white p-5 sm:p-7"
+        >
+          <div>
+            <h2 className="font-semibold">Stok sayımı</h2>
+            <p className="mt-1 text-xs text-gray-500">
+              Sayılan toplam miktarı girin. Sayım sırasında stok değişirse
+              işlem güvenlik için reddedilir.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+            <div className="space-y-2">
+              <label htmlFor="count-quantity" className="text-sm font-medium">
+                Sayılan miktar ({short}) *
+              </label>
+              <input
+                id="count-quantity"
+                name="quantity"
+                type="text"
+                inputMode={isPiece ? "numeric" : "decimal"}
+                required
+                autoComplete="off"
+                placeholder={isPiece ? "Örn. 24" : "Örn. 2,5"}
+                className={inputClass}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="count-note" className="text-sm font-medium">
+                Açıklama (isteğe bağlı)
+              </label>
+              <input
+                id="count-note"
+                name="note"
+                type="text"
+                maxLength={300}
+                autoComplete="off"
+                placeholder="Örn. Aylık stok sayımı"
+                className={inputClass}
+              />
+            </div>
+            <button
+              type="submit"
+              className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
+            >
+              Sayımı kaydet
+            </button>
+          </div>
+        </form>
 
         <p className="text-xs leading-5 text-gray-500">
           Her işlem hareket geçmişine kullanıcı, önceki ve sonraki stokla

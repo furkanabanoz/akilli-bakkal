@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
 import {
   ArrowLeft,
   Boxes,
@@ -7,9 +6,7 @@ import {
   Save,
   Ruler,
 } from "lucide-react";
-import { redirect } from "next/navigation";
-
-import { authOptions } from "@/lib/auth";
+import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 import { createProduct } from "./actions";
@@ -40,11 +37,7 @@ const errorMessages: Record<string, string> = {
 export default async function NewProductPage({
   searchParams,
 }: NewProductPageProps) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.storeId) {
-    redirect("/login");
-  }
+  const user = await requireRole(["OWNER", "MANAGER"]);
 
   const params = await searchParams;
   const error = getError(params.error);
@@ -52,7 +45,7 @@ export default async function NewProductPage({
 
   const categories = await prisma.category.findMany({
     where: {
-      storeId: session.user.storeId,
+      storeId: user.storeId,
     },
     select: {
       id: true,

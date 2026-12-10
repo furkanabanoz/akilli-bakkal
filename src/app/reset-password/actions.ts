@@ -52,7 +52,10 @@ export async function resetPassword(
 
       await tx.user.update({
         where: { id: resetToken.userId },
-        data: { passwordHash },
+        data: {
+          passwordHash,
+          authVersion: { increment: 1 },
+        },
       });
 
       return true;

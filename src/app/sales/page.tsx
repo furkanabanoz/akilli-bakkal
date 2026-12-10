@@ -1,10 +1,8 @@
 
-import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { ArrowLeft, ShoppingCart } from "lucide-react";
 
-import { authOptions } from "@/lib/auth";
+import { requireUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 import PosTerminal from "./pos-terminal";
@@ -12,15 +10,11 @@ import PosTerminal from "./pos-terminal";
 export const dynamic = "force-dynamic";
 
 export default async function SalesPage() {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id || !session.user.storeId) {
-    redirect("/login");
-  }
+  const user = await requireUser();
 
   const products = await prisma.product.findMany({
     where: {
-      storeId: session.user.storeId,
+      storeId: user.storeId,
       active: true,
     },
     include: {

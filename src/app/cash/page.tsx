@@ -1,0 +1,350 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth-guard";
+import { prisma } from "@/lib/prisma";
+import {
+  archiveExpenseCategory,
+  closeCashSession,
+  createExpenseCategory,
+  openCashSession,
+  recordCashAdjustment,
+  recordExpense,
+  updateExpenseCategory,
+} from "./actions";
+
+export const dynamic = "force-dynamic";
+
+function money(value: unknown) {
+  return Number(value).toLocaleString("tr-TR", {
+    style: "currency",
+    currency: "TRY",
+  });
+}
+
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
+
+export default async function CashPage({ searchParams }: Props) {
+  const user = await requireUser();
+  const params = await searchParams;
+  const isManager = user.role === "OWNER" || user.role === "MANAGER";
+  const activeSession = await prisma.cashSession.findFirst({
+    where: { storeId: user.storeId, closedAt: null },
+    include: { openedBy: { select: { name: true } } },
+  });
+  const [categories, movements, recentSessions] = await Promise.all([
+      isManager
+        ? prisma.expenseCategory.findMany({
+            where: { storeId: user.storeId, active: true },
+            orderBy: { name: "asc" },
+          })
+        : Promise.resolve([]),
+      prisma.cashMovement.findMany({
+        where: {
+          storeId: user.storeId,
+          ...(user.role === "CASHIER"
+            ? activeSession
+              ? { cashSessionId: activeSession.id }
+              : { cashSession: { openedByUserId: user.id } }
+            : {}),
+        },
+        include: {
+          user: { select: { name: true } },
+          expense: { include: { category: { select: { name: true } } } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+      }),
+      isManager
+        ? prisma.cashSession.findMany({
+            where: { storeId: user.storeId, closedAt: { not: null } },
+            include: {
+              openedBy: { select: { name: true } },
+              closedBy: { select: { name: true } },
+            },
+            orderBy: { closedAt: "desc" },
+            take: 20,
+          })
+        : Promise.resolve([]),
+  ]);
+
+  const expectedCash = activeSession
+    ? activeSession.openingAmount.add(
+        (
+          await prisma.cashMovement.aggregate({
+            where: {
+              storeId: user.storeId,
+              cashSessionId: activeSession.id,
+              method: "CASH",
+            },
+            _sum: { amount: true },
+          })
+        )._sum.amount ?? 0,
+      )
+    : null;
+  const errorMessages: Record<string, string> = {
+    validation: "Girilen bilgileri kontrol edin.",
+    "already-open": "Bu mağazada zaten açık bir kasa oturumu var.",
+    "not-open": "Kasa oturumu artık açık değil.",
+    "session-required": "Önce kasa oturumu açın.",
+    "duplicate-category": "Bu gider kategorisi zaten mevcut.",
+    category: "Gider kategorisi bulunamadı veya arşivlenmiş.",
+    notfound: "Kayıt bulunamadı.",
+  };
+
+  return (
+    <main className="mx-auto min-h-screen max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-emerald-700">Kasa</p>
+          <h1 className="mt-1 text-3xl font-bold text-gray-950">Kasa ve giderler</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            Vardiya açılış/kapanışını, kasa hareketlerini ve giderleri yönetin.
+          </p>
+        </div>
+        {isManager && (
+          <Link href="/reports" className="text-sm font-semibold text-emerald-700 hover:underline">
+            Finans raporları
+          </Link>
+        )}
+      </header>
+
+      {params.error && (
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          {errorMessages[first(params.error)] || "İşlem tamamlanamadı."}
+        </p>
+      )}
+      {(params.opened || params.closed || params.expense || params.movement || params.category) && (
+        <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+          Kasa kaydı başarıyla güncellendi.
+        </p>
+      )}
+
+      {activeSession ? (
+        <section className="grid gap-5 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm md:grid-cols-3">
+          <div>
+            <p className="text-sm text-gray-500">Açık kasa</p>
+            <p className="mt-1 font-semibold text-gray-950">
+              {activeSession.openedAt.toLocaleString("tr-TR")} · {activeSession.openedBy.name}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Beklenen nakit</p>
+            <p className="mt-1 text-xl font-bold text-emerald-800">
+              {money(expectedCash)}
+            </p>
+            <p className="text-xs text-gray-500">Açılış tutarı ve nakit hareketleri</p>
+          </div>
+          <form action={closeCashSession} className="flex items-end gap-2">
+            <input type="hidden" name="sessionId" value={activeSession.id} />
+            <label className="flex-1 text-sm font-medium">
+              Sayılan nakit
+              <input
+                name="countedAmount"
+                required
+                inputMode="decimal"
+                placeholder="0,00"
+                className="mt-1 w-full rounded-lg border px-3 py-2.5"
+              />
+            </label>
+            <button className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white">
+              Kasayı kapat
+            </button>
+          </form>
+        </section>
+      ) : (
+        <form action={openCashSession} className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-5">
+          <div className="mr-auto">
+            <h2 className="font-semibold">Yeni kasa oturumu</h2>
+            <p className="mt-1 text-sm text-gray-500">Açılışta kasada bulunan nakit tutarını girin.</p>
+          </div>
+          <label className="text-sm font-medium">
+            Açılış nakdi
+            <input
+              name="openingAmount"
+              required
+              inputMode="decimal"
+              placeholder="0,00"
+              className="mt-1 block w-44 rounded-lg border px-3 py-2.5"
+            />
+          </label>
+          <button className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">
+            Kasayı aç
+          </button>
+        </form>
+      )}
+
+      {isManager && (
+        <section className="grid gap-5 lg:grid-cols-3">
+          <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+            <h2 className="font-semibold">Gider kategorisi</h2>
+            <form action={createExpenseCategory} className="flex gap-2">
+              <input
+                name="name"
+                required
+                minLength={2}
+                maxLength={80}
+                placeholder="Örn. Kira"
+                className="min-w-0 flex-1 rounded-lg border px-3 py-2.5"
+              />
+              <button className="rounded-lg border border-emerald-700 px-4 py-2.5 text-sm font-semibold text-emerald-800">
+                Ekle
+              </button>
+            </form>
+            <ul className="space-y-2 border-t pt-3">
+              {categories.map((category) => (
+                <li key={category.id} className="grid gap-2 text-sm sm:grid-cols-[1fr_auto]">
+                  <form action={updateExpenseCategory} className="flex gap-2">
+                    <input type="hidden" name="categoryId" value={category.id} />
+                    <input
+                      name="name"
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      defaultValue={category.name}
+                      className="min-w-0 flex-1 rounded-lg border px-2 py-1.5"
+                    />
+                    <button className="text-xs font-medium text-emerald-700 hover:underline">Kaydet</button>
+                  </form>
+                  <form action={archiveExpenseCategory}>
+                    <input type="hidden" name="categoryId" value={category.id} />
+                    <button className="text-xs text-red-700 hover:underline">Arşivle</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <form action={recordExpense} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+            <h2 className="font-semibold">Gider kaydı</h2>
+            <label className="block text-sm">
+              Kategori
+              <select name="categoryId" required className="mt-1 w-full rounded-lg border px-3 py-2.5">
+                <option value="">Kategori seçin</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm">
+              Tutar
+              <input name="amount" required inputMode="decimal" placeholder="0,00" className="mt-1 w-full rounded-lg border px-3 py-2.5" />
+            </label>
+            <label className="block text-sm">
+              Ödeme
+              <select name="method" className="mt-1 w-full rounded-lg border px-3 py-2.5">
+                <option value="CASH">Nakit</option>
+                <option value="CARD">Kart</option>
+              </select>
+            </label>
+            <input name="note" maxLength={300} placeholder="Açıklama" className="w-full rounded-lg border px-3 py-2.5" />
+            <button disabled={!activeSession || categories.length === 0} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-gray-300">
+              Gideri kaydet
+            </button>
+          </form>
+
+          <form action={recordCashAdjustment} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+            <h2 className="font-semibold">Nakit hareketi</h2>
+            <label className="block text-sm">
+              İşlem
+              <select name="type" className="mt-1 w-full rounded-lg border px-3 py-2.5">
+                <option value="MANUAL_IN">Nakit giriş</option>
+                <option value="MANUAL_OUT">Nakit çıkış</option>
+              </select>
+            </label>
+            <label className="block text-sm">
+              Tutar
+              <input name="amount" required inputMode="decimal" placeholder="0,00" className="mt-1 w-full rounded-lg border px-3 py-2.5" />
+            </label>
+            <label className="block text-sm">
+              Açıklama
+              <input name="note" required minLength={3} maxLength={300} className="mt-1 w-full rounded-lg border px-3 py-2.5" />
+            </label>
+            <button disabled={!activeSession} className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-gray-300">
+              Hareketi kaydet
+            </button>
+          </form>
+        </section>
+      )}
+
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+        <div className="border-b border-gray-100 p-5">
+          <h2 className="font-semibold">Kasa hareket geçmişi</h2>
+          <p className="mt-1 text-sm text-gray-500">Finansal kayıtlar saklanır; silinemez.</p>
+        </div>
+        {movements.length === 0 ? (
+          <p className="p-8 text-center text-sm text-gray-500">Henüz hareket yok.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[750px] text-left text-sm">
+              <thead className="bg-gray-50 text-gray-500">
+                <tr>
+                  <th className="px-5 py-3">Tarih</th>
+                  <th className="px-5 py-3">İşlem</th>
+                  <th className="px-5 py-3">Açıklama</th>
+                  <th className="px-5 py-3">Yöntem</th>
+                  <th className="px-5 py-3">Kullanıcı</th>
+                  <th className="px-5 py-3 text-right">Tutar</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {movements.map((movement) => (
+                  <tr key={movement.id}>
+                    <td className="whitespace-nowrap px-5 py-4">{movement.createdAt.toLocaleString("tr-TR")}</td>
+                    <td className="px-5 py-4">{movement.type.replaceAll("_", " ")}</td>
+                    <td className="px-5 py-4">
+                      {movement.expense?.category.name || movement.note || "—"}
+                    </td>
+                    <td className="px-5 py-4">
+                      {movement.method === "CASH" ? "Nakit" : movement.method === "CARD" ? "Kart" : "—"}
+                    </td>
+                    <td className="px-5 py-4">{movement.user?.name || "—"}</td>
+                    <td className={`px-5 py-4 text-right font-semibold tabular-nums ${movement.amount.lessThan(0) ? "text-red-700" : "text-emerald-700"}`}>
+                      {money(movement.amount)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {isManager && recentSessions.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 p-5"><h2 className="font-semibold">Kapanan kasa oturumları</h2></div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className="bg-gray-50 text-gray-500">
+                <tr>
+                  <th className="px-5 py-3">Açıldı</th>
+                  <th className="px-5 py-3">Kapandı</th>
+                  <th className="px-5 py-3">Açan</th>
+                  <th className="px-5 py-3 text-right">Beklenen</th>
+                  <th className="px-5 py-3 text-right">Sayılan</th>
+                  <th className="px-5 py-3 text-right">Fark</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {recentSessions.map((session) => (
+                  <tr key={session.id}>
+                    <td className="px-5 py-4">{session.openedAt.toLocaleString("tr-TR")}</td>
+                    <td className="px-5 py-4">{session.closedAt?.toLocaleString("tr-TR")}</td>
+                    <td className="px-5 py-4">{session.openedBy.name}</td>
+                    <td className="px-5 py-4 text-right">{session.expectedAmount ? money(session.expectedAmount) : "—"}</td>
+                    <td className="px-5 py-4 text-right">{session.countedAmount ? money(session.countedAmount) : "—"}</td>
+                    <td className="px-5 py-4 text-right">{session.difference ? money(session.difference) : money(0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}

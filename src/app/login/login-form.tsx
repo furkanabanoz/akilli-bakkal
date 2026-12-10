@@ -145,6 +145,11 @@ export default function LoginForm() {
         <p className="mt-6 text-center text-xs leading-5 text-slate-500">
           Hesabınıza erişemiyorsanız işletme yöneticinizle iletişime geçin.
         </p>
+        <p className="mt-3 text-center text-sm text-emerald-700">
+          <Link href="/register" className="font-medium hover:underline">
+            Yeni işletme hesabı oluştur
+          </Link>
+        </p>
       </section>
     </main>
   );

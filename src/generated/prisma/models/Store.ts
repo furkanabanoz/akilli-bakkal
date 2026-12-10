@@ -181,6 +181,17 @@ export type StoreWhereInput = {
   productBarcodes?: Prisma.ProductBarcodeListRelationFilter
   stockMovements?: Prisma.StockMovementListRelationFilter
   sales?: Prisma.SaleListRelationFilter
+  auditEvents?: Prisma.AuditEventListRelationFilter
+  customers?: Prisma.CustomerListRelationFilter
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryListRelationFilter
+  suppliers?: Prisma.SupplierListRelationFilter
+  purchases?: Prisma.PurchaseListRelationFilter
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryListRelationFilter
+  cashSessions?: Prisma.CashSessionListRelationFilter
+  cashMovements?: Prisma.CashMovementListRelationFilter
+  expenseCategories?: Prisma.ExpenseCategoryListRelationFilter
+  expenses?: Prisma.ExpenseListRelationFilter
+  saleReturns?: Prisma.SaleReturnListRelationFilter
 }
 
 export type StoreOrderByWithRelationInput = {
@@ -195,6 +206,17 @@ export type StoreOrderByWithRelationInput = {
   productBarcodes?: Prisma.ProductBarcodeOrderByRelationAggregateInput
   stockMovements?: Prisma.StockMovementOrderByRelationAggregateInput
   sales?: Prisma.SaleOrderByRelationAggregateInput
+  auditEvents?: Prisma.AuditEventOrderByRelationAggregateInput
+  customers?: Prisma.CustomerOrderByRelationAggregateInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryOrderByRelationAggregateInput
+  suppliers?: Prisma.SupplierOrderByRelationAggregateInput
+  purchases?: Prisma.PurchaseOrderByRelationAggregateInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryOrderByRelationAggregateInput
+  cashSessions?: Prisma.CashSessionOrderByRelationAggregateInput
+  cashMovements?: Prisma.CashMovementOrderByRelationAggregateInput
+  expenseCategories?: Prisma.ExpenseCategoryOrderByRelationAggregateInput
+  expenses?: Prisma.ExpenseOrderByRelationAggregateInput
+  saleReturns?: Prisma.SaleReturnOrderByRelationAggregateInput
 }
 
 export type StoreWhereUniqueInput = Prisma.AtLeast<{
@@ -212,6 +234,17 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   productBarcodes?: Prisma.ProductBarcodeListRelationFilter
   stockMovements?: Prisma.StockMovementListRelationFilter
   sales?: Prisma.SaleListRelationFilter
+  auditEvents?: Prisma.AuditEventListRelationFilter
+  customers?: Prisma.CustomerListRelationFilter
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryListRelationFilter
+  suppliers?: Prisma.SupplierListRelationFilter
+  purchases?: Prisma.PurchaseListRelationFilter
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryListRelationFilter
+  cashSessions?: Prisma.CashSessionListRelationFilter
+  cashMovements?: Prisma.CashMovementListRelationFilter
+  expenseCategories?: Prisma.ExpenseCategoryListRelationFilter
+  expenses?: Prisma.ExpenseListRelationFilter
+  saleReturns?: Prisma.SaleReturnListRelationFilter
 }, "id">
 
 export type StoreOrderByWithAggregationInput = {
@@ -246,6 +279,17 @@ export type StoreCreateInput = {
   productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateInput = {
@@ -260,6 +304,17 @@ export type StoreUncheckedCreateInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUpdateInput = {
@@ -274,6 +329,17 @@ export type StoreUpdateInput = {
   productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateInput = {
@@ -288,6 +354,17 @@ export type StoreUncheckedUpdateInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateManyInput = {
@@ -443,6 +520,160 @@ export type StoreUpdateOneRequiredWithoutSalesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutSalesInput, Prisma.StoreUpdateWithoutSalesInput>, Prisma.StoreUncheckedUpdateWithoutSalesInput>
 }
 
+export type StoreCreateNestedOneWithoutSaleReturnsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutSaleReturnsInput, Prisma.StoreUncheckedCreateWithoutSaleReturnsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutSaleReturnsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutSaleReturnsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutSaleReturnsInput, Prisma.StoreUncheckedCreateWithoutSaleReturnsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutSaleReturnsInput
+  upsert?: Prisma.StoreUpsertWithoutSaleReturnsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutSaleReturnsInput, Prisma.StoreUpdateWithoutSaleReturnsInput>, Prisma.StoreUncheckedUpdateWithoutSaleReturnsInput>
+}
+
+export type StoreCreateNestedOneWithoutAuditEventsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutAuditEventsInput, Prisma.StoreUncheckedCreateWithoutAuditEventsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutAuditEventsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutAuditEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutAuditEventsInput, Prisma.StoreUncheckedCreateWithoutAuditEventsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutAuditEventsInput
+  upsert?: Prisma.StoreUpsertWithoutAuditEventsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutAuditEventsInput, Prisma.StoreUpdateWithoutAuditEventsInput>, Prisma.StoreUncheckedUpdateWithoutAuditEventsInput>
+}
+
+export type StoreCreateNestedOneWithoutCustomersInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCustomersInput, Prisma.StoreUncheckedCreateWithoutCustomersInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCustomersInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutCustomersNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCustomersInput, Prisma.StoreUncheckedCreateWithoutCustomersInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCustomersInput
+  upsert?: Prisma.StoreUpsertWithoutCustomersInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutCustomersInput, Prisma.StoreUpdateWithoutCustomersInput>, Prisma.StoreUncheckedUpdateWithoutCustomersInput>
+}
+
+export type StoreCreateNestedOneWithoutCustomerLedgerEntriesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCustomerLedgerEntriesInput, Prisma.StoreUncheckedCreateWithoutCustomerLedgerEntriesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCustomerLedgerEntriesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutCustomerLedgerEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCustomerLedgerEntriesInput, Prisma.StoreUncheckedCreateWithoutCustomerLedgerEntriesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCustomerLedgerEntriesInput
+  upsert?: Prisma.StoreUpsertWithoutCustomerLedgerEntriesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutCustomerLedgerEntriesInput, Prisma.StoreUpdateWithoutCustomerLedgerEntriesInput>, Prisma.StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput>
+}
+
+export type StoreCreateNestedOneWithoutSuppliersInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutSuppliersInput, Prisma.StoreUncheckedCreateWithoutSuppliersInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutSuppliersInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutSuppliersNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutSuppliersInput, Prisma.StoreUncheckedCreateWithoutSuppliersInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutSuppliersInput
+  upsert?: Prisma.StoreUpsertWithoutSuppliersInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutSuppliersInput, Prisma.StoreUpdateWithoutSuppliersInput>, Prisma.StoreUncheckedUpdateWithoutSuppliersInput>
+}
+
+export type StoreCreateNestedOneWithoutPurchasesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutPurchasesInput, Prisma.StoreUncheckedCreateWithoutPurchasesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPurchasesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutPurchasesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutPurchasesInput, Prisma.StoreUncheckedCreateWithoutPurchasesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPurchasesInput
+  upsert?: Prisma.StoreUpsertWithoutPurchasesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutPurchasesInput, Prisma.StoreUpdateWithoutPurchasesInput>, Prisma.StoreUncheckedUpdateWithoutPurchasesInput>
+}
+
+export type StoreCreateNestedOneWithoutSupplierLedgerEntriesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutSupplierLedgerEntriesInput, Prisma.StoreUncheckedCreateWithoutSupplierLedgerEntriesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutSupplierLedgerEntriesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutSupplierLedgerEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutSupplierLedgerEntriesInput, Prisma.StoreUncheckedCreateWithoutSupplierLedgerEntriesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutSupplierLedgerEntriesInput
+  upsert?: Prisma.StoreUpsertWithoutSupplierLedgerEntriesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutSupplierLedgerEntriesInput, Prisma.StoreUpdateWithoutSupplierLedgerEntriesInput>, Prisma.StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput>
+}
+
+export type StoreCreateNestedOneWithoutCashSessionsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCashSessionsInput, Prisma.StoreUncheckedCreateWithoutCashSessionsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCashSessionsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutCashSessionsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCashSessionsInput, Prisma.StoreUncheckedCreateWithoutCashSessionsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCashSessionsInput
+  upsert?: Prisma.StoreUpsertWithoutCashSessionsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutCashSessionsInput, Prisma.StoreUpdateWithoutCashSessionsInput>, Prisma.StoreUncheckedUpdateWithoutCashSessionsInput>
+}
+
+export type StoreCreateNestedOneWithoutCashMovementsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCashMovementsInput, Prisma.StoreUncheckedCreateWithoutCashMovementsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCashMovementsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutCashMovementsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCashMovementsInput, Prisma.StoreUncheckedCreateWithoutCashMovementsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCashMovementsInput
+  upsert?: Prisma.StoreUpsertWithoutCashMovementsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutCashMovementsInput, Prisma.StoreUpdateWithoutCashMovementsInput>, Prisma.StoreUncheckedUpdateWithoutCashMovementsInput>
+}
+
+export type StoreCreateNestedOneWithoutExpenseCategoriesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutExpenseCategoriesInput, Prisma.StoreUncheckedCreateWithoutExpenseCategoriesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutExpenseCategoriesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutExpenseCategoriesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutExpenseCategoriesInput, Prisma.StoreUncheckedCreateWithoutExpenseCategoriesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutExpenseCategoriesInput
+  upsert?: Prisma.StoreUpsertWithoutExpenseCategoriesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutExpenseCategoriesInput, Prisma.StoreUpdateWithoutExpenseCategoriesInput>, Prisma.StoreUncheckedUpdateWithoutExpenseCategoriesInput>
+}
+
+export type StoreCreateNestedOneWithoutExpensesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutExpensesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutExpensesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutExpensesInput
+  upsert?: Prisma.StoreUpsertWithoutExpensesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutExpensesInput, Prisma.StoreUpdateWithoutExpensesInput>, Prisma.StoreUncheckedUpdateWithoutExpensesInput>
+}
+
 export type StoreCreateWithoutUsersInput = {
   id?: string
   name: string
@@ -454,6 +685,17 @@ export type StoreCreateWithoutUsersInput = {
   productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutUsersInput = {
@@ -467,6 +709,17 @@ export type StoreUncheckedCreateWithoutUsersInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutUsersInput = {
@@ -496,6 +749,17 @@ export type StoreUpdateWithoutUsersInput = {
   productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutUsersInput = {
@@ -509,6 +773,17 @@ export type StoreUncheckedUpdateWithoutUsersInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCategoriesInput = {
@@ -522,6 +797,17 @@ export type StoreCreateWithoutCategoriesInput = {
   productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCategoriesInput = {
@@ -535,6 +821,17 @@ export type StoreUncheckedCreateWithoutCategoriesInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCategoriesInput = {
@@ -564,6 +861,17 @@ export type StoreUpdateWithoutCategoriesInput = {
   productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCategoriesInput = {
@@ -577,6 +885,17 @@ export type StoreUncheckedUpdateWithoutCategoriesInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutProductsInput = {
@@ -590,6 +909,17 @@ export type StoreCreateWithoutProductsInput = {
   productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutProductsInput = {
@@ -603,6 +933,17 @@ export type StoreUncheckedCreateWithoutProductsInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutProductsInput = {
@@ -632,6 +973,17 @@ export type StoreUpdateWithoutProductsInput = {
   productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutProductsInput = {
@@ -645,6 +997,17 @@ export type StoreUncheckedUpdateWithoutProductsInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutInventoriesInput = {
@@ -658,6 +1021,17 @@ export type StoreCreateWithoutInventoriesInput = {
   productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutInventoriesInput = {
@@ -671,6 +1045,17 @@ export type StoreUncheckedCreateWithoutInventoriesInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutInventoriesInput = {
@@ -700,6 +1085,17 @@ export type StoreUpdateWithoutInventoriesInput = {
   productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutInventoriesInput = {
@@ -713,6 +1109,17 @@ export type StoreUncheckedUpdateWithoutInventoriesInput = {
   productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutProductBarcodesInput = {
@@ -726,6 +1133,17 @@ export type StoreCreateWithoutProductBarcodesInput = {
   inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutProductBarcodesInput = {
@@ -739,6 +1157,17 @@ export type StoreUncheckedCreateWithoutProductBarcodesInput = {
   inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutProductBarcodesInput = {
@@ -768,6 +1197,17 @@ export type StoreUpdateWithoutProductBarcodesInput = {
   inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
@@ -781,6 +1221,17 @@ export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
   inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutStockMovementsInput = {
@@ -794,6 +1245,17 @@ export type StoreCreateWithoutStockMovementsInput = {
   inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
   productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutStockMovementsInput = {
@@ -807,6 +1269,17 @@ export type StoreUncheckedCreateWithoutStockMovementsInput = {
   inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
   productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutStockMovementsInput = {
@@ -836,6 +1309,17 @@ export type StoreUpdateWithoutStockMovementsInput = {
   inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
   productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutStockMovementsInput = {
@@ -849,6 +1333,17 @@ export type StoreUncheckedUpdateWithoutStockMovementsInput = {
   inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
   productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSalesInput = {
@@ -862,6 +1357,17 @@ export type StoreCreateWithoutSalesInput = {
   inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
   productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSalesInput = {
@@ -875,6 +1381,17 @@ export type StoreUncheckedCreateWithoutSalesInput = {
   inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
   productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSalesInput = {
@@ -904,6 +1421,17 @@ export type StoreUpdateWithoutSalesInput = {
   inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
   productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSalesInput = {
@@ -917,6 +1445,1249 @@ export type StoreUncheckedUpdateWithoutSalesInput = {
   inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
   productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutSaleReturnsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutSaleReturnsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutSaleReturnsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutSaleReturnsInput, Prisma.StoreUncheckedCreateWithoutSaleReturnsInput>
+}
+
+export type StoreUpsertWithoutSaleReturnsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutSaleReturnsInput, Prisma.StoreUncheckedUpdateWithoutSaleReturnsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutSaleReturnsInput, Prisma.StoreUncheckedCreateWithoutSaleReturnsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutSaleReturnsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutSaleReturnsInput, Prisma.StoreUncheckedUpdateWithoutSaleReturnsInput>
+}
+
+export type StoreUpdateWithoutSaleReturnsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutSaleReturnsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutAuditEventsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutAuditEventsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutAuditEventsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutAuditEventsInput, Prisma.StoreUncheckedCreateWithoutAuditEventsInput>
+}
+
+export type StoreUpsertWithoutAuditEventsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutAuditEventsInput, Prisma.StoreUncheckedUpdateWithoutAuditEventsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutAuditEventsInput, Prisma.StoreUncheckedCreateWithoutAuditEventsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutAuditEventsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutAuditEventsInput, Prisma.StoreUncheckedUpdateWithoutAuditEventsInput>
+}
+
+export type StoreUpdateWithoutAuditEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutAuditEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutCustomersInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutCustomersInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutCustomersInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCustomersInput, Prisma.StoreUncheckedCreateWithoutCustomersInput>
+}
+
+export type StoreUpsertWithoutCustomersInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutCustomersInput, Prisma.StoreUncheckedUpdateWithoutCustomersInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCustomersInput, Prisma.StoreUncheckedCreateWithoutCustomersInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutCustomersInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutCustomersInput, Prisma.StoreUncheckedUpdateWithoutCustomersInput>
+}
+
+export type StoreUpdateWithoutCustomersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutCustomersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutCustomerLedgerEntriesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutCustomerLedgerEntriesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutCustomerLedgerEntriesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCustomerLedgerEntriesInput, Prisma.StoreUncheckedCreateWithoutCustomerLedgerEntriesInput>
+}
+
+export type StoreUpsertWithoutCustomerLedgerEntriesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutCustomerLedgerEntriesInput, Prisma.StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCustomerLedgerEntriesInput, Prisma.StoreUncheckedCreateWithoutCustomerLedgerEntriesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutCustomerLedgerEntriesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutCustomerLedgerEntriesInput, Prisma.StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput>
+}
+
+export type StoreUpdateWithoutCustomerLedgerEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutSuppliersInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutSuppliersInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutSuppliersInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutSuppliersInput, Prisma.StoreUncheckedCreateWithoutSuppliersInput>
+}
+
+export type StoreUpsertWithoutSuppliersInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutSuppliersInput, Prisma.StoreUncheckedUpdateWithoutSuppliersInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutSuppliersInput, Prisma.StoreUncheckedCreateWithoutSuppliersInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutSuppliersInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutSuppliersInput, Prisma.StoreUncheckedUpdateWithoutSuppliersInput>
+}
+
+export type StoreUpdateWithoutSuppliersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutSuppliersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutPurchasesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutPurchasesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutPurchasesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutPurchasesInput, Prisma.StoreUncheckedCreateWithoutPurchasesInput>
+}
+
+export type StoreUpsertWithoutPurchasesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutPurchasesInput, Prisma.StoreUncheckedUpdateWithoutPurchasesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutPurchasesInput, Prisma.StoreUncheckedCreateWithoutPurchasesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutPurchasesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutPurchasesInput, Prisma.StoreUncheckedUpdateWithoutPurchasesInput>
+}
+
+export type StoreUpdateWithoutPurchasesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutPurchasesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutSupplierLedgerEntriesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutSupplierLedgerEntriesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutSupplierLedgerEntriesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutSupplierLedgerEntriesInput, Prisma.StoreUncheckedCreateWithoutSupplierLedgerEntriesInput>
+}
+
+export type StoreUpsertWithoutSupplierLedgerEntriesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutSupplierLedgerEntriesInput, Prisma.StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutSupplierLedgerEntriesInput, Prisma.StoreUncheckedCreateWithoutSupplierLedgerEntriesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutSupplierLedgerEntriesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutSupplierLedgerEntriesInput, Prisma.StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput>
+}
+
+export type StoreUpdateWithoutSupplierLedgerEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutCashSessionsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutCashSessionsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutCashSessionsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCashSessionsInput, Prisma.StoreUncheckedCreateWithoutCashSessionsInput>
+}
+
+export type StoreUpsertWithoutCashSessionsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutCashSessionsInput, Prisma.StoreUncheckedUpdateWithoutCashSessionsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCashSessionsInput, Prisma.StoreUncheckedCreateWithoutCashSessionsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutCashSessionsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutCashSessionsInput, Prisma.StoreUncheckedUpdateWithoutCashSessionsInput>
+}
+
+export type StoreUpdateWithoutCashSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutCashSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutCashMovementsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutCashMovementsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutCashMovementsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCashMovementsInput, Prisma.StoreUncheckedCreateWithoutCashMovementsInput>
+}
+
+export type StoreUpsertWithoutCashMovementsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutCashMovementsInput, Prisma.StoreUncheckedUpdateWithoutCashMovementsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCashMovementsInput, Prisma.StoreUncheckedCreateWithoutCashMovementsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutCashMovementsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutCashMovementsInput, Prisma.StoreUncheckedUpdateWithoutCashMovementsInput>
+}
+
+export type StoreUpdateWithoutCashMovementsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutCashMovementsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutExpenseCategoriesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutExpenseCategoriesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutExpenseCategoriesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutExpenseCategoriesInput, Prisma.StoreUncheckedCreateWithoutExpenseCategoriesInput>
+}
+
+export type StoreUpsertWithoutExpenseCategoriesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutExpenseCategoriesInput, Prisma.StoreUncheckedUpdateWithoutExpenseCategoriesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutExpenseCategoriesInput, Prisma.StoreUncheckedCreateWithoutExpenseCategoriesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutExpenseCategoriesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutExpenseCategoriesInput, Prisma.StoreUncheckedUpdateWithoutExpenseCategoriesInput>
+}
+
+export type StoreUpdateWithoutExpenseCategoriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutExpenseCategoriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutExpensesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutExpensesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutExpensesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
+}
+
+export type StoreUpsertWithoutExpensesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutExpensesInput, Prisma.StoreUncheckedUpdateWithoutExpensesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutExpensesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutExpensesInput, Prisma.StoreUncheckedUpdateWithoutExpensesInput>
+}
+
+export type StoreUpdateWithoutExpensesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutExpensesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 
@@ -932,6 +2703,17 @@ export type StoreCountOutputType = {
   productBarcodes: number
   stockMovements: number
   sales: number
+  auditEvents: number
+  customers: number
+  customerLedgerEntries: number
+  suppliers: number
+  purchases: number
+  supplierLedgerEntries: number
+  cashSessions: number
+  cashMovements: number
+  expenseCategories: number
+  expenses: number
+  saleReturns: number
 }
 
 export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -942,6 +2724,17 @@ export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   productBarcodes?: boolean | StoreCountOutputTypeCountProductBarcodesArgs
   stockMovements?: boolean | StoreCountOutputTypeCountStockMovementsArgs
   sales?: boolean | StoreCountOutputTypeCountSalesArgs
+  auditEvents?: boolean | StoreCountOutputTypeCountAuditEventsArgs
+  customers?: boolean | StoreCountOutputTypeCountCustomersArgs
+  customerLedgerEntries?: boolean | StoreCountOutputTypeCountCustomerLedgerEntriesArgs
+  suppliers?: boolean | StoreCountOutputTypeCountSuppliersArgs
+  purchases?: boolean | StoreCountOutputTypeCountPurchasesArgs
+  supplierLedgerEntries?: boolean | StoreCountOutputTypeCountSupplierLedgerEntriesArgs
+  cashSessions?: boolean | StoreCountOutputTypeCountCashSessionsArgs
+  cashMovements?: boolean | StoreCountOutputTypeCountCashMovementsArgs
+  expenseCategories?: boolean | StoreCountOutputTypeCountExpenseCategoriesArgs
+  expenses?: boolean | StoreCountOutputTypeCountExpensesArgs
+  saleReturns?: boolean | StoreCountOutputTypeCountSaleReturnsArgs
 }
 
 /**
@@ -1003,6 +2796,83 @@ export type StoreCountOutputTypeCountSalesArgs<ExtArgs extends runtime.Types.Ext
   where?: Prisma.SaleWhereInput
 }
 
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountAuditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AuditEventWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountCustomersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CustomerWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountCustomerLedgerEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CustomerLedgerEntryWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountSuppliersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SupplierWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountPurchasesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PurchaseWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountSupplierLedgerEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SupplierLedgerEntryWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountCashSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CashSessionWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountCashMovementsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CashMovementWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountExpenseCategoriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExpenseCategoryWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountExpensesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExpenseWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountSaleReturnsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SaleReturnWhereInput
+}
+
 
 export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1016,6 +2886,17 @@ export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   productBarcodes?: boolean | Prisma.Store$productBarcodesArgs<ExtArgs>
   stockMovements?: boolean | Prisma.Store$stockMovementsArgs<ExtArgs>
   sales?: boolean | Prisma.Store$salesArgs<ExtArgs>
+  auditEvents?: boolean | Prisma.Store$auditEventsArgs<ExtArgs>
+  customers?: boolean | Prisma.Store$customersArgs<ExtArgs>
+  customerLedgerEntries?: boolean | Prisma.Store$customerLedgerEntriesArgs<ExtArgs>
+  suppliers?: boolean | Prisma.Store$suppliersArgs<ExtArgs>
+  purchases?: boolean | Prisma.Store$purchasesArgs<ExtArgs>
+  supplierLedgerEntries?: boolean | Prisma.Store$supplierLedgerEntriesArgs<ExtArgs>
+  cashSessions?: boolean | Prisma.Store$cashSessionsArgs<ExtArgs>
+  cashMovements?: boolean | Prisma.Store$cashMovementsArgs<ExtArgs>
+  expenseCategories?: boolean | Prisma.Store$expenseCategoriesArgs<ExtArgs>
+  expenses?: boolean | Prisma.Store$expensesArgs<ExtArgs>
+  saleReturns?: boolean | Prisma.Store$saleReturnsArgs<ExtArgs>
   _count?: boolean | Prisma.StoreCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["store"]>
 
@@ -1049,6 +2930,17 @@ export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   productBarcodes?: boolean | Prisma.Store$productBarcodesArgs<ExtArgs>
   stockMovements?: boolean | Prisma.Store$stockMovementsArgs<ExtArgs>
   sales?: boolean | Prisma.Store$salesArgs<ExtArgs>
+  auditEvents?: boolean | Prisma.Store$auditEventsArgs<ExtArgs>
+  customers?: boolean | Prisma.Store$customersArgs<ExtArgs>
+  customerLedgerEntries?: boolean | Prisma.Store$customerLedgerEntriesArgs<ExtArgs>
+  suppliers?: boolean | Prisma.Store$suppliersArgs<ExtArgs>
+  purchases?: boolean | Prisma.Store$purchasesArgs<ExtArgs>
+  supplierLedgerEntries?: boolean | Prisma.Store$supplierLedgerEntriesArgs<ExtArgs>
+  cashSessions?: boolean | Prisma.Store$cashSessionsArgs<ExtArgs>
+  cashMovements?: boolean | Prisma.Store$cashMovementsArgs<ExtArgs>
+  expenseCategories?: boolean | Prisma.Store$expenseCategoriesArgs<ExtArgs>
+  expenses?: boolean | Prisma.Store$expensesArgs<ExtArgs>
+  saleReturns?: boolean | Prisma.Store$saleReturnsArgs<ExtArgs>
   _count?: boolean | Prisma.StoreCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StoreIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1064,6 +2956,17 @@ export type $StorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     productBarcodes: Prisma.$ProductBarcodePayload<ExtArgs>[]
     stockMovements: Prisma.$StockMovementPayload<ExtArgs>[]
     sales: Prisma.$SalePayload<ExtArgs>[]
+    auditEvents: Prisma.$AuditEventPayload<ExtArgs>[]
+    customers: Prisma.$CustomerPayload<ExtArgs>[]
+    customerLedgerEntries: Prisma.$CustomerLedgerEntryPayload<ExtArgs>[]
+    suppliers: Prisma.$SupplierPayload<ExtArgs>[]
+    purchases: Prisma.$PurchasePayload<ExtArgs>[]
+    supplierLedgerEntries: Prisma.$SupplierLedgerEntryPayload<ExtArgs>[]
+    cashSessions: Prisma.$CashSessionPayload<ExtArgs>[]
+    cashMovements: Prisma.$CashMovementPayload<ExtArgs>[]
+    expenseCategories: Prisma.$ExpenseCategoryPayload<ExtArgs>[]
+    expenses: Prisma.$ExpensePayload<ExtArgs>[]
+    saleReturns: Prisma.$SaleReturnPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1471,6 +3374,17 @@ export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Ty
   productBarcodes<T extends Prisma.Store$productBarcodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$productBarcodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductBarcodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   stockMovements<T extends Prisma.Store$stockMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$stockMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sales<T extends Prisma.Store$salesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$salesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  auditEvents<T extends Prisma.Store$auditEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$auditEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  customers<T extends Prisma.Store$customersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$customersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  customerLedgerEntries<T extends Prisma.Store$customerLedgerEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$customerLedgerEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  suppliers<T extends Prisma.Store$suppliersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$suppliersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SupplierPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  purchases<T extends Prisma.Store$purchasesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$purchasesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  supplierLedgerEntries<T extends Prisma.Store$supplierLedgerEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$supplierLedgerEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SupplierLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  cashSessions<T extends Prisma.Store$cashSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$cashSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  cashMovements<T extends Prisma.Store$cashMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$cashMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  expenseCategories<T extends Prisma.Store$expenseCategoriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$expenseCategoriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpenseCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  expenses<T extends Prisma.Store$expensesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$expensesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpensePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  saleReturns<T extends Prisma.Store$saleReturnsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$saleReturnsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleReturnPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2062,6 +3976,270 @@ export type Store$salesArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   distinct?: Prisma.SaleScalarFieldEnum | Prisma.SaleScalarFieldEnum[]
+}
+
+/**
+ * Store.auditEvents
+ */
+export type Store$auditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AuditEvent
+   */
+  select?: Prisma.AuditEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AuditEvent
+   */
+  omit?: Prisma.AuditEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AuditEventInclude<ExtArgs> | null
+  where?: Prisma.AuditEventWhereInput
+  orderBy?: Prisma.AuditEventOrderByWithRelationInput | Prisma.AuditEventOrderByWithRelationInput[]
+  cursor?: Prisma.AuditEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AuditEventScalarFieldEnum | Prisma.AuditEventScalarFieldEnum[]
+}
+
+/**
+ * Store.customers
+ */
+export type Store$customersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Customer
+   */
+  select?: Prisma.CustomerSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Customer
+   */
+  omit?: Prisma.CustomerOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CustomerInclude<ExtArgs> | null
+  where?: Prisma.CustomerWhereInput
+  orderBy?: Prisma.CustomerOrderByWithRelationInput | Prisma.CustomerOrderByWithRelationInput[]
+  cursor?: Prisma.CustomerWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CustomerScalarFieldEnum | Prisma.CustomerScalarFieldEnum[]
+}
+
+/**
+ * Store.customerLedgerEntries
+ */
+export type Store$customerLedgerEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CustomerLedgerEntry
+   */
+  select?: Prisma.CustomerLedgerEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CustomerLedgerEntry
+   */
+  omit?: Prisma.CustomerLedgerEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CustomerLedgerEntryInclude<ExtArgs> | null
+  where?: Prisma.CustomerLedgerEntryWhereInput
+  orderBy?: Prisma.CustomerLedgerEntryOrderByWithRelationInput | Prisma.CustomerLedgerEntryOrderByWithRelationInput[]
+  cursor?: Prisma.CustomerLedgerEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CustomerLedgerEntryScalarFieldEnum | Prisma.CustomerLedgerEntryScalarFieldEnum[]
+}
+
+/**
+ * Store.suppliers
+ */
+export type Store$suppliersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Supplier
+   */
+  select?: Prisma.SupplierSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Supplier
+   */
+  omit?: Prisma.SupplierOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SupplierInclude<ExtArgs> | null
+  where?: Prisma.SupplierWhereInput
+  orderBy?: Prisma.SupplierOrderByWithRelationInput | Prisma.SupplierOrderByWithRelationInput[]
+  cursor?: Prisma.SupplierWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SupplierScalarFieldEnum | Prisma.SupplierScalarFieldEnum[]
+}
+
+/**
+ * Store.purchases
+ */
+export type Store$purchasesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Purchase
+   */
+  select?: Prisma.PurchaseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Purchase
+   */
+  omit?: Prisma.PurchaseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PurchaseInclude<ExtArgs> | null
+  where?: Prisma.PurchaseWhereInput
+  orderBy?: Prisma.PurchaseOrderByWithRelationInput | Prisma.PurchaseOrderByWithRelationInput[]
+  cursor?: Prisma.PurchaseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PurchaseScalarFieldEnum | Prisma.PurchaseScalarFieldEnum[]
+}
+
+/**
+ * Store.supplierLedgerEntries
+ */
+export type Store$supplierLedgerEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SupplierLedgerEntry
+   */
+  select?: Prisma.SupplierLedgerEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SupplierLedgerEntry
+   */
+  omit?: Prisma.SupplierLedgerEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SupplierLedgerEntryInclude<ExtArgs> | null
+  where?: Prisma.SupplierLedgerEntryWhereInput
+  orderBy?: Prisma.SupplierLedgerEntryOrderByWithRelationInput | Prisma.SupplierLedgerEntryOrderByWithRelationInput[]
+  cursor?: Prisma.SupplierLedgerEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SupplierLedgerEntryScalarFieldEnum | Prisma.SupplierLedgerEntryScalarFieldEnum[]
+}
+
+/**
+ * Store.cashSessions
+ */
+export type Store$cashSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CashSession
+   */
+  select?: Prisma.CashSessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CashSession
+   */
+  omit?: Prisma.CashSessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CashSessionInclude<ExtArgs> | null
+  where?: Prisma.CashSessionWhereInput
+  orderBy?: Prisma.CashSessionOrderByWithRelationInput | Prisma.CashSessionOrderByWithRelationInput[]
+  cursor?: Prisma.CashSessionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CashSessionScalarFieldEnum | Prisma.CashSessionScalarFieldEnum[]
+}
+
+/**
+ * Store.cashMovements
+ */
+export type Store$cashMovementsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CashMovement
+   */
+  select?: Prisma.CashMovementSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CashMovement
+   */
+  omit?: Prisma.CashMovementOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CashMovementInclude<ExtArgs> | null
+  where?: Prisma.CashMovementWhereInput
+  orderBy?: Prisma.CashMovementOrderByWithRelationInput | Prisma.CashMovementOrderByWithRelationInput[]
+  cursor?: Prisma.CashMovementWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CashMovementScalarFieldEnum | Prisma.CashMovementScalarFieldEnum[]
+}
+
+/**
+ * Store.expenseCategories
+ */
+export type Store$expenseCategoriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExpenseCategory
+   */
+  select?: Prisma.ExpenseCategorySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExpenseCategory
+   */
+  omit?: Prisma.ExpenseCategoryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExpenseCategoryInclude<ExtArgs> | null
+  where?: Prisma.ExpenseCategoryWhereInput
+  orderBy?: Prisma.ExpenseCategoryOrderByWithRelationInput | Prisma.ExpenseCategoryOrderByWithRelationInput[]
+  cursor?: Prisma.ExpenseCategoryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExpenseCategoryScalarFieldEnum | Prisma.ExpenseCategoryScalarFieldEnum[]
+}
+
+/**
+ * Store.expenses
+ */
+export type Store$expensesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Expense
+   */
+  select?: Prisma.ExpenseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Expense
+   */
+  omit?: Prisma.ExpenseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExpenseInclude<ExtArgs> | null
+  where?: Prisma.ExpenseWhereInput
+  orderBy?: Prisma.ExpenseOrderByWithRelationInput | Prisma.ExpenseOrderByWithRelationInput[]
+  cursor?: Prisma.ExpenseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExpenseScalarFieldEnum | Prisma.ExpenseScalarFieldEnum[]
+}
+
+/**
+ * Store.saleReturns
+ */
+export type Store$saleReturnsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SaleReturn
+   */
+  select?: Prisma.SaleReturnSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SaleReturn
+   */
+  omit?: Prisma.SaleReturnOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SaleReturnInclude<ExtArgs> | null
+  where?: Prisma.SaleReturnWhereInput
+  orderBy?: Prisma.SaleReturnOrderByWithRelationInput | Prisma.SaleReturnOrderByWithRelationInput[]
+  cursor?: Prisma.SaleReturnWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SaleReturnScalarFieldEnum | Prisma.SaleReturnScalarFieldEnum[]
 }
 
 /**

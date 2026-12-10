@@ -19,6 +19,7 @@
 .env
 .env.*
 !.env.example
+!.env.test.example
 
 # Prisma local development files
 /prisma/*.db

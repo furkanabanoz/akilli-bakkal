@@ -21,6 +21,14 @@ function getNumber(formData: FormData, key: string): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+function getBarcodes(formData: FormData) {
+  const raw = getText(formData, "barcodes") || getText(formData, "barcode");
+  return raw
+    .split(/[\n,;]+/)
+    .map((barcode) => barcode.trim())
+    .filter(Boolean);
+}
+
 const validUnits = Object.values(ProductUnit);
 
 export async function updateProduct(
@@ -37,7 +45,7 @@ export async function updateProduct(
   }
 
   const name = getText(formData, "name");
-  const barcode = getText(formData, "barcode");
+  const barcodes = getBarcodes(formData);
   const categoryId = getText(formData, "categoryId");
   const unitValue = getText(formData, "unit");
 
@@ -49,8 +57,9 @@ export async function updateProduct(
   const invalid =
     name.length < 2 ||
     name.length > 150 ||
-    (barcode.length > 0 &&
-      (barcode.length < 3 || barcode.length > 100)) ||
+    barcodes.length > 20 ||
+    new Set(barcodes).size !== barcodes.length ||
+    barcodes.some((barcode) => barcode.length < 3 || barcode.length > 100) ||
     purchasePrice === null ||
     salePrice === null ||
     vatRate === null ||
@@ -109,10 +118,10 @@ export async function updateProduct(
     }
   }
 
-  if (barcode) {
+  if (barcodes.length > 0) {
     const existingBarcode = await prisma.productBarcode.findFirst({
       where: {
-        barcode,
+        barcode: { in: barcodes },
         storeId,
         productId: {
           not: productId,
@@ -148,38 +157,17 @@ export async function updateProduct(
         throw new Error("PRODUCT_NOT_FOUND");
       }
 
-      const primaryBarcode = product.barcodes[0];
+      await tx.productBarcode.deleteMany({
+        where: { productId, storeId },
+      });
 
-      if (barcode) {
-        if (primaryBarcode) {
-          const updated = await tx.productBarcode.updateMany({
-            where: {
-              id: primaryBarcode.id,
-              productId,
-              storeId,
-            },
-            data: { barcode },
-          });
-
-          if (updated.count !== 1) {
-            throw new Error("PRODUCT_NOT_FOUND");
-          }
-        } else {
-          await tx.productBarcode.create({
-            data: {
-              barcode,
-              productId,
-              storeId,
-            },
-          });
-        }
-      } else if (primaryBarcode) {
-        await tx.productBarcode.deleteMany({
-          where: {
-            id: primaryBarcode.id,
+      if (barcodes.length > 0) {
+        await tx.productBarcode.createMany({
+          data: barcodes.map((barcode) => ({
+            barcode,
             productId,
             storeId,
-          },
+          })),
         });
       }
     });

@@ -44,10 +44,60 @@ export type StockMovementReason = (typeof StockMovementReason)[keyof typeof Stoc
 
 export const PaymentMethod = {
   CASH: 'CASH',
-  CARD: 'CARD'
+  CARD: 'CARD',
+  CREDIT: 'CREDIT'
 } as const
 
 export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
+
+
+export const CustomerLedgerType = {
+  CREDIT_SALE: 'CREDIT_SALE',
+  PAYMENT: 'PAYMENT',
+  SALE_RETURN: 'SALE_RETURN'
+} as const
+
+export type CustomerLedgerType = (typeof CustomerLedgerType)[keyof typeof CustomerLedgerType]
+
+
+export const SupplierLedgerType = {
+  PURCHASE: 'PURCHASE',
+  PAYMENT: 'PAYMENT'
+} as const
+
+export type SupplierLedgerType = (typeof SupplierLedgerType)[keyof typeof SupplierLedgerType]
+
+
+export const CashMovementType = {
+  SALE: 'SALE',
+  RETURN: 'RETURN',
+  CUSTOMER_PAYMENT: 'CUSTOMER_PAYMENT',
+  SUPPLIER_PAYMENT: 'SUPPLIER_PAYMENT',
+  PURCHASE: 'PURCHASE',
+  EXPENSE: 'EXPENSE',
+  MANUAL_IN: 'MANUAL_IN',
+  MANUAL_OUT: 'MANUAL_OUT'
+} as const
+
+export type CashMovementType = (typeof CashMovementType)[keyof typeof CashMovementType]
+
+
+export const SaleStatus = {
+  COMPLETED: 'COMPLETED',
+  PARTIALLY_RETURNED: 'PARTIALLY_RETURNED',
+  RETURNED: 'RETURNED',
+  VOIDED: 'VOIDED'
+} as const
+
+export type SaleStatus = (typeof SaleStatus)[keyof typeof SaleStatus]
+
+
+export const SaleReturnType = {
+  RETURN: 'RETURN',
+  CANCELLATION: 'CANCELLATION'
+} as const
+
+export type SaleReturnType = (typeof SaleReturnType)[keyof typeof SaleReturnType]
 
 
 export const ProductUnit = {

@@ -9,10 +9,12 @@ export const MAX_STOCK = new Prisma.Decimal("999999999.999");
 
 export type StockErrorCode =
   | "INVALID_QUANTITY"
+  | "INVALID_COUNT"
   | "INVALID_UNIT_QUANTITY"
   | "PRODUCT_NOT_FOUND"
   | "INSUFFICIENT_STOCK"
   | "STOCK_LIMIT_EXCEEDED"
+  | "STOCK_CHANGED"
   | "REASON_REQUIRED"
   | "NOTE_REQUIRED"
   | "NOTE_TOO_LONG";
@@ -30,11 +32,15 @@ export class StockError extends Error {
 export const stockErrorMessages: Record<StockErrorCode, string> = {
   INVALID_QUANTITY:
     "Miktar geçersiz. Sıfırdan büyük, en fazla 3 ondalıklı bir sayı gir.",
+  INVALID_COUNT:
+    "Sayım miktarı sıfır veya daha büyük, en fazla 3 ondalıklı olmalıdır.",
   INVALID_UNIT_QUANTITY:
     "Adet olarak takip edilen ürünlerde küsuratlı miktar girilemez.",
   PRODUCT_NOT_FOUND: "Ürün bulunamadı veya bu mağazaya ait değil.",
   INSUFFICIENT_STOCK: "Stok yetersiz. Çıkış miktarı mevcut stoktan fazla olamaz.",
   STOCK_LIMIT_EXCEEDED: "Stok miktarı izin verilen üst sınırı aşıyor.",
+  STOCK_CHANGED:
+    "Sayım sırasında stok değişti. Güncel miktarı kontrol edip tekrar deneyin.",
   REASON_REQUIRED: "Stok çıkışı için geçerli bir neden seç.",
   NOTE_REQUIRED: "\"Diğer\" nedeni için en az 3 karakterlik açıklama yaz.",
   NOTE_TOO_LONG: "Açıklama en fazla 300 karakter olabilir.",
@@ -86,6 +92,26 @@ function parseQuantity(raw: string, unit: string): Prisma.Decimal {
 
   if (quantity.lessThanOrEqualTo(0)) {
     throw new StockError("INVALID_QUANTITY");
+  }
+
+  if (unit === "PIECE" && !quantity.isInteger()) {
+    throw new StockError("INVALID_UNIT_QUANTITY");
+  }
+
+  return quantity;
+}
+
+function parseStockCount(raw: string, unit: string): Prisma.Decimal {
+  const normalized = raw.trim().replace(",", ".");
+
+  if (!/^\d{1,9}(\.\d{1,3})?$/.test(normalized)) {
+    throw new StockError("INVALID_COUNT");
+  }
+
+  const quantity = new Prisma.Decimal(normalized);
+
+  if (quantity.greaterThan(MAX_STOCK)) {
+    throw new StockError("STOCK_LIMIT_EXCEEDED");
   }
 
   if (unit === "PIECE" && !quantity.isInteger()) {
@@ -240,6 +266,70 @@ export async function removeStock(
       movementId: movement.id,
       stockBefore: stockBefore.toString(),
       stockAfter: stockAfter.toString(),
+    };
+  });
+}
+
+/** Reconcile inventory to a counted quantity without overwriting concurrent sales. */
+export async function setStockCount(
+  db: PrismaClient,
+  input: BaseInput,
+): Promise<StockResult> {
+  const note = cleanNote(input.note) ?? "Stok sayımı düzeltmesi";
+
+  return db.$transaction(async (tx) => {
+    const product = await tx.product.findFirst({
+      where: { id: input.productId, storeId: input.storeId },
+      select: { id: true, unit: true },
+    });
+
+    if (!product) throw new StockError("PRODUCT_NOT_FOUND");
+
+    const countedQuantity = parseStockCount(input.quantity, product.unit);
+    const inventory = await tx.inventory.upsert({
+      where: { productId: product.id },
+      create: {
+        productId: product.id,
+        storeId: input.storeId,
+        quantity: 0,
+      },
+      update: {},
+      select: { quantity: true },
+    });
+
+    const stockBefore = inventory.quantity;
+    const updated = await tx.inventory.updateMany({
+      where: {
+        productId: product.id,
+        storeId: input.storeId,
+        quantity: stockBefore,
+      },
+      data: { quantity: countedQuantity },
+    });
+
+    if (updated.count !== 1) {
+      throw new StockError("STOCK_CHANGED");
+    }
+
+    const movement = await tx.stockMovement.create({
+      data: {
+        productId: product.id,
+        storeId: input.storeId,
+        userId: input.userId,
+        type: "ADJUSTMENT",
+        reason: "COUNT_CORRECTION",
+        quantityChange: countedQuantity.minus(stockBefore),
+        stockBefore,
+        stockAfter: countedQuantity,
+        note,
+      },
+      select: { id: true },
+    });
+
+    return {
+      movementId: movement.id,
+      stockBefore: stockBefore.toString(),
+      stockAfter: countedQuantity.toString(),
     };
   });
 }

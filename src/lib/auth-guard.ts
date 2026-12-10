@@ -25,10 +25,18 @@ export async function requireUser() {
       role: true,
       storeId: true,
       active: true,
+      emailVerified: true,
+      authVersion: true,
     },
   });
 
-  if (!user || !user.active || !user.storeId) {
+  if (
+    !user ||
+    !user.active ||
+    !user.emailVerified ||
+    !user.storeId ||
+    user.authVersion !== session.user.authVersion
+  ) {
     redirect("/login");
   }
 

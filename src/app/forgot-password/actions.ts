@@ -5,8 +5,14 @@ import "server-only";
 import { randomBytes, createHash } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/mail";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { getAppUrl } from "@/lib/app-url";
 
 export async function requestPasswordReset(email: string) {
+  if (typeof email !== "string") {
+    return { success: false, error: "Geçerli bir e-posta girin." };
+  }
+
   const normalizedEmail = email.trim().toLowerCase();
 
   if (
@@ -18,6 +24,16 @@ export async function requestPasswordReset(email: string) {
 
   const genericMessage =
     "Bu e-posta kayıtlıysa şifre sıfırlama bağlantısı gönderilecektir.";
+
+  const rateLimit = await consumeRateLimit(
+    "password-reset",
+    normalizedEmail,
+    3,
+    60 * 60 * 1000,
+  );
+  if (!rateLimit.allowed) {
+    return { success: true, message: genericMessage };
+  }
 
   const user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
@@ -45,14 +61,8 @@ export async function requestPasswordReset(email: string) {
       },
     });
 
-    const appUrl = process.env.APP_URL;
-
-    if (!appUrl) {
-      throw new Error("APP_URL tanımlanmamış.");
-    }
-
-    const resetUrl = new URL("/reset-password", appUrl);
-    resetUrl.searchParams.set("token", rawToken);
+    const resetUrl = new URL("/reset-password", getAppUrl());
+    resetUrl.hash = new URLSearchParams({ token: rawToken }).toString();
 
     await sendPasswordResetEmail(
       normalizedEmail,
@@ -65,11 +75,10 @@ export async function requestPasswordReset(email: string) {
       where: { token: hashedToken },
     });
 
-    console.error("Şifre sıfırlama isteği hatası:", error);
+    console.error("Password reset processing failed.", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
 
-    return {
-      success: false,
-      error: "E-posta gönderilemedi. Lütfen tekrar deneyin.",
-    };
+    return { success: true, message: genericMessage };
   }
 }

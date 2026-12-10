@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
 import {
   PackagePlus,
   Package,
@@ -14,9 +13,7 @@ import {
   ArrowUpRight,
   ArrowLeft,
 } from "lucide-react";
-import { redirect } from "next/navigation";
-
-import { authOptions } from "@/lib/auth";
+import { requireUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 
@@ -53,11 +50,8 @@ function quantity(value: unknown) {
 export default async function ProductsPage({
   searchParams,
 }: Props) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.storeId) {
-    redirect("/login");
-  }
+  const user = await requireUser();
+  const canViewCosts = user.role !== "CASHIER";
 
   const params = await searchParams;
 
@@ -68,7 +62,7 @@ export default async function ProductsPage({
   const selectedCategory = getParam(params.category);
   const stockFilter = getParam(params.stock);
 
-  const storeId = session.user.storeId;
+  const storeId = user.storeId;
 
   // Kategorileri getir.
   const categories = await prisma.category.findMany({
@@ -482,13 +476,15 @@ export default async function ProductsPage({
                 </p>
               </div>
 
-              <Link
-                href="/products/new"
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
-              >
-                <PackagePlus size={17} />
-                Ürün ekle
-              </Link>
+              {canViewCosts && (
+                <Link
+                  href="/products/new"
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+                >
+                  <PackagePlus size={17} />
+                  Ürün ekle
+                </Link>
+              )}
             </div>
 
             {/* ARAMA */}
@@ -625,7 +621,9 @@ export default async function ProductsPage({
                     <th className="px-5 py-4">Ürün</th>
                     <th className="px-5 py-4">Barkod</th>
                     <th className="px-5 py-4">Kategori</th>
-                    <th className="px-5 py-4 text-right">Alış</th>
+                    {canViewCosts && (
+                      <th className="px-5 py-4 text-right">Alış</th>
+                    )}
                     <th className="px-5 py-4 text-right">Satış</th>
                     <th className="px-5 py-4 text-right">Stok</th>
                     <th className="px-5 py-4 text-right">İşlem</th>
@@ -688,9 +686,11 @@ export default async function ProductsPage({
                           </span>
                         </td>
 
-                        <td className="px-5 py-4 text-right tabular-nums text-gray-600">
-                          {money(product.purchasePrice)}
-                        </td>
+                        {canViewCosts && (
+                          <td className="px-5 py-4 text-right tabular-nums text-gray-600">
+                            {money(product.purchasePrice)}
+                          </td>
+                        )}
 
                         <td className="px-5 py-4 text-right font-semibold tabular-nums text-gray-900">
                           {money(product.salePrice)}

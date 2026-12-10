@@ -24,12 +24,20 @@ function getNumber(formData: FormData, key: string): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+function getBarcodes(formData: FormData) {
+  const raw = getText(formData, "barcodes") || getText(formData, "barcode");
+  return raw
+    .split(/[\n,;]+/)
+    .map((barcode) => barcode.trim())
+    .filter(Boolean);
+}
+
 export async function createProduct(formData: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
   const storeId = user.storeId;
 
   const name = getText(formData, "name");
-  const barcode = getText(formData, "barcode");
+  const barcodes = getBarcodes(formData);
   const categoryId = getText(formData, "categoryId");
   const rawUnit = getText(formData, "unit");
 
@@ -46,7 +54,9 @@ export async function createProduct(formData: FormData) {
   const invalid =
     name.length < 2 ||
     name.length > 150 ||
-    (barcode.length > 0 && (barcode.length < 3 || barcode.length > 100)) ||
+    barcodes.length > 20 ||
+    new Set(barcodes).size !== barcodes.length ||
+    barcodes.some((barcode) => barcode.length < 3 || barcode.length > 100) ||
     purchasePrice === null ||
     salePrice === null ||
     vatRate === null ||
@@ -78,9 +88,9 @@ export async function createProduct(formData: FormData) {
     }
   }
 
-  if (barcode) {
+  if (barcodes.length > 0) {
     const existingBarcode = await prisma.productBarcode.findFirst({
-      where: { barcode, storeId },
+      where: { barcode: { in: barcodes }, storeId },
       select: { id: true },
     });
 
@@ -134,13 +144,13 @@ export async function createProduct(formData: FormData) {
         },
       });
 
-      if (barcode) {
-        await tx.productBarcode.create({
-          data: {
+      if (barcodes.length > 0) {
+        await tx.productBarcode.createMany({
+          data: barcodes.map((barcode) => ({
             barcode,
             productId: product.id,
             storeId,
-          },
+          })),
         });
       }
 

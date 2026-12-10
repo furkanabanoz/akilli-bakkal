@@ -1,0 +1,200 @@
+import Link from "next/link";
+import { requireRole } from "@/lib/auth-guard";
+import { prisma } from "@/lib/prisma";
+import { createCustomer } from "./actions";
+
+export const dynamic = "force-dynamic";
+const PAGE_SIZE = 25;
+
+type Props = {
+  searchParams: Promise<{
+    q?: string | string[];
+    page?: string | string[];
+    error?: string | string[];
+  }>;
+};
+
+function param(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
+
+function money(value: unknown) {
+  return Number(value).toLocaleString("tr-TR", {
+    style: "currency",
+    currency: "TRY",
+  });
+}
+
+export default async function CustomersPage({ searchParams }: Props) {
+  const user = await requireRole(["OWNER", "MANAGER"]);
+  const params = await searchParams;
+  const query = param(params.q).trim().slice(0, 100);
+  const requestedPage = Number.parseInt(param(params.page), 10);
+  const page = Number.isFinite(requestedPage)
+    ? Math.max(1, requestedPage)
+    : 1;
+  const where = {
+    storeId: user.storeId,
+    ...(query
+      ? {
+          OR: [
+            { name: { contains: query, mode: "insensitive" as const } },
+            { phone: { contains: query } },
+            { email: { contains: query, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
+  const [customers, count] = await Promise.all([
+    prisma.customer.findMany({
+      where,
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        active: true,
+        balance: true,
+      },
+      orderBy: { name: "asc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    prisma.customer.count({ where }),
+  ]);
+  const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
+
+  return (
+    <main className="mx-auto min-h-screen max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <header>
+        <p className="text-sm font-semibold text-emerald-700">Müşteriler</p>
+        <h1 className="mt-1 text-3xl font-bold text-gray-950">Müşteri hesapları</h1>
+        <p className="mt-2 text-sm text-gray-600">
+          Müşteri bilgilerini, veresiye bakiyelerini ve hesap ekstrelerini yönetin.
+        </p>
+      </header>
+
+      {params.error && (
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          {param(params.error) === "validation"
+            ? "Müşteri bilgilerini kontrol edin."
+            : "İşlem tamamlanamadı."}
+        </p>
+      )}
+
+      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="font-semibold text-gray-900">Müşteri ekle</h2>
+        <form action={createCustomer} className="mt-4 grid gap-3 md:grid-cols-4">
+          <input
+            name="name"
+            required
+            minLength={2}
+            maxLength={100}
+            placeholder="Ad soyad"
+            aria-label="Müşteri adı"
+            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+          />
+          <input
+            name="phone"
+            maxLength={30}
+            placeholder="Telefon (isteğe bağlı)"
+            aria-label="Telefon"
+            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+          />
+          <input
+            name="email"
+            type="email"
+            maxLength={254}
+            placeholder="E-posta (isteğe bağlı)"
+            aria-label="E-posta"
+            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+          />
+          <button className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
+            Müşteriyi kaydet
+          </button>
+        </form>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="font-semibold text-gray-900">{count} müşteri</h2>
+          <form action="/customers" method="GET" className="flex gap-2">
+            <input
+              name="q"
+              defaultValue={query}
+              placeholder="Ad, telefon veya e-posta ara"
+              className="min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+            <button className="rounded-lg border px-3 py-2 text-sm font-medium">
+              Ara
+            </button>
+          </form>
+        </div>
+        {customers.length === 0 ? (
+          <p className="p-10 text-center text-sm text-gray-500">
+            Müşteri bulunamadı.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                <tr>
+                  <th className="px-5 py-3">Müşteri</th>
+                  <th className="px-5 py-3">İletişim</th>
+                  <th className="px-5 py-3 text-right">Bakiye</th>
+                  <th className="px-5 py-3">Durum</th>
+                  <th className="px-5 py-3">Hesap</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {customers.map((customer) => (
+                  <tr key={customer.id}>
+                    <td className="px-5 py-4 font-medium text-gray-900">
+                      {customer.name}
+                    </td>
+                    <td className="px-5 py-4 text-gray-600">
+                      {customer.phone || customer.email || "—"}
+                    </td>
+                    <td className="px-5 py-4 text-right font-semibold tabular-nums">
+                      {money(customer.balance)}
+                    </td>
+                    <td className="px-5 py-4">
+                      {customer.active ? "Aktif" : "Arşivlendi"}
+                    </td>
+                    <td className="px-5 py-4">
+                      <Link
+                        href={`/customers/${customer.id}`}
+                        className="font-semibold text-emerald-700 hover:underline"
+                      >
+                        Ekstre
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm">
+          <Link
+            aria-disabled={page <= 1}
+            className={page <= 1 ? "pointer-events-none text-gray-300" : "text-emerald-700"}
+            href={`/customers?q=${encodeURIComponent(query)}&page=${page - 1}`}
+          >
+            Önceki
+          </Link>
+          <span className="text-gray-500">
+            Sayfa {page} / {pageCount}
+          </span>
+          <Link
+            aria-disabled={page >= pageCount}
+            className={page >= pageCount ? "pointer-events-none text-gray-300" : "text-emerald-700"}
+            href={`/customers?q=${encodeURIComponent(query)}&page=${page + 1}`}
+          >
+            Sonraki
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}

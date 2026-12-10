@@ -8,12 +8,14 @@ declare module "next-auth" {
       id: string;
       role: UserRole;
       storeId: string;
+      authVersion: number;
     } & DefaultSession["user"];
   }
 
   interface User {
     role: UserRole;
     storeId: string;
+    authVersion: number;
   }
 }
 
@@ -22,5 +24,7 @@ declare module "next-auth/jwt" {
     id: string;
     role: UserRole;
     storeId: string;
+    authVersion: number;
+    invalidated: boolean;
   }
 }

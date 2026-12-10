@@ -1,15 +1,14 @@
 
 import Link from "next/link";
-import { getServerSession } from "next-auth";
 import {
   ArrowLeft,
   Barcode,
   Boxes,
   Save,
 } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
-import { authOptions } from "@/lib/auth";
+import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 import { updateProduct } from "./actions";
@@ -48,11 +47,7 @@ export default async function EditProductPage({
   params,
   searchParams,
 }: EditProductPageProps) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id || !session.user.storeId) {
-    redirect("/login");
-  }
+  const user = await requireRole(["OWNER", "MANAGER"]);
 
   const [{ id: productId }, query] = await Promise.all([
     params,
@@ -62,7 +57,7 @@ export default async function EditProductPage({
   const product = await prisma.product.findFirst({
     where: {
       id: productId,
-      storeId: session.user.storeId,
+      storeId: user.storeId,
     },
     include: {
       category: {
@@ -89,7 +84,7 @@ export default async function EditProductPage({
 
   const categories = await prisma.category.findMany({
     where: {
-      storeId: session.user.storeId,
+      storeId: user.storeId,
     },
     select: {
       id: true,
@@ -183,26 +178,27 @@ export default async function EditProductPage({
 
             <div className="space-y-2">
               <label
-                htmlFor="barcode"
+                htmlFor="barcodes"
                 className="flex items-center gap-2 text-sm font-medium"
               >
                 <Barcode size={17} />
-                Barkod
+                Barkodlar
               </label>
-              <input
-                id="barcode"
-                name="barcode"
-                type="text"
-                maxLength={100}
-                minLength={3}
-                defaultValue={product.barcodes[0]?.barcode ?? ""}
+              <textarea
+                id="barcodes"
+                name="barcodes"
+                rows={3}
+                maxLength={2000}
+                defaultValue={product.barcodes
+                  .map((barcode) => barcode.barcode)
+                  .join("\n")}
                 autoComplete="off"
-                placeholder="Ürün barkodu (isteğe bağlı)"
+                placeholder="Her satıra bir barkod yazın (isteğe bağlı)"
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               />
               <p className="text-xs leading-5 text-gray-500">
-                Barkod alanını boş bırakırsan birincil barkod kaldırılır.
-                Diğer barkod kayıtları korunur.
+                En fazla 20 barkod. Satır sonu, virgül veya noktalı virgül
+                ayraç olarak kullanılabilir.
               </p>
             </div>
 

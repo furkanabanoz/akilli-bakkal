@@ -1,0 +1,49 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl || !process.env.AUTH_SECRET) {
+  throw new Error("E2E tests require a test database URL and AUTH_SECRET.");
+}
+
+const parsedDatabaseUrl = new URL(databaseUrl);
+const databaseName = decodeURIComponent(parsedDatabaseUrl.pathname.slice(1));
+const loopbackHosts = new Set(["127.0.0.1", "localhost", "::1"]);
+
+if (
+  !["postgres:", "postgresql:"].includes(parsedDatabaseUrl.protocol) ||
+  !loopbackHosts.has(parsedDatabaseUrl.hostname.replace(/^\[|\]$/g, "")) ||
+  !databaseName.startsWith("akilli_bakkal_acceptance_test_")
+) {
+  throw new Error(
+    "E2E tests only run against a local akilli_bakkal_acceptance_test database.",
+  );
+}
+
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: false,
+  workers: 1,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: "list",
+  use: {
+    ...devices["Desktop Chrome"],
+    baseURL,
+    trace: "retain-on-failure",
+  },
+  webServer: {
+    command: "pnpm exec next dev --hostname 127.0.0.1 --port 3100",
+    url: `${baseURL}/login`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      DATABASE_URL: databaseUrl,
+      AUTH_SECRET: process.env.AUTH_SECRET,
+      NEXTAUTH_URL: baseURL,
+      APP_URL: baseURL,
+    },
+  },
+});

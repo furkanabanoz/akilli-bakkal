@@ -5,6 +5,7 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { clearRateLimit, consumeRateLimit } from "@/lib/rate-limit";
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.AUTH_SECRET,
@@ -33,17 +34,37 @@ export const authOptions: NextAuthOptions = {
       },
 
       async authorize(credentials) {
-        if (!credentials?.email || !credentials.password) {
+        if (
+          !credentials?.email ||
+          !credentials.password ||
+          credentials.password.length > 1024
+        ) {
           return null;
         }
 
         const email = credentials.email.trim().toLowerCase();
+        if (
+          email.length > 254 ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        ) {
+          return null;
+        }
+
+        const rateLimit = await consumeRateLimit(
+          "login",
+          email,
+          10,
+          15 * 60 * 1000,
+        );
+        if (!rateLimit.allowed) {
+          return null;
+        }
 
         const user = await prisma.user.findUnique({
           where: { email },
         });
 
-        if (!user || !user.active) {
+        if (!user || !user.active || !user.emailVerified) {
           return null;
         }
 
@@ -56,12 +77,15 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
+        await clearRateLimit("login", email);
+
         return {
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role,
           storeId: user.storeId,
+          authVersion: user.authVersion,
         };
       },
     }),
@@ -73,6 +97,34 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = user.role;
         token.storeId = user.storeId;
+        token.authVersion = user.authVersion;
+        token.invalidated = false;
+      } else if (token.id && !token.invalidated) {
+        const currentUser = await prisma.user.findUnique({
+          where: { id: token.id },
+          select: {
+            active: true,
+            emailVerified: true,
+            role: true,
+            storeId: true,
+            authVersion: true,
+          },
+        });
+
+        if (
+          !currentUser ||
+          !currentUser.active ||
+          !currentUser.emailVerified ||
+          currentUser.authVersion !== token.authVersion
+        ) {
+          token.invalidated = true;
+          token.id = "";
+          token.storeId = "";
+        } else {
+          token.role = currentUser.role;
+          token.storeId = currentUser.storeId;
+          token.authVersion = currentUser.authVersion;
+        }
       }
 
       return token;
@@ -80,9 +132,10 @@ export const authOptions: NextAuthOptions = {
 
     async session({ session, token }) {
       if (session.user) {
-        session.user.id = token.id;
+        session.user.id = token.invalidated ? "" : token.id;
         session.user.role = token.role;
-        session.user.storeId = token.storeId;
+        session.user.storeId = token.invalidated ? "" : token.storeId;
+        session.user.authVersion = token.authVersion;
       }
 
       return session;

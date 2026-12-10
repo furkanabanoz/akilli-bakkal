@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   LockKeyhole,
@@ -16,10 +16,9 @@ import {
 import { resetPassword } from "./actions";
 
 export default function ResetPasswordPage() {
-  const params = useSearchParams();
   const router = useRouter();
-  const token = params.get("token") ?? "";
 
+  const resetToken = useRef("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -31,9 +30,28 @@ export default function ResetPasswordPage() {
   const passwordsMatch =
     confirmPassword.length > 0 && password === confirmPassword;
 
+  useEffect(() => {
+    const fragment = window.location.hash;
+    const token = new URLSearchParams(fragment.slice(1)).get("token");
+
+    if (token) {
+      resetToken.current = token;
+    }
+
+    if (fragment) {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}`,
+      );
+    }
+  }, []);
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+
+    const token = resetToken.current;
 
     if (!token || !/^[a-f0-9]{64}$/.test(token)) {
       setError("Şifre sıfırlama bağlantısı geçersiz.");
@@ -86,6 +104,16 @@ export default function ResetPasswordPage() {
             <p className="mt-2 text-sm text-slate-500">
               Hesabınız için yeni bir şifre belirleyin.
             </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Bağlantınız yoksa{" "}
+              <Link
+                href="/forgot-password"
+                className="font-medium text-emerald-700 underline"
+              >
+                yenisini isteyin
+              </Link>
+              .
+            </p>
           </div>
 
           <div className="mb-6">
@@ -97,27 +125,7 @@ export default function ResetPasswordPage() {
             </p>
           </div>
 
-          {!token ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-              <div className="flex items-center gap-2 text-red-700">
-                <AlertCircle size={20} />
-                <span className="font-semibold">
-                  Geçersiz bağlantı
-                </span>
-              </div>
-              <p className="mt-2 text-sm text-red-600">
-                Şifre sıfırlama bağlantısı eksik veya hatalı.
-                Lütfen yeni bir bağlantı isteyin.
-              </p>
-              <Link
-                href="/forgot-password"
-                className="mt-3 inline-block text-sm font-semibold text-red-700 underline"
-              >
-                Yeni bağlantı iste
-              </Link>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label
                   htmlFor="password"
@@ -239,8 +247,7 @@ export default function ResetPasswordPage() {
                 <LockKeyhole size={18} />
                 {busy ? "Şifre güncelleniyor..." : "Şifremi Güncelle"}
               </button>
-            </form>
-          )}
+          </form>
 
           <div className="mt-7 border-t border-slate-100 pt-5">
             <Link

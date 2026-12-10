@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import {
   Barcode,
@@ -26,6 +27,7 @@ import {
   Banknote,
   CreditCard,
   AlertCircle,
+  UserRound,
 } from "lucide-react";
 
 import { completeSale } from "./actions";
@@ -51,6 +53,11 @@ type Product = {
 type CartItem = {
   productId: string;
   quantity: number;
+};
+
+type CustomerOption = {
+  id: string;
+  name: string;
 };
 
 const currency = (value: number) =>
@@ -99,6 +106,10 @@ export default function PosTerminal({
   const lastBarcodeTimeRef = useRef(0);
   const barcodeFastRef = useRef(true);
   const barcodeProcessingRef = useRef(false);
+  const checkoutAttemptRef = useRef<{
+    fingerprint: string;
+    idempotencyKey: string;
+  } | null>(null);
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Tümü");
@@ -110,7 +121,15 @@ export default function PosTerminal({
   >({});
 
   const [paymentMethod, setPaymentMethod] =
-    useState<"CASH" | "CARD">("CASH");
+    useState<"CASH" | "CARD" | "CREDIT">("CASH");
+  const [customerQuery, setCustomerQuery] = useState("");
+  const [customerResults, setCustomerResults] = useState<CustomerOption[]>([]);
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<CustomerOption | null>(null);
+  const [customerSearchError, setCustomerSearchError] = useState("");
+  const [discountInput, setDiscountInput] = useState("0");
+  const [cashReceivedInput, setCashReceivedInput] = useState("");
+  const [receiptSaleId, setReceiptSaleId] = useState("");
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -186,6 +205,13 @@ export default function PosTerminal({
   );
 
   const subtotal = total - totalVat;
+  const discountValue = Number(discountInput.replace(",", "."));
+  const displayedDiscount =
+    Number.isFinite(discountValue) && discountValue > 0
+      ? Math.min(discountValue, total)
+      : 0;
+  const payableTotal = Math.max(0, total - displayedDiscount);
+  const receivedValue = Number(cashReceivedInput.replace(",", "."));
 
   const totalQuantity = cart.reduce(
     (sum, item) => sum + item.quantity,
@@ -196,6 +222,37 @@ export default function PosTerminal({
   useEffect(() => {
     searchRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    const q = customerQuery.trim();
+    if (paymentMethod !== "CREDIT" || q.length < 2 || selectedCustomer) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `/api/customers/search?q=${encodeURIComponent(q)}`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) throw new Error("customer search failed");
+        const data = (await response.json()) as {
+          customers: CustomerOption[];
+        };
+        setCustomerResults(data.customers);
+        setCustomerSearchError("");
+      } catch {
+        if (!controller.signal.aborted) {
+          setCustomerResults([]);
+          setCustomerSearchError("Müşteri araması yapılamadı.");
+        }
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [customerQuery, paymentMethod, selectedCustomer]);
 
   // Bekleyen barkod zamanlayıcısını temizle.
   useEffect(() => {
@@ -224,6 +281,7 @@ export default function PosTerminal({
 
     setError("");
     setSuccess("");
+    setReceiptSaleId("");
 
     if (product.stock <= 0) {
       setError(`${product.name}: Stokta ürün yok.`);
@@ -601,6 +659,7 @@ export default function PosTerminal({
 
     setCart([]);
     setQuantityInputs({});
+    checkoutAttemptRef.current = null;
     setError("");
     setSuccess("");
   }
@@ -616,13 +675,44 @@ export default function PosTerminal({
       setError("Önce sepete ürün ekleyin.");
       return;
     }
+    if (paymentMethod === "CREDIT" && !selectedCustomer) {
+      setError("Veresiye satış için önce müşteri seçin.");
+      return;
+    }
 
     setBusy(true);
 
     try {
+      const requestFingerprint = JSON.stringify({
+        cart: [...cart]
+          .map(({ productId, quantity }) => [productId, quantity])
+          .sort(([left], [right]) =>
+            String(left).localeCompare(String(right)),
+          ),
+        paymentMethod,
+        customerId: selectedCustomer?.id ?? null,
+        discount: discountInput.trim().replace(",", "."),
+        cashReceived:
+          paymentMethod === "CASH"
+            ? cashReceivedInput.trim().replace(",", ".")
+            : null,
+      });
+      let checkoutAttempt = checkoutAttemptRef.current;
+      if (checkoutAttempt?.fingerprint !== requestFingerprint) {
+        checkoutAttempt = {
+          fingerprint: requestFingerprint,
+          idempotencyKey: crypto.randomUUID(),
+        };
+        checkoutAttemptRef.current = checkoutAttempt;
+      }
+
       const result = await completeSale(
+        checkoutAttempt.idempotencyKey,
         cart,
         paymentMethod,
+        selectedCustomer?.id,
+        discountInput,
+        paymentMethod === "CASH" ? cashReceivedInput : "",
       );
 
       if (!result.success) {
@@ -634,6 +724,9 @@ export default function PosTerminal({
 
       setCart([]);
       setQuantityInputs({});
+      checkoutAttemptRef.current = null;
+      setDiscountInput("0");
+      setCashReceivedInput("");
 
       setQuery("");
       setCategory("Tümü");
@@ -643,6 +736,7 @@ export default function PosTerminal({
           Number(result.total),
         )} · No: ${result.saleId}`,
       );
+      setReceiptSaleId(result.saleId);
 
       router.refresh();
     } catch {
@@ -670,6 +764,10 @@ export default function PosTerminal({
       setError("Önce sepete ürün ekleyin.");
       return;
     }
+    if (paymentMethod === "CREDIT" && !selectedCustomer) {
+      setError("Veresiye satış için önce müşteri seçin.");
+      return;
+    }
 
     if (paymentMethod === "CARD") {
       setShowPos(true);
@@ -677,6 +775,16 @@ export default function PosTerminal({
     }
 
     await finalizeSale();
+  }
+
+  function choosePaymentMethod(method: "CASH" | "CARD" | "CREDIT") {
+    setPaymentMethod(method);
+    setError("");
+    if (method !== "CREDIT") {
+      setSelectedCustomer(null);
+      setCustomerQuery("");
+      setCustomerResults([]);
+    }
   }
 
   return (
@@ -1254,12 +1362,12 @@ export default function PosTerminal({
                 Ödeme yöntemi
               </p>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2">
 
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => setPaymentMethod("CASH")}
+                  onClick={() => choosePaymentMethod("CASH")}
                   className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
                     paymentMethod === "CASH"
                       ? "border-emerald-600 bg-emerald-50 text-emerald-800"
@@ -1273,7 +1381,7 @@ export default function PosTerminal({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => setPaymentMethod("CARD")}
+                  onClick={() => choosePaymentMethod("CARD")}
                   className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
                     paymentMethod === "CARD"
                       ? "border-emerald-600 bg-emerald-50 text-emerald-800"
@@ -1284,8 +1392,94 @@ export default function PosTerminal({
                   Kart
                 </button>
 
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => choosePaymentMethod("CREDIT")}
+                  className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-semibold transition sm:text-sm ${
+                    paymentMethod === "CREDIT"
+                      ? "border-amber-600 bg-amber-50 text-amber-800"
+                      : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                  }`}
+                >
+                  <UserRound size={18} />
+                  Veresiye
+                </button>
               </div>
             </div>
+
+            {paymentMethod === "CREDIT" && (
+              <div className="space-y-2">
+                <label htmlFor="credit-customer" className="text-sm font-semibold text-gray-800">
+                  Müşteri
+                </label>
+                {selectedCustomer ? (
+                  <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
+                    <span className="text-sm font-medium text-amber-950">
+                      {selectedCustomer.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCustomer(null);
+                        setCustomerQuery("");
+                        setCustomerResults([]);
+                      }}
+                      className="text-xs font-semibold text-amber-800 underline"
+                    >
+                      Değiştir
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      id="credit-customer"
+                      type="search"
+                      value={customerQuery}
+                      onChange={(event) => {
+                        setCustomerQuery(event.target.value);
+                        setCustomerResults([]);
+                        setCustomerSearchError("");
+                      }}
+                      placeholder="Müşteri adının en az 2 harfini yazın"
+                      autoComplete="off"
+                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-emerald-600"
+                    />
+                    {customerSearchError && (
+                      <p role="alert" className="text-xs text-red-700">
+                        {customerSearchError}
+                      </p>
+                    )}
+                    {customerResults.length > 0 && (
+                      <ul className="max-h-44 overflow-y-auto rounded-xl border border-gray-200 bg-white">
+                        {customerResults.map((customer) => (
+                          <li key={customer.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCustomer(customer);
+                                setCustomerQuery(customer.name);
+                                setCustomerResults([]);
+                              }}
+                              className="w-full px-3 py-2.5 text-left text-sm hover:bg-emerald-50"
+                            >
+                              {customer.name}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {customerQuery.trim().length >= 2 &&
+                      !customerSearchError &&
+                      customerResults.length === 0 && (
+                        <p className="text-xs text-gray-500">
+                          Sonuç yoksa önce müşteri kaydı oluşturun.
+                        </p>
+                      )}
+                  </>
+                )}
+              </div>
+            )}
 
             {/* FİYAT HESAPLAMALARI */}
 
@@ -1306,6 +1500,18 @@ export default function PosTerminal({
                 <span>{currency(totalVat)}</span>
               </div>
 
+              <label className="flex items-center justify-between gap-3 text-sm text-gray-600">
+                <span>İndirim (₺)</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={discountInput}
+                  onChange={(event) => setDiscountInput(event.target.value)}
+                  disabled={busy}
+                  className="w-32 rounded-lg border border-gray-200 px-3 py-2 text-right text-gray-900"
+                />
+              </label>
+
               <div className="rounded-2xl bg-emerald-50 p-4">
                 <div className="flex items-center justify-between gap-3">
 
@@ -1320,11 +1526,38 @@ export default function PosTerminal({
                   </div>
 
                   <p className="text-2xl font-bold text-emerald-900">
-                    {currency(total)}
+                    {currency(payableTotal)}
                   </p>
 
                 </div>
               </div>
+
+              {paymentMethod === "CASH" && (
+                <div className="space-y-2 rounded-xl border border-gray-200 p-3">
+                  <label className="flex items-center justify-between gap-3 text-sm">
+                    <span className="font-medium text-gray-700">Alınan nakit</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={cashReceivedInput}
+                      onChange={(event) => setCashReceivedInput(event.target.value)}
+                      disabled={busy}
+                      placeholder="0,00"
+                      className="w-32 rounded-lg border border-gray-200 px-3 py-2 text-right"
+                    />
+                  </label>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Para üstü</span>
+                    <span className="font-semibold">
+                      {currency(
+                        Number.isFinite(receivedValue)
+                          ? Math.max(0, receivedValue - payableTotal)
+                          : 0,
+                      )}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* HATA MESAJI */}
@@ -1356,6 +1589,14 @@ export default function PosTerminal({
                 />
 
                 <p>{success}</p>
+                {receiptSaleId && (
+                  <Link
+                    href={`/sales/history/${receiptSaleId}`}
+                    className="ml-auto shrink-0 font-semibold underline"
+                  >
+                    Fişi aç / yazdır
+                  </Link>
+                )}
               </div>
             )}
 

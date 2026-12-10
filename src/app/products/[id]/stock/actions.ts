@@ -5,7 +5,12 @@ import { redirect } from "next/navigation";
 import type { StockMovementReason } from "@/generated/prisma/client";
 import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
-import { addStock, removeStock, StockError } from "@/lib/stock";
+import {
+  addStock,
+  removeStock,
+  setStockCount,
+  StockError,
+} from "@/lib/stock";
 import type { StockResult } from "@/lib/stock";
 
 function getText(formData: FormData, key: string): string {
@@ -13,7 +18,11 @@ function getText(formData: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function done(productId: string, kind: "in" | "out", r: StockResult): never {
+function done(
+  productId: string,
+  kind: "in" | "out" | "count",
+  r: StockResult,
+): never {
   const qs = new URLSearchParams({
     success: kind,
     before: r.stockBefore,
@@ -22,7 +31,11 @@ function done(productId: string, kind: "in" | "out", r: StockResult): never {
   redirect(`/products/${encodeURIComponent(productId)}/stock?${qs}`);
 }
 
-function fail(productId: string, kind: "in" | "out", code: string): never {
+function fail(
+  productId: string,
+  kind: "in" | "out" | "count",
+  code: string,
+): never {
   const qs = new URLSearchParams({ error: code, form: kind });
   redirect(`/products/${encodeURIComponent(productId)}/stock?${qs}`);
 }
@@ -73,4 +86,30 @@ export async function removeStockAction(
   }
 
   done(productId, "out", result);
+}
+
+export async function setStockCountAction(
+  productId: string,
+  formData: FormData,
+) {
+  const user = await requireRole(["OWNER", "MANAGER"]);
+
+  let result: StockResult;
+  try {
+    result = await setStockCount(prisma, {
+      storeId: user.storeId,
+      userId: user.id,
+      productId,
+      quantity: getText(formData, "quantity"),
+      note: getText(formData, "note"),
+    });
+  } catch (error) {
+    if (error instanceof StockError) {
+      fail(productId, "count", error.code);
+    }
+    console.error("Stok sayım düzeltme hatası:", error);
+    fail(productId, "count", "SAVE_FAILED");
+  }
+
+  done(productId, "count", result);
 }

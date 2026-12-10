@@ -1,123 +1,362 @@
-
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ChartNoAxesCombined,
-} from "lucide-react";
-
+import { ArrowLeft, ChartNoAxesCombined } from "lucide-react";
 import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import ReportDashboard from "./report-dashboard";
 
 export const dynamic = "force-dynamic";
+const PAGE_SIZE = 100;
+const MAX_RANGE_DAYS = 366;
 
-export default async function ReportsPage() {
+type Props = {
+  searchParams: Promise<{
+    from?: string | string[];
+    to?: string | string[];
+    page?: string | string[];
+  }>;
+};
+
+type ProductAggregate = {
+  productId: string;
+  productName: string;
+  quantity: Prisma.Decimal;
+  revenue: Prisma.Decimal;
+  grossProfit: Prisma.Decimal;
+  itemCount: number;
+  unknownCostCount: number;
+};
+
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
+
+function parseDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
+    ? null
+    : date;
+}
+
+function parsePage(value: string) {
+  if (!/^[1-9]\d{0,5}$/.test(value)) return 1;
+  return Number(value);
+}
+
+export default async function ReportsPage({ searchParams }: Props) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  const params = await searchParams;
+  const today = new Date().toISOString().slice(0, 10);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const requestedFrom = first(params.from);
+  const requestedTo = first(params.to);
+  const requestedPage = parsePage(first(params.page));
+  let fromDate = parseDate(requestedFrom) ?? parseDate(monthStart)!;
+  let toDate = parseDate(requestedTo) ?? parseDate(today)!;
+  if (fromDate > toDate) [fromDate, toDate] = [toDate, fromDate];
+  if ((toDate.getTime() - fromDate.getTime()) / 86_400_000 >= MAX_RANGE_DAYS) {
+    fromDate = new Date(toDate.getTime() - (MAX_RANGE_DAYS - 1) * 86_400_000);
+  }
+  const endExclusive = new Date(toDate.getTime() + 86_400_000);
+  const dateWhere = { gte: fromDate, lt: endExclusive };
+  const dateRange = { storeId: user.storeId, createdAt: dateWhere };
+  const salesCount = await prisma.sale.count({ where: dateRange });
+  const totalPages = Math.max(1, Math.ceil(salesCount / PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
 
-  const [sales, inventory] = await Promise.all([
-    prisma.sale.findMany({
-      where: {
-        storeId: user.storeId,
-      },
-      include: {
-        user: {
-          select: {
-            name: true,
+  const [sales, inventory, salesSummary, returnsSummary, expensesSummary, expensesByCategory, cashByMethod, salesByMethod, returnsByMethod, productSales, productReturns] =
+    await Promise.all([
+      prisma.sale.findMany({
+        where: dateRange,
+        include: {
+          user: { select: { name: true } },
+          items: {
+            select: {
+              productName: true,
+              quantity: true,
+              lineTotal: true,
+              unitCost: true,
+            },
+          },
+          returns: { select: { total: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+      prisma.inventory.findMany({
+        where: { storeId: user.storeId, product: { active: true } },
+        select: {
+          quantity: true,
+          product: {
+            select: {
+              name: true,
+              purchasePrice: true,
+              minStock: true,
+            },
           },
         },
-        items: {
-          select: {
-            productName: true,
-            quantity: true,
-            lineTotal: true,
-            unitCost: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    }),
+      }),
+      prisma.sale.aggregate({
+        where: dateRange,
+        _sum: { total: true, subtotal: true, discountTotal: true },
+      }),
+      prisma.saleReturn.aggregate({
+        where: dateRange,
+        _sum: { total: true },
+      }),
+      prisma.expense.aggregate({
+        where: dateRange,
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      prisma.expense.groupBy({
+        by: ["categoryId"],
+        where: dateRange,
+        _sum: { amount: true },
+        orderBy: { categoryId: "asc" },
+      }),
+      prisma.cashMovement.groupBy({
+        by: ["method"],
+        where: { storeId: user.storeId, createdAt: dateWhere },
+        _sum: { amount: true },
+        orderBy: { method: "asc" },
+      }),
+      prisma.sale.groupBy({
+        by: ["paymentMethod"],
+        where: dateRange,
+        _sum: { total: true },
+        _count: { _all: true },
+      }),
+      prisma.saleReturn.groupBy({
+        by: ["method"],
+        where: { storeId: user.storeId, createdAt: dateWhere },
+        _sum: { total: true },
+      }),
+      prisma.$queryRaw<ProductAggregate[]>`
+        SELECT
+          si."productId" AS "productId",
+          si."productName" AS "productName",
+          COALESCE(SUM(si."quantity"), 0) AS "quantity",
+          COALESCE(SUM(si."lineTotal"), 0) AS "revenue",
+          COALESCE(SUM(CASE
+            WHEN si."unitCost" IS NOT NULL
+            THEN si."lineTotal" - si."unitCost" * si."quantity"
+            ELSE 0
+          END), 0) AS "grossProfit",
+          COUNT(*)::INTEGER AS "itemCount",
+          COALESCE(SUM(CASE WHEN si."unitCost" IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
+        FROM "SaleItem" si
+        JOIN "Sale" s ON s."id" = si."saleId"
+        WHERE s."storeId" = ${user.storeId}
+          AND s."createdAt" >= ${fromDate}
+          AND s."createdAt" < ${endExclusive}
+        GROUP BY si."productId", si."productName"
+      `,
+      prisma.$queryRaw<ProductAggregate[]>`
+        SELECT
+          si."productId" AS "productId",
+          si."productName" AS "productName",
+          COALESCE(SUM(sri."quantity"), 0) AS "quantity",
+          COALESCE(SUM(sri."lineTotal"), 0) AS "revenue",
+          COALESCE(SUM(CASE
+            WHEN si."unitCost" IS NOT NULL
+            THEN sri."lineTotal" - si."unitCost" * sri."quantity"
+            ELSE 0
+          END), 0) AS "grossProfit",
+          COUNT(*)::INTEGER AS "itemCount",
+          COALESCE(SUM(CASE WHEN si."unitCost" IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
+        FROM "SaleReturnItem" sri
+        JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
+        JOIN "SaleItem" si ON si."id" = sri."saleItemId"
+        WHERE sr."storeId" = ${user.storeId}
+          AND sr."createdAt" >= ${fromDate}
+          AND sr."createdAt" < ${endExclusive}
+        GROUP BY si."productId", si."productName"
+      `,
+    ]);
 
-    prisma.inventory.findMany({
-      where: {
-        storeId: user.storeId,
-        product: {
-          active: true,
-        },
-      },
-      select: {
-        quantity: true,
-        product: {
-          select: {
-            name: true,
-            purchasePrice: true,
-            minStock: true,
-          },
-        },
-      },
-    }),
-  ]);
-
-  const reportSales = sales.map((sale) => ({
-    id: sale.id,
-    createdAt: sale.createdAt.toISOString(),
-    total: Number(sale.total),
-    paymentMethod: sale.paymentMethod,
-    cashier: sale.user.name,
-    items: sale.items.map((item) => ({
-      productName: item.productName,
-      quantity: Number(item.quantity),
-      lineTotal: Number(item.lineTotal),
-      unitCost:
-        item.unitCost === null
-          ? null
-          : Number(item.unitCost),
-    })),
+  const categoryIds = expensesByCategory.map((row) => row.categoryId);
+  const categories = await prisma.expenseCategory.findMany({
+    where: { storeId: user.storeId, id: { in: categoryIds } },
+    select: { id: true, name: true },
+  });
+  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+  const expensePerformance = expensesByCategory.map((row) => ({
+    category: categoryNames.get(row.categoryId) || "Arşivlenmiş kategori",
+    amount: Number(row._sum.amount ?? 0),
   }));
-
-  const reportInventory = inventory.map((item) => ({
+  const performance = new Map<string, {
+    productId: string;
+    productName: string;
+    quantity: number;
+    revenue: number;
+    grossProfit: number;
+    itemCount: number;
+    unknownCostCount: number;
+  }>();
+  for (const row of productSales) {
+    performance.set(row.productId, {
+      productId: row.productId,
+      productName: row.productName,
+      quantity: Number(row.quantity),
+      revenue: Number(row.revenue),
+      grossProfit: Number(row.grossProfit),
+      itemCount: row.itemCount,
+      unknownCostCount: row.unknownCostCount,
+    });
+  }
+  for (const row of productReturns) {
+    const current = performance.get(row.productId) ?? {
+      productId: row.productId,
+      productName: row.productName,
+      quantity: 0,
+      revenue: 0,
+      grossProfit: 0,
+      itemCount: 0,
+      unknownCostCount: 0,
+    };
+    current.quantity -= Number(row.quantity);
+    current.revenue -= Number(row.revenue);
+    current.grossProfit -= Number(row.grossProfit);
+    current.itemCount -= row.itemCount;
+    current.unknownCostCount += row.unknownCostCount;
+    performance.set(row.productId, current);
+  }
+  const productPerformance = [...performance.values()]
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 100);
+  const inventoryReport = inventory.map((item) => ({
     productName: item.product.name,
     quantity: Number(item.quantity),
     purchasePrice: Number(item.product.purchasePrice),
     minStock: Number(item.product.minStock),
   }));
+  const cashTotals = cashByMethod.map((row) => ({
+    method: row.method || "OTHER",
+    amount: Number(row._sum.amount ?? 0),
+  }));
+  const returnedByMethod = new Map(
+    returnsByMethod.map((row) => [row.method, Number(row._sum.total ?? 0)]),
+  );
+  const salesByPaymentMethod = new Map(
+    salesByMethod.map((row) => [row.paymentMethod, row]),
+  );
+  const paymentMethods = new Set([
+    ...salesByPaymentMethod.keys(),
+    ...returnedByMethod.keys(),
+  ]);
+  const paymentTotals = [...paymentMethods].map((method) => {
+    const sale = salesByPaymentMethod.get(method);
+    return {
+      method,
+      amount: Number(sale?._sum.total ?? 0) - (returnedByMethod.get(method) ?? 0),
+      count: sale?._count._all ?? 0,
+    };
+  });
+  const salesReport = sales.map((sale) => ({
+    id: sale.id,
+    createdAt: sale.createdAt.toISOString(),
+    total: Number(sale.total),
+    returnedTotal: sale.returns.reduce((sum, entry) => sum + Number(entry.total), 0),
+    paymentMethod: sale.paymentMethod,
+    status: sale.status,
+    cashier: sale.user.name,
+    items: sale.items.map((item) => ({
+      productName: item.productName,
+      quantity: Number(item.quantity),
+      lineTotal: Number(item.lineTotal),
+      unitCost: item.unitCost === null ? null : Number(item.unitCost),
+    })),
+  }));
+  const totalRevenue = Number(salesSummary._sum.total ?? 0) - Number(returnsSummary._sum.total ?? 0);
+  const totalGrossSales = Number(salesSummary._sum.subtotal ?? 0);
+  const totalDiscount = Number(salesSummary._sum.discountTotal ?? 0);
+  const totalExpenses = Number(expensesSummary._sum.amount ?? 0);
+  const knownGrossProfit =
+    productSales.reduce((sum, row) => sum + Number(row.grossProfit), 0) -
+    productReturns.reduce((sum, row) => sum + Number(row.grossProfit), 0);
+  const unknownCostCount =
+    productSales.reduce((sum, row) => sum + row.unknownCostCount, 0) +
+    productReturns.reduce((sum, row) => sum + row.unknownCostCount, 0);
+  const exportUrl = (type: "activity" | "cash" | "products") =>
+    `/reports/export?type=${type}&from=${fromDate.toISOString().slice(0, 10)}&to=${toDate.toISOString().slice(0, 10)}`;
+  const todayUrl = `/reports?from=${today}&to=${today}`;
+  const monthUrl = `/reports?from=${monthStart}&to=${today}`;
+  const pageUrl = (value: number) =>
+    `/reports?from=${fromDate.toISOString().slice(0, 10)}&to=${toDate
+      .toISOString()
+      .slice(0, 10)}&page=${value}`;
 
   return (
     <main className="min-h-screen bg-[#f7f8fa] p-4 text-[#202923] sm:p-8">
       <div className="mx-auto max-w-[1500px] space-y-6">
-
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="flex size-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
               <ChartNoAxesCombined size={24} />
             </span>
-
             <div>
-              <h1 className="text-2xl font-bold sm:text-3xl">
-                Satış ve İşletme Raporları
-              </h1>
-
-              <p className="mt-1 text-sm text-gray-500">
-                Ciro, kârlılık, ürün ve işletme performansı
-              </p>
+              <h1 className="text-2xl font-bold sm:text-3xl">Satış ve İşletme Raporları</h1>
+              <p className="mt-1 text-sm text-gray-500">Günlük ve aylık satış, kâr, gider, kasa ve ürün performansı</p>
             </div>
           </div>
-
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium transition hover:bg-gray-50"
-          >
-            <ArrowLeft size={17} />
-            Ana sayfa
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={exportUrl("activity")} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
+              İşlem CSV
+            </a>
+            <a href={exportUrl("cash")} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">
+              Kasa CSV
+            </a>
+            <a href={exportUrl("products")} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">
+              Ürün CSV
+            </a>
+            <Link href="/" className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium hover:bg-gray-50">
+              <ArrowLeft size={17} /> Ana sayfa
+            </Link>
+          </div>
         </header>
 
-        <ReportDashboard
-          sales={reportSales}
-          inventory={reportInventory}
-        />
+        <form action="/reports" method="GET" className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+          <label className="text-sm font-medium">
+            Başlangıç tarihi
+            <input type="date" name="from" defaultValue={fromDate.toISOString().slice(0, 10)} className="mt-1 block rounded-lg border px-3 py-2" />
+          </label>
+          <label className="text-sm font-medium">
+            Bitiş tarihi
+            <input type="date" name="to" defaultValue={toDate.toISOString().slice(0, 10)} className="mt-1 block rounded-lg border px-3 py-2" />
+          </label>
+          <button className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold hover:bg-gray-50">Raporu görüntüle</button>
+          <Link href={todayUrl} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold hover:bg-gray-50">Bugün</Link>
+          <Link href={monthUrl} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold hover:bg-gray-50">Bu ay</Link>
+          <p className="text-xs text-gray-500">En fazla {MAX_RANGE_DAYS} günlük aralık gösterilir.</p>
+        </form>
 
+        <ReportDashboard
+          sales={salesReport}
+          inventory={inventoryReport}
+          products={productPerformance}
+          expenses={expensePerformance}
+          cashTotals={cashTotals}
+          payments={paymentTotals}
+          summary={{
+            salesCount,
+            grossSales: totalGrossSales,
+            discounts: totalDiscount,
+            netRevenue: totalRevenue,
+            grossProfit: knownGrossProfit,
+            unknownCostCount: Math.max(0, unknownCostCount),
+            expenses: totalExpenses,
+            netProfit: knownGrossProfit - totalExpenses,
+            expenseCount: expensesSummary._count._all,
+          }}
+          from={fromDate.toISOString().slice(0, 10)}
+          to={toDate.toISOString().slice(0, 10)}
+          page={page}
+          totalPages={totalPages}
+          pageUrl={pageUrl}
+        />
       </div>
     </main>
   );

@@ -1,0 +1,77 @@
+import { Prisma } from "@/generated/prisma/client";
+import type { Prisma as PrismaTypes } from "@/generated/prisma/client";
+
+export class CashSessionError extends Error {
+  constructor() {
+    super("CASH_SESSION_REQUIRED");
+    this.name = "CashSessionError";
+  }
+}
+
+export type CashMovementInput = {
+  storeId: string;
+  userId: string;
+  type:
+    | "SALE"
+    | "RETURN"
+    | "CUSTOMER_PAYMENT"
+    | "SUPPLIER_PAYMENT"
+    | "PURCHASE"
+    | "EXPENSE"
+    | "MANUAL_IN"
+    | "MANUAL_OUT";
+  method: "CASH" | "CARD";
+  amount: Prisma.Decimal;
+  note?: string | null;
+  saleId?: string;
+  saleReturnId?: string;
+  customerLedgerEntryId?: string;
+  supplierLedgerEntryId?: string;
+  expenseId?: string;
+};
+
+export async function createCashMovement(
+  tx: PrismaTypes.TransactionClient,
+  input: CashMovementInput,
+) {
+  if (
+    !input.storeId ||
+    !input.userId ||
+    !input.amount.isFinite() ||
+    input.amount.isZero() ||
+    input.amount.abs().greaterThan("9999999999.99") ||
+    (input.method !== "CASH" && input.method !== "CARD")
+  ) {
+    throw new Error("INVALID_CASH_MOVEMENT");
+  }
+
+  const session = await tx.cashSession.findFirst({
+    where: { storeId: input.storeId, closedAt: null },
+    select: { id: true },
+  });
+  if (!session) throw new CashSessionError();
+
+  const locked = await tx.cashSession.updateMany({
+    where: { id: session.id, storeId: input.storeId, closedAt: null },
+    data: { activityVersion: { increment: 1 } },
+  });
+  if (locked.count !== 1) throw new CashSessionError();
+
+  return tx.cashMovement.create({
+    data: {
+      storeId: input.storeId,
+      cashSessionId: session.id,
+      userId: input.userId,
+      saleId: input.saleId,
+      saleReturnId: input.saleReturnId,
+      customerLedgerEntryId: input.customerLedgerEntryId,
+      supplierLedgerEntryId: input.supplierLedgerEntryId,
+      expenseId: input.expenseId,
+      type: input.type,
+      method: input.method,
+      amount: input.amount,
+      note: input.note?.trim().slice(0, 300) || null,
+    },
+    select: { id: true },
+  });
+}

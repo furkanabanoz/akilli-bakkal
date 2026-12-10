@@ -1,6 +1,7 @@
 
 "use client";
 
+import Link from "next/link";
 import {
   Banknote,
   ShoppingCart,
@@ -15,7 +16,9 @@ type ReportSale = {
   id: string;
   createdAt: string;
   total: number;
-  paymentMethod: "CASH" | "CARD";
+  returnedTotal: number;
+  paymentMethod: "CASH" | "CARD" | "CREDIT";
+  status: "COMPLETED" | "PARTIALLY_RETURNED" | "RETURNED" | "VOIDED";
   cashier: string;
   items: {
     productName: string;
@@ -23,6 +26,30 @@ type ReportSale = {
     lineTotal: number;
     unitCost: number | null;
   }[];
+};
+
+type ReportProduct = {
+  productId: string;
+  productName: string;
+  quantity: number;
+  revenue: number;
+  grossProfit: number;
+  unknownCostCount: number;
+};
+
+type ReportExpense = { category: string; amount: number };
+type ReportPayment = { method: "CASH" | "CARD" | "CREDIT"; amount: number; count: number };
+type ReportCashTotal = { method: string; amount: number };
+type ReportSummary = {
+  salesCount: number;
+  grossSales: number;
+  discounts: number;
+  netRevenue: number;
+  grossProfit: number;
+  unknownCostCount: number;
+  expenses: number;
+  netProfit: number;
+  expenseCount: number;
 };
 
 type ReportInventory = {
@@ -35,6 +62,16 @@ type ReportInventory = {
 type ReportDashboardProps = {
   sales: ReportSale[];
   inventory: ReportInventory[];
+  products: ReportProduct[];
+  expenses: ReportExpense[];
+  cashTotals: ReportCashTotal[];
+  payments: ReportPayment[];
+  summary: ReportSummary;
+  from: string;
+  to: string;
+  page: number;
+  totalPages: number;
+  pageUrl: (page: number) => string;
 };
 
 const currency = new Intl.NumberFormat("tr-TR", {
@@ -54,51 +91,23 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", {
 export default function ReportDashboard({
   sales,
   inventory,
+  products,
+  expenses,
+  cashTotals,
+  payments,
+  summary,
+  from,
+  to,
+  page,
+  totalPages,
+  pageUrl,
 }: ReportDashboardProps) {
-  // SATIŞ HESAPLAMALARI
-
-  const revenue = sales.reduce(
-    (sum, sale) => sum + sale.total,
-    0
-  );
-
-  const cashSales = sales.filter(
-    (sale) => sale.paymentMethod === "CASH"
-  );
-
-  const cardSales = sales.filter(
-    (sale) => sale.paymentMethod === "CARD"
-  );
-
-  const cashTotal = cashSales.reduce(
-    (sum, sale) => sum + sale.total,
-    0
-  );
-
-  const cardTotal = cardSales.reduce(
-    (sum, sale) => sum + sale.total,
-    0
-  );
-
-  const allItems = sales.flatMap(
-    (sale) => sale.items
-  );
-
-  const knownCostItems = allItems.filter(
-    (item) => item.unitCost !== null
-  );
-
-  const grossProfit = knownCostItems.reduce(
-    (sum, item) =>
-      sum +
-      item.lineTotal -
-      item.unitCost! * item.quantity,
-    0
-  );
-
-  const totalItemCount = allItems.length;
-  const knownCostCount = knownCostItems.length;
-
+  const cashSales = payments.filter((payment) => payment.method === "CASH");
+  const cardSales = payments.filter((payment) => payment.method === "CARD");
+  const creditSales = payments.filter((payment) => payment.method === "CREDIT");
+  const cashTotal = cashSales.reduce((sum, payment) => sum + payment.amount, 0);
+  const cardTotal = cardSales.reduce((sum, payment) => sum + payment.amount, 0);
+  const creditTotal = creditSales.reduce((sum, payment) => sum + payment.amount, 0);
   // STOK HESAPLAMALARI
 
   const totalStock = inventory.reduce(
@@ -119,27 +128,41 @@ export default function ReportDashboard({
   const stats = [
     {
       label: "Toplam satış",
-      value: String(sales.length),
+      value: String(summary.salesCount),
       description: "Gerçekleşen işlem sayısı",
       icon: ShoppingCart,
     },
     {
       label: "Toplam ciro",
-      value: currency.format(revenue),
-      description: "Tüm satışların toplamı",
+      value: currency.format(summary.netRevenue),
+      description: "İndirimler ve iadeler düşüldükten sonra",
       icon: Banknote,
     },
     {
       label: "Brüt kâr",
-      value:
-        knownCostCount === totalItemCount
-          ? currency.format(grossProfit)
-          : "Eksik maliyet verisi",
-      description:
-        totalItemCount === 0
-          ? "Henüz satış kalemi yok"
-          : `${knownCostCount}/${totalItemCount} kalemin maliyeti kayıtlı`,
+      value: currency.format(summary.grossProfit),
+      description: summary.unknownCostCount > 0
+        ? `${summary.unknownCostCount} kalemde maliyet eksik; tutar eksik kalır`
+        : "Satış maliyeti ve iadeler düşüldükten sonra",
       icon: TrendingUp,
+    },
+    {
+      label: "Net kâr",
+      value: currency.format(summary.netProfit),
+      description: `${currency.format(summary.expenses)} işletme gideri düşüldü`,
+      icon: Wallet,
+    },
+    {
+      label: "İndirim",
+      value: currency.format(summary.discounts),
+      description: "Seçilen dönemde satışlarda uygulanan indirim",
+      icon: ShoppingCart,
+    },
+    {
+      label: "Gider",
+      value: currency.format(summary.expenses),
+      description: `${summary.expenseCount} gider kaydı`,
+      icon: Banknote,
     },
     {
       label: "Toplam stok",
@@ -199,7 +222,7 @@ export default function ReportDashboard({
 
       {/* ÖDEME YÖNTEMLERİ */}
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
         <article className="rounded-2xl border border-gray-200 bg-white p-5">
           <div className="flex items-center gap-3">
@@ -219,7 +242,7 @@ export default function ReportDashboard({
           </div>
 
           <p className="mt-4 text-sm text-gray-500">
-            {cashSales.length} işlem
+            {cashSales.reduce((sum, payment) => sum + payment.count, 0)} işlem
           </p>
         </article>
 
@@ -241,10 +264,107 @@ export default function ReportDashboard({
           </div>
 
           <p className="mt-4 text-sm text-gray-500">
-            {cardSales.length} işlem
+            {cardSales.reduce((sum, payment) => sum + payment.count, 0)} işlem
           </p>
         </article>
 
+        <article className="rounded-2xl border border-gray-200 bg-white p-5">
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-amber-50 p-3 text-amber-700">
+              <ShoppingCart size={21} />
+            </span>
+
+            <div>
+              <p className="text-sm text-gray-500">
+                Veresiye satışları
+              </p>
+
+              <p className="mt-1 text-xl font-bold">
+                {currency.format(creditTotal)}
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-4 text-sm text-gray-500">
+            {creditSales.reduce((sum, payment) => sum + payment.count, 0)} işlem
+          </p>
+        </article>
+
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-2">
+        <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 p-5">
+            <h2 className="font-semibold">Ürün performansı</h2>
+            <p className="mt-1 text-sm text-gray-500">Satışlar ve iadeler birlikte hesaplanır · İlk 100 ürün</p>
+          </div>
+          {products.length === 0 ? (
+            <p className="p-8 text-center text-sm text-gray-500">Bu dönemde ürün hareketi yok.</p>
+          ) : (
+            <div className="max-h-[440px] overflow-auto">
+              <table className="w-full min-w-[620px] text-left text-sm">
+                <thead className="sticky top-0 bg-gray-50 text-gray-500">
+                  <tr>
+                    <th className="px-4 py-3">Ürün</th>
+                    <th className="px-4 py-3 text-right">Net miktar</th>
+                    <th className="px-4 py-3 text-right">Net satış</th>
+                    <th className="px-4 py-3 text-right">Brüt kâr</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {products.map((product) => (
+                    <tr key={product.productId}>
+                      <td className="px-4 py-3 font-medium">{product.productName}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{quantityFormat.format(product.quantity)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{currency.format(product.revenue)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {product.unknownCostCount > 0 ? "Maliyet eksik" : currency.format(product.grossProfit)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </article>
+
+        <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 p-5">
+            <h2 className="font-semibold">Gider ve kasa hareketleri</h2>
+            <p className="mt-1 text-sm text-gray-500">Dönem aralığı: {from} – {to}</p>
+          </div>
+          <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold">Gider kategorileri</h3>
+              {expenses.length === 0 ? (
+                <p className="mt-3 text-sm text-gray-500">Gider kaydı yok.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-sm">
+                  {expenses.map((expense) => (
+                    <li key={expense.category} className="flex justify-between gap-3">
+                      <span>{expense.category}</span><span className="font-medium">{currency.format(expense.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold">Net kasa hareketi</h3>
+              {cashTotals.length === 0 ? (
+                <p className="mt-3 text-sm text-gray-500">Kasa hareketi yok.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-sm">
+                  {cashTotals.map((movement) => (
+                    <li key={movement.method} className="flex justify-between gap-3">
+                      <span>{movement.method === "CASH" ? "Nakit" : movement.method === "CARD" ? "Kart" : movement.method}</span>
+                      <span className="font-medium">{currency.format(movement.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </article>
       </section>
 
       {/* KRİTİK STOKLAR */}
@@ -334,7 +454,7 @@ export default function ReportDashboard({
               </h2>
 
               <p className="mt-1 text-sm text-gray-500">
-                En yeni satışlar önce gösterilir.
+                En yeni satışlar önce gösterilir. Sayfa başına 100 kayıt.
               </p>
             </div>
           </div>
@@ -358,11 +478,15 @@ export default function ReportDashboard({
                   </th>
 
                   <th className="px-5 py-3 font-medium">
-                    Ürün sayısı
+                    Ürün miktarı
                   </th>
 
                   <th className="px-5 py-3 font-medium">
                     Ödeme
+                  </th>
+
+                  <th className="px-5 py-3 font-medium">
+                    Durum
                   </th>
 
                   <th className="px-5 py-3 text-right font-medium">
@@ -388,7 +512,9 @@ export default function ReportDashboard({
                     </td>
 
                     <td className="px-5 py-4">
-                      {sale.items.length}
+                      {quantityFormat.format(
+                        sale.items.reduce((sum, item) => sum + item.quantity, 0),
+                      )}
                     </td>
 
                     <td className="px-5 py-4">
@@ -396,17 +522,36 @@ export default function ReportDashboard({
                         className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
                           sale.paymentMethod === "CASH"
                             ? "bg-emerald-50 text-emerald-700"
-                            : "bg-blue-50 text-blue-700"
+                            : sale.paymentMethod === "CARD"
+                              ? "bg-blue-50 text-blue-700"
+                              : "bg-amber-50 text-amber-700"
                         }`}
                       >
                         {sale.paymentMethod === "CASH"
                           ? "Nakit"
-                          : "Kart"}
+                          : sale.paymentMethod === "CARD"
+                            ? "Kart"
+                            : "Veresiye"}
                       </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      {sale.status === "VOIDED"
+                        ? "İptal edildi"
+                        : sale.status === "RETURNED"
+                          ? "İade edildi"
+                          : sale.status === "PARTIALLY_RETURNED"
+                            ? "Kısmi iade"
+                            : "Tamamlandı"}
                     </td>
 
                     <td className="whitespace-nowrap px-5 py-4 text-right font-semibold">
                       {currency.format(sale.total)}
+                      {sale.returnedTotal > 0 && (
+                        <span className="mt-1 block text-xs font-normal text-rose-700">
+                          İade: {currency.format(sale.returnedTotal)}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -415,20 +560,51 @@ export default function ReportDashboard({
               <tfoot className="border-t border-gray-200 bg-gray-50">
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={5}
                     className="px-5 py-4 font-semibold"
                   >
-                    Genel toplam
+                    Rapor net geliri
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4 text-right font-bold">
-                    {currency.format(revenue)}
+                    {currency.format(summary.netRevenue)}
                   </td>
                 </tr>
               </tfoot>
             </table>
           </div>
         )}
+        <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-5 py-4">
+          <span className="text-sm text-gray-500">
+            Sayfa {page} / {totalPages}
+          </span>
+          <div className="flex gap-2">
+            {page > 1 ? (
+              <Link
+                href={pageUrl(page - 1)}
+                className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50"
+              >
+                Önceki
+              </Link>
+            ) : (
+              <span className="rounded-lg border border-gray-100 px-3 py-2 text-sm text-gray-400">
+                Önceki
+              </span>
+            )}
+            {page < totalPages ? (
+              <Link
+                href={pageUrl(page + 1)}
+                className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50"
+              >
+                Sonraki
+              </Link>
+            ) : (
+              <span className="rounded-lg border border-gray-100 px-3 py-2 text-sm text-gray-400">
+                Sonraki
+              </span>
+            )}
+          </div>
+        </div>
       </section>
 
     </div>

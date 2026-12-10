@@ -120,10 +120,11 @@ export default function ProductIdentityFields({
   initialName?: string;
 }) {
   const [name, setName] = useState(initialName);
-  const [barcode, setBarcode] = useState("");
+  const [barcodes, setBarcodes] = useState("");
 
   const nameSearch = useProductSearch(name, "name", 2);
-  const barcodeSearch = useProductSearch(barcode, "barcode", 3);
+  const firstBarcode = barcodes.split(/[\n,;]+/)[0]?.trim() ?? "";
+  const barcodeSearch = useProductSearch(firstBarcode, "barcode", 3);
 
   const normalizedName = name.trim().toLocaleLowerCase("tr-TR");
 
@@ -132,7 +133,7 @@ export default function ProductIdentityFields({
   );
 
   const barcodeMatches = barcodeSearch.results.filter((product) =>
-    product.barcodes.includes(barcode.trim()),
+    product.barcodes.includes(firstBarcode),
   );
 
   return (
@@ -203,25 +204,26 @@ export default function ProductIdentityFields({
 
       <div className="space-y-2">
         <label
-          htmlFor="barcode"
+          htmlFor="barcodes"
           className="flex items-center gap-2 text-sm font-medium"
         >
           <Barcode size={17} />
-          Barkod
+          Barkodlar
         </label>
-        <input
-          id="barcode"
-          name="barcode"
-          type="text"
-          maxLength={100}
+        <textarea
+          id="barcodes"
+          name="barcodes"
+          rows={3}
+          maxLength={2000}
           autoComplete="off"
-          value={barcode}
-          onChange={(event) => setBarcode(event.target.value)}
-          placeholder="Ürün barkodunu gir (isteğe bağlı)"
+          value={barcodes}
+          onChange={(event) => setBarcodes(event.target.value)}
+          placeholder={"Her satıra bir barkod yazın (isteğe bağlı)\n8690000000000"}
           className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
         />
         <p className="text-xs text-gray-500">
-          Aynı mağazada bir barkod yalnızca bir ürüne atanabilir.
+          En fazla 20 barkod ekleyebilirsiniz. Her satıra bir barkod yazın;
+          virgül ve noktalı virgül de ayraç olarak kullanılabilir.
         </p>
 
         {barcodeMatches.length > 0 && (

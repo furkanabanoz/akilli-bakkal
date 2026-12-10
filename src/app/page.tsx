@@ -1,7 +1,5 @@
 
 import Link from "next/link";
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
 import {
   Boxes,
   CircleAlert,
@@ -15,9 +13,15 @@ import {
   ChartNoAxesCombined,
   ArrowRight,
   History,
+  UsersRound,
+  Tags,
+  ContactRound,
+  Truck,
+  FilePlus2,
+  Wallet,
 } from "lucide-react";
 
-import { authOptions } from "@/lib/auth";
+import { requireUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 
@@ -67,16 +71,47 @@ const navigation = [
     icon: ChartNoAxesCombined,
     roles: ["OWNER", "MANAGER"],
   },
+  {
+    label: "Personel",
+    href: "/staff",
+    icon: UsersRound,
+    roles: ["OWNER"],
+  },
+  {
+    label: "Kategoriler",
+    href: "/categories",
+    icon: Tags,
+    roles: ["OWNER", "MANAGER"],
+  },
+  {
+    label: "Müşteriler",
+    href: "/customers",
+    icon: ContactRound,
+    roles: ["OWNER", "MANAGER"],
+  },
+  {
+    label: "Tedarikçiler",
+    href: "/suppliers",
+    icon: Truck,
+    roles: ["OWNER", "MANAGER"],
+  },
+  {
+    label: "Alış Faturaları",
+    href: "/purchases",
+    icon: FilePlus2,
+    roles: ["OWNER", "MANAGER"],
+  },
+  {
+    label: "Kasa ve Giderler",
+    href: "/cash",
+    icon: Wallet,
+    roles: ["OWNER", "MANAGER", "CASHIER"],
+  },
 ] as const;
 
 export default async function Home() {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id || !session.user.storeId) {
-    redirect("/login");
-  }
-
-  const storeId = session.user.storeId;
+  const user = await requireUser();
+  const storeId = user.storeId;
 
   const [
     store,
@@ -189,7 +224,7 @@ export default async function Home() {
   ];
 
   const storeName = store?.name ?? "Mağaza";
-  const userName = session.user.name ?? "Hoş geldin";
+  const userName = user.name ?? "Hoş geldin";
 
   return (
     <main className="min-h-screen bg-[#f7f8fa] text-[#202923]">
@@ -222,7 +257,7 @@ export default async function Home() {
           <nav aria-label="Ana menü" className="space-y-1">
             {navigation
   .filter((item) =>
-  (item.roles as readonly string[]).includes(session.user.role)
+  (item.roles as readonly string[]).includes(user.role)
 )
   .map((item) => {
               const Icon = item.icon;
@@ -370,8 +405,8 @@ export default async function Home() {
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {/* Yalnızca OWNER ve MANAGER ürün ekleyebilir */}
-            {(session.user.role === "OWNER" ||
-              session.user.role === "MANAGER") && (
+            {(user.role === "OWNER" ||
+              user.role === "MANAGER") && (
               <Link
                 href="/products/new"
                 className="flex min-h-24 flex-col justify-between rounded-xl bg-emerald-700 p-4 text-white transition hover:bg-emerald-800"
@@ -433,8 +468,8 @@ export default async function Home() {
             </Link>
 
             {/* Yalnızca OWNER ve MANAGER raporları görüntüleyebilir */}
-            {(session.user.role === "OWNER" ||
-              session.user.role === "MANAGER") && (
+            {(user.role === "OWNER" ||
+              user.role === "MANAGER") && (
               <Link
                 href="/reports"
                 className="flex min-h-24 flex-col justify-between rounded-xl border border-gray-200 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"

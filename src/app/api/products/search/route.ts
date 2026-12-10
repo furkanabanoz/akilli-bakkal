@@ -16,10 +16,21 @@ export async function GET(request: Request) {
   // Rol ve aktiflik her istekte veritabanından doğrulanır.
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { role: true, storeId: true, active: true },
+    select: {
+      role: true,
+      storeId: true,
+      active: true,
+      emailVerified: true,
+      authVersion: true,
+    },
   });
 
-  if (!user || !user.active) {
+  if (
+    !user ||
+    !user.active ||
+    !user.emailVerified ||
+    user.authVersion !== session.user.authVersion
+  ) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
