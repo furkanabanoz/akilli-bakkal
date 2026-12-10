@@ -71,6 +71,7 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   stockMovements StockMovement[]
+  passwordResetTokens PasswordResetToken[]
 
   store Store  @relation(fields: [storeId], references: [id], onDelete: Restrict)
   sales Sale[]
@@ -208,4 +209,17 @@ model SaleItem {
 
   @@index([saleId])
   @@index([productId])
+
+}
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }

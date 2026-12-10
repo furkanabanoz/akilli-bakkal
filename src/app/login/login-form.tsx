@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { LockKeyhole, Store } from "lucide-react";
 
 export default function LoginForm() {
@@ -88,6 +90,15 @@ export default function LoginForm() {
               placeholder="ornek@market.com"
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
             />
+
+            <div className="mt-2 text-right">
+              <Link
+                href="/forgot-password"
+                className="text-sm font-medium text-emerald-700 hover:text-emerald-800 hover:underline"
+              >
+                Şifremi Unuttum
+              </Link>
+            </div>
           </div>
 
           <div>
