@@ -405,8 +405,10 @@ export const ModelName = {
   ProductBarcode: 'ProductBarcode',
   StockMovement: 'StockMovement',
   Sale: 'Sale',
+  SalePayment: 'SalePayment',
   SaleItem: 'SaleItem',
   SaleReturn: 'SaleReturn',
+  SaleReturnPayment: 'SaleReturnPayment',
   SaleReturnItem: 'SaleReturnItem',
   PasswordResetToken: 'PasswordResetToken',
   EmailVerificationToken: 'EmailVerificationToken',
@@ -437,7 +439,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "store" | "user" | "category" | "product" | "inventory" | "productBarcode" | "stockMovement" | "sale" | "saleItem" | "saleReturn" | "saleReturnItem" | "passwordResetToken" | "emailVerificationToken" | "rateLimitBucket" | "auditEvent" | "customer" | "customerLedgerEntry" | "supplier" | "purchase" | "purchaseItem" | "supplierLedgerEntry" | "cashSession" | "cashMovement" | "expenseCategory" | "expense"
+    modelProps: "store" | "user" | "category" | "product" | "inventory" | "productBarcode" | "stockMovement" | "sale" | "salePayment" | "saleItem" | "saleReturn" | "saleReturnPayment" | "saleReturnItem" | "passwordResetToken" | "emailVerificationToken" | "rateLimitBucket" | "auditEvent" | "customer" | "customerLedgerEntry" | "supplier" | "purchase" | "purchaseItem" | "supplierLedgerEntry" | "cashSession" | "cashMovement" | "expenseCategory" | "expense"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1033,6 +1035,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SalePayment: {
+      payload: Prisma.$SalePaymentPayload<ExtArgs>
+      fields: Prisma.SalePaymentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SalePaymentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SalePaymentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>
+        }
+        findFirst: {
+          args: Prisma.SalePaymentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SalePaymentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>
+        }
+        findMany: {
+          args: Prisma.SalePaymentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>[]
+        }
+        create: {
+          args: Prisma.SalePaymentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>
+        }
+        createMany: {
+          args: Prisma.SalePaymentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SalePaymentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>[]
+        }
+        delete: {
+          args: Prisma.SalePaymentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>
+        }
+        update: {
+          args: Prisma.SalePaymentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>
+        }
+        deleteMany: {
+          args: Prisma.SalePaymentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SalePaymentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SalePaymentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>[]
+        }
+        upsert: {
+          args: Prisma.SalePaymentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SalePaymentPayload>
+        }
+        aggregate: {
+          args: Prisma.SalePaymentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSalePayment>
+        }
+        groupBy: {
+          args: Prisma.SalePaymentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SalePaymentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SalePaymentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SalePaymentCountAggregateOutputType> | number
+        }
+      }
+    }
     SaleItem: {
       payload: Prisma.$SaleItemPayload<ExtArgs>
       fields: Prisma.SaleItemFieldRefs
@@ -1178,6 +1254,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.SaleReturnCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.SaleReturnCountAggregateOutputType> | number
+        }
+      }
+    }
+    SaleReturnPayment: {
+      payload: Prisma.$SaleReturnPaymentPayload<ExtArgs>
+      fields: Prisma.SaleReturnPaymentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SaleReturnPaymentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SaleReturnPaymentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>
+        }
+        findFirst: {
+          args: Prisma.SaleReturnPaymentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SaleReturnPaymentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>
+        }
+        findMany: {
+          args: Prisma.SaleReturnPaymentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>[]
+        }
+        create: {
+          args: Prisma.SaleReturnPaymentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>
+        }
+        createMany: {
+          args: Prisma.SaleReturnPaymentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SaleReturnPaymentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>[]
+        }
+        delete: {
+          args: Prisma.SaleReturnPaymentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>
+        }
+        update: {
+          args: Prisma.SaleReturnPaymentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>
+        }
+        deleteMany: {
+          args: Prisma.SaleReturnPaymentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SaleReturnPaymentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SaleReturnPaymentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>[]
+        }
+        upsert: {
+          args: Prisma.SaleReturnPaymentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaleReturnPaymentPayload>
+        }
+        aggregate: {
+          args: Prisma.SaleReturnPaymentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSaleReturnPayment>
+        }
+        groupBy: {
+          args: Prisma.SaleReturnPaymentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SaleReturnPaymentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SaleReturnPaymentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SaleReturnPaymentCountAggregateOutputType> | number
         }
       }
     }
@@ -2450,6 +2600,17 @@ export const SaleScalarFieldEnum = {
 export type SaleScalarFieldEnum = (typeof SaleScalarFieldEnum)[keyof typeof SaleScalarFieldEnum]
 
 
+export const SalePaymentScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  saleId: 'saleId',
+  method: 'method',
+  amount: 'amount'
+} as const
+
+export type SalePaymentScalarFieldEnum = (typeof SalePaymentScalarFieldEnum)[keyof typeof SalePaymentScalarFieldEnum]
+
+
 export const SaleItemScalarFieldEnum = {
   id: 'id',
   saleId: 'saleId',
@@ -2480,6 +2641,18 @@ export const SaleReturnScalarFieldEnum = {
 } as const
 
 export type SaleReturnScalarFieldEnum = (typeof SaleReturnScalarFieldEnum)[keyof typeof SaleReturnScalarFieldEnum]
+
+
+export const SaleReturnPaymentScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  saleReturnId: 'saleReturnId',
+  salePaymentId: 'salePaymentId',
+  method: 'method',
+  amount: 'amount'
+} as const
+
+export type SaleReturnPaymentScalarFieldEnum = (typeof SaleReturnPaymentScalarFieldEnum)[keyof typeof SaleReturnPaymentScalarFieldEnum]
 
 
 export const SaleReturnItemScalarFieldEnum = {
@@ -3102,8 +3275,10 @@ export type GlobalOmitConfig = {
   productBarcode?: Prisma.ProductBarcodeOmit
   stockMovement?: Prisma.StockMovementOmit
   sale?: Prisma.SaleOmit
+  salePayment?: Prisma.SalePaymentOmit
   saleItem?: Prisma.SaleItemOmit
   saleReturn?: Prisma.SaleReturnOmit
+  saleReturnPayment?: Prisma.SaleReturnPaymentOmit
   saleReturnItem?: Prisma.SaleReturnItemOmit
   passwordResetToken?: Prisma.PasswordResetTokenOmit
   emailVerificationToken?: Prisma.EmailVerificationTokenOmit

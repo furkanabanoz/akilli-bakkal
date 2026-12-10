@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
+import { paymentMethodLabel } from "@/lib/payment-labels";
 
 const MAX_ROWS = 10_000;
 
@@ -248,6 +249,7 @@ export async function GET(request: Request) {
         discountTotal: true,
         paymentMethod: true,
         status: true,
+        payments: { select: { method: true, amount: true } },
       },
       orderBy: { createdAt: "asc" },
       take: MAX_ROWS + 1,
@@ -261,6 +263,7 @@ export async function GET(request: Request) {
         total: true,
         method: true,
         type: true,
+        payments: { select: { method: true, amount: true } },
       },
       orderBy: { createdAt: "asc" },
       take: MAX_ROWS + 1,
@@ -286,7 +289,12 @@ export async function GET(request: Request) {
       sale.createdAt.toISOString(),
       sale.id,
       `İndirim: ${sale.discountTotal}`,
-      sale.paymentMethod,
+      sale.payments
+        .map(
+          (payment) =>
+            `${paymentMethodLabel(payment.method)}: ${Number(payment.amount).toFixed(2)}`,
+        )
+        .join("; ") || paymentMethodLabel(sale.paymentMethod),
       Number(sale.total),
       sale.status,
     ]),
@@ -295,7 +303,12 @@ export async function GET(request: Request) {
       entry.createdAt.toISOString(),
       entry.id,
       `Satış: ${entry.saleId}`,
-      entry.method,
+      entry.payments
+        .map(
+          (payment) =>
+            `${paymentMethodLabel(payment.method)}: ${Number(payment.amount).toFixed(2)}`,
+        )
+        .join("; ") || paymentMethodLabel(entry.method),
       -Number(entry.total),
       entry.type,
     ]),

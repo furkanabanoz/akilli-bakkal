@@ -255,6 +255,7 @@ export type SaleReturnWhereInput = {
   stockMovements?: Prisma.StockMovementListRelationFilter
   customerLedgerEntries?: Prisma.CustomerLedgerEntryListRelationFilter
   cashMovements?: Prisma.CashMovementListRelationFilter
+  payments?: Prisma.SaleReturnPaymentListRelationFilter
 }
 
 export type SaleReturnOrderByWithRelationInput = {
@@ -274,6 +275,7 @@ export type SaleReturnOrderByWithRelationInput = {
   stockMovements?: Prisma.StockMovementOrderByRelationAggregateInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryOrderByRelationAggregateInput
   cashMovements?: Prisma.CashMovementOrderByRelationAggregateInput
+  payments?: Prisma.SaleReturnPaymentOrderByRelationAggregateInput
 }
 
 export type SaleReturnWhereUniqueInput = Prisma.AtLeast<{
@@ -296,6 +298,7 @@ export type SaleReturnWhereUniqueInput = Prisma.AtLeast<{
   stockMovements?: Prisma.StockMovementListRelationFilter
   customerLedgerEntries?: Prisma.CustomerLedgerEntryListRelationFilter
   cashMovements?: Prisma.CashMovementListRelationFilter
+  payments?: Prisma.SaleReturnPaymentListRelationFilter
 }, "id">
 
 export type SaleReturnOrderByWithAggregationInput = {
@@ -344,6 +347,7 @@ export type SaleReturnCreateInput = {
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUncheckedCreateInput = {
@@ -360,6 +364,7 @@ export type SaleReturnUncheckedCreateInput = {
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUpdateInput = {
@@ -376,6 +381,7 @@ export type SaleReturnUpdateInput = {
   stockMovements?: Prisma.StockMovementUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateInput = {
@@ -392,6 +398,7 @@ export type SaleReturnUncheckedUpdateInput = {
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnCreateManyInput = {
@@ -637,6 +644,20 @@ export type EnumSaleReturnTypeFieldUpdateOperationsInput = {
   set?: $Enums.SaleReturnType
 }
 
+export type SaleReturnCreateNestedOneWithoutPaymentsInput = {
+  create?: Prisma.XOR<Prisma.SaleReturnCreateWithoutPaymentsInput, Prisma.SaleReturnUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.SaleReturnCreateOrConnectWithoutPaymentsInput
+  connect?: Prisma.SaleReturnWhereUniqueInput
+}
+
+export type SaleReturnUpdateOneRequiredWithoutPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.SaleReturnCreateWithoutPaymentsInput, Prisma.SaleReturnUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.SaleReturnCreateOrConnectWithoutPaymentsInput
+  upsert?: Prisma.SaleReturnUpsertWithoutPaymentsInput
+  connect?: Prisma.SaleReturnWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SaleReturnUpdateToOneWithWhereWithoutPaymentsInput, Prisma.SaleReturnUpdateWithoutPaymentsInput>, Prisma.SaleReturnUncheckedUpdateWithoutPaymentsInput>
+}
+
 export type SaleReturnCreateNestedOneWithoutItemsInput = {
   create?: Prisma.XOR<Prisma.SaleReturnCreateWithoutItemsInput, Prisma.SaleReturnUncheckedCreateWithoutItemsInput>
   connectOrCreate?: Prisma.SaleReturnCreateOrConnectWithoutItemsInput
@@ -696,6 +717,7 @@ export type SaleReturnCreateWithoutStoreInput = {
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUncheckedCreateWithoutStoreInput = {
@@ -711,6 +733,7 @@ export type SaleReturnUncheckedCreateWithoutStoreInput = {
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnCreateOrConnectWithoutStoreInput = {
@@ -767,6 +790,7 @@ export type SaleReturnCreateWithoutUserInput = {
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUncheckedCreateWithoutUserInput = {
@@ -782,6 +806,7 @@ export type SaleReturnUncheckedCreateWithoutUserInput = {
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnCreateOrConnectWithoutUserInput = {
@@ -823,6 +848,7 @@ export type SaleReturnCreateWithoutStockMovementsInput = {
   items?: Prisma.SaleReturnItemCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUncheckedCreateWithoutStockMovementsInput = {
@@ -838,6 +864,7 @@ export type SaleReturnUncheckedCreateWithoutStockMovementsInput = {
   items?: Prisma.SaleReturnItemUncheckedCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnCreateOrConnectWithoutStockMovementsInput = {
@@ -869,6 +896,7 @@ export type SaleReturnUpdateWithoutStockMovementsInput = {
   items?: Prisma.SaleReturnItemUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateWithoutStockMovementsInput = {
@@ -884,6 +912,7 @@ export type SaleReturnUncheckedUpdateWithoutStockMovementsInput = {
   items?: Prisma.SaleReturnItemUncheckedUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnCreateWithoutSaleInput = {
@@ -899,6 +928,7 @@ export type SaleReturnCreateWithoutSaleInput = {
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUncheckedCreateWithoutSaleInput = {
@@ -914,6 +944,7 @@ export type SaleReturnUncheckedCreateWithoutSaleInput = {
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnCreateOrConnectWithoutSaleInput = {
@@ -942,6 +973,86 @@ export type SaleReturnUpdateManyWithWhereWithoutSaleInput = {
   data: Prisma.XOR<Prisma.SaleReturnUpdateManyMutationInput, Prisma.SaleReturnUncheckedUpdateManyWithoutSaleInput>
 }
 
+export type SaleReturnCreateWithoutPaymentsInput = {
+  id?: string
+  type: $Enums.SaleReturnType
+  method: $Enums.PaymentMethod
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string
+  note?: string | null
+  createdAt?: Date | string
+  store: Prisma.StoreCreateNestedOneWithoutSaleReturnsInput
+  sale: Prisma.SaleCreateNestedOneWithoutReturnsInput
+  user: Prisma.UserCreateNestedOneWithoutSaleReturnsInput
+  items?: Prisma.SaleReturnItemCreateNestedManyWithoutSaleReturnInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutSaleReturnInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutSaleReturnInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleReturnInput
+}
+
+export type SaleReturnUncheckedCreateWithoutPaymentsInput = {
+  id?: string
+  storeId: string
+  saleId: string
+  userId: string
+  type: $Enums.SaleReturnType
+  method: $Enums.PaymentMethod
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string
+  note?: string | null
+  createdAt?: Date | string
+  items?: Prisma.SaleReturnItemUncheckedCreateNestedManyWithoutSaleReturnInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutSaleReturnInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+}
+
+export type SaleReturnCreateOrConnectWithoutPaymentsInput = {
+  where: Prisma.SaleReturnWhereUniqueInput
+  create: Prisma.XOR<Prisma.SaleReturnCreateWithoutPaymentsInput, Prisma.SaleReturnUncheckedCreateWithoutPaymentsInput>
+}
+
+export type SaleReturnUpsertWithoutPaymentsInput = {
+  update: Prisma.XOR<Prisma.SaleReturnUpdateWithoutPaymentsInput, Prisma.SaleReturnUncheckedUpdateWithoutPaymentsInput>
+  create: Prisma.XOR<Prisma.SaleReturnCreateWithoutPaymentsInput, Prisma.SaleReturnUncheckedCreateWithoutPaymentsInput>
+  where?: Prisma.SaleReturnWhereInput
+}
+
+export type SaleReturnUpdateToOneWithWhereWithoutPaymentsInput = {
+  where?: Prisma.SaleReturnWhereInput
+  data: Prisma.XOR<Prisma.SaleReturnUpdateWithoutPaymentsInput, Prisma.SaleReturnUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type SaleReturnUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumSaleReturnTypeFieldUpdateOperationsInput | $Enums.SaleReturnType
+  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  total?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  store?: Prisma.StoreUpdateOneRequiredWithoutSaleReturnsNestedInput
+  sale?: Prisma.SaleUpdateOneRequiredWithoutReturnsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutSaleReturnsNestedInput
+  items?: Prisma.SaleReturnItemUpdateManyWithoutSaleReturnNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutSaleReturnNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutSaleReturnNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleReturnNestedInput
+}
+
+export type SaleReturnUncheckedUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumSaleReturnTypeFieldUpdateOperationsInput | $Enums.SaleReturnType
+  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  total?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.SaleReturnItemUncheckedUpdateManyWithoutSaleReturnNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+}
+
 export type SaleReturnCreateWithoutItemsInput = {
   id?: string
   type: $Enums.SaleReturnType
@@ -955,6 +1066,7 @@ export type SaleReturnCreateWithoutItemsInput = {
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUncheckedCreateWithoutItemsInput = {
@@ -970,6 +1082,7 @@ export type SaleReturnUncheckedCreateWithoutItemsInput = {
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnCreateOrConnectWithoutItemsInput = {
@@ -1001,6 +1114,7 @@ export type SaleReturnUpdateWithoutItemsInput = {
   stockMovements?: Prisma.StockMovementUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateWithoutItemsInput = {
@@ -1016,6 +1130,7 @@ export type SaleReturnUncheckedUpdateWithoutItemsInput = {
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnCreateWithoutCustomerLedgerEntriesInput = {
@@ -1031,6 +1146,7 @@ export type SaleReturnCreateWithoutCustomerLedgerEntriesInput = {
   items?: Prisma.SaleReturnItemCreateNestedManyWithoutSaleReturnInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUncheckedCreateWithoutCustomerLedgerEntriesInput = {
@@ -1046,6 +1162,7 @@ export type SaleReturnUncheckedCreateWithoutCustomerLedgerEntriesInput = {
   items?: Prisma.SaleReturnItemUncheckedCreateNestedManyWithoutSaleReturnInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutSaleReturnInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnCreateOrConnectWithoutCustomerLedgerEntriesInput = {
@@ -1077,6 +1194,7 @@ export type SaleReturnUpdateWithoutCustomerLedgerEntriesInput = {
   items?: Prisma.SaleReturnItemUpdateManyWithoutSaleReturnNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
@@ -1092,6 +1210,7 @@ export type SaleReturnUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
   items?: Prisma.SaleReturnItemUncheckedUpdateManyWithoutSaleReturnNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnCreateWithoutCashMovementsInput = {
@@ -1107,6 +1226,7 @@ export type SaleReturnCreateWithoutCashMovementsInput = {
   items?: Prisma.SaleReturnItemCreateNestedManyWithoutSaleReturnInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnUncheckedCreateWithoutCashMovementsInput = {
@@ -1122,6 +1242,7 @@ export type SaleReturnUncheckedCreateWithoutCashMovementsInput = {
   items?: Prisma.SaleReturnItemUncheckedCreateNestedManyWithoutSaleReturnInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutSaleReturnInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutSaleReturnInput
+  payments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutSaleReturnInput
 }
 
 export type SaleReturnCreateOrConnectWithoutCashMovementsInput = {
@@ -1153,6 +1274,7 @@ export type SaleReturnUpdateWithoutCashMovementsInput = {
   items?: Prisma.SaleReturnItemUpdateManyWithoutSaleReturnNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateWithoutCashMovementsInput = {
@@ -1168,6 +1290,7 @@ export type SaleReturnUncheckedUpdateWithoutCashMovementsInput = {
   items?: Prisma.SaleReturnItemUncheckedUpdateManyWithoutSaleReturnNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnCreateManyStoreInput = {
@@ -1194,6 +1317,7 @@ export type SaleReturnUpdateWithoutStoreInput = {
   stockMovements?: Prisma.StockMovementUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateWithoutStoreInput = {
@@ -1209,6 +1333,7 @@ export type SaleReturnUncheckedUpdateWithoutStoreInput = {
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateManyWithoutStoreInput = {
@@ -1246,6 +1371,7 @@ export type SaleReturnUpdateWithoutUserInput = {
   stockMovements?: Prisma.StockMovementUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateWithoutUserInput = {
@@ -1261,6 +1387,7 @@ export type SaleReturnUncheckedUpdateWithoutUserInput = {
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateManyWithoutUserInput = {
@@ -1298,6 +1425,7 @@ export type SaleReturnUpdateWithoutSaleInput = {
   stockMovements?: Prisma.StockMovementUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateWithoutSaleInput = {
@@ -1313,6 +1441,7 @@ export type SaleReturnUncheckedUpdateWithoutSaleInput = {
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleReturnNestedInput
+  payments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutSaleReturnNestedInput
 }
 
 export type SaleReturnUncheckedUpdateManyWithoutSaleInput = {
@@ -1336,6 +1465,7 @@ export type SaleReturnCountOutputType = {
   stockMovements: number
   customerLedgerEntries: number
   cashMovements: number
+  payments: number
 }
 
 export type SaleReturnCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1343,6 +1473,7 @@ export type SaleReturnCountOutputTypeSelect<ExtArgs extends runtime.Types.Extens
   stockMovements?: boolean | SaleReturnCountOutputTypeCountStockMovementsArgs
   customerLedgerEntries?: boolean | SaleReturnCountOutputTypeCountCustomerLedgerEntriesArgs
   cashMovements?: boolean | SaleReturnCountOutputTypeCountCashMovementsArgs
+  payments?: boolean | SaleReturnCountOutputTypeCountPaymentsArgs
 }
 
 /**
@@ -1383,6 +1514,13 @@ export type SaleReturnCountOutputTypeCountCashMovementsArgs<ExtArgs extends runt
   where?: Prisma.CashMovementWhereInput
 }
 
+/**
+ * SaleReturnCountOutputType without action
+ */
+export type SaleReturnCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SaleReturnPaymentWhereInput
+}
+
 
 export type SaleReturnSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1401,6 +1539,7 @@ export type SaleReturnSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   stockMovements?: boolean | Prisma.SaleReturn$stockMovementsArgs<ExtArgs>
   customerLedgerEntries?: boolean | Prisma.SaleReturn$customerLedgerEntriesArgs<ExtArgs>
   cashMovements?: boolean | Prisma.SaleReturn$cashMovementsArgs<ExtArgs>
+  payments?: boolean | Prisma.SaleReturn$paymentsArgs<ExtArgs>
   _count?: boolean | Prisma.SaleReturnCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["saleReturn"]>
 
@@ -1455,6 +1594,7 @@ export type SaleReturnInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   stockMovements?: boolean | Prisma.SaleReturn$stockMovementsArgs<ExtArgs>
   customerLedgerEntries?: boolean | Prisma.SaleReturn$customerLedgerEntriesArgs<ExtArgs>
   cashMovements?: boolean | Prisma.SaleReturn$cashMovementsArgs<ExtArgs>
+  payments?: boolean | Prisma.SaleReturn$paymentsArgs<ExtArgs>
   _count?: boolean | Prisma.SaleReturnCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SaleReturnIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1478,6 +1618,7 @@ export type $SaleReturnPayload<ExtArgs extends runtime.Types.Extensions.Internal
     stockMovements: Prisma.$StockMovementPayload<ExtArgs>[]
     customerLedgerEntries: Prisma.$CustomerLedgerEntryPayload<ExtArgs>[]
     cashMovements: Prisma.$CashMovementPayload<ExtArgs>[]
+    payments: Prisma.$SaleReturnPaymentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1890,6 +2031,7 @@ export interface Prisma__SaleReturnClient<T, Null = never, ExtArgs extends runti
   stockMovements<T extends Prisma.SaleReturn$stockMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SaleReturn$stockMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   customerLedgerEntries<T extends Prisma.SaleReturn$customerLedgerEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SaleReturn$customerLedgerEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   cashMovements<T extends Prisma.SaleReturn$cashMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SaleReturn$cashMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  payments<T extends Prisma.SaleReturn$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SaleReturn$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleReturnPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2422,6 +2564,30 @@ export type SaleReturn$cashMovementsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.CashMovementScalarFieldEnum | Prisma.CashMovementScalarFieldEnum[]
+}
+
+/**
+ * SaleReturn.payments
+ */
+export type SaleReturn$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SaleReturnPayment
+   */
+  select?: Prisma.SaleReturnPaymentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SaleReturnPayment
+   */
+  omit?: Prisma.SaleReturnPaymentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SaleReturnPaymentInclude<ExtArgs> | null
+  where?: Prisma.SaleReturnPaymentWhereInput
+  orderBy?: Prisma.SaleReturnPaymentOrderByWithRelationInput | Prisma.SaleReturnPaymentOrderByWithRelationInput[]
+  cursor?: Prisma.SaleReturnPaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SaleReturnPaymentScalarFieldEnum | Prisma.SaleReturnPaymentScalarFieldEnum[]
 }
 
 /**

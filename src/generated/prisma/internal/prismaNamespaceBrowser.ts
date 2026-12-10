@@ -59,8 +59,10 @@ export const ModelName = {
   ProductBarcode: 'ProductBarcode',
   StockMovement: 'StockMovement',
   Sale: 'Sale',
+  SalePayment: 'SalePayment',
   SaleItem: 'SaleItem',
   SaleReturn: 'SaleReturn',
+  SaleReturnPayment: 'SaleReturnPayment',
   SaleReturnItem: 'SaleReturnItem',
   PasswordResetToken: 'PasswordResetToken',
   EmailVerificationToken: 'EmailVerificationToken',
@@ -214,6 +216,17 @@ export const SaleScalarFieldEnum = {
 export type SaleScalarFieldEnum = (typeof SaleScalarFieldEnum)[keyof typeof SaleScalarFieldEnum]
 
 
+export const SalePaymentScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  saleId: 'saleId',
+  method: 'method',
+  amount: 'amount'
+} as const
+
+export type SalePaymentScalarFieldEnum = (typeof SalePaymentScalarFieldEnum)[keyof typeof SalePaymentScalarFieldEnum]
+
+
 export const SaleItemScalarFieldEnum = {
   id: 'id',
   saleId: 'saleId',
@@ -244,6 +257,18 @@ export const SaleReturnScalarFieldEnum = {
 } as const
 
 export type SaleReturnScalarFieldEnum = (typeof SaleReturnScalarFieldEnum)[keyof typeof SaleReturnScalarFieldEnum]
+
+
+export const SaleReturnPaymentScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  saleReturnId: 'saleReturnId',
+  salePaymentId: 'salePaymentId',
+  method: 'method',
+  amount: 'amount'
+} as const
+
+export type SaleReturnPaymentScalarFieldEnum = (typeof SaleReturnPaymentScalarFieldEnum)[keyof typeof SaleReturnPaymentScalarFieldEnum]
 
 
 export const SaleReturnItemScalarFieldEnum = {

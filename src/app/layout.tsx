@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,6 +22,15 @@ export const metadata: Metadata = {
     "Satış, stok, müşteri ve kasa yönetimi tek bir yerde.",
 };
 
+const themeInitializationScript = `
+  const savedTheme = window.localStorage.getItem("akilli-bakkal-theme");
+  const useDarkTheme =
+    savedTheme === "dark" ||
+    (savedTheme !== "light" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", useDarkTheme);
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -28,8 +38,16 @@ export default function RootLayout({
     <html
       lang="tr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <Script
+          id="theme-initialization"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: themeInitializationScript }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

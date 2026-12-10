@@ -45,7 +45,8 @@ export type StockMovementReason = (typeof StockMovementReason)[keyof typeof Stoc
 export const PaymentMethod = {
   CASH: 'CASH',
   CARD: 'CARD',
-  CREDIT: 'CREDIT'
+  CREDIT: 'CREDIT',
+  MIXED: 'MIXED'
 } as const
 
 export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]

@@ -11,13 +11,15 @@ import {
   Boxes,
   CircleAlert,
 } from "lucide-react";
+import { paymentMethodLabel } from "@/lib/payment-labels";
 
 type ReportSale = {
   id: string;
   createdAt: string;
   total: number;
   returnedTotal: number;
-  paymentMethod: "CASH" | "CARD" | "CREDIT";
+  paymentMethod: "CASH" | "CARD" | "CREDIT" | "MIXED";
+  payments: { method: "CASH" | "CARD" | "CREDIT" | "MIXED"; amount: number }[];
   status: "COMPLETED" | "PARTIALLY_RETURNED" | "RETURNED" | "VOIDED";
   cashier: string;
   items: {
@@ -524,14 +526,19 @@ export default function ReportDashboard({
                             ? "bg-emerald-50 text-emerald-700"
                             : sale.paymentMethod === "CARD"
                               ? "bg-blue-50 text-blue-700"
-                              : "bg-amber-50 text-amber-700"
+                              : sale.paymentMethod === "MIXED"
+                                ? "bg-blue-50 text-blue-700"
+                                : "bg-amber-50 text-amber-700"
                         }`}
                       >
-                        {sale.paymentMethod === "CASH"
-                          ? "Nakit"
-                          : sale.paymentMethod === "CARD"
-                            ? "Kart"
-                            : "Veresiye"}
+                        {sale.payments.length > 1
+                          ? sale.payments
+                              .map(
+                                (payment) =>
+                                  `${paymentMethodLabel(payment.method)} ${currency.format(payment.amount)}`,
+                              )
+                              .join(" · ")
+                          : paymentMethodLabel(sale.paymentMethod)}
                       </span>
                     </td>
 

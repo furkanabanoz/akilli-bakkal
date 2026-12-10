@@ -91,6 +91,13 @@ function calculateVatIncluded(gross: number, rate: number) {
   return gross - gross / (1 + rate / 100);
 }
 
+function parseMoneyCents(value: string) {
+  const normalized = value.trim().replace(",", ".");
+  if (!/^(0|[1-9]\d{0,9})(\.\d{1,2})?$/.test(normalized)) return null;
+  const cents = Math.round(Number(normalized) * 100);
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
 export default function PosTerminal({
   products,
 }: {
@@ -121,7 +128,10 @@ export default function PosTerminal({
   >({});
 
   const [paymentMethod, setPaymentMethod] =
-    useState<"CASH" | "CARD" | "CREDIT">("CASH");
+    useState<"CASH" | "CARD" | "CREDIT" | "MIXED">("CASH");
+  const [cashSplitInput, setCashSplitInput] = useState("0");
+  const [cardSplitInput, setCardSplitInput] = useState("0");
+  const [creditSplitInput, setCreditSplitInput] = useState("0");
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerResults, setCustomerResults] = useState<CustomerOption[]>([]);
   const [selectedCustomer, setSelectedCustomer] =
@@ -190,9 +200,9 @@ export default function PosTerminal({
 
   // Toplam hesaplamaları.
   const total = cartDetails.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+    (sum, item) => sum + Math.round(item.price * item.quantity * 100),
     0,
-  );
+  ) / 100;
 
   const totalVat = cartDetails.reduce(
     (sum, item) =>
@@ -210,8 +220,33 @@ export default function PosTerminal({
     Number.isFinite(discountValue) && discountValue > 0
       ? Math.min(discountValue, total)
       : 0;
-  const payableTotal = Math.max(0, total - displayedDiscount);
+  const payableTotal =
+    Math.round(Math.max(0, total - displayedDiscount) * 100) / 100;
   const receivedValue = Number(cashReceivedInput.replace(",", "."));
+  const mixedCashCents = parseMoneyCents(cashSplitInput);
+  const mixedCardCents = parseMoneyCents(cardSplitInput);
+  const mixedCreditCents = parseMoneyCents(creditSplitInput);
+  const mixedTotalCents =
+    mixedCashCents === null || mixedCardCents === null || mixedCreditCents === null
+      ? null
+      : mixedCashCents + mixedCardCents + mixedCreditCents;
+  const mixedPayableCents = Math.round(payableTotal * 100);
+  const needsCreditCustomer =
+    paymentMethod === "CREDIT" ||
+    (paymentMethod === "MIXED" &&
+      mixedCreditCents !== null &&
+      mixedCreditCents > 0);
+  const cashTenderCents =
+    paymentMethod === "MIXED"
+      ? mixedCashCents
+      : paymentMethod === "CASH"
+        ? mixedPayableCents
+        : 0;
+  const needsCashReceived =
+    paymentMethod === "CASH" ||
+    (paymentMethod === "MIXED" &&
+      mixedCashCents !== null &&
+      mixedCashCents > 0);
 
   const totalQuantity = cart.reduce(
     (sum, item) => sum + item.quantity,
@@ -225,7 +260,7 @@ export default function PosTerminal({
 
   useEffect(() => {
     const q = customerQuery.trim();
-    if (paymentMethod !== "CREDIT" || q.length < 2 || selectedCustomer) return;
+    if (!needsCreditCustomer || q.length < 2 || selectedCustomer) return;
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -252,7 +287,7 @@ export default function PosTerminal({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [customerQuery, paymentMethod, selectedCustomer]);
+  }, [customerQuery, needsCreditCustomer, selectedCustomer]);
 
   // Bekleyen barkod zamanlayıcısını temizle.
   useEffect(() => {
@@ -664,6 +699,33 @@ export default function PosTerminal({
     setSuccess("");
   }
 
+  function getPaymentValidationError() {
+    if (needsCreditCustomer && !selectedCustomer) {
+      return "Veresiye satış için önce müşteri seçin.";
+    }
+    if (
+      paymentMethod === "MIXED" &&
+      (mixedTotalCents === null ||
+        mixedTotalCents !== mixedPayableCents ||
+        [mixedCashCents, mixedCardCents, mixedCreditCents].filter(
+          (amount) => amount !== null && amount > 0,
+        ).length < 2)
+    ) {
+      return "En az iki ödeme yöntemi seçin ve tutarların toplamını satış tutarına eşitleyin.";
+    }
+    if (needsCashReceived) {
+      const receivedCents = parseMoneyCents(cashReceivedInput);
+      if (
+        receivedCents === null ||
+        cashTenderCents === null ||
+        receivedCents < cashTenderCents
+      ) {
+        return "Alınan nakit, nakit ödeme payından az olamaz.";
+      }
+    }
+    return null;
+  }
+
   // Satışı tamamla.
   async function finalizeSale() {
     if (busy) return;
@@ -675,8 +737,9 @@ export default function PosTerminal({
       setError("Önce sepete ürün ekleyin.");
       return;
     }
-    if (paymentMethod === "CREDIT" && !selectedCustomer) {
-      setError("Veresiye satış için önce müşteri seçin.");
+    const paymentError = getPaymentValidationError();
+    if (paymentError) {
+      setError(paymentError);
       return;
     }
 
@@ -690,10 +753,18 @@ export default function PosTerminal({
             String(left).localeCompare(String(right)),
           ),
         paymentMethod,
-        customerId: selectedCustomer?.id ?? null,
+        customerId: needsCreditCustomer ? selectedCustomer?.id ?? null : null,
         discount: discountInput.trim().replace(",", "."),
+        payments:
+          paymentMethod === "MIXED"
+            ? {
+                cash: cashSplitInput.trim().replace(",", "."),
+                card: cardSplitInput.trim().replace(",", "."),
+                credit: creditSplitInput.trim().replace(",", "."),
+              }
+            : null,
         cashReceived:
-          paymentMethod === "CASH"
+          needsCashReceived
             ? cashReceivedInput.trim().replace(",", ".")
             : null,
       });
@@ -710,9 +781,18 @@ export default function PosTerminal({
         checkoutAttempt.idempotencyKey,
         cart,
         paymentMethod,
-        selectedCustomer?.id,
+        needsCreditCustomer ? selectedCustomer?.id : undefined,
         discountInput,
-        paymentMethod === "CASH" ? cashReceivedInput : "",
+        needsCashReceived
+          ? cashReceivedInput
+          : "",
+        paymentMethod === "MIXED"
+          ? [
+              { method: "CASH" as const, amount: cashSplitInput },
+              { method: "CARD" as const, amount: cardSplitInput },
+              { method: "CREDIT" as const, amount: creditSplitInput },
+            ]
+          : undefined,
       );
 
       if (!result.success) {
@@ -764,12 +844,18 @@ export default function PosTerminal({
       setError("Önce sepete ürün ekleyin.");
       return;
     }
-    if (paymentMethod === "CREDIT" && !selectedCustomer) {
-      setError("Veresiye satış için önce müşteri seçin.");
+    const paymentError = getPaymentValidationError();
+    if (paymentError) {
+      setError(paymentError);
       return;
     }
 
-    if (paymentMethod === "CARD") {
+    if (
+      paymentMethod === "CARD" ||
+      (paymentMethod === "MIXED" &&
+        mixedCardCents !== null &&
+        mixedCardCents > 0)
+    ) {
       setShowPos(true);
       return;
     }
@@ -777,10 +863,14 @@ export default function PosTerminal({
     await finalizeSale();
   }
 
-  function choosePaymentMethod(method: "CASH" | "CARD" | "CREDIT") {
+  function choosePaymentMethod(method: "CASH" | "CARD" | "CREDIT" | "MIXED") {
     setPaymentMethod(method);
     setError("");
-    if (method !== "CREDIT") {
+    if (method === "MIXED") {
+      setCashSplitInput(payableTotal.toFixed(2));
+      setCardSplitInput("0");
+      setCreditSplitInput("0");
+    } else if (method !== "CREDIT") {
       setSelectedCustomer(null);
       setCustomerQuery("");
       setCustomerResults([]);
@@ -831,14 +921,20 @@ export default function PosTerminal({
                 </p>
 
                 <p className="mt-3 text-4xl font-bold text-gray-900">
-                  {currency(total)}
+                  {currency(
+                    paymentMethod === "MIXED"
+                      ? (mixedCardCents ?? 0) / 100
+                      : payableTotal,
+                  )}
                 </p>
 
                 <div className="mt-5 flex items-center justify-center gap-2 text-emerald-700">
                   <CreditCard size={20} />
 
                   <span className="text-sm font-semibold">
-                    Kart ile ödeme
+                    {paymentMethod === "MIXED"
+                      ? "Kart ödeme payı"
+                      : "Kart ile ödeme"}
                   </span>
                 </div>
               </div>
@@ -1362,7 +1458,7 @@ export default function PosTerminal({
                 Ödeme yöntemi
               </p>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 
                 <button
                   type="button"
@@ -1405,13 +1501,59 @@ export default function PosTerminal({
                   <UserRound size={18} />
                   Veresiye
                 </button>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => choosePaymentMethod("MIXED")}
+                  className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-semibold transition sm:text-sm ${
+                    paymentMethod === "MIXED"
+                      ? "border-blue-600 bg-blue-50 text-blue-800"
+                      : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                  }`}
+                >
+                  Çoklu ödeme
+                </button>
               </div>
             </div>
 
-            {paymentMethod === "CREDIT" && (
+            {paymentMethod === "MIXED" && (
+              <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-3">
+                <p className="text-sm font-semibold text-blue-950">
+                  Ödeme dağılımı
+                </p>
+                {([
+                  ["Nakit", cashSplitInput, setCashSplitInput],
+                  ["Kart", cardSplitInput, setCardSplitInput],
+                  ["Veresiye", creditSplitInput, setCreditSplitInput],
+                ] as const).map(([label, value, setValue]) => (
+                  <label key={label} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="font-medium text-gray-700">{label}</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={value}
+                      onChange={(event) => setValue(event.target.value)}
+                      disabled={busy}
+                      aria-label={`${label} ödeme tutarı`}
+                      className="w-32 rounded-lg border border-gray-200 bg-white px-3 py-2 text-right"
+                    />
+                  </label>
+                ))}
+                <p className="text-xs text-gray-600" aria-live="polite">
+                  Dağıtılan:{" "}
+                  {mixedTotalCents === null
+                    ? "Geçersiz tutar"
+                    : currency(mixedTotalCents / 100)}{" "}
+                  / {currency(payableTotal)}
+                </p>
+              </div>
+            )}
+
+            {needsCreditCustomer && (
               <div className="space-y-2">
                 <label htmlFor="credit-customer" className="text-sm font-semibold text-gray-800">
-                  Müşteri
+                  Veresiye müşterisi
                 </label>
                 {selectedCustomer ? (
                   <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
@@ -1532,7 +1674,10 @@ export default function PosTerminal({
                 </div>
               </div>
 
-              {paymentMethod === "CASH" && (
+              {paymentMethod === "CASH" ||
+              (paymentMethod === "MIXED" &&
+                mixedCashCents !== null &&
+                mixedCashCents > 0) ? (
                 <div className="space-y-2 rounded-xl border border-gray-200 p-3">
                   <label className="flex items-center justify-between gap-3 text-sm">
                     <span className="font-medium text-gray-700">Alınan nakit</span>
@@ -1551,13 +1696,13 @@ export default function PosTerminal({
                     <span className="font-semibold">
                       {currency(
                         Number.isFinite(receivedValue)
-                          ? Math.max(0, receivedValue - payableTotal)
+                            ? Math.max(0, receivedValue - (cashTenderCents ?? 0) / 100)
                           : 0,
                       )}
                     </span>
                   </div>
                 </div>
-              )}
+              ) : null}
             </div>
 
             {/* HATA MESAJI */}

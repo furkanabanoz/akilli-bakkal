@@ -80,6 +80,7 @@ export default async function ReportsPage({ searchParams }: Props) {
             },
           },
           returns: { select: { total: true } },
+          payments: { select: { method: true, amount: true } },
         },
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * PAGE_SIZE,
@@ -123,16 +124,22 @@ export default async function ReportsPage({ searchParams }: Props) {
         _sum: { amount: true },
         orderBy: { method: "asc" },
       }),
-      prisma.sale.groupBy({
-        by: ["paymentMethod"],
-        where: dateRange,
-        _sum: { total: true },
+      prisma.salePayment.groupBy({
+        by: ["method"],
+        where: {
+          storeId: user.storeId,
+          sale: { is: { createdAt: dateWhere } },
+        },
+        _sum: { amount: true },
         _count: { _all: true },
       }),
-      prisma.saleReturn.groupBy({
+      prisma.saleReturnPayment.groupBy({
         by: ["method"],
-        where: { storeId: user.storeId, createdAt: dateWhere },
-        _sum: { total: true },
+        where: {
+          storeId: user.storeId,
+          saleReturn: { is: { createdAt: dateWhere } },
+        },
+        _sum: { amount: true },
       }),
       prisma.$queryRaw<ProductAggregate[]>`
         SELECT
@@ -238,20 +245,27 @@ export default async function ReportsPage({ searchParams }: Props) {
     amount: Number(row._sum.amount ?? 0),
   }));
   const returnedByMethod = new Map(
-    returnsByMethod.map((row) => [row.method, Number(row._sum.total ?? 0)]),
+    returnsByMethod
+      .filter((row) => row.method !== "MIXED")
+      .map((row) => [row.method, Number(row._sum.amount ?? 0)]),
   );
   const salesByPaymentMethod = new Map(
-    salesByMethod.map((row) => [row.paymentMethod, row]),
+    salesByMethod
+      .filter((row) => row.method !== "MIXED")
+      .map((row) => [row.method, row]),
   );
-  const paymentMethods = new Set([
+  const paymentMethods = new Set<"CASH" | "CARD" | "CREDIT">();
+  for (const method of [
     ...salesByPaymentMethod.keys(),
     ...returnedByMethod.keys(),
-  ]);
+  ]) {
+    if (method !== "MIXED") paymentMethods.add(method);
+  }
   const paymentTotals = [...paymentMethods].map((method) => {
     const sale = salesByPaymentMethod.get(method);
     return {
       method,
-      amount: Number(sale?._sum.total ?? 0) - (returnedByMethod.get(method) ?? 0),
+      amount: Number(sale?._sum.amount ?? 0) - (returnedByMethod.get(method) ?? 0),
       count: sale?._count._all ?? 0,
     };
   });
@@ -261,6 +275,10 @@ export default async function ReportsPage({ searchParams }: Props) {
     total: Number(sale.total),
     returnedTotal: sale.returns.reduce((sum, entry) => sum + Number(entry.total), 0),
     paymentMethod: sale.paymentMethod,
+    payments: sale.payments.map((payment) => ({
+      method: payment.method,
+      amount: Number(payment.amount),
+    })),
     status: sale.status,
     cashier: sale.user.name,
     items: sale.items.map((item) => ({

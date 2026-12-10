@@ -325,7 +325,6 @@ export type CashMovementOrderByWithRelationInput = {
 
 export type CashMovementWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  saleReturnId?: string
   customerLedgerEntryId?: string
   supplierLedgerEntryId?: string
   expenseId?: string
@@ -336,6 +335,7 @@ export type CashMovementWhereUniqueInput = Prisma.AtLeast<{
   cashSessionId?: Prisma.StringFilter<"CashMovement"> | string
   userId?: Prisma.StringNullableFilter<"CashMovement"> | string | null
   saleId?: Prisma.StringNullableFilter<"CashMovement"> | string | null
+  saleReturnId?: Prisma.StringNullableFilter<"CashMovement"> | string | null
   type?: Prisma.EnumCashMovementTypeFilter<"CashMovement"> | $Enums.CashMovementType
   method?: Prisma.EnumPaymentMethodNullableFilter<"CashMovement"> | $Enums.PaymentMethod | null
   amount?: Prisma.DecimalFilter<"CashMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -349,7 +349,7 @@ export type CashMovementWhereUniqueInput = Prisma.AtLeast<{
   customerLedgerEntry?: Prisma.XOR<Prisma.CustomerLedgerEntryNullableScalarRelationFilter, Prisma.CustomerLedgerEntryWhereInput> | null
   supplierLedgerEntry?: Prisma.XOR<Prisma.SupplierLedgerEntryNullableScalarRelationFilter, Prisma.SupplierLedgerEntryWhereInput> | null
   expense?: Prisma.XOR<Prisma.ExpenseNullableScalarRelationFilter, Prisma.ExpenseWhereInput> | null
-}, "id" | "saleReturnId" | "customerLedgerEntryId" | "supplierLedgerEntryId" | "expenseId">
+}, "id" | "customerLedgerEntryId" | "supplierLedgerEntryId" | "expenseId">
 
 export type CashMovementOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

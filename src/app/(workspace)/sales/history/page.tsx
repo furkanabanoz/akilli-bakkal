@@ -10,6 +10,7 @@ import {
 
 import { requireUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { paymentMethodLabel } from "@/lib/payment-labels";
 import LogoutButton from "@/components/logout-button";
 import { cancelSale, returnSale } from "../actions";
 
@@ -87,6 +88,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
           discountAmount: true,
         },
       },
+      payments: { select: { method: true, amount: true } },
       returns: { include: { items: true } },
     },
     orderBy: {
@@ -284,11 +286,14 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
                       </p>
 
                       <span className="mt-1 inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
-                        {sale.paymentMethod === "CASH"
-                          ? "Nakit ödeme"
-                          : sale.paymentMethod === "CARD"
-                            ? "Kart ödemesi"
-                            : "Veresiye"}
+                        {sale.payments.length > 1
+                          ? sale.payments
+                              .map(
+                                (payment) =>
+                                  `${paymentMethodLabel(payment.method)} ${currency(Number(payment.amount))}`,
+                              )
+                              .join(" · ")
+                          : paymentMethodLabel(sale.paymentMethod)}
                       </span>
                     </div>
                   </div>
@@ -415,19 +420,9 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
                                   </label>
                                 );
                               })}
-                              <label className="block text-xs">
-                                İade yöntemi
-                                <select name="method" className="mt-1 w-full rounded border px-2 py-1.5">
-                                  {sale.paymentMethod === "CREDIT" ? (
-                                    <option value="CREDIT">Müşteri hesabına alacak</option>
-                                  ) : (
-                                    <>
-                                      <option value="CASH">Nakit</option>
-                                      <option value="CARD">Kart</option>
-                                    </>
-                                  )}
-                                </select>
-                              </label>
+                              <p className="text-xs text-amber-900">
+                                İade, satıştaki ödeme dağılımına orantılı yapılır.
+                              </p>
                               <input name="note" maxLength={300} placeholder="Açıklama" className="w-full rounded border px-2 py-1.5 text-xs" />
                               <button className="w-full rounded bg-amber-800 px-3 py-2 text-xs font-semibold text-white">
                                 İadeyi kaydet

@@ -33,6 +33,7 @@ Do not point local development commands at a production database. Review and bac
 
 - Customer credit sales, collections, account statements, supplier purchases and payments, cash sessions, expenses, sale discounts, returns and cancellations are recorded as append-only financial history.
 - Sales, stock changes, credit balances, supplier balances and linked cash movements are updated in database transactions. A per-store idempotency key prevents a retried POS checkout from recording the same sale twice.
+- POS sales can split payment across cash, card, and customer credit. Refunds and cancellations reverse the original tender proportions, including the credit balance, and legacy sales and returns are backfilled by the additive payment migration.
 - Owners and managers can review date-filtered sales, product performance, expenses and cash movements. CSV exports are available separately for transaction activity, cash movements and product performance.
 - The new commercial schema is additive. Its migrations are intentionally not applied by this repository workflow; review them and take a verified backup before applying them to any shared database.
 
@@ -85,4 +86,4 @@ pnpm test:integration
 
 The test runner reports each case and removes its temporary local server after the run. PGlite is PostgreSQL-compatible but is not the native PostgreSQL server used in production; repeat the suite against a disposable native PostgreSQL instance before go-live.
 
-Playwright acceptance tests run with `pnpm test:e2e` and require Chromium plus a disposable local PostgreSQL database whose name starts with `akilli_bakkal_acceptance_test_`. They start Next.js on `127.0.0.1:3100` and cover owner sign-in, product creation, cash sale/stock/change, the account-neutral reset response, and a synthetic one-time reset token. Never point them at `.env` or a shared database. Actual Resend delivery requires a separately configured test API key and is not exercised by these tests.
+Playwright acceptance tests run with `pnpm test:e2e` and require Chromium plus a disposable local PostgreSQL database whose name starts with `akilli_bakkal_acceptance_test_`. They start Next.js on `127.0.0.1:3100` and cover owner sign-in, product creation, cash and mixed-tender sales, stock/change, the account-neutral reset response, and a synthetic one-time reset token. Never point them at `.env` or a shared database. Actual Resend delivery requires a separately configured test API key and is not exercised by these tests.

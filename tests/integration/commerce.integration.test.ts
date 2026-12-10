@@ -31,20 +31,22 @@ import {
   cancelSale,
   completeSale,
   returnSale,
-} from "@/app/sales/actions";
+} from "@/app/(workspace)/sales/actions";
 import {
   createExpenseCategory,
   closeCashSession,
   openCashSession,
   recordCashAdjustment,
   recordExpense,
-} from "@/app/cash/actions";
-import { createPurchase } from "@/app/purchases/actions";
-import { recordCustomerPayment } from "@/app/customers/actions";
-import { recordSupplierPayment } from "@/app/suppliers/actions";
+} from "@/app/(workspace)/cash/actions";
+import { createPurchase } from "@/app/(workspace)/purchases/actions";
+import { recordCustomerPayment } from "@/app/(workspace)/customers/actions";
+import { recordSupplierPayment } from "@/app/(workspace)/suppliers/actions";
+import HomePage from "@/app/(workspace)/page";
 import { GET as searchCustomers } from "@/app/api/customers/search/route";
-import { GET as exportReports } from "@/app/reports/export/route";
-import ReportsPage from "@/app/reports/page";
+import { GET as searchProducts } from "@/app/api/products/search/route";
+import { GET as exportReports } from "@/app/(workspace)/reports/export/route";
+import ReportsPage from "@/app/(workspace)/reports/page";
 
 type TestUser = {
   id: string;
@@ -171,6 +173,17 @@ function reportDashboardProps(page: ReactElement): ReportDashboardTestProps {
   const children = root.props.children;
   const dashboard = children[2] as ReactElement<ReportDashboardTestProps>;
   return dashboard.props;
+}
+
+function textContent(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textContent).join("");
+  if (node !== null && typeof node === "object" && "props" in node) {
+    return textContent(
+      (node as ReactElement<{ children?: ReactNode }>).props.children,
+    );
+  }
+  return "";
 }
 
 async function openTill(user: TestUser, openingAmount = "100.00") {
@@ -304,6 +317,37 @@ describe("migration compatibility", () => {
 });
 
 describe("PostgreSQL commerce workflows", () => {
+  it("renders store-scoped dashboard metrics and limits cashier finance data", async () => {
+    const data = await createFixture();
+    const otherStore = await createFixture();
+    await openTill(data.owner);
+    signIn(data.cashier);
+
+    const sale = await completeSale(
+      randomUUID(),
+      [{ productId: data.product.id, quantity: 2 }],
+      "CASH",
+      undefined,
+      "0",
+      "30.00",
+    );
+    expect(sale).toMatchObject({ success: true, total: "25.00" });
+
+    signIn(data.owner);
+    const ownerDashboard = textContent(await HomePage());
+    expect(ownerDashboard).toContain("Bugünkü net satış");
+    expect(ownerDashboard).toContain("Brüt kâr");
+    expect(ownerDashboard).toContain("25,00");
+    expect(ownerDashboard).toContain("11,00");
+    expect(ownerDashboard).not.toContain(otherStore.product.name);
+
+    signIn(data.cashier);
+    const cashierDashboard = textContent(await HomePage());
+    expect(cashierDashboard).toContain("Bugünkü satışlarım");
+    expect(cashierDashboard).not.toContain("Bugünkü net satış");
+    expect(cashierDashboard).not.toContain("Müşteri alacakları");
+  });
+
   it("records cash, card, and credit sales with exact stock, change, and ledger totals", async () => {
     const data = await createFixture();
     await openTill(data.owner);
@@ -398,6 +442,152 @@ describe("PostgreSQL commerce workflows", () => {
     expect(
       cashMovements.find((movement) => movement.method === "CARD")?.amount.toFixed(2),
     ).toBe("10.00");
+  });
+
+  it("allocates mixed tenders and proportionally reverses refunds and cancellations", async () => {
+    const data = await createFixture();
+    await openTill(data.owner);
+    signIn(data.cashier);
+
+    const invalidSale = await completeSale(
+      randomUUID(),
+      [{ productId: data.product.id, quantity: 2 }],
+      "MIXED",
+      data.customer.id,
+      "0",
+      "7.00",
+      [
+        { method: "CASH", amount: "5.00" },
+        { method: "CARD", amount: "10.00" },
+        { method: "CREDIT", amount: "9.99" },
+      ],
+    );
+    expect(invalidSale).toMatchObject({
+      success: false,
+      error: "Ödeme tutarlarının toplamı satış tutarıyla eşleşmiyor.",
+    });
+
+    const idempotencyKey = randomUUID();
+    const splits = [
+      { method: "CASH" as const, amount: "5.00" },
+      { method: "CARD" as const, amount: "10.00" },
+      { method: "CREDIT" as const, amount: "10.00" },
+    ];
+    const sale = await completeSale(
+      idempotencyKey,
+      [{ productId: data.product.id, quantity: 2 }],
+      "MIXED",
+      data.customer.id,
+      "0",
+      "7.00",
+      splits,
+    );
+    expect(sale).toMatchObject({ success: true, total: "25.00", changeDue: "2.00" });
+    if (!sale.success) return;
+
+    const retry = await completeSale(
+      idempotencyKey,
+      [{ productId: data.product.id, quantity: 2 }],
+      "MIXED",
+      data.customer.id,
+      "0",
+      "7.00",
+      splits,
+    );
+    expect(retry).toMatchObject({ success: true, saleId: sale.saleId });
+
+    const savedSale = await prisma.sale.findUniqueOrThrow({
+      where: { id: sale.saleId },
+      include: { payments: true },
+    });
+    expect(savedSale.paymentMethod).toBe("MIXED");
+    expect(
+      Object.fromEntries(
+        savedSale.payments.map((payment) => [
+          payment.method,
+          payment.amount.toFixed(2),
+        ]),
+      ),
+    ).toEqual({ CASH: "5.00", CARD: "10.00", CREDIT: "10.00" });
+    expect(savedSale.cashReceived?.toFixed(2)).toBe("7.00");
+    expect(savedSale.changeDue.toFixed(2)).toBe("2.00");
+    expect(
+      (await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } }))
+        .balance.toFixed(2),
+    ).toBe("10.00");
+
+    const saleItem = await prisma.saleItem.findFirstOrThrow({
+      where: { saleId: sale.saleId },
+    });
+    signIn(data.owner);
+    await expectRedirect(
+      returnSale(
+        formData({
+          saleId: sale.saleId,
+          saleItemId: saleItem.id,
+          [`quantity_${saleItem.id}`]: "1",
+        }),
+      ),
+      /NEXT_REDIRECT:\/sales\/history\?reversed=/,
+    );
+
+    const partialReturn = await prisma.saleReturn.findFirstOrThrow({
+      where: { saleId: sale.saleId },
+      include: { payments: true },
+    });
+    expect(partialReturn.method).toBe("MIXED");
+    expect(
+      Object.fromEntries(
+        partialReturn.payments.map((payment) => [
+          payment.method,
+          payment.amount.toFixed(2),
+        ]),
+      ),
+    ).toEqual({ CASH: "2.50", CARD: "5.00", CREDIT: "5.00" });
+    expect(
+      (await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } }))
+        .balance.toFixed(2),
+    ).toBe("5.00");
+
+    await expectRedirect(
+      cancelSale(
+        formData({
+          saleId: sale.saleId,
+          saleItemId: saleItem.id,
+          note: "Mixed tender cancellation",
+        }),
+      ),
+      /NEXT_REDIRECT:\/sales\/history\?reversed=/,
+    );
+
+    const allReturns = await prisma.saleReturn.findMany({
+      where: { saleId: sale.saleId },
+      include: { payments: true },
+    });
+    const cashMovements = await prisma.cashMovement.findMany({
+      where: {
+        storeId: data.store.id,
+        OR: [
+          { saleId: sale.saleId },
+          { saleReturn: { saleId: sale.saleId } },
+        ],
+      },
+    });
+    const inventory = await prisma.inventory.findUniqueOrThrow({
+      where: { productId: data.product.id },
+    });
+    const customer = await prisma.customer.findUniqueOrThrow({
+      where: { id: data.customer.id },
+    });
+    expect(allReturns).toHaveLength(2);
+    expect(
+      cashMovements.reduce(
+        (sum, movement) => sum + Number(movement.amount),
+        0,
+      ),
+    ).toBe(0);
+    expect(customer.balance.toFixed(2)).toBe("0.00");
+    expect(inventory.quantity.toFixed(3)).toBe("10.000");
   });
 
   it("collects partial and full customer balances exactly once per balance amount", async () => {
@@ -746,6 +936,19 @@ describe("PostgreSQL commerce workflows", () => {
     );
     expect(searchBody.customers.map((customer) => customer.id)).not.toContain(
       storeB.customer.id,
+    );
+
+    const productSearchResponse = await searchProducts(
+      new Request("http://localhost/api/products/search?q=Integration"),
+    );
+    const productSearchBody = (await productSearchResponse.json()) as {
+      products: { id: string; name: string }[];
+    };
+    expect(productSearchBody.products.map((product) => product.id)).toContain(
+      storeA.product.id,
+    );
+    expect(productSearchBody.products.map((product) => product.id)).not.toContain(
+      storeB.product.id,
     );
 
     const saleARecord = await prisma.sale.findUniqueOrThrow({

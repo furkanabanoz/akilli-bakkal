@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { paymentMethodLabel } from "@/lib/payment-labels";
 import PrintButton from "./print-button";
 
 export const dynamic = "force-dynamic";
@@ -37,8 +38,13 @@ export default async function SaleReceiptPage({ params }: Props) {
       user: { select: { name: true } },
       customer: { select: { name: true } },
       items: true,
+      payments: { select: { method: true, amount: true } },
       returns: {
-        include: { items: true, user: { select: { name: true } } },
+        include: {
+          items: true,
+          payments: { select: { method: true, amount: true } },
+          user: { select: { name: true } },
+        },
         orderBy: { createdAt: "asc" },
       },
     },
@@ -75,7 +81,17 @@ export default async function SaleReceiptPage({ params }: Props) {
 
         <section className="border-b border-dashed border-gray-300 py-4 text-sm">
           <div className="flex justify-between"><span>Kasiyer</span><span>{sale.user.name}</span></div>
-          <div className="mt-1 flex justify-between"><span>Ödeme</span><span>{sale.paymentMethod === "CASH" ? "Nakit" : sale.paymentMethod === "CARD" ? "Kart" : "Veresiye"}</span></div>
+          <div className="mt-1 flex justify-between gap-4">
+            <span>Ödeme</span>
+            <span className="text-right">
+              {sale.payments
+                .map(
+                  (payment) =>
+                    `${paymentMethodLabel(payment.method)} ${currency(payment.amount)}`,
+                )
+                .join(" · ") || paymentMethodLabel(sale.paymentMethod)}
+            </span>
+          </div>
           {sale.customer && <div className="mt-1 flex justify-between"><span>Müşteri</span><span>{sale.customer.name}</span></div>}
           <div className="mt-1 flex justify-between"><span>Durum</span><span>{statusLabels[sale.status]}</span></div>
         </section>
@@ -113,12 +129,22 @@ export default async function SaleReceiptPage({ params }: Props) {
           <section className="space-y-3 border-b border-dashed border-gray-300 py-4 text-sm">
             <h2 className="font-semibold">İade / iptal hareketleri</h2>
             {sale.returns.map((entry) => (
-              <div key={entry.id} className="flex justify-between gap-3">
-                <span>
-                  {entry.type === "CANCELLATION" ? "İptal" : "İade"} ·{" "}
-                  {entry.createdAt.toLocaleDateString("tr-TR")}
-                </span>
-                <span>-{currency(entry.total)}</span>
+              <div key={entry.id} className="space-y-1">
+                <div className="flex justify-between gap-3">
+                  <span>
+                    {entry.type === "CANCELLATION" ? "İptal" : "İade"} ·{" "}
+                    {entry.createdAt.toLocaleDateString("tr-TR")}
+                  </span>
+                  <span>-{currency(entry.total)}</span>
+                </div>
+                <p className="text-xs text-gray-600">
+                  {entry.payments
+                    .map(
+                      (payment) =>
+                        `${paymentMethodLabel(payment.method)} ${currency(payment.amount)}`,
+                    )
+                    .join(" · ")}
+                </p>
               </div>
             ))}
             <div className="flex justify-between font-semibold">

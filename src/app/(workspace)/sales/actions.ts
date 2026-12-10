@@ -15,6 +15,10 @@ type CartItem = {
   quantity: number;
 };
 
+type TenderMethod = "CASH" | "CARD" | "CREDIT";
+type PaymentSplitInput = { method: TenderMethod; amount: string };
+type PaymentAllocation = { method: TenderMethod; amount: Prisma.Decimal };
+
 type StoredSale = {
   id: string;
   userId: string;
@@ -94,13 +98,69 @@ function isUniqueConstraintError(error: unknown) {
   );
 }
 
+function allocateProportionally(
+  amount: Prisma.Decimal,
+  balances: { id: string; method: TenderMethod; amount: Prisma.Decimal }[],
+) {
+  const amountCents = Number(amount.mul(100).toFixed(0));
+  const balanceCents = balances.map((balance) => ({
+    ...balance,
+    cents: Number(balance.amount.mul(100).toFixed(0)),
+  }));
+  const totalBalanceCents = balanceCents.reduce(
+    (sum, balance) => sum + balance.cents,
+    0,
+  );
+  if (
+    amountCents <= 0 ||
+    !Number.isSafeInteger(amountCents) ||
+    totalBalanceCents < amountCents
+  ) {
+    throw new Error("INVALID_RETURN_ALLOCATION");
+  }
+
+  const rows = balanceCents.map((balance) => {
+    const exactCents = new Prisma.Decimal(amountCents)
+      .mul(balance.cents)
+      .div(totalBalanceCents);
+    const cents = Number(exactCents.floor().toFixed(0));
+    return {
+      ...balance,
+      cents,
+      remainder: exactCents.sub(cents),
+    };
+  });
+  let remainderCents = amountCents - rows.reduce((sum, row) => sum + row.cents, 0);
+  const remainderOrder = [...rows].sort(
+    (left, right) => {
+      if (left.remainder.greaterThan(right.remainder)) return -1;
+      if (right.remainder.greaterThan(left.remainder)) return 1;
+      return left.method.localeCompare(right.method);
+    },
+  );
+  for (const row of remainderOrder) {
+    if (remainderCents === 0) break;
+    row.cents += 1;
+    remainderCents -= 1;
+  }
+
+  return rows
+    .filter((row) => row.cents > 0)
+    .map((row) => ({
+      salePaymentId: row.id,
+      method: row.method,
+      amount: new Prisma.Decimal((row.cents / 100).toFixed(2)),
+    }));
+}
+
 export async function completeSale(
   idempotencyKey: string,
   items: CartItem[],
-  paymentMethod: "CASH" | "CARD" | "CREDIT",
+  paymentMethod: TenderMethod | "MIXED",
   customerId?: string,
   discountInput = "0",
   cashReceivedInput = "",
+  paymentSplitsInput?: PaymentSplitInput[],
 ): Promise<CheckoutResult> {
   const user = await requireUser();
   if (
@@ -112,33 +172,77 @@ export async function completeSale(
     return { success: false, error: "Satış isteği geçersiz. Tekrar deneyin." };
   }
 
-  if (
-    paymentMethod !== "CASH" &&
-    paymentMethod !== "CARD" &&
-    paymentMethod !== "CREDIT"
-  ) {
+  if (!["CASH", "CARD", "CREDIT", "MIXED"].includes(paymentMethod)) {
     return { success: false, error: "Ödeme yöntemi geçersiz." };
   }
   const discountAmount = parseAmount(discountInput, true);
   if (!discountAmount) {
     return { success: false, error: "İndirim tutarı geçersiz." };
   }
-  const cashReceived =
-    paymentMethod === "CASH" ? parseAmount(cashReceivedInput, true) : null;
-  if (paymentMethod === "CASH" && !cashReceived) {
-    return { success: false, error: "Alınan nakit tutarını girin." };
+  let requestedSplits: PaymentAllocation[] | null = null;
+  if (paymentMethod === "MIXED") {
+    if (
+      !Array.isArray(paymentSplitsInput) ||
+      paymentSplitsInput.length < 2 ||
+      paymentSplitsInput.length > 3
+    ) {
+      return { success: false, error: "Çoklu ödeme dağılımı geçersiz." };
+    }
+    const seenMethods = new Set<TenderMethod>();
+    requestedSplits = [];
+    for (const split of paymentSplitsInput) {
+      if (
+        !split ||
+        !["CASH", "CARD", "CREDIT"].includes(split.method) ||
+        seenMethods.has(split.method)
+      ) {
+        return { success: false, error: "Ödeme dağılımında tekrar veya geçersiz yöntem var." };
+      }
+      seenMethods.add(split.method);
+      const amount = parseAmount(split.amount, true);
+      if (!amount) {
+        return { success: false, error: "Ödeme tutarlarından biri geçersiz." };
+      }
+      if (amount.greaterThan(0)) {
+        requestedSplits.push({ method: split.method, amount });
+      }
+    }
+    if (requestedSplits.length < 2) {
+      return { success: false, error: "En az iki ödeme yöntemi için tutar girin." };
+    }
+  } else if (paymentSplitsInput !== undefined) {
+    return { success: false, error: "Ödeme dağılımı geçersiz." };
   }
+
+  const hasCreditPayment =
+    paymentMethod === "CREDIT" ||
+    (paymentMethod === "MIXED" &&
+      requestedSplits?.some(
+        (split) => split.method === "CREDIT" && split.amount.greaterThan(0),
+      ) === true);
+  const hasCashPayment =
+    paymentMethod === "CASH" ||
+    (paymentMethod === "MIXED" &&
+      requestedSplits?.some(
+        (split) => split.method === "CASH" && split.amount.greaterThan(0),
+      ) === true);
   if (
-    (paymentMethod === "CREDIT" &&
+    (hasCreditPayment &&
       (typeof customerId !== "string" ||
         customerId.length === 0 ||
         customerId.length > 200)) ||
-    (paymentMethod !== "CREDIT" && customerId !== undefined)
+    (!hasCreditPayment && customerId !== undefined)
   ) {
     return {
       success: false,
       error: "Veresiye satışı için geçerli bir müşteri seçin.",
     };
+  }
+  const cashReceived = hasCashPayment
+    ? parseAmount(cashReceivedInput, true)
+    : null;
+  if (hasCashPayment && !cashReceived) {
+    return { success: false, error: "Alınan nakit tutarını girin." };
   }
 
   if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
@@ -188,6 +292,15 @@ export async function completeSale(
         customerId: customerId ?? null,
         discount: discountAmount.toFixed(2),
         cashReceived: cashReceived?.toFixed(2) ?? null,
+        ...(requestedSplits
+          ? {
+              payments: requestedSplits
+                .map((split) => [split.method, split.amount.toFixed(2)])
+                .sort(([left], [right]) =>
+                  String(left).localeCompare(String(right)),
+                ),
+            }
+          : {}),
       }),
     )
     .digest("hex");
@@ -238,7 +351,7 @@ export async function completeSale(
       }
 
       const customer =
-        paymentMethod === "CREDIT"
+        hasCreditPayment
           ? await tx.customer.findFirst({
               where: {
                 id: customerId,
@@ -248,7 +361,7 @@ export async function completeSale(
               select: { id: true },
             })
           : null;
-      if (paymentMethod === "CREDIT" && !customer) {
+      if (hasCreditPayment && !customer) {
         throw new Error("INVALID_CUSTOMER");
       }
 
@@ -338,24 +451,52 @@ export async function completeSale(
         .reduce((sum, item) => sum.add(item.lineTotal), new Prisma.Decimal(0))
         .toDecimalPlaces(2);
       if (total.greaterThan(MAX_AMOUNT)) throw new Error("SALE_TOTAL_TOO_LARGE");
+      const paymentAllocations =
+        requestedSplits ??
+        (paymentMethod === "MIXED"
+          ? []
+          : [{ method: paymentMethod, amount: total }]);
+      const allocatedTotal = paymentAllocations.reduce(
+        (sum, split) => sum.add(split.amount),
+        new Prisma.Decimal(0),
+      );
       if (
-        paymentMethod === "CASH" &&
-        cashReceived &&
-        cashReceived.lessThan(total)
+        paymentAllocations.some(
+          (split) =>
+            split.amount.lessThan(0) ||
+            (total.greaterThan(0) && split.amount.isZero()),
+        ) ||
+        !allocatedTotal.equals(total)
       ) {
+        throw new Error("PAYMENT_TOTAL_MISMATCH");
+      }
+      const cashAmount = paymentAllocations
+        .filter((split) => split.method === "CASH")
+        .reduce((sum, split) => sum.add(split.amount), new Prisma.Decimal(0));
+      const creditAmount = paymentAllocations
+        .filter((split) => split.method === "CREDIT")
+        .reduce((sum, split) => sum.add(split.amount), new Prisma.Decimal(0));
+      if (cashAmount.greaterThan(0) && !cashReceived) {
+        throw new Error("CASH_RECEIVED_REQUIRED");
+      }
+      if (cashAmount.isZero() && cashReceived) {
+        throw new Error("UNEXPECTED_CASH_RECEIVED");
+      }
+      if (cashReceived && cashReceived.lessThan(cashAmount)) {
         throw new Error("INSUFFICIENT_CASH");
       }
       const changeDue =
-        paymentMethod === "CASH" && cashReceived
-          ? cashReceived.sub(total)
+        cashReceived
+          ? cashReceived.sub(cashAmount)
           : new Prisma.Decimal(0);
 
       const sale = await tx.sale.create({
         data: {
           storeId: user.storeId,
           userId: user.id,
-          customerId: customer?.id ?? null,
-          paymentMethod,
+          customerId: creditAmount.greaterThan(0) ? customer?.id ?? null : null,
+          paymentMethod:
+            paymentAllocations.length > 1 ? "MIXED" : paymentMethod,
           total,
           subtotal,
           discountTotal: discountAmount,
@@ -363,6 +504,13 @@ export async function completeSale(
           changeDue,
           idempotencyKey,
           requestFingerprint,
+          payments: {
+            create: paymentAllocations.map((split) => ({
+              storeId: user.storeId,
+              method: split.method,
+              amount: split.amount,
+            })),
+          },
           items: {
             create: saleItems,
           },
@@ -415,15 +563,15 @@ export async function completeSale(
         });
       }
 
-      if (customer) {
+      if (customer && creditAmount.greaterThan(0)) {
         const updated = await tx.customer.updateMany({
           where: {
             id: customer.id,
             storeId: user.storeId,
             active: true,
-            balance: { lte: MAX_AMOUNT.minus(total) },
+            balance: { lte: MAX_AMOUNT.minus(creditAmount) },
           },
-          data: { balance: { increment: total } },
+          data: { balance: { increment: creditAmount } },
         });
         if (updated.count !== 1) {
           throw new Error("CUSTOMER_CREDIT_LIMIT");
@@ -444,7 +592,7 @@ export async function completeSale(
             saleId: sale.id,
             userId: user.id,
             type: "CREDIT_SALE",
-            amount: total,
+            amount: creditAmount,
             balanceAfter: customerBalance.balance,
             method: "CREDIT",
             note: `Veresiye satış ${sale.id}`,
@@ -452,13 +600,14 @@ export async function completeSale(
         });
       }
 
-      if (paymentMethod !== "CREDIT" && total.greaterThan(0)) {
+      for (const split of paymentAllocations) {
+        if (split.method === "CREDIT" || split.amount.isZero()) continue;
         await createCashMovement(tx, {
           storeId: user.storeId,
           userId: user.id,
           type: "SALE",
-          method: paymentMethod,
-          amount: total,
+          method: split.method,
+          amount: split.amount,
           saleId: sale.id,
           note: `Satış ${sale.id}`,
         });
@@ -529,6 +678,9 @@ export async function completeSale(
         INVALID_CUSTOMER: "Müşteri bulunamadı veya artık veresiye satışa uygun değil.",
         CUSTOMER_CREDIT_LIMIT: "Müşteri bakiyesi izin verilen üst sınırı aşıyor.",
         CASH_SESSION_REQUIRED: "Satış almadan önce kasa oturumu açın.",
+        PAYMENT_TOTAL_MISMATCH: "Ödeme tutarlarının toplamı satış tutarıyla eşleşmiyor.",
+        CASH_RECEIVED_REQUIRED: "Nakit ödeme için alınan tutarı girin.",
+        UNEXPECTED_CASH_RECEIVED: "Nakit seçilmediği için alınan nakit tutarı geçersiz.",
       };
 
       if (errors[error.message]) {
@@ -579,12 +731,6 @@ export async function completeSale(
           : "";
       const noteValue = formData.get("note");
       const note = typeof noteValue === "string" ? noteValue.trim().slice(0, 300) : "";
-      const methodValue = formData.get("method");
-      const requestedMethod =
-        methodValue === "CASH" || methodValue === "CARD" || methodValue === "CREDIT"
-          ? methodValue
-          : null;
-
       if (
         !saleId ||
         saleId.length > 200 ||
@@ -628,19 +774,11 @@ export async function completeSale(
             where: { id: saleId, storeId: user.storeId },
             include: {
               items: true,
-              returns: { include: { items: true } },
+              payments: true,
+              returns: { include: { items: true, payments: true } },
             },
           });
           if (!sale) throw new Error("SALE_NOT_FOUND");
-          const method =
-            sale.paymentMethod === "CREDIT"
-              ? "CREDIT"
-              : type === "CANCELLATION"
-                ? sale.paymentMethod
-                : requestedMethod;
-          if (!method || (sale.paymentMethod === "CREDIT" && method !== "CREDIT")) {
-            throw new Error("INVALID_REFUND_METHOD");
-          }
 
           const returnItems: {
             saleItemId: string;
@@ -701,13 +839,66 @@ export async function completeSale(
             throw new Error("INVALID_RETURN_AMOUNT");
           }
 
+          const salePayments =
+            sale.payments.length > 0
+              ? sale.payments
+              : sale.paymentMethod === "MIXED"
+                ? []
+                : [
+                    await tx.salePayment.create({
+                      data: {
+                        storeId: user.storeId,
+                        saleId: sale.id,
+                        method: sale.paymentMethod,
+                        amount: sale.total,
+                      },
+                    }),
+                  ];
+          const previousReturnPayments = sale.returns.flatMap(
+            (saleReturn) => saleReturn.payments,
+          );
+          const remainingPayments = salePayments.flatMap((payment) => {
+            if (
+              payment.method !== "CASH" &&
+              payment.method !== "CARD" &&
+              payment.method !== "CREDIT"
+            ) {
+              throw new Error("INVALID_RETURN_ALLOCATION");
+            }
+            const alreadyRefunded = previousReturnPayments
+              .filter((entry) => entry.salePaymentId === payment.id)
+              .reduce(
+                (sum, entry) => sum.add(entry.amount),
+                new Prisma.Decimal(0),
+              );
+            const remaining = payment.amount.sub(alreadyRefunded);
+            return remaining.greaterThan(0)
+              ? [{ id: payment.id, method: payment.method, amount: remaining }]
+              : [];
+          });
+          const paymentAllocations = allocateProportionally(total, remainingPayments);
+          const refundedMethods = new Set(
+            paymentAllocations.map((allocation) => allocation.method),
+          );
+          const returnMethod =
+            refundedMethods.size > 1
+              ? "MIXED"
+              : paymentAllocations[0]?.method;
+          if (!returnMethod) throw new Error("INVALID_RETURN_ALLOCATION");
+          const creditAmount = paymentAllocations
+            .filter((allocation) => allocation.method === "CREDIT")
+            .reduce(
+              (sum, allocation) => sum.add(allocation.amount),
+              new Prisma.Decimal(0),
+            );
+
           const saleReturn = await tx.saleReturn.create({
             data: {
               storeId: user.storeId,
               saleId: sale.id,
               userId: user.id,
               type,
-              method,
+              method: returnMethod,
               total,
               note: note || null,
               items: {
@@ -716,6 +907,14 @@ export async function completeSale(
                   productName,
                   quantity,
                   lineTotal,
+                })),
+              },
+              payments: {
+                create: paymentAllocations.map((allocation) => ({
+                  storeId: user.storeId,
+                  salePaymentId: allocation.salePaymentId,
+                  method: allocation.method,
+                  amount: allocation.amount,
                 })),
               },
             },
@@ -762,15 +961,15 @@ export async function completeSale(
             });
           }
 
-          if (sale.paymentMethod === "CREDIT") {
+          if (creditAmount.greaterThan(0)) {
             if (!sale.customerId) throw new Error("INVALID_CUSTOMER");
             const balanceUpdated = await tx.customer.updateMany({
               where: {
                 id: sale.customerId,
                 storeId: user.storeId,
-                balance: { gte: MAX_AMOUNT.negated().add(total) },
+                balance: { gte: MAX_AMOUNT.negated().add(creditAmount) },
               },
-              data: { balance: { decrement: total } },
+              data: { balance: { decrement: creditAmount } },
             });
             if (balanceUpdated.count !== 1) throw new Error("CUSTOMER_CREDIT_LIMIT");
             const customer = await tx.customer.findFirst({
@@ -786,22 +985,21 @@ export async function completeSale(
                 saleReturnId: saleReturn.id,
                 userId: user.id,
                 type: "SALE_RETURN",
-                amount: total.negated(),
+                amount: creditAmount.negated(),
                 balanceAfter: customer.balance,
                 method: "CREDIT",
                 note: type === "CANCELLATION" ? "Veresiye satış iptali" : "Veresiye satış iadesi",
               },
             });
-          } else {
-            if (method !== "CASH" && method !== "CARD") {
-              throw new Error("INVALID_REFUND_METHOD");
-            }
+          }
+          for (const allocation of paymentAllocations) {
+            if (allocation.method === "CREDIT") continue;
             await createCashMovement(tx, {
               storeId: user.storeId,
               userId: user.id,
               type: "RETURN",
-              method,
-              amount: total.negated(),
+              method: allocation.method,
+              amount: allocation.amount.negated(),
               saleReturnId: saleReturn.id,
               note: type === "CANCELLATION" ? "Satış iptali" : "Satış iadesi",
             });
@@ -834,7 +1032,7 @@ export async function completeSale(
         const errors: Record<string, string> = {
           SALE_NOT_RETURNABLE: "sale",
           SALE_NOT_FOUND: "sale",
-          INVALID_REFUND_METHOD: "method",
+          INVALID_RETURN_ALLOCATION: "amount",
           RETURN_QUANTITY_EXCEEDED: "quantity",
           INVALID_UNIT_QUANTITY: "quantity",
           INVALID_RETURN_AMOUNT: "amount",

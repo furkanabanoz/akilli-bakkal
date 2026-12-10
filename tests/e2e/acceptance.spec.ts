@@ -34,6 +34,66 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     await page.getByRole("button", { name: "Giriş yap" }).click();
     await expect(page).toHaveURL(/\/$/);
 
+    await page
+      .getByRole("button", { name: "Sayfalar ve işlemler içinde ara" })
+      .click();
+    const navigationDialog = page.getByRole("dialog", {
+      name: "Hızlı gezinme",
+    });
+    await expect(navigationDialog).toBeVisible();
+    await navigationDialog
+      .getByLabel("Sayfalar ve işlemler içinde ara")
+      .fill("ürün");
+    await expect(navigationDialog.getByRole("link", { name: "Ürünler" })).toBeVisible();
+    await navigationDialog
+      .getByLabel("Sayfalar ve işlemler içinde ara")
+      .press("Escape");
+    await expect(navigationDialog).toBeHidden();
+
+    const initialDarkTheme = await page.locator("html").evaluate((element) =>
+      element.classList.contains("dark"),
+    );
+    const themeToggle = page.getByRole("button", {
+      name: "Açık ve koyu tema arasında geçiş yap",
+    });
+    await themeToggle.click();
+    await expect
+      .poll(() =>
+        page.locator("html").evaluate((element) =>
+          element.classList.contains("dark"),
+        ),
+      )
+      .toBe(!initialDarkTheme);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("akilli-bakkal-theme")))
+      .toBe(initialDarkTheme ? "light" : "dark");
+    await themeToggle.click();
+
+    const navigation = page.getByRole("navigation", { name: "Ana gezinme" });
+    for (const width of [360, 390, 768, 1024, 1366, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      if (width < 1024) {
+        await expect(navigation).toBeHidden();
+        await page
+          .getByRole("button", { name: "Navigasyon menüsünü aç" })
+          .click();
+        await expect(navigation).toBeVisible();
+        await navigation
+          .getByRole("button", { name: "Menüyü kapat" })
+          .click();
+        await expect(navigation).toBeHidden();
+      } else {
+        await expect(navigation).toBeVisible();
+      }
+
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    }
+
+    await page.setViewportSize({ width: 1366, height: 900 });
     const productName = `E2E ürün ${suffix.slice(0, 8)}`;
     const barcode = `869${Date.now().toString().slice(-10)}`;
     await page.goto("/products/new");
@@ -46,6 +106,23 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     await page.locator("#minStock").fill("1");
     await page.getByRole("button", { name: "Ürünü kaydet" }).click();
     await expect(page).toHaveURL(/\/products\/[^/]+\?created=1$/);
+    await expect(page.getByRole("heading", { name: productName })).toBeVisible();
+
+    await page.goto("/");
+    await page
+      .getByRole("button", { name: "Sayfalar ve işlemler içinde ara" })
+      .click();
+    const recordSearchDialog = page.getByRole("dialog", {
+      name: "Hızlı gezinme",
+    });
+    await recordSearchDialog
+      .getByLabel("Sayfalar ve işlemler içinde ara")
+      .fill(productName);
+    const matchingProduct = recordSearchDialog.getByRole("link", {
+      name: new RegExp(productName),
+    });
+    await expect(matchingProduct).toBeVisible();
+    await matchingProduct.click();
     await expect(page.getByRole("heading", { name: productName })).toBeVisible();
 
     await page.goto("/cash");
@@ -63,6 +140,18 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     await page.getByRole("button", { name: "Satışı tamamla" }).click();
     await expect(page.getByRole("status")).toContainText("Satış tamamlandı");
 
+    await page.goto("/sales");
+    const mixedScanner = page.getByPlaceholder("Ürün adı yaz veya barkod okut...");
+    await mixedScanner.fill(barcode);
+    await mixedScanner.press("Enter");
+    await page.getByRole("button", { name: "Çoklu ödeme" }).click();
+    await page.getByLabel("Nakit ödeme tutarı").fill("5.00");
+    await page.getByLabel("Kart ödeme tutarı").fill("7.50");
+    await page.getByLabel("Alınan nakit").fill("6.00");
+    await page.getByRole("button", { name: "Satışı tamamla" }).click();
+    await page.getByRole("button", { name: "Ödemeyi simüle et ve onayla" }).click();
+    await expect(page.getByRole("status")).toContainText("Satış tamamlandı");
+
     const inventory = await database.query<{ quantity: string }>(
       'SELECT i."quantity"::text AS quantity FROM "Inventory" i JOIN "Product" p ON p."id" = i."productId" WHERE p."storeId" = $1 AND p."name" = $2',
       [storeId, productName],
@@ -71,17 +160,36 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
       total: string;
       cashReceived: string;
       changeDue: string;
+      paymentMethod: string;
     }>(
-      'SELECT s."total"::text AS total, s."cashReceived"::text AS "cashReceived", s."changeDue"::text AS "changeDue" FROM "Sale" s JOIN "SaleItem" si ON si."saleId" = s."id" JOIN "Product" p ON p."id" = si."productId" WHERE s."storeId" = $1 AND p."name" = $2',
+      'SELECT s."total"::text AS total, s."cashReceived"::text AS "cashReceived", s."changeDue"::text AS "changeDue", s."paymentMethod"::text AS "paymentMethod" FROM "Sale" s JOIN "SaleItem" si ON si."saleId" = s."id" JOIN "Product" p ON p."id" = si."productId" WHERE s."storeId" = $1 AND p."name" = $2 ORDER BY s."createdAt"',
       [storeId, productName],
     );
-    expect(inventory.rows[0]?.quantity).toBe("4.000");
-    expect(sales.rows).toHaveLength(1);
+    const mixedPayments = await database.query<{
+      method: string;
+      amount: string;
+    }>(
+      'SELECT sp."method"::text AS method, sp."amount"::text AS amount FROM "SalePayment" sp JOIN "Sale" s ON s."id" = sp."saleId" WHERE s."storeId" = $1 AND s."paymentMethod" = \'MIXED\' ORDER BY sp."method"',
+      [storeId],
+    );
+    expect(inventory.rows[0]?.quantity).toBe("3.000");
+    expect(sales.rows).toHaveLength(2);
     expect(sales.rows[0]).toMatchObject({
       total: "12.50",
       cashReceived: "20.00",
       changeDue: "7.50",
+      paymentMethod: "CASH",
     });
+    expect(sales.rows[1]).toMatchObject({
+      total: "12.50",
+      cashReceived: "6.00",
+      changeDue: "1.00",
+      paymentMethod: "MIXED",
+    });
+    expect(mixedPayments.rows).toEqual([
+      { method: "CARD", amount: "7.50" },
+      { method: "CASH", amount: "5.00" },
+    ]);
   } finally {
     await database.end();
   }
