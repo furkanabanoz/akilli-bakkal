@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import type { StockMovementReason } from "@/generated/prisma/client";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import {
   addStock,
@@ -41,7 +41,7 @@ function fail(
 }
 
 export async function addStockAction(productId: string, formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
 
   let result: StockResult;
 
@@ -66,7 +66,7 @@ export async function removeStockAction(
   productId: string,
   formData: FormData,
 ) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
 
   let result: StockResult;
 
@@ -92,7 +92,7 @@ export async function setStockCountAction(
   productId: string,
   formData: FormData,
 ) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
 
   let result: StockResult;
   try {

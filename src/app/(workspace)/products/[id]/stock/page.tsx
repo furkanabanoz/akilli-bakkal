@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, PackageMinus, PackagePlus } from "lucide-react";
 
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 import { formatQty, unitShort } from "@/lib/product-labels";
@@ -32,7 +32,7 @@ type Props = {
 };
 
 export default async function StockPage({ params, searchParams }: Props) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
   const [{ id }, query] = await Promise.all([params, searchParams]);
 
   const product = await prisma.product.findFirst({

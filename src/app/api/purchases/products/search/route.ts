@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { hasWorkspaceAccess } from "@/lib/workspace-access";
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
@@ -29,6 +30,9 @@ export async function GET(request: Request) {
     (user.role !== "OWNER" && user.role !== "MANAGER")
   ) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (!(await hasWorkspaceAccess(user))) {
+    return NextResponse.json({ error: "workspace_locked" }, { status: 423 });
   }
 
   const rateLimit = await consumeRateLimit(

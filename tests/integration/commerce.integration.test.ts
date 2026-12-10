@@ -13,10 +13,25 @@ import {
 } from "vitest";
 
 const authState = vi.hoisted(() => ({ session: undefined as unknown }));
+const accessState = vi.hoisted(() => ({ token: "" }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next-auth", () => ({
   getServerSession: vi.fn(async () => authState.session),
+}));
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    get: (name: string) =>
+      name === "workspace-access" && accessState.token
+        ? { value: accessState.token }
+        : undefined,
+    set: (_name: string, value: string) => {
+      accessState.token = value;
+    },
+    delete: () => {
+      accessState.token = "";
+    },
+  })),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -27,18 +42,26 @@ vi.mock("next/navigation", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import {
+  createWorkspaceAccessToken,
+  verifyWorkspaceAccessToken,
+} from "@/lib/workspace-access";
 import SalesHistoryPage from "@/app/(workspace)/sales/history/page";
+import CustomerAccountPage from "@/app/(workspace)/customers/[id]/page";
+import SupplierDetailPage from "@/app/(workspace)/suppliers/[id]/page";
 import {
   cancelSale,
   completeSale,
   returnSale,
 } from "@/app/(workspace)/sales/actions";
 import {
+  archiveExpenseCategory,
   createExpenseCategory,
   closeCashSession,
   openCashSession,
   recordCashAdjustment,
   recordExpense,
+  restoreExpenseCategory,
 } from "@/app/(workspace)/cash/actions";
 import { createPurchase } from "@/app/(workspace)/purchases/actions";
 import { recordCustomerPayment } from "@/app/(workspace)/customers/actions";
@@ -88,6 +111,7 @@ function signIn(user: TestUser, authVersion = user.authVersion) {
   authState.session = {
     user: { id: user.id, authVersion },
   };
+  accessState.token = createWorkspaceAccessToken(user.id, authVersion);
 }
 
 async function expectRedirect(
@@ -339,6 +363,54 @@ describe("migration compatibility", () => {
 });
 
 describe("PostgreSQL commerce workflows", () => {
+  it("requires a valid five-minute grant for protected workspace actions", async () => {
+    const data = await createFixture();
+    signIn(data.owner);
+    accessState.token = "";
+
+    await expectRedirect(
+      createExpenseCategory(formData({ name: "Locked category" })),
+      "/unlock?next=%2Fcash",
+    );
+    const token = createWorkspaceAccessToken(
+      data.owner.id,
+      data.owner.authVersion,
+      1000,
+    );
+    expect(
+      verifyWorkspaceAccessToken(
+        token,
+        data.owner.id,
+        data.owner.authVersion,
+        1001,
+      ),
+    ).toBe(true);
+    expect(
+      verifyWorkspaceAccessToken(
+        token,
+        data.owner.id,
+        data.owner.authVersion + 1,
+        1001,
+      ),
+    ).toBe(false);
+    expect(
+      verifyWorkspaceAccessToken(
+        token,
+        "another-user",
+        data.owner.authVersion,
+        1001,
+      ),
+    ).toBe(false);
+    expect(
+      verifyWorkspaceAccessToken(
+        token,
+        data.owner.id,
+        data.owner.authVersion,
+        1300,
+      ),
+    ).toBe(false);
+  });
+
   it("renders store-scoped dashboard metrics and limits cashier finance data", async () => {
     const data = await createFixture();
     const otherStore = await createFixture();
@@ -464,6 +536,17 @@ describe("PostgreSQL commerce workflows", () => {
     expect(
       cashMovements.find((movement) => movement.method === "CARD")?.amount.toFixed(2),
     ).toBe("10.00");
+
+    const customerAccount = textContent(
+      await CustomerAccountPage({
+        params: Promise.resolve({ id: data.customer.id }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(customerAccount).toContain("Toplam veresiye satış");
+    expect(customerAccount).toContain("Toplam tahsilat");
+    expect(customerAccount).toContain("Kalan bakiye");
+    expect(customerAccount).toContain("12,50");
   });
 
   it("allocates mixed tenders and proportionally reverses refunds and cancellations", async () => {
@@ -788,6 +871,18 @@ describe("PostgreSQL commerce workflows", () => {
         (entry) => entry.supplierLedgerEntry?.type === "PAYMENT",
       ),
     ).toBe(true);
+
+    signIn(data.manager);
+    const supplierDetail = textContent(
+      await SupplierDetailPage({
+        params: Promise.resolve({ id: data.supplier.id }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(supplierDetail).toContain("Toplam alış");
+    expect(supplierDetail).toContain("Toplam ödeme");
+    expect(supplierDetail).toContain("Kalan borç");
+    expect(supplierDetail).toContain(data.product.name);
   });
 
   it("records expenses and cash adjustments, then closes the till with the expected balance", async () => {
@@ -812,6 +907,24 @@ describe("PostgreSQL commerce workflows", () => {
       ),
       "/cash?expense=created",
     );
+    await expectRedirect(
+      archiveExpenseCategory(formData({ categoryId: category.id })),
+      "/cash?category=archived",
+    );
+    expect(
+      await prisma.expense.count({
+        where: { storeId: data.store.id, categoryId: category.id },
+      }),
+    ).toBe(1);
+    await expectRedirect(
+      restoreExpenseCategory(formData({ categoryId: category.id })),
+      "/cash?category=restored",
+    );
+    expect(
+      await prisma.expenseCategory.findUniqueOrThrow({
+        where: { id: category.id },
+      }),
+    ).toMatchObject({ active: true });
     await expectRedirect(
       recordCashAdjustment(
         formData({

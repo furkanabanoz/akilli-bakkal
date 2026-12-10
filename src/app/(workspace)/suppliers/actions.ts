@@ -4,7 +4,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
 import { prisma } from "@/lib/prisma";
 
@@ -32,7 +32,7 @@ function parseAmount(value: string) {
 }
 
 export async function createSupplier(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
   const email = field(formData, "email", 254).toLowerCase();
@@ -53,7 +53,7 @@ export async function createSupplier(formData: FormData) {
 }
 
 export async function updateSupplier(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
   const supplierId = field(formData, "supplierId", 200);
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
@@ -74,7 +74,7 @@ export async function updateSupplier(formData: FormData) {
 }
 
 export async function archiveSupplier(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
   const supplierId = field(formData, "supplierId", 200);
   if (!supplierId) redirect("/suppliers?error=notfound");
 
@@ -90,7 +90,7 @@ export async function archiveSupplier(formData: FormData) {
 }
 
 export async function recordSupplierPayment(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
   const supplierId = field(formData, "supplierId", 200);
   const amount = parseAmount(field(formData, "amount", 32));
   const methodValue = field(formData, "method", 16);

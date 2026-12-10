@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createCustomer } from "./actions";
 
@@ -26,7 +26,7 @@ function money(value: unknown) {
 }
 
 export default async function CustomersPage({ searchParams }: Props) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const params = await searchParams;
   const query = param(params.q).trim().slice(0, 100);
   const requestedPage = Number.parseInt(param(params.page), 10);

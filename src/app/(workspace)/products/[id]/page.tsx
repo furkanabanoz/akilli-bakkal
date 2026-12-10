@@ -10,7 +10,7 @@ import {
   Pencil,
 } from "lucide-react";
 
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 import {
@@ -32,7 +32,7 @@ export default async function ProductProfilePage({
   params,
   searchParams,
 }: Props) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
   const [{ id }, query] = await Promise.all([params, searchParams]);
 
   const product = await prisma.product.findFirst({

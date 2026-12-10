@@ -17,7 +17,7 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { requireUser } from "@/lib/auth-guard";
+import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import type { Prisma } from "@/generated/prisma/client";
@@ -55,7 +55,7 @@ type GrossProfitSummary = {
 };
 
 export default async function Home() {
-  const user = await requireUser();
+  const user = await requireWorkspaceUser("/");
   const storeId = user.storeId;
   const isManager = user.role === "OWNER" || user.role === "MANAGER";
   const now = new Date();

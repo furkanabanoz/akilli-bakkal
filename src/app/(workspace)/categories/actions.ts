@@ -3,7 +3,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 
 function isUniqueConstraintError(error: unknown) {
@@ -16,7 +16,7 @@ function isUniqueConstraintError(error: unknown) {
 }
 
 export async function createCategory(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/categories");
   const name = String(formData.get("name") ?? "").trim();
 
   if (name.length < 2 || name.length > 80) {
@@ -41,7 +41,7 @@ export async function createCategory(formData: FormData) {
 }
 
 export async function updateCategory(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/categories");
   const categoryId = String(formData.get("categoryId") ?? "");
   const name = String(formData.get("name") ?? "").trim();
 
@@ -77,7 +77,7 @@ export async function updateCategory(formData: FormData) {
 }
 
 export async function deleteCategory(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/categories");
   const categoryId = String(formData.get("categoryId") ?? "");
 
   if (!categoryId || categoryId.length > 200) {

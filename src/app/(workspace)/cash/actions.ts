@@ -4,7 +4,10 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole, requireUser } from "@/lib/auth-guard";
+import {
+  requireWorkspaceRole,
+  requireWorkspaceUser,
+} from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
 import { prisma } from "@/lib/prisma";
 
@@ -29,7 +32,7 @@ function validMethod(value: string): "CASH" | "CARD" | null {
 }
 
 export async function openCashSession(formData: FormData) {
-  const user = await requireUser();
+  const user = await requireWorkspaceUser("/cash");
   const openingAmount = parseAmount(field(formData, "openingAmount", 32), true);
   if (!openingAmount) redirect("/cash?error=validation");
 
@@ -58,7 +61,7 @@ export async function openCashSession(formData: FormData) {
 }
 
 export async function closeCashSession(formData: FormData) {
-  const user = await requireUser();
+  const user = await requireWorkspaceUser("/cash");
   const sessionId = field(formData, "sessionId", 200);
   const countedAmount = parseAmount(field(formData, "countedAmount", 32), true);
   if (!sessionId || !countedAmount) redirect("/cash?error=validation");
@@ -108,7 +111,7 @@ export async function closeCashSession(formData: FormData) {
 }
 
 export async function createExpenseCategory(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const name = field(formData, "name", 80);
   if (name.length < 2) redirect("/cash?error=validation");
 
@@ -132,7 +135,7 @@ export async function createExpenseCategory(formData: FormData) {
 }
 
 export async function updateExpenseCategory(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const categoryId = field(formData, "categoryId", 200);
   const name = field(formData, "name", 80);
   if (!categoryId || name.length < 2) redirect("/cash?error=validation");
@@ -159,7 +162,7 @@ export async function updateExpenseCategory(formData: FormData) {
 }
 
 export async function archiveExpenseCategory(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const categoryId = field(formData, "categoryId", 200);
   if (!categoryId) redirect("/cash?error=validation");
   const result = await prisma.expenseCategory.updateMany({
@@ -171,8 +174,21 @@ export async function archiveExpenseCategory(formData: FormData) {
   redirect("/cash?category=archived");
 }
 
+export async function restoreExpenseCategory(formData: FormData) {
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
+  const categoryId = field(formData, "categoryId", 200);
+  if (!categoryId) redirect("/cash?error=validation");
+  const result = await prisma.expenseCategory.updateMany({
+    where: { id: categoryId, storeId: user.storeId, active: false },
+    data: { active: true },
+  });
+  if (result.count !== 1) redirect("/cash?error=notfound");
+  revalidatePath("/cash");
+  redirect("/cash?category=restored");
+}
+
 export async function recordExpense(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const categoryId = field(formData, "categoryId", 200);
   const amount = parseAmount(field(formData, "amount", 32));
   const method = validMethod(field(formData, "method", 16));
@@ -223,7 +239,7 @@ export async function recordExpense(formData: FormData) {
 }
 
 export async function recordCashAdjustment(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const amount = parseAmount(field(formData, "amount", 32));
   const typeValue = field(formData, "type", 20);
   const note = field(formData, "note", 300);

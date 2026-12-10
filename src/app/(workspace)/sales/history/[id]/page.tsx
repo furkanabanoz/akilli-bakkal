@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth-guard";
+import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import PrintButton from "./print-button";
@@ -30,7 +30,7 @@ const statusLabels = {
 };
 
 export default async function SaleReceiptPage({ params }: Props) {
-  const user = await requireUser();
+  const user = await requireWorkspaceUser("/sales/history");
   const { id } = await params;
   const sale = await prisma.sale.findFirst({
     where: { id, storeId: user.storeId },

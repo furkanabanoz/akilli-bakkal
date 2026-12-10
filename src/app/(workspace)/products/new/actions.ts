@@ -3,7 +3,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 
 const PRODUCT_UNITS = ["PIECE", "KG", "GRAM", "LITER", "METER"] as const;
@@ -33,7 +33,7 @@ function getBarcodes(formData: FormData) {
 }
 
 export async function createProduct(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products/new");
   const storeId = user.storeId;
 
   const name = getText(formData, "name");

@@ -6,7 +6,7 @@ import {
   Save,
   Ruler,
 } from "lucide-react";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 import { createProduct } from "./actions";
@@ -37,7 +37,7 @@ const errorMessages: Record<string, string> = {
 export default async function NewProductPage({
   searchParams,
 }: NewProductPageProps) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products/new");
 
   const params = await searchParams;
   const error = getError(params.error);

@@ -8,7 +8,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { requireUser } from "@/lib/auth-guard";
+import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import LogoutButton from "@/components/logout-button";
@@ -53,7 +53,7 @@ function first(value: string | string[] | undefined) {
 }
 
 export default async function SalesHistoryPage({ searchParams }: Props) {
-  const user = await requireUser();
+  const user = await requireWorkspaceUser("/sales/history");
   const params = await searchParams;
   const requestedPage = Number.parseInt(first(params.page), 10);
   const safeRequestedPage =

@@ -1,5 +1,5 @@
 import { createStaff, updateStaff } from "./actions";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ function firstParam(value: string | string[] | undefined) {
 }
 
 export default async function StaffPage({ searchParams }: Props) {
-  const owner = await requireRole(["OWNER"]);
+  const owner = await requireWorkspaceRole(["OWNER"], "/staff");
   const params = await searchParams;
   const [staff, events] = await Promise.all([
     prisma.user.findMany({

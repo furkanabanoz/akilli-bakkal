@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth-guard";
+import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import {
   archiveExpenseCategory,
@@ -8,6 +8,7 @@ import {
   openCashSession,
   recordCashAdjustment,
   recordExpense,
+  restoreExpenseCategory,
   updateExpenseCategory,
 } from "./actions";
 
@@ -29,47 +30,54 @@ function first(value: string | string[] | undefined) {
 }
 
 export default async function CashPage({ searchParams }: Props) {
-  const user = await requireUser();
+  const user = await requireWorkspaceUser("/cash");
   const params = await searchParams;
   const isManager = user.role === "OWNER" || user.role === "MANAGER";
   const activeSession = await prisma.cashSession.findFirst({
     where: { storeId: user.storeId, closedAt: null },
     include: { openedBy: { select: { name: true } } },
   });
-  const [categories, movements, recentSessions] = await Promise.all([
-      isManager
-        ? prisma.expenseCategory.findMany({
-            where: { storeId: user.storeId, active: true },
-            orderBy: { name: "asc" },
-          })
-        : Promise.resolve([]),
-      prisma.cashMovement.findMany({
-        where: {
-          storeId: user.storeId,
-          ...(user.role === "CASHIER"
-            ? activeSession
-              ? { cashSessionId: activeSession.id }
-              : { cashSession: { openedByUserId: user.id } }
-            : {}),
-        },
-        include: {
-          user: { select: { name: true } },
-          expense: { include: { category: { select: { name: true } } } },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 50,
-      }),
-      isManager
-        ? prisma.cashSession.findMany({
-            where: { storeId: user.storeId, closedAt: { not: null } },
-            include: {
-              openedBy: { select: { name: true } },
-              closedBy: { select: { name: true } },
-            },
-            orderBy: { closedAt: "desc" },
-            take: 20,
-          })
-        : Promise.resolve([]),
+  const [categories, archivedCategories, movements, recentSessions] =
+  await Promise.all([
+    isManager
+      ? prisma.expenseCategory.findMany({
+          where: { storeId: user.storeId, active: true },
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
+    isManager
+      ? prisma.expenseCategory.findMany({
+          where: { storeId: user.storeId, active: false },
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
+    prisma.cashMovement.findMany({
+      where: {
+        storeId: user.storeId,
+        ...(user.role === "CASHIER"
+          ? activeSession
+            ? { cashSessionId: activeSession.id }
+            : { cashSession: { openedByUserId: user.id } }
+          : {}),
+      },
+      include: {
+        user: { select: { name: true } },
+        expense: { include: { category: { select: { name: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+    isManager
+      ? prisma.cashSession.findMany({
+          where: { storeId: user.storeId, closedAt: { not: null } },
+          include: {
+            openedBy: { select: { name: true } },
+            closedBy: { select: { name: true } },
+          },
+          orderBy: { closedAt: "desc" },
+          take: 20,
+        })
+      : Promise.resolve([]),
   ]);
 
   const expectedCash = activeSession
@@ -120,7 +128,15 @@ export default async function CashPage({ searchParams }: Props) {
       )}
       {(params.opened || params.closed || params.expense || params.movement || params.category) && (
         <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-          Kasa kaydı başarıyla güncellendi.
+          {first(params.category) === "restored"
+            ? "Gider kategorisi arşivden çıkarıldı ve yeniden kullanıma açıldı."
+            : first(params.category) === "archived"
+              ? "Gider kategorisi arşivlendi; eski gider kayıtları korunuyor."
+              : first(params.category) === "created"
+                ? "Gider kategorisi oluşturuldu."
+                : first(params.category) === "updated"
+                  ? "Gider kategorisi güncellendi."
+                  : "Kasa kaydı başarıyla güncellendi."}
         </p>
       )}
 
@@ -268,6 +284,38 @@ export default async function CashPage({ searchParams }: Props) {
               Hareketi kaydet
             </button>
           </form>
+        </section>
+      )}
+
+      {isManager && (
+        <section className="rounded-2xl border border-gray-200 bg-white p-5">
+          <div className="border-b border-gray-100 pb-4">
+            <h2 className="font-semibold">Arşivlenen gider kategorileri</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Arşivleme kategoriyi yeni giderlerde gizler; eski gider ve kasa kayıtları değişmez.
+              İstediğinizde tekrar kullanıma açabilirsiniz.
+            </p>
+          </div>
+          {archivedCategories.length === 0 ? (
+            <p className="pt-4 text-sm text-gray-500">Arşivlenmiş kategori yok.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {archivedCategories.map((category) => (
+                <li
+                  key={category.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <span className="text-sm font-medium">{category.name}</span>
+                  <form action={restoreExpenseCategory}>
+                    <input type="hidden" name="categoryId" value={category.id} />
+                    <button className="rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">
+                      Arşivden çıkar
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

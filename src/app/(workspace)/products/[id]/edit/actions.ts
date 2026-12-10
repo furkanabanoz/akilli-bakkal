@@ -4,7 +4,7 @@
 import { Prisma, ProductUnit } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 
 function getText(formData: FormData, key: string): string {
@@ -35,7 +35,7 @@ export async function updateProduct(
   productId: string,
   formData: FormData,
 ) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
   const storeId = user.storeId;
 
   const editUrl = `/products/${encodeURIComponent(productId)}/edit`;

@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 
 type StaffRole = "MANAGER" | "CASHIER";
 
@@ -23,7 +23,7 @@ function isUniqueConstraintError(error: unknown) {
 }
 
 export async function createStaff(formData: FormData) {
-  const owner = await requireRole(["OWNER"]);
+  const owner = await requireWorkspaceRole(["OWNER"], "/staff");
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "")
     .trim()
@@ -81,7 +81,7 @@ export async function createStaff(formData: FormData) {
 }
 
 export async function updateStaff(formData: FormData) {
-  const owner = await requireRole(["OWNER"]);
+  const owner = await requireWorkspaceRole(["OWNER"], "/staff");
   const staffId = String(formData.get("staffId") ?? "");
   const roleValue = String(formData.get("role") ?? "");
   const active = formData.get("active") === "true";

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { archiveCustomer, recordCustomerPayment, updateCustomer } from "../actions";
 
@@ -29,35 +29,51 @@ export default async function CustomerAccountPage({
   params,
   searchParams,
 }: Props) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const customer = await prisma.customer.findFirst({
-    where: { id, storeId: user.storeId },
-    select: {
-      id: true,
-      name: true,
-      phone: true,
-      email: true,
-      active: true,
-      balance: true,
-      ledgerEntries: {
-        where: { storeId: user.storeId },
-        orderBy: { createdAt: "desc" },
-        take: 100,
-        select: {
-          id: true,
-          type: true,
-          amount: true,
-          balanceAfter: true,
-          method: true,
-          note: true,
-          createdAt: true,
-          user: { select: { name: true } },
+  const [customer, ledgerTotals] = await Promise.all([
+    prisma.customer.findFirst({
+      where: { id, storeId: user.storeId },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        active: true,
+        balance: true,
+        ledgerEntries: {
+          where: { storeId: user.storeId },
+          orderBy: { createdAt: "desc" },
+          take: 100,
+          select: {
+            id: true,
+            type: true,
+            amount: true,
+            balanceAfter: true,
+            method: true,
+            note: true,
+            createdAt: true,
+            user: { select: { name: true } },
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.customerLedgerEntry.groupBy({
+      by: ["type"],
+      where: { customerId: id, storeId: user.storeId },
+      _sum: { amount: true },
+    }),
+  ]);
   if (!customer) notFound();
+  const totalCredit = Number(
+    ledgerTotals.find((entry) => entry.type === "CREDIT_SALE")?._sum.amount ?? 0,
+  );
+  const totalPayments = Math.abs(
+    Number(ledgerTotals.find((entry) => entry.type === "PAYMENT")?._sum.amount ?? 0),
+  );
+  const totalReturns = Math.abs(
+    Number(ledgerTotals.find((entry) => entry.type === "SALE_RETURN")?._sum.amount ?? 0),
+  );
 
   const notice = query.created
     ? "Müşteri oluşturuldu."
@@ -89,6 +105,25 @@ export default async function CustomerAccountPage({
           </p>
         </section>
       </header>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="rounded-xl border border-gray-200 bg-white p-4">
+          <p className="text-sm text-gray-500">Toplam veresiye satış</p>
+          <p className="mt-2 text-xl font-bold tabular-nums">{money(totalCredit)}</p>
+        </article>
+        <article className="rounded-xl border border-gray-200 bg-white p-4">
+          <p className="text-sm text-gray-500">Toplam tahsilat</p>
+          <p className="mt-2 text-xl font-bold tabular-nums text-emerald-700">{money(totalPayments)}</p>
+        </article>
+        <article className="rounded-xl border border-gray-200 bg-white p-4">
+          <p className="text-sm text-gray-500">İade / iptal düzeltmesi</p>
+          <p className="mt-2 text-xl font-bold tabular-nums">{money(totalReturns)}</p>
+        </article>
+        <article className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm text-amber-800">Kalan bakiye</p>
+          <p className="mt-2 text-xl font-bold tabular-nums text-amber-950">{money(customer.balance)}</p>
+        </article>
+      </section>
 
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {query.error && (

@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
 import { prisma } from "@/lib/prisma";
 
@@ -33,7 +33,7 @@ function validContact(phone: string, email: string) {
 }
 
 export async function createCustomer(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
   const email = field(formData, "email", 254).toLowerCase();
@@ -57,7 +57,7 @@ export async function createCustomer(formData: FormData) {
 }
 
 export async function updateCustomer(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const customerId = field(formData, "customerId", 200);
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
@@ -79,7 +79,7 @@ export async function updateCustomer(formData: FormData) {
 }
 
 export async function archiveCustomer(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const customerId = field(formData, "customerId", 200);
   if (!customerId) redirect("/customers?error=notfound");
 
@@ -95,7 +95,7 @@ export async function archiveCustomer(formData: FormData) {
 }
 
 export async function recordCustomerPayment(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const customerId = field(formData, "customerId", 200);
   const idempotencyKey = field(formData, "idempotencyKey", 36);
   const amount = parseAmount(field(formData, "amount", 32));

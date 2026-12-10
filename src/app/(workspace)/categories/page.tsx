@@ -1,5 +1,5 @@
 import { createCategory, deleteCategory, updateCategory } from "./actions";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ function firstParam(value: string | string[] | undefined) {
 }
 
 export default async function CategoriesPage({ searchParams }: Props) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/categories");
   const [params, categories] = await Promise.all([
     searchParams,
     prisma.category.findMany({

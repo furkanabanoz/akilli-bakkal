@@ -13,7 +13,7 @@ import {
   ArrowUpRight,
   ArrowLeft,
 } from "lucide-react";
-import { requireUser } from "@/lib/auth-guard";
+import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 
@@ -50,7 +50,7 @@ function quantity(value: unknown) {
 export default async function ProductsPage({
   searchParams,
 }: Props) {
-  const user = await requireUser();
+  const user = await requireWorkspaceUser("/products");
   const canViewCosts = user.role !== "CASHIER";
 
   const params = await searchParams;

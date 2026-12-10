@@ -4,7 +4,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
 import { MAX_STOCK } from "@/lib/stock";
 import { prisma } from "@/lib/prisma";
@@ -81,7 +81,7 @@ function parseItems(raw: string): ValidPurchaseItem[] | null {
 }
 
 export async function createPurchase(formData: FormData) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/purchases");
   const supplierId = field(formData, "supplierId", 200);
   const invoiceNumber = field(formData, "invoiceNumber", 100);
   const methodValue = field(formData, "method", 16);

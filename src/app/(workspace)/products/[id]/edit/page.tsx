@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { notFound } from "next/navigation";
 
-import { requireRole } from "@/lib/auth-guard";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/logout-button";
 import { updateProduct } from "./actions";
@@ -47,7 +47,7 @@ export default async function EditProductPage({
   params,
   searchParams,
 }: EditProductPageProps) {
-  const user = await requireRole(["OWNER", "MANAGER"]);
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
 
   const [{ id: productId }, query] = await Promise.all([
     params,
