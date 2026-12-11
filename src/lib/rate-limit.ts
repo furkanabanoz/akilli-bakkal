@@ -37,7 +37,11 @@ export async function consumeRateLimit(
   const key = createBucketKey(scope, subject);
   const now = new Date();
   const resetAt = new Date(now.getTime() + windowMs);
-  const states = await prisma.$queryRaw<RateLimitState[]>`
+
+let states: RateLimitState[];
+
+try {
+  states = await prisma.$queryRaw<RateLimitState[]>`
     INSERT INTO "RateLimitBucket" ("key", "attempts", "resetAt")
     VALUES (${key}, 1, ${resetAt})
     ON CONFLICT ("key") DO UPDATE
@@ -52,6 +56,16 @@ export async function consumeRateLimit(
       END
     RETURNING "attempts", "resetAt"
   `;
+} catch (error) {
+  console.error("RATE LIMIT SQL ERROR:", {
+    name: error instanceof Error ? error.name : "Unknown",
+    code: (error as { code?: string }).code,
+    message: error instanceof Error ? error.message : String(error),
+    meta: (error as { meta?: unknown }).meta,
+  });
+
+  throw error;
+}
 
   await prisma.rateLimitBucket.deleteMany({
     where: { resetAt: { lt: now } },
