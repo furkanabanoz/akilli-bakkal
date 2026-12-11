@@ -59,3 +59,10 @@ Thumbs.db
 *.bak
 *.backup
 akilli_bakkal_backup.dump
+
+backup_data.sql
+backup_schema.sql
+*.dump
+.env
+.env.*
+!.env.example
