@@ -73,7 +73,7 @@ type ReportDashboardProps = {
   to: string;
   page: number;
   totalPages: number;
-  pageUrl: (page: number) => string;
+  pageUrlBase: string;
 };
 
 const currency = new Intl.NumberFormat("tr-TR", {
@@ -102,8 +102,10 @@ export default function ReportDashboard({
   to,
   page,
   totalPages,
-  pageUrl,
+  pageUrlBase,
 }: ReportDashboardProps) {
+    const pageUrl = (value: number) =>
+    `${pageUrlBase}&page=${value}`;
   const cashSales = payments.filter((payment) => payment.method === "CASH");
   const cardSales = payments.filter((payment) => payment.method === "CARD");
   const creditSales = payments.filter((payment) => payment.method === "CREDIT");

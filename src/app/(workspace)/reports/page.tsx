@@ -311,10 +311,7 @@ export default async function ReportsPage({ searchParams }: Props) {
     `/reports/export?type=${type}&from=${fromDate.toISOString().slice(0, 10)}&to=${toDate.toISOString().slice(0, 10)}`;
   const todayUrl = `/reports?from=${today}&to=${today}`;
   const monthUrl = `/reports?from=${monthStart}&to=${today}`;
-  const pageUrl = (value: number) =>
-    `/reports?from=${fromDate.toISOString().slice(0, 10)}&to=${toDate
-      .toISOString()
-      .slice(0, 10)}&page=${value}`;
+  
 
   return (
     <main className="min-h-screen bg-[#f7f8fa] p-4 text-[#202923] sm:p-8">
@@ -382,7 +379,7 @@ export default async function ReportsPage({ searchParams }: Props) {
           to={toDate.toISOString().slice(0, 10)}
           page={page}
           totalPages={totalPages}
-          pageUrl={pageUrl}
+          pageUrlBase={`/reports?from=${fromDate.toISOString().slice(0, 10)}&to=${toDate.toISOString().slice(0, 10)}`}
         />
       </div>
     </main>

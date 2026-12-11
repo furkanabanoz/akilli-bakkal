@@ -83,7 +83,7 @@ export type StockMovement = Prisma.StockMovementModel
 export type Sale = Prisma.SaleModel
 /**
  * Model SalePayment
- *
+ * 
  */
 export type SalePayment = Prisma.SalePaymentModel
 /**
@@ -98,7 +98,7 @@ export type SaleItem = Prisma.SaleItemModel
 export type SaleReturn = Prisma.SaleReturnModel
 /**
  * Model SaleReturnPayment
- *
+ * 
  */
 export type SaleReturnPayment = Prisma.SaleReturnPaymentModel
 /**
