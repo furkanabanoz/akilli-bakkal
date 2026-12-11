@@ -52,13 +52,10 @@ export async function requestPasswordReset(email: string) {
     };
 
     console.error("Password reset request preparation failed.", {
-      errorName: error instanceof Error ? error.name : "UnknownError",
-      errorCode: prismaError?.code,
-      modelName: prismaError?.meta?.modelName,
-      column: prismaError?.meta?.column,
-      table: prismaError?.meta?.table,
-      target: prismaError?.meta?.target,
-    });
+  errorName: error instanceof Error ? error.name : "UnknownError",
+  errorCode: prismaError?.code,
+  meta: prismaError?.meta,
+});
 
     return {
       success: false,
