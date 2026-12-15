@@ -11,6 +11,7 @@ if ((process.env.TEST_DATABASE_MODE ?? "prisma-dev") !== "prisma-dev") {
 const cliEnvironment = {
   ...process.env,
   DATABASE_URL: "postgresql://unused:unused@127.0.0.1:5432/unused",
+  DIRECT_URL: "postgresql://unused:unused@127.0.0.1:5432/unused",
 };
 
 function pnpmCommand(args: string[]) {
@@ -108,6 +109,7 @@ async function runIsolatedServer(
     testEnvironment = {
       ...process.env,
       DATABASE_URL: connectionString,
+      DIRECT_URL: connectionString,
       AUTH_SECRET: randomBytes(32).toString("base64"),
       AKILLI_BAKKAL_TEST_RUN: "1",
       AKILLI_BAKKAL_TEST_SERVER: serverName,
