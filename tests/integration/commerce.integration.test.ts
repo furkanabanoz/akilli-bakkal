@@ -363,7 +363,7 @@ describe("migration compatibility", () => {
 });
 
 describe("PostgreSQL commerce workflows", () => {
-  it("requires a valid five-minute grant for protected workspace actions", async () => {
+  it("keeps a session grant until POS navigation while binding it to the user and auth version", async () => {
     const data = await createFixture();
     signIn(data.owner);
     accessState.token = "";
@@ -372,17 +372,12 @@ describe("PostgreSQL commerce workflows", () => {
       createExpenseCategory(formData({ name: "Locked category" })),
       "/unlock?next=%2Fcash",
     );
-    const token = createWorkspaceAccessToken(
-      data.owner.id,
-      data.owner.authVersion,
-      1000,
-    );
+    const token = createWorkspaceAccessToken(data.owner.id, data.owner.authVersion);
     expect(
       verifyWorkspaceAccessToken(
         token,
         data.owner.id,
         data.owner.authVersion,
-        1001,
       ),
     ).toBe(true);
     expect(
@@ -390,7 +385,6 @@ describe("PostgreSQL commerce workflows", () => {
         token,
         data.owner.id,
         data.owner.authVersion + 1,
-        1001,
       ),
     ).toBe(false);
     expect(
@@ -398,15 +392,13 @@ describe("PostgreSQL commerce workflows", () => {
         token,
         "another-user",
         data.owner.authVersion,
-        1001,
       ),
     ).toBe(false);
     expect(
       verifyWorkspaceAccessToken(
-        token,
+        `${token}.tampered`,
         data.owner.id,
         data.owner.authVersion,
-        1300,
       ),
     ).toBe(false);
   });

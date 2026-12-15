@@ -2,10 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import {
-  WORKSPACE_ACCESS_COOKIE,
-  WORKSPACE_ACCESS_SECONDS,
-} from "@/lib/workspace-access-cookie";
+import { WORKSPACE_ACCESS_COOKIE } from "@/lib/workspace-access-cookie";
 
 type AccessIdentity = { id: string; authVersion: number };
 
@@ -15,46 +12,26 @@ function accessSecret() {
   return secret;
 }
 
-function signature(userId: string, authVersion: number, expiresAt: number) {
+function signature(userId: string, authVersion: number) {
   return createHmac("sha256", accessSecret())
-    .update(`${userId}:${authVersion}:${expiresAt}`)
+    .update(`${userId}:${authVersion}:workspace-access`)
     .digest("base64url");
 }
 
-export function createWorkspaceAccessToken(
-  userId: string,
-  authVersion: number,
-  nowSeconds = Math.floor(Date.now() / 1000),
-) {
-  const expiresAt = nowSeconds + WORKSPACE_ACCESS_SECONDS;
-  return `${expiresAt}.${signature(userId, authVersion, expiresAt)}`;
+export function createWorkspaceAccessToken(userId: string, authVersion: number) {
+  return `session.${signature(userId, authVersion)}`;
 }
 
 export function verifyWorkspaceAccessToken(
   token: string,
   userId: string,
   authVersion: number,
-  nowSeconds = Math.floor(Date.now() / 1000),
 ) {
-  const [expiresAtValue, actualSignature, extra] = token.split(".");
-  if (
-    extra !== undefined ||
-    !/^\d{1,12}$/.test(expiresAtValue ?? "") ||
-    !actualSignature
-  ) {
-    return false;
-  }
-  const expiresAt = Number(expiresAtValue);
-  if (
-    !Number.isSafeInteger(expiresAt) ||
-    expiresAt <= nowSeconds ||
-    expiresAt > nowSeconds + WORKSPACE_ACCESS_SECONDS
-  ) {
-    return false;
-  }
+  const [scope, actualSignature, extra] = token.split(".");
+  if (scope !== "session" || extra !== undefined || !actualSignature) return false;
 
   const expected = Buffer.from(
-    signature(userId, authVersion, expiresAt),
+    signature(userId, authVersion),
     "base64url",
   );
   const actual = Buffer.from(actualSignature, "base64url");
@@ -69,9 +46,6 @@ export async function hasWorkspaceAccess(user: AccessIdentity) {
 }
 
 export async function grantWorkspaceAccess(user: AccessIdentity) {
-  const expires = new Date(
-    (Math.floor(Date.now() / 1000) + WORKSPACE_ACCESS_SECONDS) * 1000,
-  );
   (await cookies()).set(
     WORKSPACE_ACCESS_COOKIE,
     createWorkspaceAccessToken(user.id, user.authVersion),
@@ -80,7 +54,6 @@ export async function grantWorkspaceAccess(user: AccessIdentity) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       path: "/",
-      expires,
     },
   );
 }

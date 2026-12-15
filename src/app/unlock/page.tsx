@@ -26,8 +26,8 @@ export default async function WorkspaceUnlockPage({ searchParams }: Props) {
         </h1>
         <p className="mt-2 text-sm text-slate-600">
           Satış ekranı dışındaki işletme bilgilerine erişmek için kendi hesap
-          şifrenizi doğrulayın. Erişim 5 dakika sonra veya satış ekranına
-          geçtiğinizde yeniden kilitlenir.
+          şifrenizi doğrulayın. Erişim, satış ekranına geçtiğinizde veya
+          oturumu kapattığınızda yeniden kilitlenir.
         </p>
         {error && (
           <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
