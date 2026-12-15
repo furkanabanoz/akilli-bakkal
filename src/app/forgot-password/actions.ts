@@ -40,10 +40,22 @@ export async function requestPasswordReset(email: string) {
     user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
-  } catch (error) {
+    } catch (error) {
+    const prismaError = error as {
+      code?: string;
+      meta?: {
+        modelName?: string;
+        column?: string;
+        table?: string;
+        target?: string | string[];
+      };
+    };
+
     console.error("Password reset request preparation failed.", {
-      errorName: error instanceof Error ? error.name : "UnknownError",
-    });
+  errorName: error instanceof Error ? error.name : "UnknownError",
+  errorCode: prismaError?.code,
+  meta: prismaError?.meta,
+});
 
     return {
       success: false,
