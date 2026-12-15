@@ -185,6 +185,7 @@ export async function GET(request: Request) {
           WHERE s."storeId" = ${user.storeId}
             AND s."createdAt" >= ${from}
             AND s."createdAt" < ${endExclusive}
+            AND s."status" <> 'VOIDED'
 
           UNION ALL
 
@@ -198,13 +199,16 @@ export async function GET(request: Request) {
               THEN -(sri."lineTotal" - si."unitCost" * sri."quantity")
               ELSE 0
             END AS "grossProfit",
-            CASE WHEN si."unitCost" IS NULL THEN 1 ELSE 0 END AS "unknownCostCount"
+            0 AS "unknownCostCount"
           FROM "SaleReturnItem" sri
           JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
           JOIN "SaleItem" si ON si."id" = sri."saleItemId"
+          JOIN "Sale" s ON s."id" = sr."saleId"
           WHERE sr."storeId" = ${user.storeId}
             AND sr."createdAt" >= ${from}
             AND sr."createdAt" < ${endExclusive}
+            AND sr."type" = 'RETURN'
+            AND s."status" <> 'VOIDED'
         ) activity
         GROUP BY activity."productId", activity."productName"
         ORDER BY SUM(activity."revenue") DESC

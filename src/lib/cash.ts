@@ -30,6 +30,7 @@ export type CashMovementInput = {
   expenseId?: string;
 };
 
+
 export async function createCashMovement(
   tx: PrismaTypes.TransactionClient,
   input: CashMovementInput,
@@ -45,17 +46,20 @@ export async function createCashMovement(
     throw new Error("INVALID_CASH_MOVEMENT");
   }
 
-  const session = await tx.cashSession.findFirst({
-    where: { storeId: input.storeId, closedAt: null },
-    select: { id: true },
-  });
-  if (!session) throw new CashSessionError();
+  // Açık kasa satırını transaction boyunca kilitle.
+  const sessions = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id"
+    FROM "CashSession"
+    WHERE "storeId" = ${input.storeId}
+      AND "closedAt" IS NULL
+    FOR UPDATE
+  `;
 
-  const locked = await tx.cashSession.updateMany({
-    where: { id: session.id, storeId: input.storeId, closedAt: null },
-    data: { activityVersion: { increment: 1 } },
-  });
-  if (locked.count !== 1) throw new CashSessionError();
+  const session = sessions[0];
+
+  if (!session) {
+    throw new CashSessionError();
+  }
 
   return tx.cashMovement.create({
     data: {
@@ -75,3 +79,4 @@ export async function createCashMovement(
     select: { id: true },
   });
 }
+

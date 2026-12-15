@@ -3,11 +3,21 @@ import { notFound } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowDownRight,
+  ArrowUpRight,
   Barcode,
   Boxes,
+  CheckCircle2,
+  Clock3,
+  Package,
   PackageMinus,
   PackagePlus,
   Pencil,
+  TrendingUp,
+  Wallet,
+  History,
+  ShoppingBag,
+  Tags,
 } from "lucide-react";
 
 import { requireWorkspaceRole } from "@/lib/auth-guard";
@@ -36,10 +46,17 @@ export default async function ProductProfilePage({
   const [{ id }, query] = await Promise.all([params, searchParams]);
 
   const product = await prisma.product.findFirst({
-    where: { id, storeId: user.storeId },
+    where: {
+      id,
+      storeId: user.storeId,
+    },
     include: {
-      category: { select: { name: true } },
-      inventory: { select: { quantity: true } },
+      category: {
+        select: { name: true },
+      },
+      inventory: {
+        select: { quantity: true },
+      },
       barcodes: {
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { barcode: true },
@@ -47,31 +64,67 @@ export default async function ProductProfilePage({
     },
   });
 
-  if (!product) notFound();
+  if (!product) {
+    notFound();
+  }
 
   const movements = await prisma.stockMovement.findMany({
-    where: { productId: product.id, storeId: user.storeId },
-    orderBy: { createdAt: "desc" },
+    where: {
+      productId: product.id,
+      storeId: user.storeId,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
     take: 10,
-    include: { user: { select: { name: true } } },
+    include: {
+      user: {
+        select: { name: true },
+      },
+    },
   });
 
   const stock = Number(product.inventory?.quantity ?? 0);
   const minimum = Number(product.minStock);
-  const isEmpty = stock <= 0;
-  const isLow = !isEmpty && minimum > 0 && stock <= minimum;
-
   const purchase = Number(product.purchasePrice);
   const sale = Number(product.salePrice);
+  const vat = Number(product.vatRate);
+
   const profit = sale - purchase;
   const margin = sale > 0 ? (profit / sale) * 100 : 0;
+  const markup = purchase > 0 ? (profit / purchase) * 100 : 0;
+
+  const stockCost = stock * purchase;
+  const potentialRevenue = stock * sale;
+  const potentialProfit = stock * profit;
+
+  const isEmpty = stock <= 0;
+  const isLow = !isEmpty && minimum > 0 && stock <= minimum;
+  const isCritical = isEmpty || isLow;
+
+  const replenishment = Math.max(0, minimum - stock);
+
+  const stockProgress =
+    minimum > 0
+      ? Math.min(100, (stock / minimum) * 100)
+      : stock > 0
+        ? 100
+        : 0;
 
   const created = Array.isArray(query.created)
     ? query.created[0]
     : query.created;
 
+  const dateFormat = (date: Date) =>
+    new Intl.DateTimeFormat("tr-TR", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone: "Europe/Istanbul",
+    }).format(date);
+
   return (
     <main className="min-h-screen bg-[#f7f8fa] text-[#202923]">
+      {/* HEADER */}
       <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
         <div className="flex items-center gap-3">
           <Link
@@ -81,232 +134,604 @@ export default async function ProductProfilePage({
           >
             <ArrowLeft size={19} />
           </Link>
+
           <div>
             <h1 className="text-lg font-bold">Ürün profili</h1>
             <p className="text-xs text-gray-500">
-              Bilgiler, stok durumu ve son hareketler
+              Ürün bilgileri ve performans özeti
             </p>
           </div>
         </div>
+
         <LogoutButton />
       </header>
 
-      <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
+      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8">
+        {/* CREATED MESSAGE */}
         {created === "1" && (
           <div
             role="status"
-            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+            className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
           >
-            Ürün oluşturuldu. Aşağıdan hemen stok ekleyebilirsin.
+            <CheckCircle2 size={20} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="font-semibold">Ürün başarıyla oluşturuldu.</p>
+              <p className="mt-1">
+                Ürününe stok ekleyerek kullanmaya başlayabilirsin.
+              </p>
+            </div>
           </div>
         )}
 
-        <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
-          <div className="flex items-center gap-4">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-              <Boxes size={28} />
-            </span>
+        {/* PRODUCT HEADER */}
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
+            <div className="flex min-w-0 items-start gap-4">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 sm:size-16">
+                <Package size={30} />
+              </span>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="break-words text-2xl font-bold sm:text-3xl">
+                    {product.name}
+                  </h2>
+
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      product.active
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-gray-100 text-gray-600"
+                    }`}
+                  >
+                    {product.active ? "Aktif ürün" : "Pasif ürün"}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Tags size={15} />
+                    {product.category?.name ?? "Kategorisiz"}
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5">
+                    <Boxes size={15} />
+                    {unitLabels[product.unit] ?? product.unit}
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5">
+                    <Barcode size={15} />
+                    {product.barcodes.length} barkod
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/products/${product.id}/stock`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              >
+                <PackagePlus size={17} />
+                Stok yönetimi
+              </Link>
+
+              <Link
+                href={`/products/${product.id}/edit`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+              >
+                <Pencil size={17} />
+                Ürünü düzenle
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* STOCK STATUS */}
+        <section>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-2xl font-bold">{product.name}</h2>
+              <h3 className="text-lg font-bold">Stok durumu</h3>
               <p className="mt-1 text-sm text-gray-500">
-                {product.category?.name ?? "Kategorisiz"} ·{" "}
-                {unitLabels[product.unit]} ·{" "}
-                <span
-                  className={
-                    product.active ? "text-emerald-700" : "text-gray-500"
-                  }
-                >
-                  {product.active ? "Aktif" : "Pasif"}
+                Ürünün mevcut stok seviyesi ve ihtiyaç bilgisi.
+              </p>
+            </div>
+
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                isEmpty
+                  ? "bg-red-100 text-red-700"
+                  : isLow
+                    ? "bg-amber-100 text-amber-800"
+                    : "bg-emerald-100 text-emerald-800"
+              }`}
+            >
+              {isCritical ? (
+                <AlertTriangle size={14} />
+              ) : (
+                <CheckCircle2 size={14} />
+              )}
+
+              {isEmpty
+                ? "Stok tükendi"
+                : isLow
+                  ? "Kritik stok"
+                  : "Stok yeterli"}
+            </span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-gray-500">
+                  Mevcut stok
+                </p>
+                <span className="rounded-xl bg-blue-50 p-2 text-blue-700">
+                  <Boxes size={20} />
                 </span>
+              </div>
+
+              <p className="mt-4 text-3xl font-bold tabular-nums">
+                {formatQty(stock, product.unit)}
+              </p>
+
+              <p className="mt-2 text-xs text-gray-500">
+                Sistemdeki güncel miktar
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-gray-500">
+                  Minimum stok
+                </p>
+                <span className="rounded-xl bg-amber-50 p-2 text-amber-700">
+                  <AlertTriangle size={20} />
+                </span>
+              </div>
+
+              <p className="mt-4 text-3xl font-bold tabular-nums">
+                {formatQty(minimum, product.unit)}
+              </p>
+
+              <p className="mt-2 text-xs text-gray-500">
+                {minimum > 0
+                  ? isCritical
+                    ? `Tamamlama ihtiyacı: ${formatQty(replenishment, product.unit)}`
+                    : "Minimum seviyenin üzerinde"
+                  : "Minimum stok seviyesi belirlenmemiş"}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-gray-500">
+                  Stok maliyeti
+                </p>
+                <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700">
+                  <Wallet size={20} />
+                </span>
+              </div>
+
+              <p className="mt-4 text-3xl font-bold tabular-nums">
+                {formatMoney(stockCost)}
+              </p>
+
+              <p className="mt-2 text-xs text-gray-500">
+                Mevcut alış fiyatı üzerinden
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-gray-500">
+                  Potansiyel satış değeri
+                </p>
+                <span className="rounded-xl bg-purple-50 p-2 text-purple-700">
+                  <ShoppingBag size={20} />
+                </span>
+              </div>
+
+              <p className="mt-4 text-3xl font-bold tabular-nums">
+                {formatMoney(potentialRevenue)}
+              </p>
+
+              <p className="mt-2 text-xs text-gray-500">
+                Mevcut stok × satış fiyatı
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* STOCK PROGRESS */}
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">Stok seviyesi göstergesi</h3>
+              <p className="mt-1 text-xs text-gray-500">
+                Mevcut stok ile minimum stok seviyesinin karşılaştırması.
+              </p>
+            </div>
+
+            <span className="text-sm font-semibold tabular-nums">
+              {minimum > 0
+                ? `%${Math.round(stockProgress)}`
+                : "Minimum belirlenmedi"}
+            </span>
+          </div>
+
+          <div className="mt-5 h-3 overflow-hidden rounded-full bg-gray-100">
+            <div
+              className={`h-full rounded-full transition-all ${
+                isEmpty
+                  ? "bg-red-500"
+                  : isLow
+                    ? "bg-amber-500"
+                    : "bg-emerald-500"
+              }`}
+              style={{ width: `${stockProgress}%` }}
+            />
+          </div>
+
+          <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-gray-500">
+            <span>Mevcut: {formatQty(stock, product.unit)}</span>
+            <span>Minimum: {formatQty(minimum, product.unit)}</span>
+          </div>
+        </section>
+
+        {/* FINANCIAL SUMMARY */}
+        <section>
+          <div className="mb-4">
+            <h3 className="text-lg font-bold">Fiyat ve kârlılık</h3>
+            <p className="mt-1 text-sm text-gray-500">
+              Ürünün alış, satış ve tahmini kâr bilgileri.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <p className="text-sm text-gray-500">Alış fiyatı</p>
+              <p className="mt-3 text-2xl font-bold tabular-nums">
+                {formatMoney(purchase)}
+              </p>
+              <p className="mt-2 text-xs text-gray-400">
+                Ürün başına maliyet
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <p className="text-sm text-gray-500">Satış fiyatı</p>
+              <p className="mt-3 text-2xl font-bold tabular-nums">
+                {formatMoney(sale)}
+              </p>
+              <p className="mt-2 text-xs text-gray-400">
+                KDV oranı: %{vat}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <p className="text-sm text-gray-500">Birim kâr</p>
+              <p
+                className={`mt-3 text-2xl font-bold tabular-nums ${
+                  profit < 0 ? "text-red-700" : "text-emerald-700"
+                }`}
+              >
+                {formatMoney(profit)}
+              </p>
+              <p className="mt-2 text-xs text-gray-400">
+                Satış fiyatı − alış fiyatı
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <p className="text-sm text-gray-500">Kâr marjı</p>
+              <p
+                className={`mt-3 text-2xl font-bold tabular-nums ${
+                  margin < 0 ? "text-red-700" : "text-emerald-700"
+                }`}
+              >
+                %{margin.toLocaleString("tr-TR", {
+                  maximumFractionDigits: 2,
+                })}
+              </p>
+              <p className="mt-2 text-xs text-gray-400">
+                Alış fiyatına göre kâr artışı: %{markup.toLocaleString("tr-TR", {
+                  maximumFractionDigits: 2,
+                })}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/products/${product.id}/stock`}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
-            >
-              <PackagePlus size={17} />
-              Stok ekle / çıkar
-            </Link>
-            <Link
-              href={`/products/${product.id}/edit`}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-            >
-              <Pencil size={17} />
-              Düzenle
-            </Link>
-          </div>
-        </section>
+          <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700">
+                <TrendingUp size={21} />
+              </span>
 
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div
-            className={`rounded-2xl border p-5 ${
-              isEmpty
-                ? "border-red-200 bg-red-50"
-                : isLow
-                  ? "border-orange-200 bg-orange-50"
-                  : "border-gray-200 bg-white"
-            }`}
-          >
-            <p className="text-sm text-gray-500">Mevcut stok</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums">
-              {formatQty(stock, product.unit)}
-            </p>
+              <div>
+                <h4 className="font-semibold">Tahmini stok kârı</h4>
+                <p className="mt-1 text-xs text-gray-500">
+                  Mevcut stokun tamamı mevcut satış fiyatından satılırsa
+                  oluşabilecek brüt fiyat farkı.
+                </p>
+              </div>
+            </div>
+
             <p
-              className={`mt-1 flex items-center gap-1 text-xs font-medium ${
-                isEmpty
-                  ? "text-red-700"
-                  : isLow
-                    ? "text-orange-700"
-                    : "text-emerald-700"
+              className={`mt-4 text-3xl font-bold tabular-nums ${
+                potentialProfit < 0 ? "text-red-700" : "text-emerald-700"
               }`}
             >
-              {(isEmpty || isLow) && <AlertTriangle size={13} />}
-              {isEmpty ? "Tükendi" : isLow ? "Azalıyor" : "Yeterli"}
+              {formatMoney(potentialProfit)}
             </p>
-          </div>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-5">
-            <p className="text-sm text-gray-500">Minimum stok</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums">
-              {formatQty(minimum, product.unit)}
-            </p>
-            <p className="mt-1 text-xs text-gray-400">Uyarı seviyesi</p>
-          </div>
-
-          <div className="rounded-2xl border border-gray-200 bg-white p-5">
-            <p className="text-sm text-gray-500">Satış fiyatı</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums">
-              {formatMoney(sale)}
-            </p>
-            <p className="mt-1 text-xs text-gray-400">
-              Alış: {formatMoney(purchase)} · KDV %{Number(product.vatRate)}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-gray-200 bg-white p-5">
-            <p className="text-sm text-gray-500">Birim kâr</p>
-            <p
-              className={`mt-2 text-3xl font-bold tabular-nums ${
-                profit < 0 ? "text-red-700" : ""
-              }`}
-            >
-              {formatMoney(profit)}
-            </p>
-            <p className="mt-1 text-xs text-gray-400">
-              Marj: %{margin.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}
+            <p className="mt-2 text-xs leading-5 text-gray-400">
+              Bu tutar tahminidir. Vergiler, işletme giderleri, indirimler ve
+              diğer maliyetler hesaba katılmamıştır.
             </p>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
-          <h3 className="flex items-center gap-2 font-semibold">
-            <Barcode size={18} />
-            Barkodlar
-          </h3>
+        {/* BARCODES */}
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="rounded-xl bg-gray-100 p-2.5 text-gray-700">
+                <Barcode size={21} />
+              </span>
+
+              <div>
+                <h3 className="font-semibold">Ürün barkodları</h3>
+                <p className="mt-1 text-xs text-gray-500">
+                  Bu ürüne tanımlanmış barkod numaraları.
+                </p>
+              </div>
+            </div>
+
+            <span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600">
+              {product.barcodes.length} barkod
+            </span>
+          </div>
+
           {product.barcodes.length === 0 ? (
-            <p className="mt-3 text-sm text-gray-500">
-              Bu ürüne barkod tanımlanmamış.
-            </p>
+            <div className="mt-5 rounded-xl border border-dashed border-gray-200 p-6 text-center">
+              <Barcode size={27} className="mx-auto text-gray-300" />
+              <p className="mt-2 text-sm font-medium text-gray-600">
+                Henüz barkod tanımlanmamış.
+              </p>
+              <p className="mt-1 text-xs text-gray-400">
+                Ürünü düzenleyerek barkod ekleyebilirsin.
+              </p>
+            </div>
           ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {product.barcodes.map((item) => (
-                <span
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {product.barcodes.map((item, index) => (
+                <div
                   key={item.barcode}
-                  className="rounded-lg bg-gray-100 px-3 py-1.5 font-mono text-sm text-gray-700"
+                  className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4"
                 >
-                  {item.barcode}
-                </span>
+                  <span className="rounded-lg bg-white p-2 text-gray-500">
+                    <Barcode size={19} />
+                  </span>
+
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm font-semibold text-gray-800">
+                      {item.barcode}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-400">
+                      {index === 0 ? "Birincil barkod" : `Ek barkod ${index}`}
+                    </p>
+                  </div>
+                </div>
               ))}
             </div>
           )}
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <div className="border-b border-gray-100 p-5 sm:px-7">
-            <h3 className="font-semibold">Son stok hareketleri</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              En son {movements.length} hareket gösteriliyor.
-            </p>
+        {/* RECENT MOVEMENTS */}
+        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="rounded-xl bg-gray-100 p-2.5 text-gray-700">
+                <History size={21} />
+              </span>
+
+              <div>
+                <h3 className="font-semibold">Son stok hareketleri</h3>
+                <p className="mt-1 text-xs text-gray-500">
+                  Ürüne ait en son 10 stok işlemi.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href={`/products/${product.id}/stock`}
+              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              <Clock3 size={15} />
+              Tüm stok geçmişi
+            </Link>
           </div>
 
           {movements.length === 0 ? (
-            <p className="px-7 py-10 text-center text-sm text-gray-500">
-              Henüz stok hareketi yok.
-            </p>
+            <div className="px-5 py-12 text-center">
+              <History size={32} className="mx-auto text-gray-300" />
+              <p className="mt-3 font-semibold text-gray-700">
+                Henüz stok hareketi yok.
+              </p>
+              <p className="mt-1 text-sm text-gray-500">
+                Stok işlemleri burada görüntülenecek.
+              </p>
+            </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[700px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                  <tr>
-                    <th className="px-5 py-3">Tarih</th>
-                    <th className="px-5 py-3">Tür</th>
-                    <th className="px-5 py-3 text-right">Değişim</th>
-                    <th className="px-5 py-3 text-right">Önce → Sonra</th>
-                    <th className="px-5 py-3">Neden / Not</th>
-                    <th className="px-5 py-3">Kullanıcı</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {movements.map((m) => {
-                    const change = Number(m.quantityChange);
-                    return (
-                      <tr key={m.id}>
-                        <td className="whitespace-nowrap px-5 py-3 text-gray-600">
-                          {m.createdAt.toLocaleString("tr-TR", {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                            timeZone: "Europe/Istanbul",
-                          })}
-                        </td>
-                        <td className="px-5 py-3">
-                          <span
-                            className={`rounded-lg px-2 py-1 text-xs font-semibold ${
-                              m.type === "SALE"
-                                ? "bg-blue-100 text-blue-700"
-                                : change < 0
-                                  ? "bg-red-100 text-red-700"
-                                  : "bg-emerald-100 text-emerald-700"
+            <>
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                    <tr>
+                      <th className="px-5 py-4 font-semibold">Tarih</th>
+                      <th className="px-5 py-4 font-semibold">İşlem</th>
+                      <th className="px-5 py-4 text-right font-semibold">
+                        Değişim
+                      </th>
+                      <th className="px-5 py-4 text-right font-semibold">
+                        Önce → Sonra
+                      </th>
+                      <th className="px-5 py-4 font-semibold">Açıklama</th>
+                      <th className="px-5 py-4 font-semibold">Kullanıcı</th>
+                    </tr>
+                  </thead>
+
+                  <tbody className="divide-y divide-gray-100">
+                    {movements.map((movement) => {
+                      const change = Number(movement.quantityChange);
+                      const positive = change > 0;
+                      const negative = change < 0;
+
+                      return (
+                        <tr
+                          key={movement.id}
+                          className="transition hover:bg-gray-50"
+                        >
+                          <td className="whitespace-nowrap px-5 py-4 text-gray-600">
+                            {dateFormat(movement.createdAt)}
+                          </td>
+
+                          <td className="px-5 py-4">
+                            <span
+                              className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                positive
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : negative
+                                    ? "bg-red-50 text-red-700"
+                                    : "bg-gray-100 text-gray-700"
+                              }`}
+                            >
+                              {movementTypeLabels[movement.type] ??
+                                movement.type}
+                            </span>
+                          </td>
+
+                          <td
+                            className={`whitespace-nowrap px-5 py-4 text-right font-semibold tabular-nums ${
+                              positive
+                                ? "text-emerald-700"
+                                : negative
+                                  ? "text-red-700"
+                                  : "text-gray-700"
                             }`}
                           >
-                            {movementTypeLabels[m.type] ?? m.type}
-                          </span>
-                        </td>
-                        <td
-                          className={`px-5 py-3 text-right font-semibold tabular-nums ${
-                            change < 0 ? "text-red-700" : "text-emerald-700"
+                            {positive ? "+" : ""}
+                            {formatQty(change, product.unit)}
+                          </td>
+
+                          <td className="whitespace-nowrap px-5 py-4 text-right text-gray-600 tabular-nums">
+                            {movement.stockBefore !== null &&
+                            movement.stockAfter !== null
+                              ? `${formatQty(movement.stockBefore, product.unit)} → ${formatQty(movement.stockAfter, product.unit)}`
+                              : "—"}
+                          </td>
+
+                          <td className="max-w-xs px-5 py-4 text-gray-600">
+                            {movement.reason && (
+                              <span className="font-medium">
+                                {reasonLabels[movement.reason]}
+                              </span>
+                            )}
+
+                            {movement.reason && movement.note ? " · " : ""}
+
+                            {movement.note ??
+                              (!movement.reason ? "—" : "")}
+                          </td>
+
+                          <td className="whitespace-nowrap px-5 py-4 text-gray-600">
+                            {movement.user?.name ?? "Sistem"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* MOBILE MOVEMENTS */}
+              <div className="divide-y divide-gray-100 md:hidden">
+                {movements.map((movement) => {
+                  const change = Number(movement.quantityChange);
+                  const positive = change > 0;
+                  const negative = change < 0;
+
+                  return (
+                    <div key={movement.id} className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold">
+                            {movementTypeLabels[movement.type] ??
+                              movement.type}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            {dateFormat(movement.createdAt)}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`whitespace-nowrap text-sm font-bold tabular-nums ${
+                            positive
+                              ? "text-emerald-700"
+                              : negative
+                                ? "text-red-700"
+                                : "text-gray-700"
                           }`}
                         >
-                          {change > 0 ? "+" : ""}
-                          {formatQty(change)}
-                        </td>
-                        <td className="px-5 py-3 text-right tabular-nums text-gray-600">
-                          {m.stockBefore !== null && m.stockAfter !== null
-                            ? `${formatQty(m.stockBefore)} → ${formatQty(m.stockAfter)}`
+                          {positive ? "+" : ""}
+                          {formatQty(change, product.unit)}
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl bg-gray-50 p-3">
+                        <p className="text-xs text-gray-500">
+                          Önceki → Sonraki stok
+                        </p>
+                        <p className="mt-1 text-sm font-semibold tabular-nums">
+                          {movement.stockBefore !== null &&
+                          movement.stockAfter !== null
+                            ? `${formatQty(movement.stockBefore, product.unit)} → ${formatQty(movement.stockAfter, product.unit)}`
                             : "—"}
-                        </td>
-                        <td className="px-5 py-3 text-gray-600">
-                          {m.reason && (
-                            <span className="font-medium">
-                              {reasonLabels[m.reason]}
-                            </span>
-                          )}
-                          {m.reason && m.note ? " · " : ""}
-                          {m.note ?? (m.reason ? "" : "—")}
-                        </td>
-                        <td className="px-5 py-3 text-gray-600">
-                          {m.user?.name ?? "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap justify-between gap-2 text-xs text-gray-500">
+                        <span>
+                          {movement.reason
+                            ? reasonLabels[movement.reason]
+                            : "Neden belirtilmemiş"}
+                        </span>
+                        <span>{movement.user?.name ?? "Sistem"}</span>
+                      </div>
+
+                      {movement.note && (
+                        <p className="rounded-lg border border-gray-100 p-3 text-xs leading-5 text-gray-600">
+                          {movement.note}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </section>
+
+        {/* FOOTER INFORMATION */}
+        <div className="rounded-xl border border-gray-200 bg-white p-4 text-xs leading-6 text-gray-500">
+          <p>
+            <strong className="text-gray-700">Bilgilendirme:</strong>{" "}
+            Stok maliyeti mevcut alış fiyatına göre tahmin edilir. Potansiyel
+            satış değeri ve stok kârı, mevcut fiyatların değişmediği varsayımıyla
+            hesaplanır; kesin muhasebe veya net kâr değeri değildir.
+          </p>
+        </div>
       </div>
     </main>
   );

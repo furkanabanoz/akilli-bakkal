@@ -65,4 +65,4 @@ backup_schema.sql
 *.dump
 .env
 .env.*
-!.env.example
+!.env.example.env.local

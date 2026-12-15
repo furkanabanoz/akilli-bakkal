@@ -86,27 +86,33 @@ export default async function Home() {
       },
     }),
 
-    prisma.inventory.findMany({
+    prisma.product.findMany({
       where: {
         storeId,
-        product: {
-          active: true,
-        },
+        active: true,
       },
       select: {
-        quantity: true,
-        product: {
-          select: {
-            id: true,
-            name: true,
-            minStock: true,
-            category: {
-              select: { name: true },
-            },
-          },
+        id: true,
+        name: true,
+        minStock: true,
+        category: {
+          select: { name: true },
+        },
+        inventory: {
+          select: { quantity: true },
         },
       },
-    }),
+    }).then((products) =>
+      products.map((product) => ({
+        quantity: product.inventory?.quantity ?? 0,
+        product: {
+          id: product.id,
+          name: product.name,
+          minStock: product.minStock,
+          category: product.category,
+        },
+      })),
+    ),
 
     prisma.product.findMany({
       where: { storeId },
@@ -166,6 +172,7 @@ export default async function Home() {
           prisma.sale.aggregate({
             where: {
               storeId,
+              status: { not: "VOIDED" },
               createdAt: { gte: todayStart, lt: tomorrowStart },
             },
             _sum: { total: true },
@@ -180,6 +187,7 @@ export default async function Home() {
           prisma.saleReturn.aggregate({
             where: {
               storeId,
+              type: "RETURN",
               createdAt: { gte: todayStart, lt: tomorrowStart },
             },
             _sum: { total: true },
@@ -204,6 +212,7 @@ export default async function Home() {
             WHERE s."storeId" = ${storeId}
               AND s."createdAt" >= ${todayStart}
               AND s."createdAt" < ${tomorrowStart}
+              AND s."status" <> 'VOIDED'
           `,
           prisma.$queryRaw<GrossProfitSummary[]>`
             SELECT
@@ -219,6 +228,7 @@ export default async function Home() {
             WHERE sr."storeId" = ${storeId}
               AND sr."createdAt" >= ${todayStart}
               AND sr."createdAt" < ${tomorrowStart}
+              AND sr."type" = 'RETURN'
           `,
           prisma.$queryRaw<DailyTotal[]>`
             SELECT
@@ -228,6 +238,7 @@ export default async function Home() {
             WHERE s."storeId" = ${storeId}
               AND s."createdAt" >= ${weekStart}
               AND s."createdAt" < ${tomorrowStart}
+              AND s."status" <> 'VOIDED'
             GROUP BY day
           `,
           prisma.$queryRaw<DailyTotal[]>`
@@ -238,6 +249,7 @@ export default async function Home() {
             WHERE sr."storeId" = ${storeId}
               AND sr."createdAt" >= ${weekStart}
               AND sr."createdAt" < ${tomorrowStart}
+              AND sr."type" = 'RETURN'
             GROUP BY day
           `,
           prisma.$queryRaw<DailyTotal[]>`
@@ -333,7 +345,7 @@ export default async function Home() {
             href: "/reports",
           },
           {
-            label: "Brüt kâr",
+            label: unknownCostCount > 0 ? "Kayıtlı maliyetlere göre brüt kâr" : "Brüt kâr",
             value: currency(todayGrossProfit),
             description:
               unknownCostCount > 0
@@ -343,7 +355,7 @@ export default async function Home() {
             href: "/reports",
           },
           {
-            label: "Gider sonrası kâr",
+            label: unknownCostCount > 0 ? "Kayıtlı maliyetlere göre sonuç" : "Gider sonrası kâr",
             value: currency(netProfit),
             description:
               unknownCostCount > 0
@@ -812,9 +824,12 @@ export default async function Home() {
                         className="flex items-center justify-between gap-4 px-5 py-4"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
+                          <Link
+                            href={`/products/${product.id}`}
+                            className="block truncate text-sm font-semibold text-gray-900 transition hover:text-emerald-700"
+                          >
                             {product.name}
-                          </p>
+                          </Link>
 
                           <p className="mt-1 text-xs text-gray-500">
                             {product.category?.name ?? "Kategorisiz"}
@@ -850,7 +865,9 @@ export default async function Home() {
                       Kritik stoklar
                     </h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      Minimum seviyesinde veya altında olan ürünler
+                      {lowStock.length === 0
+                        ? "Minimum stok seviyesinin altına düşen ürün yok."
+                        : `${lowStock.length} ürün minimum seviyesinde veya altında${lowStock.length > 8 ? ` · İlk 8 ürün gösteriliyor` : ""}`}
                     </p>
                   </div>
 
@@ -884,9 +901,12 @@ export default async function Home() {
                         className="flex items-center justify-between gap-3 py-4"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
+                          <Link
+                            href={`/products/${record.product.id}`}
+                            className="block truncate text-sm font-semibold text-gray-900 transition hover:text-emerald-700"
+                          >
                             {record.product.name}
-                          </p>
+                          </Link>
 
                           <p className="mt-1 text-xs text-gray-500">
                             {record.product.category?.name ?? "Kategorisiz"}

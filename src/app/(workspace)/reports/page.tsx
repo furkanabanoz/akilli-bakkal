@@ -67,7 +67,12 @@ export default async function ReportsPage({ searchParams }: Props) {
   const endExclusive = new Date(toDate.getTime() + 86_400_000);
   const dateWhere = { gte: fromDate, lt: endExclusive };
   const dateRange = { storeId: user.storeId, createdAt: dateWhere };
-  const salesCount = await prisma.sale.count({ where: dateRange });
+  const [salesCount, completedSalesCount] = await Promise.all([
+    prisma.sale.count({ where: dateRange }),
+    prisma.sale.count({
+      where: { ...dateRange, status: { not: "VOIDED" } },
+    }),
+  ]);
   const totalPages = Math.max(1, Math.ceil(salesCount / PAGE_SIZE));
   const page = Math.min(requestedPage, totalPages);
 
@@ -85,32 +90,34 @@ export default async function ReportsPage({ searchParams }: Props) {
               unitCost: true,
             },
           },
-          returns: { select: { total: true } },
+          returns: { where: { type: "RETURN" }, select: { total: true } },
           payments: { select: { method: true, amount: true } },
         },
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
       }),
-      prisma.inventory.findMany({
-        where: { storeId: user.storeId, product: { active: true } },
+      prisma.product.findMany({
+        where: { storeId: user.storeId, active: true },
         select: {
-          quantity: true,
-          product: {
-            select: {
-              name: true,
-              purchasePrice: true,
-              minStock: true,
-            },
+          name: true,
+          purchasePrice: true,
+          minStock: true,
+          inventory: {
+            select: { quantity: true },
           },
         },
       }),
       prisma.sale.aggregate({
-        where: dateRange,
+        where: { ...dateRange, status: { not: "VOIDED" } },
         _sum: { total: true, subtotal: true, discountTotal: true },
       }),
       prisma.saleReturn.aggregate({
-        where: dateRange,
+        where: {
+          ...dateRange,
+          type: "RETURN",
+          sale: { is: { status: { not: "VOIDED" } } },
+        },
         _sum: { total: true },
       }),
       prisma.expense.aggregate({
@@ -140,13 +147,20 @@ export default async function ReportsPage({ searchParams }: Props) {
         WHERE sp."storeId" = ${user.storeId}
           AND s."createdAt" >= ${fromDate}
           AND s."createdAt" < ${endExclusive}
+          AND s."status" <> 'VOIDED'
         GROUP BY sp."method"
       `,
       prisma.saleReturnPayment.groupBy({
         by: ["method"],
         where: {
           storeId: user.storeId,
-          saleReturn: { is: { createdAt: dateWhere } },
+          saleReturn: {
+            is: {
+              createdAt: dateWhere,
+              type: "RETURN",
+              sale: { is: { status: { not: "VOIDED" } } },
+            },
+          },
         },
         _sum: { amount: true },
       }),
@@ -168,6 +182,7 @@ export default async function ReportsPage({ searchParams }: Props) {
         WHERE s."storeId" = ${user.storeId}
           AND s."createdAt" >= ${fromDate}
           AND s."createdAt" < ${endExclusive}
+          AND s."status" <> 'VOIDED'
         GROUP BY si."productId", si."productName"
       `,
       prisma.$queryRaw<ProductAggregate[]>`
@@ -186,9 +201,12 @@ export default async function ReportsPage({ searchParams }: Props) {
         FROM "SaleReturnItem" sri
         JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
         JOIN "SaleItem" si ON si."id" = sri."saleItemId"
+        JOIN "Sale" s ON s."id" = sr."saleId"
         WHERE sr."storeId" = ${user.storeId}
           AND sr."createdAt" >= ${fromDate}
           AND sr."createdAt" < ${endExclusive}
+          AND sr."type" = 'RETURN'
+          AND s."status" <> 'VOIDED'
         GROUP BY si."productId", si."productName"
       `,
     ]);
@@ -237,17 +255,16 @@ export default async function ReportsPage({ searchParams }: Props) {
     current.revenue -= Number(row.revenue);
     current.grossProfit -= Number(row.grossProfit);
     current.itemCount -= row.itemCount;
-    current.unknownCostCount += row.unknownCostCount;
     performance.set(row.productId, current);
   }
   const productPerformance = [...performance.values()]
     .sort((a, b) => b.revenue - a.revenue)
     .slice(0, 100);
-  const inventoryReport = inventory.map((item) => ({
-    productName: item.product.name,
-    quantity: Number(item.quantity),
-    purchasePrice: Number(item.product.purchasePrice),
-    minStock: Number(item.product.minStock),
+  const inventoryReport = inventory.map((product) => ({
+    productName: product.name,
+    quantity: Number(product.inventory?.quantity ?? 0),
+    purchasePrice: Number(product.purchasePrice),
+    minStock: Number(product.minStock),
   }));
   const cashTotals = cashByMethod.map((row) => ({
     method: row.method || "OTHER",
@@ -305,8 +322,7 @@ export default async function ReportsPage({ searchParams }: Props) {
     productSales.reduce((sum, row) => sum + Number(row.grossProfit), 0) -
     productReturns.reduce((sum, row) => sum + Number(row.grossProfit), 0);
   const unknownCostCount =
-    productSales.reduce((sum, row) => sum + row.unknownCostCount, 0) +
-    productReturns.reduce((sum, row) => sum + row.unknownCostCount, 0);
+    productSales.reduce((sum, row) => sum + row.unknownCostCount, 0);
   const exportUrl = (type: "activity" | "cash" | "products") =>
     `/reports/export?type=${type}&from=${fromDate.toISOString().slice(0, 10)}&to=${toDate.toISOString().slice(0, 10)}`;
   const todayUrl = `/reports?from=${today}&to=${today}`;
@@ -365,7 +381,7 @@ export default async function ReportsPage({ searchParams }: Props) {
           cashTotals={cashTotals}
           payments={paymentTotals}
           summary={{
-            salesCount,
+            salesCount: completedSalesCount,
             grossSales: totalGrossSales,
             discounts: totalDiscount,
             netRevenue: totalRevenue,

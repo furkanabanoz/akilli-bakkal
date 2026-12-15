@@ -1,3 +1,4 @@
+
 "use server";
 
 import "server-only";
@@ -36,6 +37,7 @@ export async function createSupplier(formData: FormData) {
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
   const email = field(formData, "email", 254).toLowerCase();
+
   if (name.length < 2 || !validContact(phone, email)) {
     redirect("/suppliers?error=validation");
   }
@@ -48,6 +50,7 @@ export async function createSupplier(formData: FormData) {
       email: email || null,
     },
   });
+
   revalidatePath("/suppliers");
   redirect("/suppliers?created=1");
 }
@@ -58,14 +61,16 @@ export async function updateSupplier(formData: FormData) {
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
   const email = field(formData, "email", 254).toLowerCase();
+
   if (!supplierId || name.length < 2 || !validContact(phone, email)) {
     redirect("/suppliers?error=validation");
   }
 
   const updated = await prisma.supplier.updateMany({
-    where: { id: supplierId, storeId: user.storeId },
+    where: { id: supplierId, storeId: user.storeId, active: true },
     data: { name, phone: phone || null, email: email || null },
   });
+
   if (updated.count !== 1) redirect("/suppliers?error=notfound");
 
   revalidatePath("/suppliers");
@@ -76,17 +81,61 @@ export async function updateSupplier(formData: FormData) {
 export async function archiveSupplier(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
   const supplierId = field(formData, "supplierId", 200);
+
   if (!supplierId) redirect("/suppliers?error=notfound");
 
   const updated = await prisma.supplier.updateMany({
     where: { id: supplierId, storeId: user.storeId, active: true },
     data: { active: false },
   });
+
   if (updated.count !== 1) redirect("/suppliers?error=notfound");
 
   revalidatePath("/suppliers");
   revalidatePath(`/suppliers/${supplierId}`);
-  redirect(`/suppliers/${supplierId}?archived=1`);
+  redirect("/suppliers?archived=1");
+}
+
+export async function restoreSupplier(formData: FormData) {
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
+  const supplierId = field(formData, "supplierId", 200);
+
+  if (!supplierId) redirect("/suppliers?error=notfound");
+
+  const updated = await prisma.supplier.updateMany({
+    where: { id: supplierId, storeId: user.storeId, active: false },
+    data: { active: true },
+  });
+
+  if (updated.count !== 1) redirect("/suppliers?error=notfound");
+
+  revalidatePath("/suppliers");
+  revalidatePath(`/suppliers/${supplierId}`);
+  redirect("/suppliers?restored=1");
+}
+
+export async function deleteArchivedSupplier(formData: FormData) {
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
+  const supplierId = field(formData, "supplierId", 200);
+
+  if (!supplierId) redirect("/suppliers?error=notfound");
+
+  const deleted = await prisma.supplier.deleteMany({
+    where: {
+      id: supplierId,
+      storeId: user.storeId,
+      active: false,
+      purchases: { none: {} },
+      ledgerEntries: { none: {} },
+    },
+  });
+
+  if (deleted.count !== 1) {
+    redirect("/suppliers?error=cannot-delete");
+  }
+
+  revalidatePath("/suppliers");
+  redirect("/suppliers?deleted=1");
 }
 
 export async function recordSupplierPayment(formData: FormData) {
@@ -103,22 +152,26 @@ export async function recordSupplierPayment(formData: FormData) {
   }
 
   let paid: boolean;
+
   try {
     paid = await prisma.$transaction(async (tx) => {
       const updated = await tx.supplier.updateMany({
         where: {
           id: supplierId,
           storeId: user.storeId,
+          active: true,
           balance: { gte: amount },
         },
         data: { balance: { decrement: amount } },
       });
+
       if (updated.count !== 1) return false;
 
       const supplier = await tx.supplier.findFirst({
         where: { id: supplierId, storeId: user.storeId },
         select: { balance: true },
       });
+
       if (!supplier) return false;
 
       const entry = await tx.supplierLedgerEntry.create({
@@ -134,6 +187,7 @@ export async function recordSupplierPayment(formData: FormData) {
         },
         select: { id: true },
       });
+
       await createCashMovement(tx, {
         storeId: user.storeId,
         userId: user.id,
@@ -143,6 +197,7 @@ export async function recordSupplierPayment(formData: FormData) {
         supplierLedgerEntryId: entry.id,
         note,
       });
+
       return true;
     });
   } catch (error) {
@@ -155,6 +210,7 @@ export async function recordSupplierPayment(formData: FormData) {
   if (!paid) {
     redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=balance`);
   }
+
   revalidatePath("/suppliers");
   revalidatePath(`/suppliers/${supplierId}`);
   redirect(`/suppliers/${supplierId}?payment=1`);

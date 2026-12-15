@@ -52,6 +52,28 @@ function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
 }
 
+function validDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value;
+}
+
+function pageHref(
+  params: Record<string, string | string[] | undefined>,
+  page: number,
+) {
+  const query = new URLSearchParams();
+
+  for (const key of ["q", "from", "to", "payment", "status"]) {
+    const value = first(params[key]);
+    if (value) query.set(key, value);
+  }
+
+  query.set("page", String(page));
+  return `/sales/history?${query.toString()}`;
+}
+
 export default async function SalesHistoryPage({ searchParams }: Props) {
   const user = await requireWorkspaceUser("/sales/history");
   const params = await searchParams;
@@ -60,15 +82,78 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
     Number.isSafeInteger(requestedPage) && requestedPage > 0
       ? requestedPage
       : 1;
-  const totalCount = await prisma.sale.count({
-    where: { storeId: user.storeId },
-  });
+
+  const q = first(params.q).trim().slice(0, 100);
+  const from = first(params.from);
+  const to = first(params.to);
+  const payment = first(params.payment);
+  const status = first(params.status);
+
+  const dateFilter: { gte?: Date; lt?: Date } = {};
+
+  if (validDate(from)) {
+    dateFilter.gte = new Date(`${from}T00:00:00.000Z`);
+  }
+
+  if (validDate(to)) {
+    const endDate = new Date(`${to}T00:00:00.000Z`);
+    endDate.setUTCDate(endDate.getUTCDate() + 1);
+    dateFilter.lt = endDate;
+  }
+
+  const allowedPayments = ["CASH", "CARD", "CREDIT", "MIXED"];
+  const allowedStatuses = [
+    "COMPLETED",
+    "PARTIALLY_RETURNED",
+    "RETURNED",
+    "VOIDED",
+  ];
+
+  const where = {
+    storeId: user.storeId,
+    ...(Object.keys(dateFilter).length > 0
+      ? { createdAt: dateFilter }
+      : {}),
+    ...(allowedPayments.includes(payment)
+      ? { paymentMethod: payment as "CASH" | "CARD" | "CREDIT" | "MIXED" }
+      : {}),
+    ...(allowedStatuses.includes(status)
+      ? {
+          status: status as
+            | "COMPLETED"
+            | "PARTIALLY_RETURNED"
+            | "RETURNED"
+            | "VOIDED",
+        }
+      : {}),
+    ...(q
+      ? {
+          OR: [
+            { id: { contains: q, mode: "insensitive" as const } },
+            {
+              items: {
+                some: {
+                  productName: { contains: q, mode: "insensitive" as const },
+                },
+              },
+            },
+            {
+              user: {
+                is: {
+                  name: { contains: q, mode: "insensitive" as const },
+                },
+              },
+            },
+          ],
+        }
+      : {}),
+  };
+
+  const totalCount = await prisma.sale.count({ where });
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const page = Math.min(safeRequestedPage, totalPages);
   const sales = await prisma.sale.findMany({
-    where: {
-      storeId: user.storeId,
-    },
+    where,
     include: {
       user: {
         select: {
@@ -103,16 +188,40 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
     timeStyle: "short",
   });
 
-  const totalSales = sales.reduce(
-    (sum, sale) =>
-      sum +
-      Math.max(
-        0,
-        Number(sale.total) -
-          sale.returns.reduce((returnsSum, entry) => returnsSum + Number(entry.total), 0),
-      ),
-    0,
-  );
+  // Özetleri yalnızca ekrandaki 25 kayıt üzerinden değil,
+  // filtrelere uyan bütün satışlar üzerinden hesapla.
+  let totalSales = 0;
+
+  // İptal edilmiş satışlar net ciroya dahil edilmez.
+  if (status !== "VOIDED") {
+    const revenueWhere = {
+      ...where,
+      status: { not: "VOIDED" as const },
+    };
+
+    const [salesAggregate, returnsAggregate] = await Promise.all([
+      prisma.sale.aggregate({
+        where: revenueWhere,
+        _sum: { total: true },
+      }),
+      prisma.saleReturn.aggregate({
+        where: {
+          storeId: user.storeId,
+          type: "RETURN",
+          sale: {
+            is: revenueWhere,
+          },
+        },
+        _sum: { total: true },
+      }),
+    ]);
+
+    totalSales = Math.max(
+      0,
+      Number(salesAggregate._sum.total ?? 0) -
+        Number(returnsAggregate._sum.total ?? 0),
+    );
+  }
   const errorMessages: Record<string, string> = {
     validation: "İade veya iptal bilgilerini kontrol edin.",
     items: "İade edilecek ürün ve miktarları seçin.",
@@ -144,7 +253,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
             </h1>
 
             <p className="mt-1 text-sm text-gray-500">
-              Her sayfada en yeni {PAGE_SIZE} satış listelenir.
+              Satışlarını ara, filtrele ve geçmiş işlemleri yönet.
             </p>
           </div>
         </div>
@@ -163,6 +272,92 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
             İade veya iptal kaydedildi; stok ve hesap hareketleri güncellendi.
           </p>
         )}
+        <form
+          method="GET"
+          action="/sales/history"
+          className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
+        >
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="block text-sm font-medium text-gray-700 md:col-span-2">
+              Satış ara
+              <input
+                type="search"
+                name="q"
+                defaultValue={q}
+                maxLength={100}
+                placeholder="Satış numarası, ürün adı veya kasiyer..."
+                className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-gray-700">
+              Başlangıç tarihi
+              <input
+                type="date"
+                name="from"
+                defaultValue={validDate(from) ? from : ""}
+                className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm"
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-gray-700">
+              Bitiş tarihi
+              <input
+                type="date"
+                name="to"
+                min={validDate(from) ? from : undefined}
+                defaultValue={validDate(to) ? to : ""}
+                className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm"
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-gray-700">
+              Ödeme türü
+              <select
+                name="payment"
+                defaultValue={allowedPayments.includes(payment) ? payment : ""}
+                className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"
+              >
+                <option value="">Tüm ödeme türleri</option>
+                <option value="CASH">Nakit</option>
+                <option value="CARD">Kart</option>
+                <option value="CREDIT">Veresiye</option>
+                <option value="MIXED">Karma ödeme</option>
+              </select>
+            </label>
+
+            <label className="block text-sm font-medium text-gray-700">
+              Satış durumu
+              <select
+                name="status"
+                defaultValue={allowedStatuses.includes(status) ? status : ""}
+                className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"
+              >
+                <option value="">Tüm durumlar</option>
+                <option value="COMPLETED">Tamamlandı</option>
+                <option value="PARTIALLY_RETURNED">Kısmi iade</option>
+                <option value="RETURNED">İade edildi</option>
+                <option value="VOIDED">İptal edildi</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              className="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
+            >
+              Filtrele
+            </button>
+            <Link
+              href="/sales/history"
+              className="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Filtreleri temizle
+            </Link>
+          </div>
+        </form>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <section className="rounded-2xl border border-gray-200 bg-white p-5">
             <div className="flex items-center gap-3">
@@ -172,11 +367,11 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
 
               <div>
                 <p className="text-sm text-gray-500">
-                  Bu sayfadaki satış kaydı
+                  Filtreye uyan toplam satış kaydı
                 </p>
 
                 <p className="text-2xl font-bold">
-                  {sales.length}
+                  {totalCount}
                 </p>
               </div>
             </div>
@@ -190,7 +385,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
 
               <div>
                 <p className="text-sm text-gray-500">
-                  Gösterilen satışların toplamı
+                  Filtrelenmiş satışların net toplamı
                 </p>
 
                 <p className="text-2xl font-bold">
@@ -222,11 +417,11 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
             />
 
             <h2 className="mt-4 font-semibold">
-              Henüz satış yok
+              Sonuç bulunamadı
             </h2>
 
             <p className="mt-2 text-sm text-gray-500">
-              Tamamlanan satışlar burada görünecek.
+              Seçtiğin filtrelere uygun satış bulunamadı. Filtreleri değiştirebilir veya temizleyebilirsin.
             </p>
           </section>
         ) : (
@@ -457,7 +652,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
             >
               {page > 1 ? (
                 <Link
-                  href={`/sales/history?page=${page - 1}`}
+                  href={pageHref(params, page - 1)}
                   className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
                 >
                   Önceki
@@ -469,7 +664,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
               )}
               {page < totalPages ? (
                 <Link
-                  href={`/sales/history?page=${page + 1}`}
+                  href={pageHref(params, page + 1)}
                   className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
                 >
                   Sonraki

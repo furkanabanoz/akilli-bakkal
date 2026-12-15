@@ -60,6 +60,20 @@ type CustomerOption = {
   name: string;
 };
 
+
+type NekacaSearchItem = {
+  id: number;
+  name: string;
+  brand?: string;
+  price: {
+    min: number;
+    currency: string;
+    offer_count: number;
+    checked_at: string;
+  };
+  url: string;
+};
+
 const currency = (value: number) =>
   value.toLocaleString("tr-TR", {
     style: "currency",
@@ -105,7 +119,13 @@ export default function PosTerminal({
 }) {
   const router = useRouter();
 
+  const [barkodOkuBarcode, setBarkodOkuBarcode] = useState("");
+  const [barkodOkuItems, setBarkodOkuItems] = useState<any[]>([]);
+  const [barkodOkuLoading, setBarkodOkuLoading] = useState(false);
+  const [barkodOkuError, setBarkodOkuError] = useState("");
+
   const searchRef = useRef<HTMLInputElement>(null);
+  const checkoutFormRef = useRef<HTMLFormElement>(null);
 
   // Barkod okuyucu değişkenleri.
   const barcodeBufferRef = useRef("");
@@ -120,6 +140,11 @@ export default function PosTerminal({
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Tümü");
+
+  const [nekacaItems, setNekacaItems] = useState<NekacaSearchItem[]>([]);
+  const [nekacaLoading, setNekacaLoading] = useState(false);
+  const [nekacaQueriedQuery, setNekacaQueriedQuery] = useState("");
+  const [nekacaError, setNekacaError] = useState("");
 
   const [cart, setCart] = useState<CartItem[]>([]);
 
@@ -258,6 +283,33 @@ export default function PosTerminal({
     searchRef.current?.focus();
   }, []);
 
+  // POS klavye kısayolları: F2 ürün arama, Escape aramayı temizle.
+  useEffect(() => {
+    function handleGlobalShortcuts(event: globalThis.KeyboardEvent) {
+      if (event.key === "F2" && !showPos) {
+        event.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+
+      if (event.key === "F8" && !showPos) {
+        event.preventDefault();
+        checkoutFormRef.current?.requestSubmit();
+      }
+
+      if (event.key === "Escape" && !showPos) {
+        setQuery("");
+        setError("");
+        resetBarcodeBuffer();
+      }
+    }
+
+    window.addEventListener("keydown", handleGlobalShortcuts);
+    return () => window.removeEventListener("keydown", handleGlobalShortcuts);
+  }, [showPos]);
+
+
+
   useEffect(() => {
     const q = customerQuery.trim();
     if (!needsCreditCustomer || q.length < 2 || selectedCustomer) return;
@@ -288,6 +340,88 @@ export default function PosTerminal({
       controller.abort();
     };
   }, [customerQuery, needsCreditCustomer, selectedCustomer]);
+
+
+  // Nekaça sorgusu yalnızca kullanıcı butona bastığında çalışır.
+  async function searchNekaca() {
+    const q = query.trim();
+
+    if (q.length < 2 || nekacaLoading || nekacaQueriedQuery === q) {
+      return;
+    }
+
+    setNekacaLoading(true);
+    setNekacaItems([]);
+    setNekacaError("");
+    setNekacaQueriedQuery(q);
+
+    try {
+      const response = await fetch(
+        `/api/nekaca/search?q=${encodeURIComponent(q)}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Nekaça sorgusu başarısız.");
+      }
+
+      const items = Array.isArray(data.items) ? data.items : [];
+
+setNekacaItems(items);
+
+if (items.length === 0) {
+  setNekacaError("Nekaça'da eşleşen ürün bulunamadı.");
+}
+    } catch (err) {
+      setNekacaQueriedQuery("");
+      setNekacaError(
+        err instanceof Error ? err.message : "Nekaça bağlantı hatası."
+      );
+    } finally {
+      setNekacaLoading(false);
+    }
+  }
+  async function searchBarkodOku() {
+  const barcode = barkodOkuBarcode.trim();
+
+  if (!/^\d{8,14}$/.test(barcode) || barkodOkuLoading) {
+    setBarkodOkuError("Geçerli bir barkod numarası girin.");
+    return;
+  }
+
+  setBarkodOkuLoading(true);
+  setBarkodOkuItems([]);
+  setBarkodOkuError("");
+
+  try {
+    const response = await fetch(
+      `/api/barkodoku/search?barcode=${encodeURIComponent(barcode)}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "BarkodOku sorgusu başarısız.");
+    }
+
+    const items = Array.isArray(data) ? data : [];
+
+    setBarkodOkuItems(items);
+
+    if (items.length === 0) {
+      setBarkodOkuError("Bu barkodla eşleşen ürün bulunamadı.");
+    } else if (!items.some((item) => item.text)) {
+      setBarkodOkuError("Ürün adı bilgisi bulunamadı.");
+    }
+  } catch (error) {
+    setBarkodOkuError(
+      error instanceof Error ? error.message : "Bağlantı hatası."
+    );
+  } finally {
+    setBarkodOkuLoading(false);
+  }
+}
 
   // Bekleyen barkod zamanlayıcısını temizle.
   useEffect(() => {
@@ -1132,6 +1266,170 @@ export default function PosTerminal({
             </div>
           </div>
 
+
+          {/* BAĞIMSIZ BARKOD SORGULAMA */}
+          <div className="mx-5 my-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:mx-6">
+            <div className="flex items-start gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                <Barcode size={21} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="font-semibold text-gray-900">
+                  BarkodOku ürün sorgulama
+                </h4>
+                <p className="mt-1 text-xs text-gray-500">
+                  Barkod numarasıyla ürün adı ve mevcut fiyat kayıtlarını sorgula.
+                </p>
+              </div>
+            </div>
+
+            <form
+              className="mt-4 flex flex-col gap-2 sm:flex-row"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void searchBarkodOku();
+              }}
+            >
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={14}
+                value={barkodOkuBarcode}
+                onChange={(event) => {
+                  setBarkodOkuBarcode(event.target.value.replace(/\D/g, "").slice(0, 14));
+                  setBarkodOkuError("");
+                }}
+                placeholder="8–14 haneli barkod numarası"
+                disabled={barkodOkuLoading || busy}
+                className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-emerald-600"
+              />
+              <button
+                type="submit"
+                disabled={barkodOkuLoading || busy}
+                className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {barkodOkuLoading ? "Sorgulanıyor..." : "Barkodu sorgula"}
+              </button>
+            </form>
+
+            {barkodOkuError && (
+              <p role="status" className="mt-3 text-sm text-red-600">
+                {barkodOkuError}
+              </p>
+            )}
+
+            {barkodOkuItems.map((item, index) => (
+              <div
+                key={`${item.barcode}-${index}`}
+                className="mt-3 rounded-xl border border-emerald-200 bg-white p-3"
+              >
+                <p className="font-semibold text-gray-900">
+                  {item.text || "Ürün adı bulunamadı"}
+                </p>
+                <p className="mt-2 text-sm text-gray-600">
+                  Barkod: {item.barcode}
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                  {item.prices?.length
+                    ? `${item.prices.length} fiyat kaydı bulundu.`
+                    : "Henüz fiyat bilgisi bulunmuyor."}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* MANUEL NEKAÇA FİYAT SORGUSU */}
+          {query.trim().length >= 2 && (
+            <div className="mx-5 mb-5 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 sm:mx-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="font-semibold text-gray-900">
+                    Nekaça fiyat karşılaştırması
+                  </h4>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Yalnızca butona bastığında sorgulama yapılır.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void searchNekaca()}
+                  disabled={nekacaLoading || nekacaQueriedQuery === query.trim()}
+                  className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {nekacaLoading
+                    ? "Sorgulanıyor..."
+                    : nekacaQueriedQuery === query.trim()
+                      ? "Sorgulandı"
+                      : "Nekaça'da fiyat sorgula"}
+                </button>
+               
+              </div>
+
+              {nekacaError && (
+                <p className="mt-3 text-sm text-gray-600">
+                  {nekacaError}
+                </p>
+              )}
+
+              {nekacaItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="mt-3 rounded-xl border border-blue-100 bg-white p-3"
+                >
+                  <p className="font-semibold text-sm text-gray-900">
+                    {item.name}
+                  </p>
+
+                  <p className="mt-2 text-xl font-bold text-blue-800">
+                    {item.price.min.toLocaleString("tr-TR", {
+                      style: "currency",
+                      currency: item.price.currency || "TRY",
+                    })}
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    {item.price.offer_count} teklif
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-400">
+                    Son güncelleme:{" "}
+                    {new Date(item.price.checked_at).toLocaleString("tr-TR")}
+                  </p>
+
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-block text-sm font-semibold text-blue-700 hover:underline"
+                  >
+                    Nekaça'da incele →
+                  </a>
+                </div>
+              ))}
+
+              {nekacaItems.length > 0 && (
+                <div className="mt-3 border-t border-blue-100 pt-3">
+                  <p className="text-xs text-gray-500">
+                    Fiyatlar mağazalar tarafından değiştirilebilir.
+                  </p>
+                  <p className="mt-1 text-xs text-gray-600">
+                    Fiyatlar:{" "}
+                    <a
+                      href="https://www.nekaca.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-700 underline"
+                    >
+                      Nekaça
+                    </a>
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* ÜRÜN LİSTESİ */}
 
           <div className="p-5 sm:p-6">
@@ -1271,7 +1569,7 @@ export default function PosTerminal({
 
         {/* SEPET ALANI */}
 
-        <section className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm xl:sticky xl:top-4 sm:p-6">
 
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -1447,6 +1745,7 @@ export default function PosTerminal({
           {/* ÖDEME FORMU */}
 
           <form
+            ref={checkoutFormRef}
             onSubmit={handleSubmit}
             className="mt-5 space-y-5 border-t border-gray-100 pt-5"
           >
