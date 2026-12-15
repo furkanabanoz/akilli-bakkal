@@ -5,7 +5,6 @@ import { authOptions } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { paymentMethodLabel } from "@/lib/payment-labels";
-import { hasWorkspaceAccess } from "@/lib/workspace-access";
 
 const MAX_ROWS = 10_000;
 
@@ -72,10 +71,6 @@ export async function GET(request: Request) {
   ) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  if (!(await hasWorkspaceAccess(user))) {
-    return NextResponse.json({ error: "workspace_locked" }, { status: 423 });
-  }
-
   const rateLimit = await consumeRateLimit("report-csv-export", user.id, 10, 60_000);
   if (!rateLimit.allowed) {
     return NextResponse.json(

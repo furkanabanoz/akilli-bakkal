@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 import type { UserRole } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { hasWorkspaceAccess } from "@/lib/workspace-access";
 
 export const requireUser = cache(async function requireUser() {
   const session = await getServerSession(authOptions);
@@ -70,40 +69,15 @@ export async function requireRole(
   return user;
 }
 
-export function safeWorkspaceReturnTo(path: string) {
-  if (
-    !path.startsWith("/") ||
-    path.startsWith("//") ||
-    path.includes("\\") ||
-    path.startsWith("/unlock")
-  ) {
-    return "/";
-  }
-  const url = new URL(path, "http://workspace.local");
-  return url.origin === "http://workspace.local"
-    ? `${url.pathname}${url.search}`
-    : "/";
-}
-
-async function requireWorkspaceGrant(
-  user: Awaited<ReturnType<typeof requireUser>>,
-  returnTo: string,
-) {
-  if (!(await hasWorkspaceAccess(user))) {
-    redirect(
-      `/unlock?next=${encodeURIComponent(safeWorkspaceReturnTo(returnTo))}`,
-    );
-  }
-  return user;
-}
-
 export async function requireWorkspaceUser(returnTo = "/") {
-  return requireWorkspaceGrant(await requireUser(), returnTo);
+  void returnTo;
+  return requireUser();
 }
 
 export async function requireWorkspaceRole(
   allowedRoles: UserRole[],
   returnTo = "/",
 ) {
-  return requireWorkspaceGrant(await requireRole(allowedRoles), returnTo);
+  void returnTo;
+  return requireRole(allowedRoles);
 }

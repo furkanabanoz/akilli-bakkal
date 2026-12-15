@@ -13,25 +13,10 @@ import {
 } from "vitest";
 
 const authState = vi.hoisted(() => ({ session: undefined as unknown }));
-const accessState = vi.hoisted(() => ({ token: "" }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next-auth", () => ({
   getServerSession: vi.fn(async () => authState.session),
-}));
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({
-    get: (name: string) =>
-      name === "workspace-access" && accessState.token
-        ? { value: accessState.token }
-        : undefined,
-    set: (_name: string, value: string) => {
-      accessState.token = value;
-    },
-    delete: () => {
-      accessState.token = "";
-    },
-  })),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -42,10 +27,6 @@ vi.mock("next/navigation", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import {
-  createWorkspaceAccessToken,
-  verifyWorkspaceAccessToken,
-} from "@/lib/workspace-access";
 import SalesHistoryPage from "@/app/(workspace)/sales/history/page";
 import CustomerAccountPage from "@/app/(workspace)/customers/[id]/page";
 import SupplierDetailPage from "@/app/(workspace)/suppliers/[id]/page";
@@ -111,7 +92,6 @@ function signIn(user: TestUser, authVersion = user.authVersion) {
   authState.session = {
     user: { id: user.id, authVersion },
   };
-  accessState.token = createWorkspaceAccessToken(user.id, authVersion);
 }
 
 async function expectRedirect(
@@ -363,46 +343,6 @@ describe("migration compatibility", () => {
 });
 
 describe("PostgreSQL commerce workflows", () => {
-  it("keeps a session grant until POS navigation while binding it to the user and auth version", async () => {
-    const data = await createFixture();
-    signIn(data.owner);
-    accessState.token = "";
-
-    await expectRedirect(
-      createExpenseCategory(formData({ name: "Locked category" })),
-      "/unlock?next=%2Fcash",
-    );
-    const token = createWorkspaceAccessToken(data.owner.id, data.owner.authVersion);
-    expect(
-      verifyWorkspaceAccessToken(
-        token,
-        data.owner.id,
-        data.owner.authVersion,
-      ),
-    ).toBe(true);
-    expect(
-      verifyWorkspaceAccessToken(
-        token,
-        data.owner.id,
-        data.owner.authVersion + 1,
-      ),
-    ).toBe(false);
-    expect(
-      verifyWorkspaceAccessToken(
-        token,
-        "another-user",
-        data.owner.authVersion,
-      ),
-    ).toBe(false);
-    expect(
-      verifyWorkspaceAccessToken(
-        `${token}.tampered`,
-        data.owner.id,
-        data.owner.authVersion,
-      ),
-    ).toBe(false);
-  });
-
   it("renders store-scoped dashboard metrics and limits cashier finance data", async () => {
     const data = await createFixture();
     const otherStore = await createFixture();
