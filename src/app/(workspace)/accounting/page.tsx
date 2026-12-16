@@ -320,6 +320,21 @@ export default async function AccountingPage() {
                   geçici olarak durdurulur.
                 </p>
 
+                {reconciliation.openCashSessions > 0 && (
+                  <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+                    <p className="font-semibold">
+                      Muhasebe geçişi başlatılamıyor
+                    </p>
+                    <p className="mt-1">
+                      {reconciliation.openCashSessions} açık kasa oturumu bulunmaktadır.
+                      Açılış hazırlığını başlatmak için önce kasa oturumlarını kapatmalısınız.
+                    </p>
+                    <a href="/cash" className="mt-3 inline-block rounded-lg bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800">
+                      Kasa ve Giderler sayfasına git
+                    </a>
+                  </div>
+                )}
+
                 {valuedStockCount > 0 && (
                   <p className="text-sm text-red-700">
                     Önceden değerlenmiş stoklar mevcut.
