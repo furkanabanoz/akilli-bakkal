@@ -659,10 +659,6 @@ export type CashSessionUncheckedUpdateManyWithoutClosedByNestedInput = {
   deleteMany?: Prisma.CashSessionScalarWhereInput | Prisma.CashSessionScalarWhereInput[]
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type CashSessionCreateNestedOneWithoutMovementsInput = {
   create?: Prisma.XOR<Prisma.CashSessionCreateWithoutMovementsInput, Prisma.CashSessionUncheckedCreateWithoutMovementsInput>
   connectOrCreate?: Prisma.CashSessionCreateOrConnectWithoutMovementsInput

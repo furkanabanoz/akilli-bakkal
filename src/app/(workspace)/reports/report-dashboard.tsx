@@ -47,6 +47,9 @@ type ReportSummary = {
   grossSales: number;
   discounts: number;
   netRevenue: number;
+  netSales: number;
+  costOfGoods: number;
+  grossMargin: number | null;
   grossProfit: number;
   unknownCostCount: number;
   expenses: number;
@@ -58,6 +61,8 @@ type ReportInventory = {
   productName: string;
   quantity: number;
   purchasePrice: number;
+  inventoryValue: number | null;
+  valuationMismatch: boolean;
   minStock: number;
 };
 
@@ -121,9 +126,20 @@ export default function ReportDashboard({
 
   const stockValue = inventory.reduce(
     (sum, item) =>
-      sum + item.quantity * item.purchasePrice,
+      sum + (item.valuationMismatch
+        ? 0
+        : item.inventoryValue ?? item.quantity * item.purchasePrice),
     0
   );
+
+  const estimatedStockCount = inventory.filter(
+    (item) => item.inventoryValue === null &&
+      !item.valuationMismatch && item.quantity > 0
+  ).length;
+
+  const invalidStockCount = inventory.filter(
+    (item) => item.valuationMismatch
+  ).length;
 
   const lowStock = inventory.filter(
     (item) => item.quantity <= item.minStock
@@ -137,23 +153,52 @@ export default function ReportDashboard({
       icon: ShoppingCart,
     },
     {
-      label: "Toplam ciro",
+      label: "Net ciro (KDV dahil)",
       value: currency.format(summary.netRevenue),
-      description: "İndirimler ve iadeler düşüldükten sonra",
+      description: "İade ve iptaller düşüldükten sonra",
       icon: Banknote,
     },
     {
+      label: "Net satış geliri",
+      value: currency.format(summary.netSales),
+      description: "KDV hariç satış geliri",
+      icon: Banknote,
+    },
+    {
+      label: "Satılan malın maliyeti",
+      value: summary.unknownCostCount > 0
+        ? "Maliyet eksik"
+        : currency.format(summary.costOfGoods),
+      description: "İade maliyetleri düşüldükten sonra",
+      icon: Package,
+    },
+    {
       label: "Brüt kâr",
-      value: currency.format(summary.grossProfit),
+      value: summary.unknownCostCount > 0
+        ? "Hesaplanamadı"
+        : currency.format(summary.grossProfit),
       description: summary.unknownCostCount > 0
-        ? `${summary.unknownCostCount} kalemde maliyet eksik; tutar eksik kalır`
-        : "Satış maliyeti ve iadeler düşüldükten sonra",
+        ? `${summary.unknownCostCount} kalemde maliyet eksik`
+        : "KDV hariç gelir eksi satış maliyeti",
       icon: TrendingUp,
     },
     {
-      label: "Net kâr",
-      value: currency.format(summary.netProfit),
-      description: `${currency.format(summary.expenses)} işletme gideri düşüldü`,
+      label: "Brüt kâr marjı",
+      value: summary.grossMargin === null
+        ? "—"
+        : `%${summary.grossMargin.toLocaleString("tr-TR", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}`,
+      description: "Brüt kârın net satış gelirine oranı",
+      icon: TrendingUp,
+    },
+    {
+      label: "Tahmini faaliyet sonucu",
+      value: summary.unknownCostCount > 0
+        ? "Hesaplanamadı"
+        : currency.format(summary.netProfit),
+      description: `${currency.format(summary.expenses)} kayıtlı gider düşüldü`,
       icon: Wallet,
     },
     {
@@ -175,9 +220,15 @@ export default function ReportDashboard({
       icon: Boxes,
     },
     {
-      label: "Stok maliyeti",
-      value: currency.format(stockValue),
-      description: "Mevcut stokların alış maliyeti",
+      label: "Stok değeri",
+      value: invalidStockCount > 0
+        ? "Kontrol gerekli"
+        : currency.format(stockValue),
+      description: invalidStockCount > 0
+        ? `${invalidStockCount} üründe değerleme tutarsız`
+        : estimatedStockCount > 0
+          ? `${estimatedStockCount} ürün tahmini maliyet içeriyor`
+          : "Finansal stok değeri",
       icon: Package,
     },
     {
@@ -312,7 +363,7 @@ export default function ReportDashboard({
                     <th className="px-4 py-3">Ürün</th>
                     <th className="px-4 py-3 text-right">Net miktar</th>
                     <th className="px-4 py-3 text-right">Net satış</th>
-                    <th className="px-4 py-3 text-right">Brüt kâr</th>
+                    <th className="px-4 py-3 text-right">Tahmini brüt kâr</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -430,9 +481,19 @@ export default function ReportDashboard({
                       {quantityFormat.format(item.minStock)}
                     </td>
                     <td className="px-5 py-4 text-right">
-                      {currency.format(
-                        item.quantity * item.purchasePrice
-                      )}
+                      {item.valuationMismatch
+                        ? "Kontrol gerekli"
+                        : currency.format(
+                            item.inventoryValue ??
+                              item.quantity * item.purchasePrice
+                          )}
+                      {!item.valuationMismatch &&
+                        item.inventoryValue === null &&
+                        item.quantity > 0 && (
+                          <span className="block text-xs text-gray-500">
+                            Tahmini
+                          </span>
+                        )}
                     </td>
                   </tr>
                 ))}
@@ -572,7 +633,7 @@ export default function ReportDashboard({
                     colSpan={5}
                     className="px-5 py-4 font-semibold"
                   >
-                    Rapor net geliri
+                    Dönem net cirosu (KDV dahil)
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4 text-right font-bold">

@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE "SaleReturnItem"
+ADD COLUMN "costAmount" DECIMAL(20,2);
+
+COMMIT;

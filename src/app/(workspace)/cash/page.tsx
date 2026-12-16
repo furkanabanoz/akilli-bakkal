@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
@@ -95,6 +96,10 @@ export default async function CashPage({ searchParams }: Props) {
       )
     : null;
   const errorMessages: Record<string, string> = {
+    "opening-balance": "Açılış tutarı muhasebedeki kasa bakiyesiyle eşleşmiyor. Farkı kontrol edin.",
+    idempotency: "Bu işlem anahtarı farklı bir kayıt için kullanılmış.",
+
+    accountingTransition: "Muhasebe geçişi sırasında finansal işlemler geçici olarak durduruldu.",
     validation: "Girilen bilgileri kontrol edin.",
     "already-open": "Bu mağazada zaten açık bir kasa oturumu var.",
     "not-open": "Kasa oturumu artık açık değil.",
@@ -236,6 +241,7 @@ export default async function CashPage({ searchParams }: Props) {
           </div>
 
           <form action={recordExpense} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+<input type="hidden" name="idempotencyKey" value={randomUUID()} />
             <h2 className="font-semibold">Gider kaydı</h2>
             <label className="block text-sm">
               Kategori
@@ -254,22 +260,30 @@ export default async function CashPage({ searchParams }: Props) {
               Ödeme
               <select name="method" className="mt-1 w-full rounded-lg border px-3 py-2.5">
                 <option value="CASH">Nakit</option>
-                <option value="CARD">Kart</option>
+                <option value="BANK_TRANSFER">Banka transferi</option>
+                <option value="DEBIT_CARD">Banka kartı</option>
+                <option value="CREDIT_CARD">Kredi kartı</option>
               </select>
             </label>
             <input name="note" maxLength={300} placeholder="Açıklama" className="w-full rounded-lg border px-3 py-2.5" />
-            <button disabled={!activeSession || categories.length === 0} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-gray-300">
+            <button disabled={categories.length === 0} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-gray-300">
               Gideri kaydet
             </button>
           </form>
 
           <form action={recordCashAdjustment} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+<input type="hidden" name="idempotencyKey" value={randomUUID()} />
             <h2 className="font-semibold">Nakit hareketi</h2>
             <label className="block text-sm">
               İşlem
-              <select name="type" className="mt-1 w-full rounded-lg border px-3 py-2.5">
-                <option value="MANUAL_IN">Nakit giriş</option>
-                <option value="MANUAL_OUT">Nakit çıkış</option>
+              <select name="operation" required className="mt-1 w-full rounded-lg border px-3 py-2.5">
+                <option value="">İşlem türünü seçin</option>
+                <option value="BANK_IN">Bankadan kasaya para</option>
+                <option value="BANK_OUT">Kasadan bankaya para</option>
+                <option value="OWNER_LOAN">Ortaktan borç alma</option>
+                <option value="OWNER_REPAYMENT">Ortağa borç ödeme</option>
+                <option value="OWNER_ADVANCE">Ortağa borç verme</option>
+                <option value="OWNER_COLLECTION">Ortaktan alacak tahsilatı</option>
               </select>
             </label>
             <label className="block text-sm">

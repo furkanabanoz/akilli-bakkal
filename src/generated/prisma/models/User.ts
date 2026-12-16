@@ -279,6 +279,7 @@ export type UserWhereInput = {
   saleReturns?: Prisma.SaleReturnListRelationFilter
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   sales?: Prisma.SaleListRelationFilter
+  journalEntriesCreated?: Prisma.JournalEntryListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -308,6 +309,7 @@ export type UserOrderByWithRelationInput = {
   saleReturns?: Prisma.SaleReturnOrderByRelationAggregateInput
   store?: Prisma.StoreOrderByWithRelationInput
   sales?: Prisma.SaleOrderByRelationAggregateInput
+  journalEntriesCreated?: Prisma.JournalEntryOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -340,6 +342,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   saleReturns?: Prisma.SaleReturnListRelationFilter
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   sales?: Prisma.SaleListRelationFilter
+  journalEntriesCreated?: Prisma.JournalEntryListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -404,6 +407,7 @@ export type UserCreateInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -432,6 +436,7 @@ export type UserUncheckedCreateInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUpdateInput = {
@@ -460,6 +465,7 @@ export type UserUpdateInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -488,6 +494,7 @@ export type UserUncheckedUpdateInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -867,6 +874,22 @@ export type UserUpdateOneRequiredWithoutExpensesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutExpensesInput, Prisma.UserUpdateWithoutExpensesInput>, Prisma.UserUncheckedUpdateWithoutExpensesInput>
 }
 
+export type UserCreateNestedOneWithoutJournalEntriesCreatedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutJournalEntriesCreatedInput, Prisma.UserUncheckedCreateWithoutJournalEntriesCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutJournalEntriesCreatedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutJournalEntriesCreatedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutJournalEntriesCreatedInput, Prisma.UserUncheckedCreateWithoutJournalEntriesCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutJournalEntriesCreatedInput
+  upsert?: Prisma.UserUpsertWithoutJournalEntriesCreatedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutJournalEntriesCreatedInput, Prisma.UserUpdateWithoutJournalEntriesCreatedInput>, Prisma.UserUncheckedUpdateWithoutJournalEntriesCreatedInput>
+}
+
 export type UserCreateWithoutStoreInput = {
   id?: string
   name: string
@@ -892,6 +915,7 @@ export type UserCreateWithoutStoreInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutStoreInput = {
@@ -919,6 +943,7 @@ export type UserUncheckedCreateWithoutStoreInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutStoreInput = {
@@ -989,6 +1014,7 @@ export type UserCreateWithoutStockMovementsInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutStockMovementsInput = {
@@ -1016,6 +1042,7 @@ export type UserUncheckedCreateWithoutStockMovementsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutStockMovementsInput = {
@@ -1059,6 +1086,7 @@ export type UserUpdateWithoutStockMovementsInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStockMovementsInput = {
@@ -1086,6 +1114,7 @@ export type UserUncheckedUpdateWithoutStockMovementsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutSalesInput = {
@@ -1113,6 +1142,7 @@ export type UserCreateWithoutSalesInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutSalesInput = {
@@ -1140,6 +1170,7 @@ export type UserUncheckedCreateWithoutSalesInput = {
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutUserInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutSalesInput = {
@@ -1183,6 +1214,7 @@ export type UserUpdateWithoutSalesInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSalesInput = {
@@ -1210,6 +1242,7 @@ export type UserUncheckedUpdateWithoutSalesInput = {
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutUserNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutSaleReturnsInput = {
@@ -1237,6 +1270,7 @@ export type UserCreateWithoutSaleReturnsInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutSaleReturnsInput = {
@@ -1264,6 +1298,7 @@ export type UserUncheckedCreateWithoutSaleReturnsInput = {
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutUserInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutSaleReturnsInput = {
@@ -1307,6 +1342,7 @@ export type UserUpdateWithoutSaleReturnsInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSaleReturnsInput = {
@@ -1334,6 +1370,7 @@ export type UserUncheckedUpdateWithoutSaleReturnsInput = {
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutUserNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutPasswordResetTokensInput = {
@@ -1361,6 +1398,7 @@ export type UserCreateWithoutPasswordResetTokensInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutPasswordResetTokensInput = {
@@ -1388,6 +1426,7 @@ export type UserUncheckedCreateWithoutPasswordResetTokensInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutPasswordResetTokensInput = {
@@ -1431,6 +1470,7 @@ export type UserUpdateWithoutPasswordResetTokensInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPasswordResetTokensInput = {
@@ -1458,6 +1498,7 @@ export type UserUncheckedUpdateWithoutPasswordResetTokensInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutEmailVerificationTokensInput = {
@@ -1485,6 +1526,7 @@ export type UserCreateWithoutEmailVerificationTokensInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutEmailVerificationTokensInput = {
@@ -1512,6 +1554,7 @@ export type UserUncheckedCreateWithoutEmailVerificationTokensInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutEmailVerificationTokensInput = {
@@ -1555,6 +1598,7 @@ export type UserUpdateWithoutEmailVerificationTokensInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEmailVerificationTokensInput = {
@@ -1582,6 +1626,7 @@ export type UserUncheckedUpdateWithoutEmailVerificationTokensInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutAuditEventsCreatedInput = {
@@ -1609,6 +1654,7 @@ export type UserCreateWithoutAuditEventsCreatedInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutAuditEventsCreatedInput = {
@@ -1636,6 +1682,7 @@ export type UserUncheckedCreateWithoutAuditEventsCreatedInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutAuditEventsCreatedInput = {
@@ -1668,6 +1715,7 @@ export type UserCreateWithoutAuditEventsTargetedInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutAuditEventsTargetedInput = {
@@ -1695,6 +1743,7 @@ export type UserUncheckedCreateWithoutAuditEventsTargetedInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutAuditEventsTargetedInput = {
@@ -1738,6 +1787,7 @@ export type UserUpdateWithoutAuditEventsCreatedInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditEventsCreatedInput = {
@@ -1765,6 +1815,7 @@ export type UserUncheckedUpdateWithoutAuditEventsCreatedInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUpsertWithoutAuditEventsTargetedInput = {
@@ -1803,6 +1854,7 @@ export type UserUpdateWithoutAuditEventsTargetedInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditEventsTargetedInput = {
@@ -1830,6 +1882,7 @@ export type UserUncheckedUpdateWithoutAuditEventsTargetedInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutCustomerLedgerEntriesInput = {
@@ -1857,6 +1910,7 @@ export type UserCreateWithoutCustomerLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutCustomerLedgerEntriesInput = {
@@ -1884,6 +1938,7 @@ export type UserUncheckedCreateWithoutCustomerLedgerEntriesInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutCustomerLedgerEntriesInput = {
@@ -1927,6 +1982,7 @@ export type UserUpdateWithoutCustomerLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
@@ -1954,6 +2010,7 @@ export type UserUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutPurchasesInput = {
@@ -1981,6 +2038,7 @@ export type UserCreateWithoutPurchasesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutPurchasesInput = {
@@ -2008,6 +2066,7 @@ export type UserUncheckedCreateWithoutPurchasesInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutPurchasesInput = {
@@ -2051,6 +2110,7 @@ export type UserUpdateWithoutPurchasesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPurchasesInput = {
@@ -2078,6 +2138,7 @@ export type UserUncheckedUpdateWithoutPurchasesInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutSupplierLedgerEntriesInput = {
@@ -2105,6 +2166,7 @@ export type UserCreateWithoutSupplierLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutSupplierLedgerEntriesInput = {
@@ -2132,6 +2194,7 @@ export type UserUncheckedCreateWithoutSupplierLedgerEntriesInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutSupplierLedgerEntriesInput = {
@@ -2175,6 +2238,7 @@ export type UserUpdateWithoutSupplierLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
@@ -2202,6 +2266,7 @@ export type UserUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutCashSessionsOpenedInput = {
@@ -2229,6 +2294,7 @@ export type UserCreateWithoutCashSessionsOpenedInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutCashSessionsOpenedInput = {
@@ -2256,6 +2322,7 @@ export type UserUncheckedCreateWithoutCashSessionsOpenedInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutCashSessionsOpenedInput = {
@@ -2288,6 +2355,7 @@ export type UserCreateWithoutCashSessionsClosedInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutCashSessionsClosedInput = {
@@ -2315,6 +2383,7 @@ export type UserUncheckedCreateWithoutCashSessionsClosedInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutCashSessionsClosedInput = {
@@ -2358,6 +2427,7 @@ export type UserUpdateWithoutCashSessionsOpenedInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCashSessionsOpenedInput = {
@@ -2385,6 +2455,7 @@ export type UserUncheckedUpdateWithoutCashSessionsOpenedInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUpsertWithoutCashSessionsClosedInput = {
@@ -2423,6 +2494,7 @@ export type UserUpdateWithoutCashSessionsClosedInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCashSessionsClosedInput = {
@@ -2450,6 +2522,7 @@ export type UserUncheckedUpdateWithoutCashSessionsClosedInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutCashMovementsInput = {
@@ -2477,6 +2550,7 @@ export type UserCreateWithoutCashMovementsInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutCashMovementsInput = {
@@ -2504,6 +2578,7 @@ export type UserUncheckedCreateWithoutCashMovementsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutCashMovementsInput = {
@@ -2547,6 +2622,7 @@ export type UserUpdateWithoutCashMovementsInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCashMovementsInput = {
@@ -2574,6 +2650,7 @@ export type UserUncheckedUpdateWithoutCashMovementsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutExpensesInput = {
@@ -2601,6 +2678,7 @@ export type UserCreateWithoutExpensesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
   store: Prisma.StoreCreateNestedOneWithoutUsersInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutExpensesInput = {
@@ -2628,6 +2706,7 @@ export type UserUncheckedCreateWithoutExpensesInput = {
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutUserInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutExpensesInput = {
@@ -2671,6 +2750,7 @@ export type UserUpdateWithoutExpensesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutExpensesInput = {
@@ -2696,6 +2776,135 @@ export type UserUncheckedUpdateWithoutExpensesInput = {
   cashSessionsOpened?: Prisma.CashSessionUncheckedUpdateManyWithoutOpenedByNestedInput
   cashSessionsClosed?: Prisma.CashSessionUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutUserNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutJournalEntriesCreatedInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash: string
+  role?: $Enums.UserRole
+  active?: boolean
+  emailVerified?: boolean
+  authVersion?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
+  passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenCreateNestedManyWithoutUserInput
+  auditEventsCreated?: Prisma.AuditEventCreateNestedManyWithoutActorInput
+  auditEventsTargeted?: Prisma.AuditEventCreateNestedManyWithoutTargetInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutUserInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutUserInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutUserInput
+  cashSessionsOpened?: Prisma.CashSessionCreateNestedManyWithoutOpenedByInput
+  cashSessionsClosed?: Prisma.CashSessionCreateNestedManyWithoutClosedByInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutUserInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutUserInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutUserInput
+  store: Prisma.StoreCreateNestedOneWithoutUsersInput
+  sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutJournalEntriesCreatedInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash: string
+  role?: $Enums.UserRole
+  active?: boolean
+  emailVerified?: boolean
+  authVersion?: number
+  storeId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUncheckedCreateNestedManyWithoutUserInput
+  auditEventsCreated?: Prisma.AuditEventUncheckedCreateNestedManyWithoutActorInput
+  auditEventsTargeted?: Prisma.AuditEventUncheckedCreateNestedManyWithoutTargetInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutUserInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutUserInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutUserInput
+  cashSessionsOpened?: Prisma.CashSessionUncheckedCreateNestedManyWithoutOpenedByInput
+  cashSessionsClosed?: Prisma.CashSessionUncheckedCreateNestedManyWithoutClosedByInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutUserInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutUserInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutUserInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutJournalEntriesCreatedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutJournalEntriesCreatedInput, Prisma.UserUncheckedCreateWithoutJournalEntriesCreatedInput>
+}
+
+export type UserUpsertWithoutJournalEntriesCreatedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutJournalEntriesCreatedInput, Prisma.UserUncheckedUpdateWithoutJournalEntriesCreatedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutJournalEntriesCreatedInput, Prisma.UserUncheckedCreateWithoutJournalEntriesCreatedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutJournalEntriesCreatedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutJournalEntriesCreatedInput, Prisma.UserUncheckedUpdateWithoutJournalEntriesCreatedInput>
+}
+
+export type UserUpdateWithoutJournalEntriesCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUpdateManyWithoutUserNestedInput
+  auditEventsCreated?: Prisma.AuditEventUpdateManyWithoutActorNestedInput
+  auditEventsTargeted?: Prisma.AuditEventUpdateManyWithoutTargetNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutUserNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutUserNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutUserNestedInput
+  cashSessionsOpened?: Prisma.CashSessionUpdateManyWithoutOpenedByNestedInput
+  cashSessionsClosed?: Prisma.CashSessionUpdateManyWithoutClosedByNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutUserNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutUserNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
+  store?: Prisma.StoreUpdateOneRequiredWithoutUsersNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutJournalEntriesCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUncheckedUpdateManyWithoutUserNestedInput
+  auditEventsCreated?: Prisma.AuditEventUncheckedUpdateManyWithoutActorNestedInput
+  auditEventsTargeted?: Prisma.AuditEventUncheckedUpdateManyWithoutTargetNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutUserNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutUserNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutUserNestedInput
+  cashSessionsOpened?: Prisma.CashSessionUncheckedUpdateManyWithoutOpenedByNestedInput
+  cashSessionsClosed?: Prisma.CashSessionUncheckedUpdateManyWithoutClosedByNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutUserNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2738,6 +2947,7 @@ export type UserUpdateWithoutStoreInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStoreInput = {
@@ -2765,6 +2975,7 @@ export type UserUncheckedUpdateWithoutStoreInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutUserNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  journalEntriesCreated?: Prisma.JournalEntryUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutStoreInput = {
@@ -2800,6 +3011,7 @@ export type UserCountOutputType = {
   expenses: number
   saleReturns: number
   sales: number
+  journalEntriesCreated: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2817,6 +3029,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   expenses?: boolean | UserCountOutputTypeCountExpensesArgs
   saleReturns?: boolean | UserCountOutputTypeCountSaleReturnsArgs
   sales?: boolean | UserCountOutputTypeCountSalesArgs
+  journalEntriesCreated?: boolean | UserCountOutputTypeCountJournalEntriesCreatedArgs
 }
 
 /**
@@ -2927,6 +3140,13 @@ export type UserCountOutputTypeCountSalesArgs<ExtArgs extends runtime.Types.Exte
   where?: Prisma.SaleWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountJournalEntriesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.JournalEntryWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2955,6 +3175,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   saleReturns?: boolean | Prisma.User$saleReturnsArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   sales?: boolean | Prisma.User$salesArgs<ExtArgs>
+  journalEntriesCreated?: boolean | Prisma.User$journalEntriesCreatedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -3019,6 +3240,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   saleReturns?: boolean | Prisma.User$saleReturnsArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   sales?: boolean | Prisma.User$salesArgs<ExtArgs>
+  journalEntriesCreated?: boolean | Prisma.User$journalEntriesCreatedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3046,6 +3268,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     saleReturns: Prisma.$SaleReturnPayload<ExtArgs>[]
     store: Prisma.$StorePayload<ExtArgs>
     sales: Prisma.$SalePayload<ExtArgs>[]
+    journalEntriesCreated: Prisma.$JournalEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3468,6 +3691,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   saleReturns<T extends Prisma.User$saleReturnsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$saleReturnsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleReturnPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   store<T extends Prisma.StoreDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StoreDefaultArgs<ExtArgs>>): Prisma.Prisma__StoreClient<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   sales<T extends Prisma.User$salesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$salesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  journalEntriesCreated<T extends Prisma.User$journalEntriesCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$journalEntriesCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4242,6 +4466,30 @@ export type User$salesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
   take?: number
   skip?: number
   distinct?: Prisma.SaleScalarFieldEnum | Prisma.SaleScalarFieldEnum[]
+}
+
+/**
+ * User.journalEntriesCreated
+ */
+export type User$journalEntriesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the JournalEntry
+   */
+  select?: Prisma.JournalEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the JournalEntry
+   */
+  omit?: Prisma.JournalEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JournalEntryInclude<ExtArgs> | null
+  where?: Prisma.JournalEntryWhereInput
+  orderBy?: Prisma.JournalEntryOrderByWithRelationInput | Prisma.JournalEntryOrderByWithRelationInput[]
+  cursor?: Prisma.JournalEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.JournalEntryScalarFieldEnum | Prisma.JournalEntryScalarFieldEnum[]
 }
 
 /**

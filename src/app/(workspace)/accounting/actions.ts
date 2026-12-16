@@ -1,0 +1,486 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { reverseOpeningEntry } from "@/lib/accounting/opening-reversal";
+import { postOpeningDifference } from "@/lib/accounting/opening-reconciliation";
+import { Prisma } from "@/generated/prisma/client";
+import {
+  initializeStockValuation,
+  reverseOpeningStock,
+} from "@/lib/accounting/opening-stock";
+
+import { getAccountingStatus } from "@/lib/accounting/status";
+import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
+
+
+import { requireRole } from "@/lib/auth-guard";
+import { ensureDefaultAccounts } from "@/lib/accounting/accounts";
+
+export async function initializeAccounting() {
+  const user = await requireRole(["OWNER", "MANAGER"]);
+
+  await ensureDefaultAccounts(user.storeId);
+
+  revalidatePath("/accounting");
+}
+
+export async function beginAccountingTransition(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+
+  if (formData.get("confirmed") !== "yes") {
+    throw new Error("ACCOUNTING_CONFIRMATION_REQUIRED");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const store = await getAccountingStatus(tx, user.storeId);
+
+    if (store.accountingStatus !== "LEGACY") {
+      throw new Error("INVALID_ACCOUNTING_STATUS");
+    }
+
+    const openSessions = await tx.cashSession.count({
+      where: {
+        storeId: user.storeId,
+        closedAt: null,
+      },
+    });
+
+    if (openSessions > 0) {
+      throw new Error("CLOSE_CASH_SESSION_FIRST");
+    }
+
+    const existingValuation = await tx.inventory.count({
+      where: {
+        storeId: user.storeId,
+        OR: [
+          { inventoryValue: { not: null } },
+          { averageCost: { not: null } },
+        ],
+      },
+    });
+
+    if (existingValuation > 0) {
+      throw new Error("EXISTING_STOCK_VALUATION");
+    }
+
+    await tx.store.update({
+      where: { id: user.storeId },
+      data: { accountingStatus: "PREPARING" },
+    });
+
+    await tx.auditEvent.create({
+      data: {
+        storeId: user.storeId,
+        actorUserId: user.id,
+        action: "ACCOUNTING_TRANSITION_STARTED",
+        details: JSON.stringify({
+          previousStatus: "LEGACY",
+          newStatus: "PREPARING",
+          confirmed: true,
+        }),
+      },
+    });
+  });
+
+  revalidatePath("/accounting");
+}
+
+export async function valueOpeningStock(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+
+  const productId = String(formData.get("productId") ?? "").trim();
+  const quantity = String(formData.get("quantity") ?? "").trim();
+  const unitCost = String(formData.get("unitCost") ?? "").trim().replace(",", ".");
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (
+    !productId ||
+    productId.length > 200 ||
+    !/^\d{1,9}(\.\d{1,3})?$/.test(quantity) ||
+    !/^\d{1,10}(\.\d{1,6})?$/.test(unitCost) ||
+    note.length < 3 ||
+    note.length > 300
+  ) {
+    throw new Error("INVALID_OPENING_STOCK");
+  }
+
+  const expectedQuantity = new Prisma.Decimal(quantity);
+  const cost = new Prisma.Decimal(unitCost);
+
+  if (expectedQuantity.gt(0) && cost.lte(0)) {
+    throw new Error("OPENING_COST_REQUIRED");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await initializeStockValuation(tx, {
+      storeId: user.storeId,
+      userId: user.id,
+      productId,
+      expectedQuantity,
+      unitCost: cost,
+      note,
+    });
+  });
+
+  revalidatePath("/accounting");
+  revalidatePath("/products");
+  revalidatePath("/stock");
+  revalidatePath("/reports");
+  revalidatePath("/");
+}
+
+
+export async function reconcileOpeningBalance(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+
+  const accountCode = String(formData.get("accountCode") ?? "");
+  const offsetAccountCode = String(formData.get("offsetAccountCode") ?? "");
+  const difference = String(formData.get("difference") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (
+    (accountCode !== "153" &&
+      accountCode !== "120" &&
+      accountCode !== "320") ||
+    !offsetAccountCode ||
+    offsetAccountCode.length > 32 ||
+    !/^-?\d{1,18}(\.\d{1,2})?$/.test(difference) ||
+    note.length < 10 ||
+    note.length > 300 ||
+    formData.get("confirmed") !== "yes"
+  ) {
+    throw new Error("INVALID_OPENING_RECONCILIATION");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await postOpeningDifference(tx, {
+      storeId: user.storeId,
+      userId: user.id,
+      accountCode,
+      offsetAccountCode,
+      expectedDifference: new Prisma.Decimal(difference),
+      note,
+    });
+  });
+
+  revalidatePath("/accounting");
+}
+
+export async function activateAccounting(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+
+  function readBalance(key: string) {
+    const value = String(formData.get(key) ?? "")
+      .trim()
+      .replace(",", ".");
+
+    if (!/^\d{1,12}(\.\d{1,2})?$/.test(value)) {
+      throw new Error("INVALID_CONFIRMED_BALANCE");
+    }
+
+    return new Prisma.Decimal(value);
+  }
+
+  const cash = readBalance("cash");
+  const bank = readBalance("bank");
+  const pos = readBalance("pos");
+
+  if (formData.get("confirmed") !== "yes") {
+    throw new Error("ACCOUNTING_CONFIRMATION_REQUIRED");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const store = await getAccountingStatus(tx, user.storeId);
+
+    if (store.accountingStatus !== "PREPARING") {
+      throw new Error("ACCOUNTING_NOT_PREPARING");
+    }
+
+    const result = await getAccountingReconciliation(
+      tx,
+      user.storeId,
+    );
+
+    if (
+      result.missingInventoryCount !== 0 ||
+      result.invalidInventoryCount !== 0 ||
+      !result.journalDifference.isZero() ||
+      result.unvaluedStockCount !== 0 ||
+      result.openCashSessions !== 0 ||
+      !result.stock.difference.isZero() ||
+      !result.customers.difference.isZero() ||
+      !result.suppliers.difference.isZero()
+    ) {
+      throw new Error("ACCOUNTING_RECONCILIATION_INCOMPLETE");
+    }
+
+    if (
+      !result.cash.eq(cash) ||
+      !result.bank.eq(bank) ||
+      !result.pos.eq(pos)
+    ) {
+      throw new Error("FINANCIAL_BALANCE_MISMATCH");
+    }
+
+    const updated = await tx.store.updateMany({
+      where: {
+        id: user.storeId,
+        accountingStatus: "PREPARING",
+      },
+      data: {
+        accountingStatus: "ACTIVE",
+        accountingActivatedAt: new Date(),
+      },
+    });
+
+    if (updated.count !== 1) {
+      throw new Error("ACCOUNTING_ACTIVATION_FAILED");
+    }
+
+    await tx.auditEvent.create({
+      data: {
+        storeId: user.storeId,
+        actorUserId: user.id,
+        action: "ACCOUNTING_ACTIVATED",
+        details: JSON.stringify({
+          version: 1,
+          previousStatus: "PREPARING",
+          newStatus: "ACTIVE",
+          confirmed: true,
+          confirmedAt: new Date().toISOString(),
+          balances: {
+            cash: cash.toFixed(2),
+            bank: bank.toFixed(2),
+            pos: pos.toFixed(2),
+            inventory: result.stock.actual.toFixed(2),
+            customers: result.customers.actual.toFixed(2),
+            suppliers: result.suppliers.actual.toFixed(2),
+          },
+          reconciliation: {
+            stockDifference: result.stock.difference.toFixed(2),
+            customerDifference: result.customers.difference.toFixed(2),
+            supplierDifference: result.suppliers.difference.toFixed(2),
+            unvaluedStockCount: result.unvaluedStockCount,
+            openCashSessions: result.openCashSessions,
+          },
+        }),
+      },
+    });
+  });
+
+  revalidatePath("/", "layout");
+}
+
+export async function reconcileFinancialBalance(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+
+  const accountCode = String(formData.get("accountCode") ?? "");
+  const offsetAccountCode = String(formData.get("offsetAccountCode") ?? "");
+  const balance = String(formData.get("balance") ?? "").trim().replace(",", ".");
+  const expectedBalance = String(formData.get("expectedBalance") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (
+    (accountCode !== "100" &&
+      accountCode !== "102" &&
+      accountCode !== "108") ||
+    !offsetAccountCode ||
+    offsetAccountCode.length > 32 ||
+    !/^\d{1,12}(\.\d{1,2})?$/.test(balance) ||
+    !/^-?\d{1,18}(\.\d{1,2})?$/.test(expectedBalance) ||
+    note.length < 10 ||
+    note.length > 300 ||
+    formData.get("confirmed") !== "yes"
+  ) {
+    throw new Error("INVALID_FINANCIAL_RECONCILIATION");
+  }
+
+  const confirmedBalance = new Prisma.Decimal(balance);
+
+  await prisma.$transaction(async (tx) => {
+    const store = await getAccountingStatus(tx, user.storeId);
+
+    if (store.accountingStatus !== "PREPARING") {
+      throw new Error("ACCOUNTING_NOT_PREPARING");
+    }
+
+    const result = await getAccountingReconciliation(tx, user.storeId);
+
+    const currentBalance = {
+      "100": result.cash,
+      "102": result.bank,
+      "108": result.pos,
+    }[accountCode];
+
+    if (!currentBalance.eq(expectedBalance)) {
+      throw new Error("FINANCIAL_BALANCE_CHANGED");
+    }
+
+    await postOpeningDifference(tx, {
+      storeId: user.storeId,
+      userId: user.id,
+      accountCode,
+      offsetAccountCode,
+      confirmedBalance,
+      expectedDifference: confirmedBalance.minus(currentBalance),
+      note,
+    });
+  });
+
+  revalidatePath("/accounting");
+}
+
+
+export async function reverseOpeningBalance(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+
+  const entryId = String(formData.get("entryId") ?? "").trim();
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (
+    !entryId ||
+    entryId.length > 200 ||
+    note.length < 10 ||
+    note.length > 300 ||
+    formData.get("confirmed") !== "yes"
+  ) {
+    throw new Error("INVALID_OPENING_REVERSAL");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await reverseOpeningEntry(tx, {
+      storeId: user.storeId,
+      userId: user.id,
+      entryId,
+      note,
+    });
+  });
+
+  revalidatePath("/accounting");
+}
+
+export async function cancelAccountingTransition(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (
+    note.length < 10 ||
+    note.length > 300 ||
+    formData.get("confirmed") !== "yes"
+  ) {
+    throw new Error("INVALID_TRANSITION_CANCELLATION");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const store = await getAccountingStatus(tx, user.storeId);
+
+    if (store.accountingStatus !== "PREPARING") {
+      throw new Error("ACCOUNTING_NOT_PREPARING");
+    }
+
+    const entries = await tx.journalEntry.findMany({
+      where: {
+        storeId: user.storeId,
+        sourceType: "OPENING_BALANCE",
+        status: "POSTED",
+        idempotencyKey: {
+          startsWith: "OPENING_RECONCILIATION:",
+        },
+      },
+      select: { id: true },
+    });
+
+    for (const entry of entries) {
+      const reversal = await tx.journalEntry.findUnique({
+        where: {
+          storeId_idempotencyKey: {
+            storeId: user.storeId,
+            idempotencyKey: `OPENING_REVERSAL:${entry.id}`,
+          },
+        },
+      });
+
+      if (!reversal || reversal.status !== "POSTED") {
+        throw new Error("REVERSE_OPENING_ENTRIES_FIRST");
+      }
+    }
+
+    const valuedInventory = await tx.inventory.count({
+      where: {
+        storeId: user.storeId,
+        OR: [
+          { inventoryValue: { not: null } },
+          { averageCost: { not: null } },
+        ],
+      },
+    });
+
+    if (valuedInventory > 0) {
+      throw new Error("REVERSE_OPENING_STOCK_FIRST");
+    }
+
+    const updated = await tx.store.updateMany({
+      where: {
+        id: user.storeId,
+        accountingStatus: "PREPARING",
+      },
+      data: {
+        accountingStatus: "LEGACY",
+        accountingActivatedAt: null,
+      },
+    });
+
+    if (updated.count !== 1) {
+      throw new Error("ACCOUNTING_CANCELLATION_FAILED");
+    }
+
+    await tx.auditEvent.create({
+      data: {
+        storeId: user.storeId,
+        actorUserId: user.id,
+        action: "ACCOUNTING_TRANSITION_CANCELLED",
+        details: JSON.stringify({
+          previousStatus: "PREPARING",
+          newStatus: "LEGACY",
+          note,
+        }),
+      },
+    });
+  });
+
+  revalidatePath("/", "layout");
+}
+
+
+export async function undoOpeningStock(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+
+  const productId = String(formData.get("productId") ?? "");
+  const movementId = String(formData.get("movementId") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (
+    !productId ||
+    !movementId ||
+    productId.length > 200 ||
+    movementId.length > 200 ||
+    note.length < 10 ||
+    note.length > 300 ||
+    formData.get("confirmed") !== "yes"
+  ) {
+    throw new Error("INVALID_STOCK_REVERSAL");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await reverseOpeningStock(tx, {
+      storeId: user.storeId,
+      userId: user.id,
+      productId,
+      movementId,
+      note,
+    });
+  });
+
+  revalidatePath("/", "layout");
+}

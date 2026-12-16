@@ -110,3 +110,57 @@ export const ProductUnit = {
 } as const
 
 export type ProductUnit = (typeof ProductUnit)[keyof typeof ProductUnit]
+
+
+export const AccountingStatus = {
+  LEGACY: 'LEGACY',
+  PREPARING: 'PREPARING',
+  ACTIVE: 'ACTIVE'
+} as const
+
+export type AccountingStatus = (typeof AccountingStatus)[keyof typeof AccountingStatus]
+
+
+export const AccountType = {
+  ASSET: 'ASSET',
+  LIABILITY: 'LIABILITY',
+  EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
+  EXPENSE: 'EXPENSE'
+} as const
+
+export type AccountType = (typeof AccountType)[keyof typeof AccountType]
+
+
+export const JournalEntryStatus = {
+  DRAFT: 'DRAFT',
+  POSTED: 'POSTED',
+  VOID: 'VOID'
+} as const
+
+export type JournalEntryStatus = (typeof JournalEntryStatus)[keyof typeof JournalEntryStatus]
+
+
+export const JournalSourceType = {
+  SALE: 'SALE',
+  PURCHASE: 'PURCHASE',
+  CUSTOMER_PAYMENT: 'CUSTOMER_PAYMENT',
+  SUPPLIER_PAYMENT: 'SUPPLIER_PAYMENT',
+  EXPENSE: 'EXPENSE',
+  SALE_RETURN: 'SALE_RETURN',
+  MANUAL: 'MANUAL',
+  OPENING_BALANCE: 'OPENING_BALANCE',
+  STOCK_ADJUSTMENT: 'STOCK_ADJUSTMENT'
+} as const
+
+export type JournalSourceType = (typeof JournalSourceType)[keyof typeof JournalSourceType]
+
+
+export const SupplierPaymentChannel = {
+  CASH: 'CASH',
+  BANK_TRANSFER: 'BANK_TRANSFER',
+  DEBIT_CARD: 'DEBIT_CARD',
+  CREDIT_CARD: 'CREDIT_CARD'
+} as const
+
+export type SupplierPaymentChannel = (typeof SupplierPaymentChannel)[keyof typeof SupplierPaymentChannel]

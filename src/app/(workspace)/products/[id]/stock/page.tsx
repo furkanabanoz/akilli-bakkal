@@ -67,6 +67,8 @@ export default async function StockPage({ params, searchParams }: Props) {
       inventory: {
         select: {
           quantity: true,
+          averageCost: true,
+          inventoryValue: true,
         },
       },
     },
@@ -98,7 +100,13 @@ export default async function StockPage({ params, searchParams }: Props) {
   const minimum = Number(product.minStock);
   const purchasePrice = Number(product.purchasePrice);
 
-  const stockValue = stock * purchasePrice;
+  const isValued =
+    product.inventory?.averageCost != null &&
+    product.inventory?.inventoryValue != null;
+
+  const stockValue = isValued
+    ? Number(product.inventory!.inventoryValue)
+    : stock * purchasePrice;
   const isEmpty = stock <= 0;
   const isLow = !isEmpty && minimum > 0 && stock <= minimum;
   const isCritical = isEmpty || isLow;
@@ -396,6 +404,34 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </div>
               </div>
 
+              {isValued && (
+                <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                  <p className="font-semibold text-amber-900">
+                    Finansal stok takibi aktif
+                  </p>
+                  <p className="text-amber-800">
+                    Stok girisleri ilgili finansal islem
+                    uzerinden kaydedilmelidir.
+                  </p>
+                  <Link
+                    href="/purchases"
+                    className="block font-semibold text-emerald-700 underline"
+                  >
+                    Tedarikci alisi olustur
+                  </Link>
+                  <Link
+                    href="/sales/history"
+                    className="block font-semibold text-emerald-700 underline"
+                  >
+                    Musteri iadesi olustur
+                  </Link>
+                  <p className="text-xs text-amber-800">
+                    Sayim fazlalari icin asagidaki fiziksel
+                    stok sayimi formunu kullanin.
+                  </p>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <label htmlFor="in-quantity" className="text-sm font-medium">
                   Eklenecek miktar ({short}) *
@@ -437,7 +473,8 @@ export default async function StockPage({ params, searchParams }: Props) {
 
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                disabled={isValued}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <PackagePlus size={18} />
                 Stoğa ekle
@@ -554,6 +591,60 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </p>
               </div>
             </div>
+
+            <input
+              type="hidden"
+              name="expectedQuantity"
+              value={product.inventory?.quantity.toString() ?? "0"}
+            />
+
+            {isValued && (
+              <div className="space-y-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs text-gray-500">
+                      Ortalama birim maliyet
+                    </p>
+                    <p className="font-semibold">
+                      {product.inventory!.averageCost!.toFixed(6)} TL
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">
+                      Finansal stok değeri
+                    </p>
+                    <p className="font-semibold">
+                      {formatMoney(stockValue)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="count-unit-cost"
+                    className="text-sm font-medium"
+                  >
+                    Onaylanan birim maliyet (KDV hariç)
+                  </label>
+
+                  <input
+                    id="count-unit-cost"
+                    name="confirmedUnitCost"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="Örn. 15,250000"
+                    maxLength={21}
+                    className={inputClass}
+                  />
+
+                  <p className="text-xs text-gray-600">
+                    Yalnızca sayım fazlasında doldurulması zorunludur.
+                    Sayım eksiğinde mevcut ortalama maliyet kullanılır.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
               <div className="space-y-2">

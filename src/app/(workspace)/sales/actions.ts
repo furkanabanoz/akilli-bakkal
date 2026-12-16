@@ -4,6 +4,18 @@
 import { createHash } from "crypto";
 import { requireRole, requireUser } from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
+import { postSaleAccounting } from "@/lib/accounting/sales";
+import {
+  calculateStockSale,
+  calculateReturnCost,
+} from "@/lib/accounting/stock-valuation";
+import {
+  recordValuedSaleStock,
+  recordValuedReturnStock,
+} from "@/lib/accounting/stock-service";
+import { postReturnAccounting } from "@/lib/accounting/returns";
+import { ensureDefaultAccountsInTransaction } from "@/lib/accounting/accounts";
+import { requireOperationalAccounting } from "@/lib/accounting/status";
 import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -307,6 +319,9 @@ export async function completeSale(
 
   try {
     const result = await prisma.$transaction(async (tx) => {
+      const accounting = await requireOperationalAccounting(tx, user.storeId);
+      await ensureDefaultAccountsInTransaction(tx, user.storeId);
+
       const existingSale = await tx.sale.findUnique({
         where: {
           storeId_idempotencyKey: {
@@ -404,6 +419,34 @@ export async function completeSale(
           throw new Error("SALE_TOTAL_TOO_LARGE");
         }
 
+        const inventory = product.inventory;
+
+        if (inventory.storeId !== user.storeId) {
+          throw new Error("INVALID_PRODUCTS");
+        }
+
+        if (
+          (inventory.averageCost === null) !==
+          (inventory.inventoryValue === null)
+        ) {
+          throw new Error("STOCK_VALUE_MISMATCH");
+        }
+
+        if (
+          accounting.accountingStatus === "ACTIVE" &&
+          inventory.inventoryValue === null
+        ) {
+          throw new Error("STOCK_OPENING_VALUATION_REQUIRED");
+        }
+
+        const valuation = inventory.inventoryValue !== null
+          ? calculateStockSale({
+              currentQuantity: inventory.quantity,
+              currentValue: inventory.inventoryValue,
+              saleQuantity: quantityDecimal,
+            })
+          : null;
+
         saleItems.push({
           productId: product.id,
           productName: product.name,
@@ -411,7 +454,8 @@ export async function completeSale(
           vatRate: product.vatRate,
           quantity: quantityDecimal,
           unitPrice: product.salePrice,
-          unitCost: product.purchasePrice,
+          unitCost: valuation?.unitCost ?? product.purchasePrice,
+          costAmount: valuation?.costAmount ?? null,
           lineTotal,
           discountAmount: new Prisma.Decimal(0),
         });
@@ -518,11 +562,33 @@ export async function completeSale(
       });
 
       for (const item of saleItems) {
+        if (item.costAmount !== null) {
+          const valuation = await recordValuedSaleStock(tx, {
+            storeId: user.storeId,
+            userId: user.id,
+            productId: item.productId,
+            saleId: sale.id,
+            quantity: item.quantity,
+            note: `Satis: ${sale.id}`,
+          });
+
+          if (
+            !valuation.costAmount.eq(item.costAmount) ||
+            !valuation.unitCost.eq(item.unitCost)
+          ) {
+            throw new Error("STOCK_COST_MISMATCH");
+          }
+
+          continue;
+        }
+
         const updated = await tx.inventory.updateMany({
           where: {
             productId: item.productId,
             storeId: user.storeId,
             quantity: { gte: item.quantity },
+            averageCost: null,
+            inventoryValue: null,
           },
           data: {
             quantity: { decrement: item.quantity },
@@ -613,6 +679,16 @@ export async function completeSale(
         });
       }
 
+      await postSaleAccounting(tx, {
+        storeId: user.storeId,
+        userId: user.id,
+        saleId: sale.id,
+        entryDate: sale.createdAt,
+        total,
+        items: saleItems,
+        payments: paymentAllocations,
+      });
+
       return {
         success: true as const,
         saleId: sale.id,
@@ -666,11 +742,17 @@ export async function completeSale(
 
     if (error instanceof Error) {
       const errors: Record<string, string> = {
+        ACCOUNTING_TRANSITION_IN_PROGRESS: "Muhasebe geçişi devam ediyor. Satış işlemleri geçici olarak durduruldu. Mağaza yöneticinize başvurun.",
         INVALID_PRODUCTS: "Sepetteki bir ürün artık satışta değil.",
         MISSING_INVENTORY: "Bir ürünün stok kaydı bulunamadı.",
         INSUFFICIENT_STOCK: "Stok miktarı yetersiz. Ürünleri kontrol edin.",
         INVALID_UNIT_QUANTITY: "Adet olarak satılan ürünlerde küsuratlı miktar kullanılamaz.",
         INVALID_PRICE: "Ürünün fiyat veya KDV bilgisi geçersiz.",
+        STOCK_COST_MISMATCH: "Stok maliyeti uyuşmadığı için satış iptal edildi.",
+        STOCK_VALUE_MISMATCH: "Ürünün finansal stok bilgileri tutarsız. Yöneticiye başvurun.",
+        STOCK_CONCURRENT_UPDATE: "Stok bilgileri değişti. Satışı tekrar deneyin.",
+        STOCK_OPENING_VALUATION_REQUIRED: "Ürünün açılış stok değerlemesi tamamlanmalıdır.",
+        INVALID_ACCOUNTING_SALE_COST: "Satış maliyeti doğrulanamadı.",
         SALE_TOTAL_TOO_LARGE: "Satış tutarı izin verilen üst sınırı aşıyor.",
         DISCOUNT_EXCEEDS_TOTAL: "İndirim satış ara toplamını aşamaz.",
         DISCOUNT_ALLOCATION_FAILED: "İndirim kalemlere dağıtılamadı.",
@@ -760,6 +842,9 @@ export async function completeSale(
       let returnId: string;
       try {
         returnId = await prisma.$transaction(async (tx) => {
+          await requireOperationalAccounting(tx, user.storeId);
+          await ensureDefaultAccountsInTransaction(tx, user.storeId);
+
           const locked = await tx.sale.updateMany({
             where: {
               id: saleId,
@@ -786,6 +871,7 @@ export async function completeSale(
             productName: string;
             quantity: Prisma.Decimal;
             lineTotal: Prisma.Decimal;
+            costAmount: Prisma.Decimal | null;
           }[] = [];
           let total = new Prisma.Decimal(0);
           for (const saleItem of sale.items) {
@@ -826,6 +912,15 @@ export async function completeSale(
             if (lineTotal.lessThanOrEqualTo(0)) {
               throw new Error("INVALID_RETURN_AMOUNT");
             }
+            const costAmount = saleItem.costAmount !== null
+              ? calculateReturnCost({
+                  soldQuantity: saleItem.quantity,
+                  originalCostAmount: saleItem.costAmount,
+                  previouslyReturnedQuantity: returnedQuantity,
+                  returnQuantity: quantity,
+                })
+              : null;
+
             total = total.add(lineTotal);
             returnItems.push({
               saleItemId: saleItem.id,
@@ -833,6 +928,7 @@ export async function completeSale(
               productName: saleItem.productName,
               quantity,
               lineTotal,
+              costAmount,
             });
           }
           if (returnItems.length === 0 || total.greaterThan(MAX_AMOUNT)) {
@@ -902,11 +998,12 @@ export async function completeSale(
               total,
               note: note || null,
               items: {
-                create: returnItems.map(({ saleItemId, productName, quantity, lineTotal }) => ({
+                create: returnItems.map(({ saleItemId, productName, quantity, lineTotal, costAmount }) => ({
                   saleItemId,
                   productName,
                   quantity,
                   lineTotal,
+                  costAmount,
                 })),
               },
               payments: {
@@ -922,6 +1019,81 @@ export async function completeSale(
           });
 
           for (const item of returnItems) {
+            const originalItem = sale.items.find(
+              (entry) => entry.id === item.saleItemId,
+            );
+
+            if (!originalItem) {
+              throw new Error("INVALID_PRODUCTS");
+            }
+
+            const existingInventory = await tx.inventory.findFirst({
+              where: {
+                productId: item.productId,
+                storeId: user.storeId,
+              },
+            });
+
+            const isValued =
+              existingInventory?.averageCost != null &&
+              existingInventory?.inventoryValue != null;
+
+            if (
+              (existingInventory?.averageCost != null) !==
+              (existingInventory?.inventoryValue != null)
+            ) {
+              throw new Error("STOCK_VALUE_MISMATCH");
+            }
+
+            if (isValued !== (originalItem.costAmount !== null)) {
+              throw new Error("RETURN_VALUATION_MISMATCH");
+            }
+
+            if (isValued && originalItem.costAmount !== null) {
+              const originalJournal = await tx.journalEntry.findUnique({
+                where: {
+                  storeId_idempotencyKey: {
+                    storeId: user.storeId,
+                    idempotencyKey: `SALE:${sale.id}`,
+                  },
+                },
+              });
+
+              if (
+                !originalJournal ||
+                originalJournal.status !== "POSTED" ||
+                originalJournal.sourceType !== "SALE" ||
+                originalJournal.sourceId !== sale.id
+              ) {
+                throw new Error("INVALID_ORIGINAL_JOURNAL");
+              }
+
+              const costAmount = item.costAmount;
+
+              if (costAmount === null) {
+                throw new Error("RETURN_ACCOUNTING_COST_MISSING");
+              }
+
+              const valuation = await recordValuedReturnStock(tx, {
+                storeId: user.storeId,
+                userId: user.id,
+                productId: item.productId,
+                saleId: sale.id,
+                saleReturnId: saleReturn.id,
+                quantity: item.quantity,
+                costAmount,
+                note: type === "CANCELLATION"
+                  ? "Satış iptali"
+                  : "Satış iadesi",
+              });
+
+              if (!valuation.valueChange.eq(costAmount)) {
+                throw new Error("STOCK_COST_MISMATCH");
+              }
+
+              continue;
+            }
+
             await tx.inventory.upsert({
               where: { productId: item.productId },
               create: {
@@ -936,6 +1108,8 @@ export async function completeSale(
                 productId: item.productId,
                 storeId: user.storeId,
                 quantity: { lte: MAX_STOCK.minus(item.quantity) },
+                averageCost: null,
+                inventoryValue: null,
               },
               data: { quantity: { increment: item.quantity } },
             });
@@ -1005,6 +1179,19 @@ export async function completeSale(
             });
           }
 
+          await postReturnAccounting(tx, {
+            storeId: user.storeId,
+            userId: user.id,
+            saleId: sale.id,
+            returnId: saleReturn.id,
+            type,
+            total,
+            originalItems: sale.items,
+            previousItems: sale.returns.flatMap((entry) => entry.items),
+            items: returnItems,
+            payments: paymentAllocations,
+          });
+
           const returnedAfterThis = sale.returns.flatMap((entry) => entry.items);
           const fullyReturned = sale.items.every((saleItem) => {
             const previousQuantity = returnedAfterThis
@@ -1030,6 +1217,7 @@ export async function completeSale(
         });
       } catch (error) {
         const errors: Record<string, string> = {
+          ACCOUNTING_TRANSITION_IN_PROGRESS: "accountingTransition",
           SALE_NOT_RETURNABLE: "sale",
           SALE_NOT_FOUND: "sale",
           INVALID_RETURN_ALLOCATION: "amount",
@@ -1037,6 +1225,15 @@ export async function completeSale(
           INVALID_UNIT_QUANTITY: "quantity",
           INVALID_RETURN_AMOUNT: "amount",
           STOCK_LIMIT_EXCEEDED: "stock",
+          STOCK_COST_MISMATCH: "stockCost",
+          STOCK_VALUE_MISMATCH: "stockValuation",
+          STOCK_CONCURRENT_UPDATE: "stockChanged",
+          RETURN_VALUATION_MISMATCH: "returnValuation",
+          INVALID_ORIGINAL_JOURNAL: "originalJournal",
+          RETURN_ACCOUNTING_COST_MISSING: "stockCost",
+          INVALID_RETURN_ACCOUNTING_QUANTITY: "quantity",
+          INVALID_RETURN_ACCOUNTING_TOTAL: "amount",
+          RETURN_ACCOUNTING_PAYMENT_MISMATCH: "amount",
           INVALID_PRODUCTS: "stock",
           INVALID_CUSTOMER: "customer",
           CUSTOMER_CREDIT_LIMIT: "balance",

@@ -29,11 +29,13 @@ export type AggregateSaleReturnItem = {
 export type SaleReturnItemAvgAggregateOutputType = {
   quantity: runtime.Decimal | null
   lineTotal: runtime.Decimal | null
+  costAmount: runtime.Decimal | null
 }
 
 export type SaleReturnItemSumAggregateOutputType = {
   quantity: runtime.Decimal | null
   lineTotal: runtime.Decimal | null
+  costAmount: runtime.Decimal | null
 }
 
 export type SaleReturnItemMinAggregateOutputType = {
@@ -43,6 +45,7 @@ export type SaleReturnItemMinAggregateOutputType = {
   productName: string | null
   quantity: runtime.Decimal | null
   lineTotal: runtime.Decimal | null
+  costAmount: runtime.Decimal | null
   inventoryId: string | null
 }
 
@@ -53,6 +56,7 @@ export type SaleReturnItemMaxAggregateOutputType = {
   productName: string | null
   quantity: runtime.Decimal | null
   lineTotal: runtime.Decimal | null
+  costAmount: runtime.Decimal | null
   inventoryId: string | null
 }
 
@@ -63,6 +67,7 @@ export type SaleReturnItemCountAggregateOutputType = {
   productName: number
   quantity: number
   lineTotal: number
+  costAmount: number
   inventoryId: number
   _all: number
 }
@@ -71,11 +76,13 @@ export type SaleReturnItemCountAggregateOutputType = {
 export type SaleReturnItemAvgAggregateInputType = {
   quantity?: true
   lineTotal?: true
+  costAmount?: true
 }
 
 export type SaleReturnItemSumAggregateInputType = {
   quantity?: true
   lineTotal?: true
+  costAmount?: true
 }
 
 export type SaleReturnItemMinAggregateInputType = {
@@ -85,6 +92,7 @@ export type SaleReturnItemMinAggregateInputType = {
   productName?: true
   quantity?: true
   lineTotal?: true
+  costAmount?: true
   inventoryId?: true
 }
 
@@ -95,6 +103,7 @@ export type SaleReturnItemMaxAggregateInputType = {
   productName?: true
   quantity?: true
   lineTotal?: true
+  costAmount?: true
   inventoryId?: true
 }
 
@@ -105,6 +114,7 @@ export type SaleReturnItemCountAggregateInputType = {
   productName?: true
   quantity?: true
   lineTotal?: true
+  costAmount?: true
   inventoryId?: true
   _all?: true
 }
@@ -202,6 +212,7 @@ export type SaleReturnItemGroupByOutputType = {
   productName: string
   quantity: runtime.Decimal
   lineTotal: runtime.Decimal
+  costAmount: runtime.Decimal | null
   inventoryId: string | null
   _count: SaleReturnItemCountAggregateOutputType | null
   _avg: SaleReturnItemAvgAggregateOutputType | null
@@ -235,6 +246,7 @@ export type SaleReturnItemWhereInput = {
   productName?: Prisma.StringFilter<"SaleReturnItem"> | string
   quantity?: Prisma.DecimalFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.DecimalNullableFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.StringNullableFilter<"SaleReturnItem"> | string | null
   saleReturn?: Prisma.XOR<Prisma.SaleReturnScalarRelationFilter, Prisma.SaleReturnWhereInput>
   saleItem?: Prisma.XOR<Prisma.SaleItemScalarRelationFilter, Prisma.SaleItemWhereInput>
@@ -248,6 +260,7 @@ export type SaleReturnItemOrderByWithRelationInput = {
   productName?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
+  costAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   inventoryId?: Prisma.SortOrderInput | Prisma.SortOrder
   saleReturn?: Prisma.SaleReturnOrderByWithRelationInput
   saleItem?: Prisma.SaleItemOrderByWithRelationInput
@@ -264,6 +277,7 @@ export type SaleReturnItemWhereUniqueInput = Prisma.AtLeast<{
   productName?: Prisma.StringFilter<"SaleReturnItem"> | string
   quantity?: Prisma.DecimalFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.DecimalNullableFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.StringNullableFilter<"SaleReturnItem"> | string | null
   saleReturn?: Prisma.XOR<Prisma.SaleReturnScalarRelationFilter, Prisma.SaleReturnWhereInput>
   saleItem?: Prisma.XOR<Prisma.SaleItemScalarRelationFilter, Prisma.SaleItemWhereInput>
@@ -277,6 +291,7 @@ export type SaleReturnItemOrderByWithAggregationInput = {
   productName?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
+  costAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   inventoryId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.SaleReturnItemCountOrderByAggregateInput
   _avg?: Prisma.SaleReturnItemAvgOrderByAggregateInput
@@ -295,6 +310,7 @@ export type SaleReturnItemScalarWhereWithAggregatesInput = {
   productName?: Prisma.StringWithAggregatesFilter<"SaleReturnItem"> | string
   quantity?: Prisma.DecimalWithAggregatesFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalWithAggregatesFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.DecimalNullableWithAggregatesFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.StringNullableWithAggregatesFilter<"SaleReturnItem"> | string | null
 }
 
@@ -303,6 +319,7 @@ export type SaleReturnItemCreateInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   saleReturn: Prisma.SaleReturnCreateNestedOneWithoutItemsInput
   saleItem: Prisma.SaleItemCreateNestedOneWithoutReturnsInput
   inventory?: Prisma.InventoryCreateNestedOneWithoutReturnsInput
@@ -315,6 +332,7 @@ export type SaleReturnItemUncheckedCreateInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: string | null
 }
 
@@ -323,6 +341,7 @@ export type SaleReturnItemUpdateInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   saleReturn?: Prisma.SaleReturnUpdateOneRequiredWithoutItemsNestedInput
   saleItem?: Prisma.SaleItemUpdateOneRequiredWithoutReturnsNestedInput
   inventory?: Prisma.InventoryUpdateOneWithoutReturnsNestedInput
@@ -335,6 +354,7 @@ export type SaleReturnItemUncheckedUpdateInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -345,6 +365,7 @@ export type SaleReturnItemCreateManyInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: string | null
 }
 
@@ -353,6 +374,7 @@ export type SaleReturnItemUpdateManyMutationInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SaleReturnItemUncheckedUpdateManyInput = {
@@ -362,6 +384,7 @@ export type SaleReturnItemUncheckedUpdateManyInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -382,12 +405,14 @@ export type SaleReturnItemCountOrderByAggregateInput = {
   productName?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
+  costAmount?: Prisma.SortOrder
   inventoryId?: Prisma.SortOrder
 }
 
 export type SaleReturnItemAvgOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
+  costAmount?: Prisma.SortOrder
 }
 
 export type SaleReturnItemMaxOrderByAggregateInput = {
@@ -397,6 +422,7 @@ export type SaleReturnItemMaxOrderByAggregateInput = {
   productName?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
+  costAmount?: Prisma.SortOrder
   inventoryId?: Prisma.SortOrder
 }
 
@@ -407,12 +433,14 @@ export type SaleReturnItemMinOrderByAggregateInput = {
   productName?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
+  costAmount?: Prisma.SortOrder
   inventoryId?: Prisma.SortOrder
 }
 
 export type SaleReturnItemSumOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
+  costAmount?: Prisma.SortOrder
 }
 
 export type SaleReturnItemCreateNestedManyWithoutInventoryInput = {
@@ -546,6 +574,7 @@ export type SaleReturnItemCreateWithoutInventoryInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   saleReturn: Prisma.SaleReturnCreateNestedOneWithoutItemsInput
   saleItem: Prisma.SaleItemCreateNestedOneWithoutReturnsInput
 }
@@ -557,6 +586,7 @@ export type SaleReturnItemUncheckedCreateWithoutInventoryInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SaleReturnItemCreateOrConnectWithoutInventoryInput = {
@@ -595,6 +625,7 @@ export type SaleReturnItemScalarWhereInput = {
   productName?: Prisma.StringFilter<"SaleReturnItem"> | string
   quantity?: Prisma.DecimalFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.DecimalNullableFilter<"SaleReturnItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.StringNullableFilter<"SaleReturnItem"> | string | null
 }
 
@@ -603,6 +634,7 @@ export type SaleReturnItemCreateWithoutSaleItemInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   saleReturn: Prisma.SaleReturnCreateNestedOneWithoutItemsInput
   inventory?: Prisma.InventoryCreateNestedOneWithoutReturnsInput
 }
@@ -613,6 +645,7 @@ export type SaleReturnItemUncheckedCreateWithoutSaleItemInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: string | null
 }
 
@@ -647,6 +680,7 @@ export type SaleReturnItemCreateWithoutSaleReturnInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   saleItem: Prisma.SaleItemCreateNestedOneWithoutReturnsInput
   inventory?: Prisma.InventoryCreateNestedOneWithoutReturnsInput
 }
@@ -657,6 +691,7 @@ export type SaleReturnItemUncheckedCreateWithoutSaleReturnInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: string | null
 }
 
@@ -693,6 +728,7 @@ export type SaleReturnItemCreateManyInventoryInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SaleReturnItemUpdateWithoutInventoryInput = {
@@ -700,6 +736,7 @@ export type SaleReturnItemUpdateWithoutInventoryInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   saleReturn?: Prisma.SaleReturnUpdateOneRequiredWithoutItemsNestedInput
   saleItem?: Prisma.SaleItemUpdateOneRequiredWithoutReturnsNestedInput
 }
@@ -711,6 +748,7 @@ export type SaleReturnItemUncheckedUpdateWithoutInventoryInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SaleReturnItemUncheckedUpdateManyWithoutInventoryInput = {
@@ -720,6 +758,7 @@ export type SaleReturnItemUncheckedUpdateManyWithoutInventoryInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SaleReturnItemCreateManySaleItemInput = {
@@ -728,6 +767,7 @@ export type SaleReturnItemCreateManySaleItemInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: string | null
 }
 
@@ -736,6 +776,7 @@ export type SaleReturnItemUpdateWithoutSaleItemInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   saleReturn?: Prisma.SaleReturnUpdateOneRequiredWithoutItemsNestedInput
   inventory?: Prisma.InventoryUpdateOneWithoutReturnsNestedInput
 }
@@ -746,6 +787,7 @@ export type SaleReturnItemUncheckedUpdateWithoutSaleItemInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -755,6 +797,7 @@ export type SaleReturnItemUncheckedUpdateManyWithoutSaleItemInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -764,6 +807,7 @@ export type SaleReturnItemCreateManySaleReturnInput = {
   productName: string
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: string | null
 }
 
@@ -772,6 +816,7 @@ export type SaleReturnItemUpdateWithoutSaleReturnInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   saleItem?: Prisma.SaleItemUpdateOneRequiredWithoutReturnsNestedInput
   inventory?: Prisma.InventoryUpdateOneWithoutReturnsNestedInput
 }
@@ -782,6 +827,7 @@ export type SaleReturnItemUncheckedUpdateWithoutSaleReturnInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -791,6 +837,7 @@ export type SaleReturnItemUncheckedUpdateManyWithoutSaleReturnInput = {
   productName?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   inventoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -803,6 +850,7 @@ export type SaleReturnItemSelect<ExtArgs extends runtime.Types.Extensions.Intern
   productName?: boolean
   quantity?: boolean
   lineTotal?: boolean
+  costAmount?: boolean
   inventoryId?: boolean
   saleReturn?: boolean | Prisma.SaleReturnDefaultArgs<ExtArgs>
   saleItem?: boolean | Prisma.SaleItemDefaultArgs<ExtArgs>
@@ -816,6 +864,7 @@ export type SaleReturnItemSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   productName?: boolean
   quantity?: boolean
   lineTotal?: boolean
+  costAmount?: boolean
   inventoryId?: boolean
   saleReturn?: boolean | Prisma.SaleReturnDefaultArgs<ExtArgs>
   saleItem?: boolean | Prisma.SaleItemDefaultArgs<ExtArgs>
@@ -829,6 +878,7 @@ export type SaleReturnItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   productName?: boolean
   quantity?: boolean
   lineTotal?: boolean
+  costAmount?: boolean
   inventoryId?: boolean
   saleReturn?: boolean | Prisma.SaleReturnDefaultArgs<ExtArgs>
   saleItem?: boolean | Prisma.SaleItemDefaultArgs<ExtArgs>
@@ -842,10 +892,11 @@ export type SaleReturnItemSelectScalar = {
   productName?: boolean
   quantity?: boolean
   lineTotal?: boolean
+  costAmount?: boolean
   inventoryId?: boolean
 }
 
-export type SaleReturnItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "returnId" | "saleItemId" | "productName" | "quantity" | "lineTotal" | "inventoryId", ExtArgs["result"]["saleReturnItem"]>
+export type SaleReturnItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "returnId" | "saleItemId" | "productName" | "quantity" | "lineTotal" | "costAmount" | "inventoryId", ExtArgs["result"]["saleReturnItem"]>
 export type SaleReturnItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   saleReturn?: boolean | Prisma.SaleReturnDefaultArgs<ExtArgs>
   saleItem?: boolean | Prisma.SaleItemDefaultArgs<ExtArgs>
@@ -876,6 +927,7 @@ export type $SaleReturnItemPayload<ExtArgs extends runtime.Types.Extensions.Inte
     productName: string
     quantity: runtime.Decimal
     lineTotal: runtime.Decimal
+    costAmount: runtime.Decimal | null
     inventoryId: string | null
   }, ExtArgs["result"]["saleReturnItem"]>
   composites: {}
@@ -1309,6 +1361,7 @@ export interface SaleReturnItemFieldRefs {
   readonly productName: Prisma.FieldRef<"SaleReturnItem", 'String'>
   readonly quantity: Prisma.FieldRef<"SaleReturnItem", 'Decimal'>
   readonly lineTotal: Prisma.FieldRef<"SaleReturnItem", 'Decimal'>
+  readonly costAmount: Prisma.FieldRef<"SaleReturnItem", 'Decimal'>
   readonly inventoryId: Prisma.FieldRef<"SaleReturnItem", 'String'>
 }
     

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
@@ -193,6 +194,7 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
         <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
           <form action={recordSupplierPayment} className="space-y-3">
             <h2 className="font-semibold">Borç ödemesi kaydet</h2>
+            <input type="hidden" name="idempotencyKey" value={randomUUID()} />
             <input type="hidden" name="supplierId" value={supplier.id} />
             <label className="block text-sm">
               Tutar
@@ -208,7 +210,9 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
               Ödeme yöntemi
               <select name="method" className="mt-1 w-full rounded-lg border px-3 py-2.5">
                 <option value="CASH">Nakit</option>
-                <option value="CARD">Kart</option>
+                <option value="BANK_TRANSFER">Banka transferi</option>
+                <option value="DEBIT_CARD">Banka kartı</option>
+                <option value="CREDIT_CARD">Kredi kartı</option>
               </select>
             </label>
             <input

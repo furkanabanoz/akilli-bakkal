@@ -1,5 +1,10 @@
 "use server";
 
+import { requireOperationalAccounting } from "@/lib/accounting/status";
+import { ensureDefaultAccountsInTransaction } from "@/lib/accounting/accounts";
+import { createJournalEntry } from "@/lib/accounting/journal";
+
+
 import "server-only";
 import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
@@ -74,6 +79,8 @@ export async function updateCustomer(formData: FormData) {
   if (result.count !== 1) redirect("/customers?error=notfound");
 
   revalidatePath("/customers");
+  revalidatePath("/accounting");
+  revalidatePath("/cash");
   revalidatePath(`/customers/${customerId}`);
   redirect(`/customers/${customerId}?updated=1`);
 }
@@ -90,6 +97,8 @@ export async function archiveCustomer(formData: FormData) {
   if (result.count !== 1) redirect("/customers?error=notfound");
 
   revalidatePath("/customers");
+  revalidatePath("/accounting");
+  revalidatePath("/cash");
   revalidatePath(`/customers/${customerId}`);
   redirect(`/customers/${customerId}?archived=1`);
 }
@@ -156,6 +165,24 @@ export async function recordCustomerPayment(formData: FormData) {
   let result: boolean;
   try {
     result = await prisma.$transaction(async (tx) => {
+      await requireOperationalAccounting(tx, user.storeId);
+
+      const repeated = await tx.customerLedgerEntry.findUnique({
+        where: idempotencyWhere,
+      });
+
+      if (repeated) {
+        if (
+          repeated.customerId === customerId &&
+          repeated.userId === user.id &&
+          repeated.requestFingerprint === requestFingerprint
+        ) {
+          return true;
+        }
+
+        throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
+      }
+
       const updated = await tx.customer.updateMany({
         where: {
           id: customerId,
@@ -196,6 +223,29 @@ export async function recordCustomerPayment(formData: FormData) {
         customerLedgerEntryId: entry.id,
         note,
       });
+
+      await ensureDefaultAccountsInTransaction(tx, user.storeId);
+
+      await createJournalEntry(tx, {
+        storeId: user.storeId,
+        userId: user.id,
+        description: "Müşteri borç tahsilatı",
+        sourceType: "CUSTOMER_PAYMENT",
+        sourceId: entry.id,
+        reference: customerId,
+        idempotencyKey: `CUSTOMER_PAYMENT:${entry.id}`,
+        lines: [
+          {
+            accountCode: method === "CASH" ? "100" : "108",
+            debit: amount,
+          },
+          {
+            accountCode: "120",
+            credit: amount,
+          },
+        ],
+      });
+
       return true;
     });
   } catch (error) {
@@ -224,6 +274,14 @@ export async function recordCustomerPayment(formData: FormData) {
         redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
       }
     }
+
+    if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
+      redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
+    }
+
+    if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
+      redirect("/cash?error=accountingTransition");
+    }
     if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
       redirect("/cash?error=session-required");
     }
@@ -234,6 +292,8 @@ export async function recordCustomerPayment(formData: FormData) {
     redirect(`/customers/${encodeURIComponent(customerId)}?error=balance`);
   }
 
+  revalidatePath("/accounting");
+  revalidatePath("/cash");
   revalidatePath(`/customers/${customerId}`);
   revalidatePath("/customers");
   redirect(`/customers/${customerId}?payment=1`);

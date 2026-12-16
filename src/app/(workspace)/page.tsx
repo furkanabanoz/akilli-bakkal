@@ -1,3 +1,4 @@
+import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 
 import Link from "next/link";
 import {
@@ -172,7 +173,6 @@ export default async function Home() {
           prisma.sale.aggregate({
             where: {
               storeId,
-              status: { not: "VOIDED" },
               createdAt: { gte: todayStart, lt: tomorrowStart },
             },
             _sum: { total: true },
@@ -180,14 +180,12 @@ export default async function Home() {
           prisma.sale.count({
             where: {
               storeId,
-              status: { not: "VOIDED" },
               createdAt: { gte: todayStart, lt: tomorrowStart },
             },
           }),
           prisma.saleReturn.aggregate({
             where: {
               storeId,
-              type: "RETURN",
               createdAt: { gte: todayStart, lt: tomorrowStart },
             },
             _sum: { total: true },
@@ -202,33 +200,42 @@ export default async function Home() {
           prisma.$queryRaw<GrossProfitSummary[]>`
             SELECT
               COALESCE(SUM(CASE
-                WHEN si."unitCost" IS NOT NULL
-                THEN si."lineTotal" - si."unitCost" * si."quantity"
+                WHEN COALESCE(si."costAmount", si."unitCost") IS NOT NULL
+                THEN
+                  si."lineTotal" * 100 / (100 + si."vatRate")
+                  - COALESCE(
+                      si."costAmount",
+                      si."unitCost" * si."quantity"
+                    )
                 ELSE 0
               END), 0)::numeric AS "grossProfit",
-              COUNT(*) FILTER (WHERE si."unitCost" IS NULL)::INTEGER AS "unknownCostCount"
+              COUNT(*) FILTER (WHERE COALESCE(si."costAmount", si."unitCost") IS NULL)::INTEGER AS "unknownCostCount"
             FROM "SaleItem" si
             JOIN "Sale" s ON s."id" = si."saleId"
             WHERE s."storeId" = ${storeId}
               AND s."createdAt" >= ${todayStart}
               AND s."createdAt" < ${tomorrowStart}
-              AND s."status" <> 'VOIDED'
           `,
           prisma.$queryRaw<GrossProfitSummary[]>`
             SELECT
               COALESCE(SUM(CASE
-                WHEN si."unitCost" IS NOT NULL
-                THEN sri."lineTotal" - si."unitCost" * sri."quantity"
+                WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NOT NULL
+                THEN
+                  sri."lineTotal" * 100 / (100 + si."vatRate")
+                  - COALESCE(
+                      sri."costAmount",
+                      si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+                      si."unitCost" * sri."quantity"
+                    )
                 ELSE 0
               END), 0)::numeric AS "grossProfit",
-              COUNT(*) FILTER (WHERE si."unitCost" IS NULL)::INTEGER AS "unknownCostCount"
+              COUNT(*) FILTER (WHERE COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NULL)::INTEGER AS "unknownCostCount"
             FROM "SaleReturnItem" sri
             JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
             JOIN "SaleItem" si ON si."id" = sri."saleItemId"
             WHERE sr."storeId" = ${storeId}
               AND sr."createdAt" >= ${todayStart}
               AND sr."createdAt" < ${tomorrowStart}
-              AND sr."type" = 'RETURN'
           `,
           prisma.$queryRaw<DailyTotal[]>`
             SELECT
@@ -238,7 +245,6 @@ export default async function Home() {
             WHERE s."storeId" = ${storeId}
               AND s."createdAt" >= ${weekStart}
               AND s."createdAt" < ${tomorrowStart}
-              AND s."status" <> 'VOIDED'
             GROUP BY day
           `,
           prisma.$queryRaw<DailyTotal[]>`
@@ -249,7 +255,6 @@ export default async function Home() {
             WHERE sr."storeId" = ${storeId}
               AND sr."createdAt" >= ${weekStart}
               AND sr."createdAt" < ${tomorrowStart}
-              AND sr."type" = 'RETURN'
             GROUP BY day
           `,
           prisma.$queryRaw<DailyTotal[]>`
@@ -293,14 +298,20 @@ export default async function Home() {
     ? Number(financialData[0]._sum.total ?? 0) -
       Number(financialData[2]._sum.total ?? 0)
     : 0;
-  const todayGrossProfit = financialData
-    ? Number(financialData[4][0]?.grossProfit ?? 0) -
-      Number(financialData[5][0]?.grossProfit ?? 0)
-    : 0;
-  const unknownCostCount = financialData
-    ? (financialData[4][0]?.unknownCostCount ?? 0) +
-      (financialData[5][0]?.unknownCostCount ?? 0)
-    : 0;
+  const financialTotals = isManager
+    ? await prisma.$transaction(
+        (tx) => getFinancialSalesTotals(
+          tx,
+          storeId,
+          todayStart,
+          tomorrowStart,
+        ),
+        { isolationLevel: "RepeatableRead" },
+      )
+    : null;
+
+  const todayGrossProfit = Number(financialTotals?.grossProfit ?? 0);
+  const unknownCostCount = financialTotals?.unknownCostCount ?? 0;
   const todayExpenses = financialData
     ? Number(financialData[3]._sum.amount ?? 0)
     : 0;
@@ -327,7 +338,7 @@ export default async function Home() {
   });
   const maxWeeklyRevenue = Math.max(
     1,
-    ...weeklySales.map((item) => item.revenue),
+    ...weeklySales.map((item) => Math.abs(item.revenue)),
   );
   const weeklyExpensesTotal = weeklySales.reduce(
     (sum, item) => sum + item.expenses,
@@ -338,25 +349,25 @@ export default async function Home() {
     ...(financialData
       ? [
           {
-            label: "Bugünkü net satış",
+            label: "Bugünkü net ciro",
             value: currency(todayRevenue),
-            description: `${financialData[1]} tamamlanan satış · iadeler düşüldü`,
+            description: `${financialData[1]} satış işlemi · KDV dahil, iade ve iptaller düşüldü`,
             icon: ChartNoAxesCombined,
             href: "/reports",
           },
           {
-            label: unknownCostCount > 0 ? "Kayıtlı maliyetlere göre brüt kâr" : "Brüt kâr",
-            value: currency(todayGrossProfit),
+            label: "Brüt kâr",
+            value: unknownCostCount > 0 ? "Hesaplanamadı" : currency(todayGrossProfit),
             description:
               unknownCostCount > 0
                 ? `${unknownCostCount} kalemin maliyeti bilinmiyor`
-                : "İade edilen ürünler düşüldü",
+                : "KDV hariç gelir eksi satış maliyeti",
             icon: TrendingUp,
             href: "/reports",
           },
           {
-            label: unknownCostCount > 0 ? "Kayıtlı maliyetlere göre sonuç" : "Gider sonrası kâr",
-            value: currency(netProfit),
+            label: "Tahmini faaliyet sonucu",
+            value: unknownCostCount > 0 ? "Hesaplanamadı" : currency(netProfit),
             description:
               unknownCostCount > 0
                 ? `${unknownCostCount} maliyet bilinmiyor · gider: ${currency(todayExpenses)}`
@@ -508,7 +519,7 @@ export default async function Home() {
                   <div>
                     <h2 className="font-semibold">Satış trendi</h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      Son 7 gün · satışlardan iadeler düşülmüştür
+                      Son 7 gün · iade ve iptaller düşülmüştür
                     </p>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-gray-600">
@@ -551,15 +562,24 @@ export default async function Home() {
                           <span className="hidden max-w-full truncate text-[11px] text-gray-500 sm:block">
                             {currency(item.revenue)}
                           </span>
-                          <div className="flex h-36 w-full items-end overflow-hidden rounded-lg bg-gray-100 p-1">
-                            <div
-                              className={`w-full rounded-md transition-[height] ${
-                                item.revenue < 0
-                                  ? "bg-rose-500"
-                                  : "bg-blue-600"
-                              }`}
-                              style={{ height: `${height}%` }}
-                            />
+                          <div className="relative flex h-36 w-full flex-col overflow-hidden rounded-lg bg-gray-100 px-1">
+                            <div className="flex h-1/2 items-end">
+                              {item.revenue > 0 && (
+                                <div
+                                  className="w-full rounded-t-md bg-emerald-600"
+                                  style={{ height: `${height}%` }}
+                                />
+                              )}
+                            </div>
+                            <div className="absolute inset-x-0 top-1/2 z-10 border-t border-gray-400" />
+                            <div className="flex h-1/2 items-start">
+                              {item.revenue < 0 && (
+                                <div
+                                  className="w-full rounded-b-md bg-rose-500"
+                                  style={{ height: `${height}%` }}
+                                />
+                              )}
+                            </div>
                           </div>
                           <span className="text-[11px] font-medium text-gray-600 sm:text-xs">
                             {shortDateFormat.format(item.date)}
@@ -570,7 +590,7 @@ export default async function Home() {
                   </div>
                 ) : (
                   <p className="mt-6 rounded-xl bg-gray-50 p-8 text-center text-sm text-gray-500">
-                    Son 7 günde satış kaydı bulunmuyor.
+                    Son 7 günde sıfırdan farklı net ciro bulunmuyor.
                   </p>
                 )}
               </section>

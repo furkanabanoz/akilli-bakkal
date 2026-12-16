@@ -152,3 +152,18 @@ export type ExpenseCategory = Prisma.ExpenseCategoryModel
  * 
  */
 export type Expense = Prisma.ExpenseModel
+/**
+ * Model ChartOfAccount
+ * 
+ */
+export type ChartOfAccount = Prisma.ChartOfAccountModel
+/**
+ * Model JournalEntry
+ * 
+ */
+export type JournalEntry = Prisma.JournalEntryModel
+/**
+ * Model JournalLine
+ * 
+ */
+export type JournalLine = Prisma.JournalLineModel

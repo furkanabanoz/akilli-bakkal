@@ -26,6 +26,8 @@ function getError(value: string | string[] | undefined) {
 }
 
 const errorMessages: Record<string, string> = {
+  initialStock: "Muhasebe aktifken yeni ürün sıfır stokla oluşturulmalıdır. Stok girişini alış faturası üzerinden yapın.",
+  accountingTransition: "Muhasebe geçişi sırasında yeni ürün kaydı geçici olarak durduruldu.",
   validation: "Bilgileri kontrol et. Fiyat, stok veya ürün adı geçersiz.",
   category: "Seçilen kategori bulunamadı.",
   barcode: "Bu barkod mağazanda zaten kayıtlı veya geçersiz.",

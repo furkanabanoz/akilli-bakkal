@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { requireOperationalAccounting } from "@/lib/accounting/status";
 
 const PRODUCT_UNITS = ["PIECE", "KG", "GRAM", "LITER", "METER"] as const;
 
@@ -122,6 +123,11 @@ export async function createProduct(formData: FormData) {
 
   try {
     createdId = await prisma.$transaction(async (tx) => {
+      const accounting = await requireOperationalAccounting(tx, storeId);
+
+      if (accounting.accountingStatus === "ACTIVE" && quantity > 0) {
+        throw new Error("INITIAL_STOCK_REQUIRES_PURCHASE");
+      }
       const product = await tx.product.create({
         data: {
           name,
@@ -141,6 +147,8 @@ export async function createProduct(formData: FormData) {
           productId: product.id,
           storeId,
           quantity,
+          averageCost: accounting.accountingStatus === "ACTIVE" ? 0 : null,
+          inventoryValue: accounting.accountingStatus === "ACTIVE" ? 0 : null,
         },
       });
 
@@ -172,6 +180,20 @@ export async function createProduct(formData: FormData) {
       return product.id;
     });
   } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "INITIAL_STOCK_REQUIRES_PURCHASE"
+    ) {
+      redirect("/products/new?error=initialStock");
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS"
+    ) {
+      redirect("/products/new?error=accountingTransition");
+    }
+
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"

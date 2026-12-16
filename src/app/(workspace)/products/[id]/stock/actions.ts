@@ -101,6 +101,8 @@ export async function setStockCountAction(
       userId: user.id,
       productId,
       quantity: getText(formData, "quantity"),
+      expectedQuantity: getText(formData, "expectedQuantity"),
+      confirmedUnitCost: getText(formData, "confirmedUnitCost"),
       note: getText(formData, "note"),
     });
   } catch (error) {

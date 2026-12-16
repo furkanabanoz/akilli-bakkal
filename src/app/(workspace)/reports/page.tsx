@@ -1,3 +1,4 @@
+import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import Link from "next/link";
 import { ArrowLeft, ChartNoAxesCombined } from "lucide-react";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
@@ -23,6 +24,8 @@ type ProductAggregate = {
   quantity: Prisma.Decimal;
   revenue: Prisma.Decimal;
   grossProfit: Prisma.Decimal;
+  netSales: Prisma.Decimal;
+  costOfGoods: Prisma.Decimal;
   itemCount: number;
   unknownCostCount: number;
 };
@@ -90,7 +93,7 @@ export default async function ReportsPage({ searchParams }: Props) {
               unitCost: true,
             },
           },
-          returns: { where: { type: "RETURN" }, select: { total: true } },
+          returns: { select: { total: true } },
           payments: { select: { method: true, amount: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -104,19 +107,21 @@ export default async function ReportsPage({ searchParams }: Props) {
           purchasePrice: true,
           minStock: true,
           inventory: {
-            select: { quantity: true },
+            select: {
+              quantity: true,
+              averageCost: true,
+              inventoryValue: true,
+            },
           },
         },
       }),
       prisma.sale.aggregate({
-        where: { ...dateRange, status: { not: "VOIDED" } },
+        where: dateRange,
         _sum: { total: true, subtotal: true, discountTotal: true },
       }),
       prisma.saleReturn.aggregate({
         where: {
           ...dateRange,
-          type: "RETURN",
-          sale: { is: { status: { not: "VOIDED" } } },
         },
         _sum: { total: true },
       }),
@@ -147,7 +152,6 @@ export default async function ReportsPage({ searchParams }: Props) {
         WHERE sp."storeId" = ${user.storeId}
           AND s."createdAt" >= ${fromDate}
           AND s."createdAt" < ${endExclusive}
-          AND s."status" <> 'VOIDED'
         GROUP BY sp."method"
       `,
       prisma.saleReturnPayment.groupBy({
@@ -157,9 +161,7 @@ export default async function ReportsPage({ searchParams }: Props) {
           saleReturn: {
             is: {
               createdAt: dateWhere,
-              type: "RETURN",
-              sale: { is: { status: { not: "VOIDED" } } },
-            },
+                    },
           },
         },
         _sum: { amount: true },
@@ -167,37 +169,55 @@ export default async function ReportsPage({ searchParams }: Props) {
       prisma.$queryRaw<ProductAggregate[]>`
         SELECT
           si."productId" AS "productId",
-          si."productName" AS "productName",
+          MAX(si."productName") AS "productName",
           COALESCE(SUM(si."quantity"), 0) AS "quantity",
           COALESCE(SUM(si."lineTotal"), 0) AS "revenue",
+          COALESCE(SUM(si."lineTotal" * 100 / (100 + si."vatRate")), 0) AS "netSales",
+          COALESCE(SUM(COALESCE(si."costAmount", si."unitCost" * si."quantity")), 0) AS "costOfGoods",
           COALESCE(SUM(CASE
-            WHEN si."unitCost" IS NOT NULL
-            THEN si."lineTotal" - si."unitCost" * si."quantity"
+            WHEN COALESCE(si."costAmount", si."unitCost") IS NOT NULL
+            THEN
+              si."lineTotal" * 100 / (100 + si."vatRate")
+              - COALESCE(
+                  si."costAmount",
+                  si."unitCost" * si."quantity"
+                )
             ELSE 0
           END), 0) AS "grossProfit",
           COUNT(*)::INTEGER AS "itemCount",
-          COALESCE(SUM(CASE WHEN si."unitCost" IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
+          COALESCE(SUM(CASE WHEN COALESCE(si."costAmount", si."unitCost") IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
         FROM "SaleItem" si
         JOIN "Sale" s ON s."id" = si."saleId"
         WHERE s."storeId" = ${user.storeId}
           AND s."createdAt" >= ${fromDate}
           AND s."createdAt" < ${endExclusive}
-          AND s."status" <> 'VOIDED'
-        GROUP BY si."productId", si."productName"
+        GROUP BY si."productId"
       `,
       prisma.$queryRaw<ProductAggregate[]>`
         SELECT
           si."productId" AS "productId",
-          si."productName" AS "productName",
+          MAX(si."productName") AS "productName",
           COALESCE(SUM(sri."quantity"), 0) AS "quantity",
           COALESCE(SUM(sri."lineTotal"), 0) AS "revenue",
+          COALESCE(SUM(sri."lineTotal" * 100 / (100 + si."vatRate")), 0) AS "netSales",
+          COALESCE(SUM(COALESCE(
+            sri."costAmount",
+            si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+            si."unitCost" * sri."quantity"
+          )), 0) AS "costOfGoods",
           COALESCE(SUM(CASE
-            WHEN si."unitCost" IS NOT NULL
-            THEN sri."lineTotal" - si."unitCost" * sri."quantity"
+            WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NOT NULL
+            THEN
+              sri."lineTotal" * 100 / (100 + si."vatRate")
+              - COALESCE(
+                  sri."costAmount",
+                  si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+                  si."unitCost" * sri."quantity"
+                )
             ELSE 0
           END), 0) AS "grossProfit",
           COUNT(*)::INTEGER AS "itemCount",
-          COALESCE(SUM(CASE WHEN si."unitCost" IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
+          COALESCE(SUM(CASE WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
         FROM "SaleReturnItem" sri
         JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
         JOIN "SaleItem" si ON si."id" = sri."saleItemId"
@@ -205,9 +225,7 @@ export default async function ReportsPage({ searchParams }: Props) {
         WHERE sr."storeId" = ${user.storeId}
           AND sr."createdAt" >= ${fromDate}
           AND sr."createdAt" < ${endExclusive}
-          AND sr."type" = 'RETURN'
-          AND s."status" <> 'VOIDED'
-        GROUP BY si."productId", si."productName"
+        GROUP BY si."productId"
       `,
     ]);
 
@@ -255,6 +273,7 @@ export default async function ReportsPage({ searchParams }: Props) {
     current.revenue -= Number(row.revenue);
     current.grossProfit -= Number(row.grossProfit);
     current.itemCount -= row.itemCount;
+    current.unknownCostCount += row.unknownCostCount;
     performance.set(row.productId, current);
   }
   const productPerformance = [...performance.values()]
@@ -264,6 +283,12 @@ export default async function ReportsPage({ searchParams }: Props) {
     productName: product.name,
     quantity: Number(product.inventory?.quantity ?? 0),
     purchasePrice: Number(product.purchasePrice),
+    inventoryValue: product.inventory?.inventoryValue != null
+      ? Number(product.inventory.inventoryValue)
+      : null,
+    valuationMismatch:
+      (product.inventory?.averageCost != null) !==
+      (product.inventory?.inventoryValue != null),
     minStock: Number(product.minStock),
   }));
   const cashTotals = cashByMethod.map((row) => ({
@@ -318,12 +343,26 @@ export default async function ReportsPage({ searchParams }: Props) {
   const totalGrossSales = Number(salesSummary._sum.subtotal ?? 0);
   const totalDiscount = Number(salesSummary._sum.discountTotal ?? 0);
   const totalExpenses = Number(expensesSummary._sum.amount ?? 0);
-  const knownGrossProfit =
-    productSales.reduce((sum, row) => sum + Number(row.grossProfit), 0) -
-    productReturns.reduce((sum, row) => sum + Number(row.grossProfit), 0);
-  const unknownCostCount =
-    productSales.reduce((sum, row) => sum + row.unknownCostCount, 0);
-  const exportUrl = (type: "activity" | "cash" | "products") =>
+  const financialTotals = await prisma.$transaction(
+    (tx) => getFinancialSalesTotals(
+      tx,
+      user.storeId,
+      fromDate,
+      endExclusive,
+    ),
+    { isolationLevel: "RepeatableRead" },
+  );
+
+  const knownGrossProfit = Number(financialTotals.grossProfit);
+  const unknownCostCount = financialTotals.unknownCostCount;
+  const totalNetSales = Number(financialTotals.netSales);
+  const totalCostOfGoods = Number(financialTotals.costOfGoods);
+
+  const grossMargin =
+    unknownCostCount === 0 && totalNetSales > 0
+      ? (knownGrossProfit / totalNetSales) * 100
+      : null;
+  const exportUrl = (type: "activity" | "cash" | "products" | "financial") =>
     `/reports/export?type=${type}&from=${fromDate.toISOString().slice(0, 10)}&to=${toDate.toISOString().slice(0, 10)}`;
   const todayUrl = `/reports?from=${today}&to=${today}`;
   const monthUrl = `/reports?from=${monthStart}&to=${today}`;
@@ -351,6 +390,9 @@ export default async function ReportsPage({ searchParams }: Props) {
             </a>
             <a href={exportUrl("products")} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">
               Ürün CSV
+            </a>
+            <a href={exportUrl("financial")} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">
+              Finansal Özet CSV
             </a>
             <Link href="/" className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium hover:bg-gray-50">
               <ArrowLeft size={17} /> Ana sayfa
@@ -381,10 +423,13 @@ export default async function ReportsPage({ searchParams }: Props) {
           cashTotals={cashTotals}
           payments={paymentTotals}
           summary={{
-            salesCount: completedSalesCount,
+            salesCount: salesCount,
             grossSales: totalGrossSales,
             discounts: totalDiscount,
             netRevenue: totalRevenue,
+            netSales: totalNetSales,
+            costOfGoods: totalCostOfGoods,
+            grossMargin,
             grossProfit: knownGrossProfit,
             unknownCostCount: Math.max(0, unknownCostCount),
             expenses: totalExpenses,

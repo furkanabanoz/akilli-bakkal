@@ -1,3 +1,4 @@
+import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
@@ -14,6 +15,8 @@ type ProductExportRow = {
   quantity: Prisma.Decimal;
   revenue: Prisma.Decimal;
   grossProfit: Prisma.Decimal;
+  netSales: Prisma.Decimal;
+  costOfGoods: Prisma.Decimal;
   unknownCostCount: number;
 };
 
@@ -90,7 +93,7 @@ export async function GET(request: Request) {
   const from = parseDate(url.searchParams.get("from"));
   const to = parseDate(url.searchParams.get("to"));
   if (
-    !["activity", "cash", "products"].includes(exportType) ||
+    !["activity", "cash", "products", "financial"].includes(exportType) ||
     !from ||
     !to ||
     from > to ||
@@ -106,6 +109,44 @@ export async function GET(request: Request) {
   const dateSuffix = `${from.toISOString().slice(0, 10)}-${to
       .toISOString()
       .slice(0, 10)}`;
+  if (exportType === "financial") {
+    const result = await prisma.$transaction(async (tx) => {
+      const totals = await getFinancialSalesTotals(
+        tx,
+        user.storeId,
+        from,
+        endExclusive,
+      );
+
+      const expenses = await tx.expense.aggregate({
+        where,
+        _sum: { amount: true },
+      });
+
+      return { totals, expenses };
+    }, { isolationLevel: "RepeatableRead" });
+
+    const { totals, expenses } = result;
+    const expenseTotal = Number(expenses._sum.amount ?? 0);
+    const complete = totals.unknownCostCount === 0;
+
+    return csvResponse(
+      [
+        ["Finansal gösterge", "Tutar (TRY)"],
+        ["KDV hariç satış geliri", Number(totals.netSales.toFixed(2))],
+        ["Satış maliyeti", complete ? Number(totals.costOfGoods.toFixed(2)) : null],
+        ["Brüt kâr", complete ? Number(totals.grossProfit.toFixed(2)) : null],
+        ["Toplam gider", expenseTotal],
+        ["Tahmini faaliyet sonucu", complete
+          ? Number(totals.grossProfit.minus(expenseTotal).toFixed(2))
+          : null],
+        ["Maliyeti eksik kalem", totals.unknownCostCount],
+        ["Not", "Muhasebeleştirilmemiş geçmiş işlemler tahmini hesaplanır."],
+      ],
+      `akilli-bakkal-finansal-ozet-${dateSuffix}.csv`,
+    );
+  }
+
   if (exportType === "cash") {
       const movementCount = await prisma.cashMovement.count({ where });
       if (movementCount > MAX_ROWS) {
@@ -163,9 +204,11 @@ export async function GET(request: Request) {
       const products = await prisma.$queryRaw<ProductExportRow[]>`
         SELECT
           activity."productId" AS "productId",
-          activity."productName" AS "productName",
+          MAX(activity."productName") AS "productName",
           SUM(activity."quantity") AS "quantity",
           SUM(activity."revenue") AS "revenue",
+          SUM(activity."netSales") AS "netSales",
+          SUM(activity."costOfGoods") AS "costOfGoods",
           SUM(activity."grossProfit") AS "grossProfit",
           SUM(activity."unknownCostCount")::INTEGER AS "unknownCostCount"
         FROM (
@@ -174,18 +217,27 @@ export async function GET(request: Request) {
             si."productName",
             si."quantity",
             si."lineTotal" AS "revenue",
+            si."lineTotal" * 100 / (100 + si."vatRate") AS "netSales",
+            COALESCE(
+              si."costAmount",
+              si."unitCost" * si."quantity"
+            ) AS "costOfGoods",
             CASE
-              WHEN si."unitCost" IS NOT NULL
-              THEN si."lineTotal" - si."unitCost" * si."quantity"
+              WHEN COALESCE(si."costAmount", si."unitCost") IS NOT NULL
+              THEN
+                si."lineTotal" * 100 / (100 + si."vatRate")
+                - COALESCE(
+                    si."costAmount",
+                    si."unitCost" * si."quantity"
+                  )
               ELSE 0
             END AS "grossProfit",
-            CASE WHEN si."unitCost" IS NULL THEN 1 ELSE 0 END AS "unknownCostCount"
+            CASE WHEN COALESCE(si."costAmount", si."unitCost") IS NULL THEN 1 ELSE 0 END AS "unknownCostCount"
           FROM "SaleItem" si
           JOIN "Sale" s ON s."id" = si."saleId"
           WHERE s."storeId" = ${user.storeId}
             AND s."createdAt" >= ${from}
             AND s."createdAt" < ${endExclusive}
-            AND s."status" <> 'VOIDED'
 
           UNION ALL
 
@@ -194,12 +246,25 @@ export async function GET(request: Request) {
             si."productName",
             -sri."quantity" AS "quantity",
             -sri."lineTotal" AS "revenue",
+            -sri."lineTotal" * 100 / (100 + si."vatRate") AS "netSales",
+            -COALESCE(
+              sri."costAmount",
+              si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+              si."unitCost" * sri."quantity"
+            ) AS "costOfGoods",
             CASE
-              WHEN si."unitCost" IS NOT NULL
-              THEN -(sri."lineTotal" - si."unitCost" * sri."quantity")
+              WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NOT NULL
+              THEN -(
+                sri."lineTotal" * 100 / (100 + si."vatRate")
+                - COALESCE(
+                    sri."costAmount",
+                    si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+                    si."unitCost" * sri."quantity"
+                  )
+              )
               ELSE 0
             END AS "grossProfit",
-            0 AS "unknownCostCount"
+            CASE WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NULL THEN 1 ELSE 0 END AS "unknownCostCount"
           FROM "SaleReturnItem" sri
           JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
           JOIN "SaleItem" si ON si."id" = sri."saleItemId"
@@ -207,22 +272,25 @@ export async function GET(request: Request) {
           WHERE sr."storeId" = ${user.storeId}
             AND sr."createdAt" >= ${from}
             AND sr."createdAt" < ${endExclusive}
-            AND sr."type" = 'RETURN'
-            AND s."status" <> 'VOIDED'
         ) activity
-        GROUP BY activity."productId", activity."productName"
+        GROUP BY activity."productId"
         ORDER BY SUM(activity."revenue") DESC
         LIMIT 100
       `;
       return csvResponse(
         [
-          ["Ürün", "Ürün kimliği", "Net miktar", "Net satış", "Bilinen brüt kâr", "Maliyeti eksik kalem"],
+          ["Ürün", "Ürün kimliği", "Net miktar", "Net ciro (KDV dahil)", "KDV hariç gelir", "Satış maliyeti", "Tahmini brüt kâr (KDV hariç)", "Tahmini brüt kâr marjı (%)", "Maliyeti eksik kalem"],
           ...products.map((product) => [
             product.productName,
             product.productId,
             Number(product.quantity),
             Number(product.revenue),
-            Number(product.grossProfit),
+            Number(product.netSales.toFixed(2)),
+            product.unknownCostCount > 0 ? "" : Number(product.costOfGoods.toFixed(2)),
+            product.unknownCostCount > 0 ? "" : Number(product.grossProfit.toFixed(2)),
+            product.unknownCostCount === 0 && product.netSales.gt(0)
+              ? Number(product.grossProfit.div(product.netSales).mul(100).toFixed(2))
+              : "",
             product.unknownCostCount,
           ]),
         ],

@@ -21,6 +21,12 @@ function money(value: unknown) {
   });
 }
 
+function invoiceDateLabel(value: Date | null) {
+  return value
+    ? value.toLocaleDateString("tr-TR", { timeZone: "UTC" })
+    : "—";
+}
+
 export default async function PurchasesPage({ searchParams }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/purchases");
   const params = await searchParams;
@@ -48,15 +54,21 @@ export default async function PurchasesPage({ searchParams }: Props) {
   ]);
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const errorMessages: Record<string, string> = {
+    openingValuation: "Ürünün stok açılış değerlemesi tamamlanmadan alış faturası kaydedilemez.",
     validation: "Fatura bilgilerini kontrol edin.",
+    accountingTransition: "Muhasebe geçişi devam ediyor. Alış faturası kaydı geçici olarak durduruldu. Mağaza yöneticinize başvurun.",
+    date: "Fatura ve vade tarihlerini kontrol edin.",
+    tax: "Tüm ürünlerin KDV ve iskonto bilgilerini kontrol edin.",
+    duplicate: "Bu işlem anahtarı farklı bir fatura için kullanılmış.",
+
     supplier: "Tedarikçi bulunamadı veya arşivlenmiş.",
     products: "Ürünlerden biri bulunamadı veya satış dışı.",
     quantity: "Adet ürünlerde küsuratlı miktar kullanılamaz.",
     total: "Fatura toplamı geçersiz veya izin verilen sınırı aşıyor.",
-    payment: "Peşin ödeme, fatura toplamını aşamaz.",
+    payment: "Ödeme tutarını ve ödeme kanalını kontrol edin.",
     stock: "Stok miktarı üst sınırını aşar.",
     balance: "Tedarikçi bakiyesi üst sınırını aşar.",
-    session: "Peşin ödeme için önce kasa oturumu açın.",
+    session: "Kasa üzerinden ödeme yapmak için önce kasa oturumu açın.",
   };
 
   return (
@@ -96,32 +108,78 @@ export default async function PurchasesPage({ searchParams }: Props) {
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <div className="border-b border-gray-100 p-5">
           <h2 className="font-semibold">Son alış faturaları ({count})</h2>
+          <p className="mt-1 text-xs text-gray-500">
+            Ödeme bilgileri fatura oluşturulduğu andaki durumu gösterir.
+            Güncel borç için tedarikçi hesabını inceleyin.
+          </p>
         </div>
         {purchases.length === 0 ? (
           <p className="p-8 text-center text-sm text-gray-500">Henüz alış faturası yok.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-sm">
+            <table className="w-full min-w-[1200px] text-left text-sm">
               <thead className="bg-gray-50 text-gray-500">
                 <tr>
-                  <th className="px-5 py-3">Tarih</th>
+                  <th className="px-5 py-3">Fatura tarihi</th>
+                  <th className="px-5 py-3">Vade tarihi</th>
                   <th className="px-5 py-3">Fatura</th>
                   <th className="px-5 py-3">Tedarikçi</th>
                   <th className="px-5 py-3">Ürün</th>
+                  <th className="px-5 py-3 text-right">Net bedel</th>
+                  <th className="px-5 py-3 text-right">KDV</th>
                   <th className="px-5 py-3 text-right">Toplam</th>
-                  <th className="px-5 py-3 text-right">Ödenen</th>
+                  <th className="px-5 py-3 text-right">İlk ödeme</th>
+                  <th className="px-5 py-3 text-right">İlk kalan borç</th>
+                  <th className="px-5 py-3">İlk ödeme durumu</th>
                   <th className="px-5 py-3">Kaydeden</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {purchases.map((purchase) => (
                   <tr key={purchase.id}>
-                    <td className="whitespace-nowrap px-5 py-4">{purchase.createdAt.toLocaleString("tr-TR")}</td>
-                    <td className="px-5 py-4">{purchase.invoiceNumber || "—"}</td>
+                    <td className="whitespace-nowrap px-5 py-4">
+                      {invoiceDateLabel(purchase.invoiceDate)}
+                      <p className="mt-1 text-xs text-gray-500">
+                        Kayıt: {invoiceDateLabel(purchase.createdAt)}
+                      </p>
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-4">
+                      {invoiceDateLabel(purchase.dueDate)}
+                    </td>
+                    <td className="px-5 py-4">
+                      {purchase.invoiceNumber || "—"}
+                      {purchase.netAmount === null && (
+                        <p className="mt-1 text-xs text-amber-700">
+                          Eski kayıt · KDV bilgisi yok
+                        </p>
+                      )}
+                    </td>
                     <td className="px-5 py-4">{purchase.supplier.name}</td>
                     <td className="px-5 py-4">{purchase.items.length} kalem</td>
+                    <td className="px-5 py-4 text-right tabular-nums">
+                      {purchase.netAmount !== null ? money(purchase.netAmount) : "—"}
+                    </td>
+                    <td className="px-5 py-4 text-right tabular-nums">
+                      {purchase.vatAmount !== null ? money(purchase.vatAmount) : "—"}
+                    </td>
                     <td className="px-5 py-4 text-right tabular-nums">{money(purchase.total)}</td>
                     <td className="px-5 py-4 text-right tabular-nums">{money(purchase.paidAmount)}</td>
+                    <td className="px-5 py-4 text-right font-medium tabular-nums">
+                      {money(purchase.total.minus(purchase.paidAmount))}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-4">
+                      <span className={
+                        purchase.paidAmount.gte(purchase.total)
+                          ? "rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-800"
+                          : "rounded-full bg-amber-50 px-3 py-1 text-xs text-amber-800"
+                      }>
+                        {purchase.paidAmount.gte(purchase.total)
+                          ? "Tam ödendi"
+                          : purchase.paidAmount.eq(0)
+                            ? "Vadeli"
+                            : "Kısmi ödeme"}
+                      </span>
+                    </td>
                     <td className="px-5 py-4">{purchase.user.name}</td>
                   </tr>
                 ))}

@@ -1,3 +1,8 @@
+import { requireOperationalAccounting } from "@/lib/accounting/status";
+import {
+  recordValuedManualStockOut,
+  recordValuedStockCount,
+} from "@/lib/accounting/stock-service";
 import { Prisma } from "@/generated/prisma/client";
 import type {
   PrismaClient,
@@ -15,6 +20,8 @@ export type StockErrorCode =
   | "INSUFFICIENT_STOCK"
   | "STOCK_LIMIT_EXCEEDED"
   | "STOCK_CHANGED"
+  | "STOCK_VALUATION_REQUIRED"
+  | "STOCK_COUNT_COST_REQUIRED"
   | "REASON_REQUIRED"
   | "NOTE_REQUIRED"
   | "NOTE_TOO_LONG";
@@ -41,6 +48,10 @@ export const stockErrorMessages: Record<StockErrorCode, string> = {
   STOCK_LIMIT_EXCEEDED: "Stok miktarı izin verilen üst sınırı aşıyor.",
   STOCK_CHANGED:
     "Sayım sırasında stok değişti. Güncel miktarı kontrol edip tekrar deneyin.",
+  STOCK_COUNT_COST_REQUIRED:
+    "Sayım fazlası için geçerli birim maliyet giriniz.",
+  STOCK_VALUATION_REQUIRED:
+    "Bu ürün için finansal stok işlemi gereklidir.",
   REASON_REQUIRED: "Stok çıkışı için geçerli bir neden seç.",
   NOTE_REQUIRED: "\"Diğer\" nedeni için en az 3 karakterlik açıklama yaz.",
   NOTE_TOO_LONG: "Açıklama en fazla 300 karakter olabilir.",
@@ -69,6 +80,11 @@ type BaseInput = {
   /** Formdan gelen ham metin. Örn. "2,5" veya "10". */
   quantity: string;
   note?: string;
+};
+
+export type StockCountInput = BaseInput & {
+  expectedQuantity?: string;
+  confirmedUnitCost?: string;
 };
 
 export type RemoveStockInput = BaseInput & {
@@ -137,12 +153,31 @@ export async function addStock(
   input: BaseInput,
 ): Promise<StockResult> {
   return db.$transaction(async (tx) => {
+    await requireOperationalAccounting(tx, input.storeId);
+
     const product = await tx.product.findFirst({
       where: { id: input.productId, storeId: input.storeId },
       select: { id: true, unit: true },
     });
 
     if (!product) throw new StockError("PRODUCT_NOT_FOUND");
+
+    const valuedInventory = await tx.inventory.findFirst({
+      where: {
+        productId: product.id,
+        storeId: input.storeId,
+        OR: [
+          { averageCost: { not: null } },
+          { inventoryValue: { not: null } },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (valuedInventory) {
+      throw new StockError("STOCK_VALUATION_REQUIRED");
+    }
+
 
     const quantity = parseQuantity(input.quantity, product.unit);
     const note = cleanNote(input.note);
@@ -216,6 +251,8 @@ export async function removeStock(
   }
 
   return db.$transaction(async (tx) => {
+    await requireOperationalAccounting(tx, input.storeId);
+
     const product = await tx.product.findFirst({
       where: { id: input.productId, storeId: input.storeId },
       select: { id: true, unit: true },
@@ -223,7 +260,62 @@ export async function removeStock(
 
     if (!product) throw new StockError("PRODUCT_NOT_FOUND");
 
+    const valuedInventory = await tx.inventory.findFirst({
+      where: {
+        productId: product.id,
+        storeId: input.storeId,
+        OR: [
+          { averageCost: { not: null } },
+          { inventoryValue: { not: null } },
+        ],
+      },
+      select: { id: true },
+    });
+
+
+
+
     const quantity = parseQuantity(input.quantity, product.unit);
+
+    if (valuedInventory) {
+      if (input.reason === "OTHER") {
+        throw new StockError("STOCK_VALUATION_REQUIRED");
+      }
+
+      const inventory = await tx.inventory.findFirstOrThrow({
+        where: {
+          productId: product.id,
+          storeId: input.storeId,
+        },
+      });
+
+      if (
+        inventory.averageCost === null ||
+        inventory.inventoryValue === null
+      ) {
+        throw new StockError("STOCK_VALUATION_REQUIRED");
+      }
+
+      if (inventory.quantity.lt(quantity)) {
+        throw new StockError("INSUFFICIENT_STOCK");
+      }
+
+      const result = await recordValuedManualStockOut(tx, {
+        storeId: input.storeId,
+        userId: input.userId,
+        productId: product.id,
+        quantity,
+        reason: input.reason,
+        note,
+      });
+
+      return {
+        movementId: result.movementId,
+        stockBefore: result.quantityBefore.toString(),
+        stockAfter: result.quantityAfter.toString(),
+      };
+    }
+
 
     // Koşullu güncelleme: yalnızca yeterli stok varsa düşer.
     // Eşzamanlı iki çıkışta ikincisi satır kilidini bekler ve koşulu
@@ -273,11 +365,13 @@ export async function removeStock(
 /** Reconcile inventory to a counted quantity without overwriting concurrent sales. */
 export async function setStockCount(
   db: PrismaClient,
-  input: BaseInput,
+  input: StockCountInput,
 ): Promise<StockResult> {
   const note = cleanNote(input.note) ?? "Stok sayımı düzeltmesi";
 
   return db.$transaction(async (tx) => {
+    await requireOperationalAccounting(tx, input.storeId);
+
     const product = await tx.product.findFirst({
       where: { id: input.productId, storeId: input.storeId },
       select: { id: true, unit: true },
@@ -285,7 +379,82 @@ export async function setStockCount(
 
     if (!product) throw new StockError("PRODUCT_NOT_FOUND");
 
+    const valuedInventory = await tx.inventory.findFirst({
+      where: {
+        productId: product.id,
+        storeId: input.storeId,
+        OR: [
+          { averageCost: { not: null } },
+          { inventoryValue: { not: null } },
+        ],
+      },
+      select: { id: true },
+    });
+
+
+
+
     const countedQuantity = parseStockCount(input.quantity, product.unit);
+
+    if (valuedInventory) {
+      const inventory = await tx.inventory.findFirstOrThrow({
+        where: {
+          productId: product.id,
+          storeId: input.storeId,
+        },
+      });
+
+      if (
+        inventory.averageCost === null ||
+        inventory.inventoryValue === null
+      ) {
+        throw new StockError("STOCK_VALUATION_REQUIRED");
+      }
+
+      if (!input.expectedQuantity?.trim()) {
+        throw new StockError("STOCK_CHANGED");
+      }
+
+      const expectedQuantity = parseStockCount(
+        input.expectedQuantity,
+        product.unit,
+      );
+
+      if (!inventory.quantity.eq(expectedQuantity)) {
+        throw new StockError("STOCK_CHANGED");
+      }
+
+      let confirmedUnitCost: Prisma.Decimal | undefined;
+
+      if (countedQuantity.gt(inventory.quantity)) {
+        const raw = (input.confirmedUnitCost ?? "")
+          .trim()
+          .replace(",", ".");
+
+        if (!/^\d{1,14}(\.\d{1,6})?$/.test(raw)) {
+          throw new StockError("STOCK_COUNT_COST_REQUIRED");
+        }
+
+        confirmedUnitCost = new Prisma.Decimal(raw);
+      }
+
+      const result = await recordValuedStockCount(tx, {
+        storeId: input.storeId,
+        userId: input.userId,
+        productId: product.id,
+        expectedQuantity,
+        countedQuantity,
+        confirmedUnitCost,
+        note,
+      });
+
+      return {
+        movementId: result.movementId,
+        stockBefore: result.quantityBefore.toString(),
+        stockAfter: result.quantityAfter.toString(),
+      };
+    }
+
     const inventory = await tx.inventory.upsert({
       where: { productId: product.id },
       create: {
@@ -298,6 +467,18 @@ export async function setStockCount(
     });
 
     const stockBefore = inventory.quantity;
+
+    if (input.expectedQuantity !== undefined) {
+      const expectedQuantity = parseStockCount(
+        input.expectedQuantity,
+        product.unit,
+      );
+
+      if (!stockBefore.eq(expectedQuantity)) {
+        throw new StockError("STOCK_CHANGED");
+      }
+    }
+
     const updated = await tx.inventory.updateMany({
       where: {
         productId: product.id,

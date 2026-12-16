@@ -41,6 +41,8 @@ export type SupplierLedgerEntryMinAggregateOutputType = {
   storeId: string | null
   supplierId: string | null
   purchaseId: string | null
+  idempotencyKey: string | null
+  requestFingerprint: string | null
   userId: string | null
   type: $Enums.SupplierLedgerType | null
   amount: runtime.Decimal | null
@@ -48,6 +50,7 @@ export type SupplierLedgerEntryMinAggregateOutputType = {
   method: $Enums.PaymentMethod | null
   note: string | null
   createdAt: Date | null
+  paymentChannel: $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryMaxAggregateOutputType = {
@@ -55,6 +58,8 @@ export type SupplierLedgerEntryMaxAggregateOutputType = {
   storeId: string | null
   supplierId: string | null
   purchaseId: string | null
+  idempotencyKey: string | null
+  requestFingerprint: string | null
   userId: string | null
   type: $Enums.SupplierLedgerType | null
   amount: runtime.Decimal | null
@@ -62,6 +67,7 @@ export type SupplierLedgerEntryMaxAggregateOutputType = {
   method: $Enums.PaymentMethod | null
   note: string | null
   createdAt: Date | null
+  paymentChannel: $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryCountAggregateOutputType = {
@@ -69,6 +75,8 @@ export type SupplierLedgerEntryCountAggregateOutputType = {
   storeId: number
   supplierId: number
   purchaseId: number
+  idempotencyKey: number
+  requestFingerprint: number
   userId: number
   type: number
   amount: number
@@ -76,6 +84,7 @@ export type SupplierLedgerEntryCountAggregateOutputType = {
   method: number
   note: number
   createdAt: number
+  paymentChannel: number
   _all: number
 }
 
@@ -95,6 +104,8 @@ export type SupplierLedgerEntryMinAggregateInputType = {
   storeId?: true
   supplierId?: true
   purchaseId?: true
+  idempotencyKey?: true
+  requestFingerprint?: true
   userId?: true
   type?: true
   amount?: true
@@ -102,6 +113,7 @@ export type SupplierLedgerEntryMinAggregateInputType = {
   method?: true
   note?: true
   createdAt?: true
+  paymentChannel?: true
 }
 
 export type SupplierLedgerEntryMaxAggregateInputType = {
@@ -109,6 +121,8 @@ export type SupplierLedgerEntryMaxAggregateInputType = {
   storeId?: true
   supplierId?: true
   purchaseId?: true
+  idempotencyKey?: true
+  requestFingerprint?: true
   userId?: true
   type?: true
   amount?: true
@@ -116,6 +130,7 @@ export type SupplierLedgerEntryMaxAggregateInputType = {
   method?: true
   note?: true
   createdAt?: true
+  paymentChannel?: true
 }
 
 export type SupplierLedgerEntryCountAggregateInputType = {
@@ -123,6 +138,8 @@ export type SupplierLedgerEntryCountAggregateInputType = {
   storeId?: true
   supplierId?: true
   purchaseId?: true
+  idempotencyKey?: true
+  requestFingerprint?: true
   userId?: true
   type?: true
   amount?: true
@@ -130,6 +147,7 @@ export type SupplierLedgerEntryCountAggregateInputType = {
   method?: true
   note?: true
   createdAt?: true
+  paymentChannel?: true
   _all?: true
 }
 
@@ -224,6 +242,8 @@ export type SupplierLedgerEntryGroupByOutputType = {
   storeId: string
   supplierId: string
   purchaseId: string | null
+  idempotencyKey: string | null
+  requestFingerprint: string | null
   userId: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal
@@ -231,6 +251,7 @@ export type SupplierLedgerEntryGroupByOutputType = {
   method: $Enums.PaymentMethod | null
   note: string | null
   createdAt: Date
+  paymentChannel: $Enums.SupplierPaymentChannel | null
   _count: SupplierLedgerEntryCountAggregateOutputType | null
   _avg: SupplierLedgerEntryAvgAggregateOutputType | null
   _sum: SupplierLedgerEntrySumAggregateOutputType | null
@@ -261,6 +282,8 @@ export type SupplierLedgerEntryWhereInput = {
   storeId?: Prisma.StringFilter<"SupplierLedgerEntry"> | string
   supplierId?: Prisma.StringFilter<"SupplierLedgerEntry"> | string
   purchaseId?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
+  idempotencyKey?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
+  requestFingerprint?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   userId?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   type?: Prisma.EnumSupplierLedgerTypeFilter<"SupplierLedgerEntry"> | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFilter<"SupplierLedgerEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -268,6 +291,7 @@ export type SupplierLedgerEntryWhereInput = {
   method?: Prisma.EnumPaymentMethodNullableFilter<"SupplierLedgerEntry"> | $Enums.PaymentMethod | null
   note?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"SupplierLedgerEntry"> | Date | string
+  paymentChannel?: Prisma.EnumSupplierPaymentChannelNullableFilter<"SupplierLedgerEntry"> | $Enums.SupplierPaymentChannel | null
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   supplier?: Prisma.XOR<Prisma.SupplierScalarRelationFilter, Prisma.SupplierWhereInput>
   purchase?: Prisma.XOR<Prisma.PurchaseNullableScalarRelationFilter, Prisma.PurchaseWhereInput> | null
@@ -280,6 +304,8 @@ export type SupplierLedgerEntryOrderByWithRelationInput = {
   storeId?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
   purchaseId?: Prisma.SortOrderInput | Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrderInput | Prisma.SortOrder
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -287,6 +313,7 @@ export type SupplierLedgerEntryOrderByWithRelationInput = {
   method?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrderInput | Prisma.SortOrder
   store?: Prisma.StoreOrderByWithRelationInput
   supplier?: Prisma.SupplierOrderByWithRelationInput
   purchase?: Prisma.PurchaseOrderByWithRelationInput
@@ -296,12 +323,15 @@ export type SupplierLedgerEntryOrderByWithRelationInput = {
 
 export type SupplierLedgerEntryWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  storeId_idempotencyKey?: Prisma.SupplierLedgerEntryStoreIdIdempotencyKeyCompoundUniqueInput
   AND?: Prisma.SupplierLedgerEntryWhereInput | Prisma.SupplierLedgerEntryWhereInput[]
   OR?: Prisma.SupplierLedgerEntryWhereInput[]
   NOT?: Prisma.SupplierLedgerEntryWhereInput | Prisma.SupplierLedgerEntryWhereInput[]
   storeId?: Prisma.StringFilter<"SupplierLedgerEntry"> | string
   supplierId?: Prisma.StringFilter<"SupplierLedgerEntry"> | string
   purchaseId?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
+  idempotencyKey?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
+  requestFingerprint?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   userId?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   type?: Prisma.EnumSupplierLedgerTypeFilter<"SupplierLedgerEntry"> | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFilter<"SupplierLedgerEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -309,18 +339,21 @@ export type SupplierLedgerEntryWhereUniqueInput = Prisma.AtLeast<{
   method?: Prisma.EnumPaymentMethodNullableFilter<"SupplierLedgerEntry"> | $Enums.PaymentMethod | null
   note?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"SupplierLedgerEntry"> | Date | string
+  paymentChannel?: Prisma.EnumSupplierPaymentChannelNullableFilter<"SupplierLedgerEntry"> | $Enums.SupplierPaymentChannel | null
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   supplier?: Prisma.XOR<Prisma.SupplierScalarRelationFilter, Prisma.SupplierWhereInput>
   purchase?: Prisma.XOR<Prisma.PurchaseNullableScalarRelationFilter, Prisma.PurchaseWhereInput> | null
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   cashMovement?: Prisma.XOR<Prisma.CashMovementNullableScalarRelationFilter, Prisma.CashMovementWhereInput> | null
-}, "id">
+}, "id" | "storeId_idempotencyKey">
 
 export type SupplierLedgerEntryOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
   purchaseId?: Prisma.SortOrderInput | Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrderInput | Prisma.SortOrder
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -328,6 +361,7 @@ export type SupplierLedgerEntryOrderByWithAggregationInput = {
   method?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.SupplierLedgerEntryCountOrderByAggregateInput
   _avg?: Prisma.SupplierLedgerEntryAvgOrderByAggregateInput
   _max?: Prisma.SupplierLedgerEntryMaxOrderByAggregateInput
@@ -343,6 +377,8 @@ export type SupplierLedgerEntryScalarWhereWithAggregatesInput = {
   storeId?: Prisma.StringWithAggregatesFilter<"SupplierLedgerEntry"> | string
   supplierId?: Prisma.StringWithAggregatesFilter<"SupplierLedgerEntry"> | string
   purchaseId?: Prisma.StringNullableWithAggregatesFilter<"SupplierLedgerEntry"> | string | null
+  idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"SupplierLedgerEntry"> | string | null
+  requestFingerprint?: Prisma.StringNullableWithAggregatesFilter<"SupplierLedgerEntry"> | string | null
   userId?: Prisma.StringNullableWithAggregatesFilter<"SupplierLedgerEntry"> | string | null
   type?: Prisma.EnumSupplierLedgerTypeWithAggregatesFilter<"SupplierLedgerEntry"> | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalWithAggregatesFilter<"SupplierLedgerEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -350,16 +386,20 @@ export type SupplierLedgerEntryScalarWhereWithAggregatesInput = {
   method?: Prisma.EnumPaymentMethodNullableWithAggregatesFilter<"SupplierLedgerEntry"> | $Enums.PaymentMethod | null
   note?: Prisma.StringNullableWithAggregatesFilter<"SupplierLedgerEntry"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"SupplierLedgerEntry"> | Date | string
+  paymentChannel?: Prisma.EnumSupplierPaymentChannelNullableWithAggregatesFilter<"SupplierLedgerEntry"> | $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryCreateInput = {
   id?: string
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter: runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   store: Prisma.StoreCreateNestedOneWithoutSupplierLedgerEntriesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutLedgerEntriesInput
   purchase?: Prisma.PurchaseCreateNestedOneWithoutLedgerEntriesInput
@@ -372,6 +412,8 @@ export type SupplierLedgerEntryUncheckedCreateInput = {
   storeId: string
   supplierId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -379,17 +421,21 @@ export type SupplierLedgerEntryUncheckedCreateInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutSupplierLedgerEntryInput
 }
 
 export type SupplierLedgerEntryUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   store?: Prisma.StoreUpdateOneRequiredWithoutSupplierLedgerEntriesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutLedgerEntriesNestedInput
   purchase?: Prisma.PurchaseUpdateOneWithoutLedgerEntriesNestedInput
@@ -402,6 +448,8 @@ export type SupplierLedgerEntryUncheckedUpdateInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -409,6 +457,7 @@ export type SupplierLedgerEntryUncheckedUpdateInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutSupplierLedgerEntryNestedInput
 }
 
@@ -417,6 +466,8 @@ export type SupplierLedgerEntryCreateManyInput = {
   storeId: string
   supplierId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -424,16 +475,20 @@ export type SupplierLedgerEntryCreateManyInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryUncheckedUpdateManyInput = {
@@ -441,6 +496,8 @@ export type SupplierLedgerEntryUncheckedUpdateManyInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -448,6 +505,7 @@ export type SupplierLedgerEntryUncheckedUpdateManyInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryListRelationFilter = {
@@ -460,11 +518,18 @@ export type SupplierLedgerEntryOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type SupplierLedgerEntryStoreIdIdempotencyKeyCompoundUniqueInput = {
+  storeId: string
+  idempotencyKey: string
+}
+
 export type SupplierLedgerEntryCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
   purchaseId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -472,6 +537,7 @@ export type SupplierLedgerEntryCountOrderByAggregateInput = {
   method?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrder
 }
 
 export type SupplierLedgerEntryAvgOrderByAggregateInput = {
@@ -484,6 +550,8 @@ export type SupplierLedgerEntryMaxOrderByAggregateInput = {
   storeId?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
   purchaseId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -491,6 +559,7 @@ export type SupplierLedgerEntryMaxOrderByAggregateInput = {
   method?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrder
 }
 
 export type SupplierLedgerEntryMinOrderByAggregateInput = {
@@ -498,6 +567,8 @@ export type SupplierLedgerEntryMinOrderByAggregateInput = {
   storeId?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
   purchaseId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -505,6 +576,7 @@ export type SupplierLedgerEntryMinOrderByAggregateInput = {
   method?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrder
 }
 
 export type SupplierLedgerEntrySumOrderByAggregateInput = {
@@ -689,6 +761,10 @@ export type EnumSupplierLedgerTypeFieldUpdateOperationsInput = {
   set?: $Enums.SupplierLedgerType
 }
 
+export type NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput = {
+  set?: $Enums.SupplierPaymentChannel | null
+}
+
 export type SupplierLedgerEntryCreateNestedOneWithoutCashMovementInput = {
   create?: Prisma.XOR<Prisma.SupplierLedgerEntryCreateWithoutCashMovementInput, Prisma.SupplierLedgerEntryUncheckedCreateWithoutCashMovementInput>
   connectOrCreate?: Prisma.SupplierLedgerEntryCreateOrConnectWithoutCashMovementInput
@@ -707,12 +783,15 @@ export type SupplierLedgerEntryUpdateOneWithoutCashMovementNestedInput = {
 
 export type SupplierLedgerEntryCreateWithoutStoreInput = {
   id?: string
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter: runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   supplier: Prisma.SupplierCreateNestedOneWithoutLedgerEntriesInput
   purchase?: Prisma.PurchaseCreateNestedOneWithoutLedgerEntriesInput
   user?: Prisma.UserCreateNestedOneWithoutSupplierLedgerEntriesInput
@@ -723,6 +802,8 @@ export type SupplierLedgerEntryUncheckedCreateWithoutStoreInput = {
   id?: string
   supplierId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -730,6 +811,7 @@ export type SupplierLedgerEntryUncheckedCreateWithoutStoreInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutSupplierLedgerEntryInput
 }
 
@@ -767,6 +849,8 @@ export type SupplierLedgerEntryScalarWhereInput = {
   storeId?: Prisma.StringFilter<"SupplierLedgerEntry"> | string
   supplierId?: Prisma.StringFilter<"SupplierLedgerEntry"> | string
   purchaseId?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
+  idempotencyKey?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
+  requestFingerprint?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   userId?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   type?: Prisma.EnumSupplierLedgerTypeFilter<"SupplierLedgerEntry"> | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFilter<"SupplierLedgerEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -774,16 +858,20 @@ export type SupplierLedgerEntryScalarWhereInput = {
   method?: Prisma.EnumPaymentMethodNullableFilter<"SupplierLedgerEntry"> | $Enums.PaymentMethod | null
   note?: Prisma.StringNullableFilter<"SupplierLedgerEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"SupplierLedgerEntry"> | Date | string
+  paymentChannel?: Prisma.EnumSupplierPaymentChannelNullableFilter<"SupplierLedgerEntry"> | $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryCreateWithoutUserInput = {
   id?: string
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter: runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   store: Prisma.StoreCreateNestedOneWithoutSupplierLedgerEntriesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutLedgerEntriesInput
   purchase?: Prisma.PurchaseCreateNestedOneWithoutLedgerEntriesInput
@@ -795,12 +883,15 @@ export type SupplierLedgerEntryUncheckedCreateWithoutUserInput = {
   storeId: string
   supplierId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter: runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutSupplierLedgerEntryInput
 }
 
@@ -832,12 +923,15 @@ export type SupplierLedgerEntryUpdateManyWithWhereWithoutUserInput = {
 
 export type SupplierLedgerEntryCreateWithoutSupplierInput = {
   id?: string
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter: runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   store: Prisma.StoreCreateNestedOneWithoutSupplierLedgerEntriesInput
   purchase?: Prisma.PurchaseCreateNestedOneWithoutLedgerEntriesInput
   user?: Prisma.UserCreateNestedOneWithoutSupplierLedgerEntriesInput
@@ -848,6 +942,8 @@ export type SupplierLedgerEntryUncheckedCreateWithoutSupplierInput = {
   id?: string
   storeId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -855,6 +951,7 @@ export type SupplierLedgerEntryUncheckedCreateWithoutSupplierInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutSupplierLedgerEntryInput
 }
 
@@ -886,12 +983,15 @@ export type SupplierLedgerEntryUpdateManyWithWhereWithoutSupplierInput = {
 
 export type SupplierLedgerEntryCreateWithoutPurchaseInput = {
   id?: string
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter: runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   store: Prisma.StoreCreateNestedOneWithoutSupplierLedgerEntriesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutLedgerEntriesInput
   user?: Prisma.UserCreateNestedOneWithoutSupplierLedgerEntriesInput
@@ -902,6 +1002,8 @@ export type SupplierLedgerEntryUncheckedCreateWithoutPurchaseInput = {
   id?: string
   storeId: string
   supplierId: string
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -909,6 +1011,7 @@ export type SupplierLedgerEntryUncheckedCreateWithoutPurchaseInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutSupplierLedgerEntryInput
 }
 
@@ -940,12 +1043,15 @@ export type SupplierLedgerEntryUpdateManyWithWhereWithoutPurchaseInput = {
 
 export type SupplierLedgerEntryCreateWithoutCashMovementInput = {
   id?: string
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter: runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   store: Prisma.StoreCreateNestedOneWithoutSupplierLedgerEntriesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutLedgerEntriesInput
   purchase?: Prisma.PurchaseCreateNestedOneWithoutLedgerEntriesInput
@@ -957,6 +1063,8 @@ export type SupplierLedgerEntryUncheckedCreateWithoutCashMovementInput = {
   storeId: string
   supplierId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -964,6 +1072,7 @@ export type SupplierLedgerEntryUncheckedCreateWithoutCashMovementInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryCreateOrConnectWithoutCashMovementInput = {
@@ -984,12 +1093,15 @@ export type SupplierLedgerEntryUpdateToOneWithWhereWithoutCashMovementInput = {
 
 export type SupplierLedgerEntryUpdateWithoutCashMovementInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   store?: Prisma.StoreUpdateOneRequiredWithoutSupplierLedgerEntriesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutLedgerEntriesNestedInput
   purchase?: Prisma.PurchaseUpdateOneWithoutLedgerEntriesNestedInput
@@ -1001,6 +1113,8 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutCashMovementInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1008,12 +1122,15 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutCashMovementInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryCreateManyStoreInput = {
   id?: string
   supplierId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1021,16 +1138,20 @@ export type SupplierLedgerEntryCreateManyStoreInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryUpdateWithoutStoreInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutLedgerEntriesNestedInput
   purchase?: Prisma.PurchaseUpdateOneWithoutLedgerEntriesNestedInput
   user?: Prisma.UserUpdateOneWithoutSupplierLedgerEntriesNestedInput
@@ -1041,6 +1162,8 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutStoreInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1048,6 +1171,7 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutStoreInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutSupplierLedgerEntryNestedInput
 }
 
@@ -1055,6 +1179,8 @@ export type SupplierLedgerEntryUncheckedUpdateManyWithoutStoreInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1062,6 +1188,7 @@ export type SupplierLedgerEntryUncheckedUpdateManyWithoutStoreInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryCreateManyUserInput = {
@@ -1069,22 +1196,28 @@ export type SupplierLedgerEntryCreateManyUserInput = {
   storeId: string
   supplierId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter: runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   store?: Prisma.StoreUpdateOneRequiredWithoutSupplierLedgerEntriesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutLedgerEntriesNestedInput
   purchase?: Prisma.PurchaseUpdateOneWithoutLedgerEntriesNestedInput
@@ -1096,12 +1229,15 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutUserInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutSupplierLedgerEntryNestedInput
 }
 
@@ -1110,18 +1246,23 @@ export type SupplierLedgerEntryUncheckedUpdateManyWithoutUserInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryCreateManySupplierInput = {
   id?: string
   storeId: string
   purchaseId?: string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1129,16 +1270,20 @@ export type SupplierLedgerEntryCreateManySupplierInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryUpdateWithoutSupplierInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   store?: Prisma.StoreUpdateOneRequiredWithoutSupplierLedgerEntriesNestedInput
   purchase?: Prisma.PurchaseUpdateOneWithoutLedgerEntriesNestedInput
   user?: Prisma.UserUpdateOneWithoutSupplierLedgerEntriesNestedInput
@@ -1149,6 +1294,8 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutSupplierInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1156,6 +1303,7 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutSupplierInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutSupplierLedgerEntryNestedInput
 }
 
@@ -1163,6 +1311,8 @@ export type SupplierLedgerEntryUncheckedUpdateManyWithoutSupplierInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1170,12 +1320,15 @@ export type SupplierLedgerEntryUncheckedUpdateManyWithoutSupplierInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryCreateManyPurchaseInput = {
   id?: string
   storeId: string
   supplierId: string
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
   userId?: string | null
   type: $Enums.SupplierLedgerType
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1183,16 +1336,20 @@ export type SupplierLedgerEntryCreateManyPurchaseInput = {
   method?: $Enums.PaymentMethod | null
   note?: string | null
   createdAt?: Date | string
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
 }
 
 export type SupplierLedgerEntryUpdateWithoutPurchaseInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   balanceAfter?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   store?: Prisma.StoreUpdateOneRequiredWithoutSupplierLedgerEntriesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutLedgerEntriesNestedInput
   user?: Prisma.UserUpdateOneWithoutSupplierLedgerEntriesNestedInput
@@ -1203,6 +1360,8 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutPurchaseInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1210,6 +1369,7 @@ export type SupplierLedgerEntryUncheckedUpdateWithoutPurchaseInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutSupplierLedgerEntryNestedInput
 }
 
@@ -1217,6 +1377,8 @@ export type SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   supplierId?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumSupplierLedgerTypeFieldUpdateOperationsInput | $Enums.SupplierLedgerType
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1224,6 +1386,7 @@ export type SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseInput = {
   method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
 }
 
 
@@ -1233,6 +1396,8 @@ export type SupplierLedgerEntrySelect<ExtArgs extends runtime.Types.Extensions.I
   storeId?: boolean
   supplierId?: boolean
   purchaseId?: boolean
+  idempotencyKey?: boolean
+  requestFingerprint?: boolean
   userId?: boolean
   type?: boolean
   amount?: boolean
@@ -1240,6 +1405,7 @@ export type SupplierLedgerEntrySelect<ExtArgs extends runtime.Types.Extensions.I
   method?: boolean
   note?: boolean
   createdAt?: boolean
+  paymentChannel?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   supplier?: boolean | Prisma.SupplierDefaultArgs<ExtArgs>
   purchase?: boolean | Prisma.SupplierLedgerEntry$purchaseArgs<ExtArgs>
@@ -1252,6 +1418,8 @@ export type SupplierLedgerEntrySelectCreateManyAndReturn<ExtArgs extends runtime
   storeId?: boolean
   supplierId?: boolean
   purchaseId?: boolean
+  idempotencyKey?: boolean
+  requestFingerprint?: boolean
   userId?: boolean
   type?: boolean
   amount?: boolean
@@ -1259,6 +1427,7 @@ export type SupplierLedgerEntrySelectCreateManyAndReturn<ExtArgs extends runtime
   method?: boolean
   note?: boolean
   createdAt?: boolean
+  paymentChannel?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   supplier?: boolean | Prisma.SupplierDefaultArgs<ExtArgs>
   purchase?: boolean | Prisma.SupplierLedgerEntry$purchaseArgs<ExtArgs>
@@ -1270,6 +1439,8 @@ export type SupplierLedgerEntrySelectUpdateManyAndReturn<ExtArgs extends runtime
   storeId?: boolean
   supplierId?: boolean
   purchaseId?: boolean
+  idempotencyKey?: boolean
+  requestFingerprint?: boolean
   userId?: boolean
   type?: boolean
   amount?: boolean
@@ -1277,6 +1448,7 @@ export type SupplierLedgerEntrySelectUpdateManyAndReturn<ExtArgs extends runtime
   method?: boolean
   note?: boolean
   createdAt?: boolean
+  paymentChannel?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   supplier?: boolean | Prisma.SupplierDefaultArgs<ExtArgs>
   purchase?: boolean | Prisma.SupplierLedgerEntry$purchaseArgs<ExtArgs>
@@ -1288,6 +1460,8 @@ export type SupplierLedgerEntrySelectScalar = {
   storeId?: boolean
   supplierId?: boolean
   purchaseId?: boolean
+  idempotencyKey?: boolean
+  requestFingerprint?: boolean
   userId?: boolean
   type?: boolean
   amount?: boolean
@@ -1295,9 +1469,10 @@ export type SupplierLedgerEntrySelectScalar = {
   method?: boolean
   note?: boolean
   createdAt?: boolean
+  paymentChannel?: boolean
 }
 
-export type SupplierLedgerEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storeId" | "supplierId" | "purchaseId" | "userId" | "type" | "amount" | "balanceAfter" | "method" | "note" | "createdAt", ExtArgs["result"]["supplierLedgerEntry"]>
+export type SupplierLedgerEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storeId" | "supplierId" | "purchaseId" | "idempotencyKey" | "requestFingerprint" | "userId" | "type" | "amount" | "balanceAfter" | "method" | "note" | "createdAt" | "paymentChannel", ExtArgs["result"]["supplierLedgerEntry"]>
 export type SupplierLedgerEntryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   supplier?: boolean | Prisma.SupplierDefaultArgs<ExtArgs>
@@ -1332,6 +1507,8 @@ export type $SupplierLedgerEntryPayload<ExtArgs extends runtime.Types.Extensions
     storeId: string
     supplierId: string
     purchaseId: string | null
+    idempotencyKey: string | null
+    requestFingerprint: string | null
     userId: string | null
     type: $Enums.SupplierLedgerType
     amount: runtime.Decimal
@@ -1339,6 +1516,7 @@ export type $SupplierLedgerEntryPayload<ExtArgs extends runtime.Types.Extensions
     method: $Enums.PaymentMethod | null
     note: string | null
     createdAt: Date
+    paymentChannel: $Enums.SupplierPaymentChannel | null
   }, ExtArgs["result"]["supplierLedgerEntry"]>
   composites: {}
 }
@@ -1771,6 +1949,8 @@ export interface SupplierLedgerEntryFieldRefs {
   readonly storeId: Prisma.FieldRef<"SupplierLedgerEntry", 'String'>
   readonly supplierId: Prisma.FieldRef<"SupplierLedgerEntry", 'String'>
   readonly purchaseId: Prisma.FieldRef<"SupplierLedgerEntry", 'String'>
+  readonly idempotencyKey: Prisma.FieldRef<"SupplierLedgerEntry", 'String'>
+  readonly requestFingerprint: Prisma.FieldRef<"SupplierLedgerEntry", 'String'>
   readonly userId: Prisma.FieldRef<"SupplierLedgerEntry", 'String'>
   readonly type: Prisma.FieldRef<"SupplierLedgerEntry", 'SupplierLedgerType'>
   readonly amount: Prisma.FieldRef<"SupplierLedgerEntry", 'Decimal'>
@@ -1778,6 +1958,7 @@ export interface SupplierLedgerEntryFieldRefs {
   readonly method: Prisma.FieldRef<"SupplierLedgerEntry", 'PaymentMethod'>
   readonly note: Prisma.FieldRef<"SupplierLedgerEntry", 'String'>
   readonly createdAt: Prisma.FieldRef<"SupplierLedgerEntry", 'DateTime'>
+  readonly paymentChannel: Prisma.FieldRef<"SupplierLedgerEntry", 'SupplierPaymentChannel'>
 }
     
 

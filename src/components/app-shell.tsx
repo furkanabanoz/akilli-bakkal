@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Boxes,
+  Calculator,
   ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
@@ -14,7 +15,6 @@ import {
   LayoutDashboard,
   Menu,
   Package,
-  ShoppingBasket,
   ShoppingCart,
   Tags,
   Truck,
@@ -46,7 +46,7 @@ const navigationSections: {
   items: NavigationItem[];
 }[] = [
   {
-    label: "Genel",
+    label: "GENEL",
     items: [
       {
         label: "Gösterge paneli",
@@ -57,7 +57,7 @@ const navigationSections: {
     ],
   },
   {
-    label: "Satış",
+    label: "SATIŞ YÖNETİMİ",
     items: [
       {
         label: "Satış noktası",
@@ -74,7 +74,7 @@ const navigationSections: {
     ],
   },
   {
-    label: "Ürün ve stok",
+    label: "ÜRÜN VE STOK",
     items: [
       {
         label: "Ürünler",
@@ -91,7 +91,7 @@ const navigationSections: {
     ],
   },
   {
-    label: "İşletme",
+    label: "İŞLETME YÖNETİMİ",
     items: [
       {
         label: "Müşteriler",
@@ -118,6 +118,12 @@ const navigationSections: {
         roles: ["OWNER", "MANAGER", "CASHIER"],
       },
       {
+        label: "Muhasebe",
+        href: "/accounting",
+        icon: Calculator,
+        roles: ["OWNER", "MANAGER"],
+      },
+      {
         label: "Raporlar",
         href: "/reports",
         icon: ChartNoAxesCombined,
@@ -141,7 +147,7 @@ function isActivePath(pathname: string, href: string) {
 
 function childPageLabel(pathname: string) {
   if (pathname === "/products/new") return "Yeni ürün";
-  if (pathname.endsWith("/edit")) return "Ürünü düzenle";
+  if (pathname.endsWith("/edit")) return "Düzenleme";
   if (pathname.endsWith("/stock")) return "Stok hareketi";
   if (/^\/products\/[^/]+$/.test(pathname)) return "Ürün ayrıntısı";
   if (/^\/customers\/[^/]+$/.test(pathname)) return "Müşteri ekstresi";
@@ -158,6 +164,8 @@ function roleLabel(role: UserRole) {
       return "Yönetici";
     case "CASHIER":
       return "Kasiyer";
+    default:
+      return "Kullanıcı";
   }
 }
 
@@ -171,17 +179,22 @@ export default function AppShell({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
   const visibleSections = navigationSections
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => item.roles.includes(user.role)),
     }))
     .filter((section) => section.items.length > 0);
+
   const visibleItems = visibleSections.flatMap((section) => section.items);
+
   const activeItem = visibleItems
     .filter((item) => isActivePath(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0];
+
   const childLabel = childPageLabel(pathname);
+
   const initials = user.name
     .trim()
     .split(/\s+/)
@@ -191,12 +204,12 @@ export default function AppShell({
     .toLocaleUpperCase("tr-TR");
 
   return (
-    <div className="min-h-screen bg-slate-50 lg:flex">
+    <div className="min-h-screen bg-[#f7f8f7] text-slate-800 lg:flex">
       {mobileOpen && (
         <button
           type="button"
           aria-label="Menüyü kapat"
-          className="fixed inset-0 z-40 bg-slate-950/45 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[2px] lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -204,27 +217,37 @@ export default function AppShell({
       <aside
         id="app-navigation"
         aria-label="Ana gezinme"
-        className={`fixed inset-y-0 left-0 z-50 h-dvh flex-col border-r border-slate-800 bg-slate-950 text-slate-100 shadow-xl transition-[width,transform] duration-200 lg:sticky lg:top-0 lg:z-20 lg:translate-x-0 lg:shadow-none ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh flex-col border-r border-slate-200/80 bg-white transition-[width,transform] duration-200 ease-out lg:sticky lg:top-0 lg:z-20 ${
           mobileOpen
-            ? "flex translate-x-0"
-            : "hidden -translate-x-full lg:flex"
-        } ${collapsed ? "w-72 lg:w-20" : "w-72 lg:w-64"}`}
+            ? "translate-x-0"
+            : "-translate-x-full lg:translate-x-0"
+        } ${
+          collapsed
+            ? "w-[248px] lg:w-[72px]"
+            : "w-[248px] lg:w-[232px]"
+        }`}
       >
-        <div className="flex h-[4.5rem] shrink-0 items-center justify-between border-b border-white/10 px-4">
+        {/* Marka */}
+        <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-slate-100 px-4">
           <Link
             href="/"
-            className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             onClick={() => setMobileOpen(false)}
+            className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-950/30">
-              <ShoppingBasket size={21} aria-hidden="true" />
-            </span>
+            <Image
+              src="/icon.svg"
+              alt="Akıllı Bakkal"
+              width={35}
+              height={35}
+              priority
+              className="size-[35px] shrink-0 rounded-lg"
+            />
             <span className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
-              <span className="block truncate text-sm font-semibold tracking-tight text-white">
+              <span className="block truncate text-[14px] font-bold tracking-tight text-slate-900">
                 Akıllı Bakkal
               </span>
-              <span className="block truncate text-xs text-slate-400">
-                İşletme yönetimi
+              <span className="mt-0.5 block text-[9px] font-medium tracking-[0.13em] text-slate-400">
+                İŞLETME YÖNETİMİ
               </span>
             </span>
           </Link>
@@ -234,12 +257,13 @@ export default function AppShell({
             aria-label={collapsed ? "Menüyü genişlet" : "Menüyü daralt"}
             aria-expanded={!collapsed}
             aria-controls="app-navigation"
-            className="hidden size-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 lg:flex"
+            title={collapsed ? "Menüyü genişlet" : "Menüyü daralt"}
+            className="hidden size-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:flex"
             onClick={() => setCollapsed((value) => !value)}
           >
             <ChevronLeft
-              size={17}
-              className={collapsed ? "rotate-180" : ""}
+              size={16}
+              className={`transition-transform ${collapsed ? "rotate-180" : ""}`}
               aria-hidden="true"
             />
           </button>
@@ -247,40 +271,48 @@ export default function AppShell({
           <button
             type="button"
             aria-label="Menüyü kapat"
-            className="flex size-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 lg:hidden"
+            className="flex size-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 lg:hidden"
             onClick={() => setMobileOpen(false)}
           >
-            <X size={19} aria-hidden="true" />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="border-b border-white/10 px-4 py-4">
-          <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-300">
-              <Boxes size={18} aria-hidden="true" />
+        {/* Mağaza bilgisi */}
+        <div className="px-3 pb-2 pt-3">
+          <div
+            className={`flex min-h-[43px] items-center gap-2.5 rounded-lg border border-slate-100 bg-slate-50/80 px-2.5 ${
+              collapsed ? "lg:justify-center lg:px-0" : ""
+            }`}
+            title={collapsed ? user.storeName : undefined}
+          >
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-50 text-emerald-700">
+              <Package size={15} strokeWidth={1.9} aria-hidden="true" />
             </span>
             <span className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+              <span className="block text-[9px] font-medium uppercase tracking-wider text-slate-400">
                 Aktif mağaza
               </span>
-              <span className="mt-0.5 block truncate text-sm font-medium text-slate-100">
+              <span className="mt-0.5 block truncate text-[11px] font-semibold text-slate-700">
                 {user.storeName}
               </span>
             </span>
           </div>
         </div>
 
-        <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
+        {/* Navigasyon */}
+        <nav className="min-h-0 flex-1 space-y-[18px] overflow-y-auto px-3 py-3">
           {visibleSections.map((section) => (
-            <div key={section.label}>
+            <section key={section.label}>
               <h2
-                className={`mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-500 ${
+                className={`mb-1.5 px-2 text-[9px] font-semibold tracking-[0.14em] text-slate-400 ${
                   collapsed ? "lg:hidden" : ""
                 }`}
               >
                 {section.label}
               </h2>
-              <ul className="space-y-1">
+
+              <ul className="space-y-0.5">
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const active = isActivePath(pathname, item.href);
@@ -293,47 +325,58 @@ export default function AppShell({
                         aria-label={collapsed ? item.label : undefined}
                         title={collapsed ? item.label : undefined}
                         onClick={() => setMobileOpen(false)}
-                        className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                        className={`group relative flex h-[36px] items-center gap-2.5 rounded-md px-2.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                           active
-                            ? "bg-blue-600 text-white shadow-sm shadow-blue-950/30"
-                            : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
-                        } ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+                            ? "bg-emerald-50 font-semibold text-emerald-800"
+                            : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        } ${
+                          collapsed ? "lg:justify-center lg:px-0" : ""
+                        }`}
                       >
                         <Icon
-                          size={18}
-                          className={`shrink-0 ${
+                          size={16}
+                          strokeWidth={active ? 2 : 1.8}
+                          className={`shrink-0 transition-colors ${
                             active
-                              ? "text-white"
-                              : "text-slate-400 group-hover:text-slate-200"
+                              ? "text-emerald-700"
+                              : "text-slate-400 group-hover:text-slate-600"
                           }`}
                           aria-hidden="true"
                         />
-                        <span
-                          className={`truncate ${
-                            collapsed ? "lg:hidden" : ""
-                          }`}
-                        >
+
+                        <span className={`truncate ${collapsed ? "lg:hidden" : ""}`}>
                           {item.label}
                         </span>
+
+                        {active && !collapsed && (
+                          <span className="ml-auto size-1.5 shrink-0 rounded-full bg-emerald-600" />
+                        )}
                       </Link>
                     </li>
                   );
                 })}
               </ul>
-            </div>
+            </section>
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-white/10 p-3">
-          <div className="flex items-center gap-3 rounded-xl p-2">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-700 text-xs font-semibold text-slate-100">
+        {/* Kullanıcı alanı */}
+        <div className="shrink-0 border-t border-slate-100 p-3">
+          <div
+            className={`flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 ${
+              collapsed ? "lg:justify-center" : ""
+            }`}
+            title={collapsed ? user.name : undefined}
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 text-[11px] font-bold text-emerald-800">
               {initials || "AB"}
             </span>
+
             <span className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
-              <span className="block truncate text-sm font-medium text-slate-100">
+              <span className="block truncate text-[11px] font-semibold text-slate-800">
                 {user.name}
               </span>
-              <span className="block truncate text-xs text-slate-400">
+              <span className="mt-0.5 block truncate text-[10px] text-slate-400">
                 {roleLabel(user.role)}
               </span>
             </span>
@@ -341,49 +384,47 @@ export default function AppShell({
         </div>
       </aside>
 
+      {/* Ana çalışma alanı */}
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
-          <div className="hidden min-w-0 flex-1 items-center gap-2 text-sm lg:flex">
-            <nav aria-label="İçerik yolu" className="min-w-0">
-              <ol className="flex min-w-0 items-center gap-2">
-                <li className="shrink-0">
+        <header className="sticky top-0 z-30 flex min-h-[58px] items-center justify-between gap-3 border-b border-slate-200/70 bg-white/95 px-3 backdrop-blur-md sm:px-5 lg:px-7">
+          {/* Masaüstü sayfa yolu */}
+          <div className="hidden min-w-0 flex-1 items-center lg:flex">
+            <nav aria-label="Sayfa konumu">
+              <ol className="flex min-w-0 items-center gap-2 text-[11px]">
+                <li>
                   <Link
                     href="/"
-                    className="text-gray-500 transition hover:text-gray-900"
+                    className="text-slate-400 transition-colors hover:text-emerald-700"
                   >
-                    Gösterge paneli
+                    Genel bakış
                   </Link>
                 </li>
+
                 {activeItem && activeItem.href !== "/" && (
                   <>
                     <li aria-hidden="true">
-                      <ChevronRight
-                        size={14}
-                        className="text-gray-400"
-                      />
+                      <ChevronRight size={13} className="text-slate-300" />
                     </li>
-                    <li className="truncate">
+                    <li>
                       <Link
                         href={activeItem.href}
                         aria-current={!childLabel ? "page" : undefined}
-                        className="text-gray-700 transition hover:text-gray-900"
+                        className="font-medium text-slate-600 transition-colors hover:text-emerald-700"
                       >
                         {activeItem.label}
                       </Link>
                     </li>
                   </>
                 )}
+
                 {childLabel && (
                   <>
                     <li aria-hidden="true">
-                      <ChevronRight
-                        size={14}
-                        className="text-gray-400"
-                      />
+                      <ChevronRight size={13} className="text-slate-300" />
                     </li>
                     <li
                       aria-current="page"
-                      className="truncate font-medium text-gray-900"
+                      className="font-semibold text-slate-800"
                     >
                       {childLabel}
                     </li>
@@ -393,22 +434,25 @@ export default function AppShell({
             </nav>
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center gap-3 lg:hidden">
+          {/* Mobil başlık */}
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
             <button
               type="button"
               aria-label="Navigasyon menüsünü aç"
               aria-controls="app-navigation"
               aria-expanded={mobileOpen}
-              className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               onClick={() => setMobileOpen(true)}
             >
-              <Menu size={19} aria-hidden="true" />
+              <Menu size={18} aria-hidden="true" />
             </button>
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
-              {user.storeName}
+
+            <span className="truncate text-xs font-semibold text-slate-700">
+              {activeItem?.label ?? user.storeName}
             </span>
           </div>
 
+          {/* Hızlı arama ve tema */}
           <div className="flex shrink-0 items-center gap-2">
             <QuickNavigation
               items={visibleItems.map(({ label, href }) => ({ label, href }))}
@@ -418,7 +462,7 @@ export default function AppShell({
           </div>
         </header>
 
-        <div className="min-w-0">{children}</div>
+        <main className="min-w-0">{children}</main>
       </div>
     </div>
   );

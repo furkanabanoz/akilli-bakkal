@@ -77,7 +77,10 @@ export const ModelName = {
   CashSession: 'CashSession',
   CashMovement: 'CashMovement',
   ExpenseCategory: 'ExpenseCategory',
-  Expense: 'Expense'
+  Expense: 'Expense',
+  ChartOfAccount: 'ChartOfAccount',
+  JournalEntry: 'JournalEntry',
+  JournalLine: 'JournalLine'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -97,6 +100,8 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 
 
 export const StoreScalarFieldEnum = {
+  accountingStatus: 'accountingStatus',
+  accountingActivatedAt: 'accountingActivatedAt',
   id: 'id',
   name: 'name',
   createdAt: 'createdAt',
@@ -158,7 +163,9 @@ export const InventoryScalarFieldEnum = {
   storeId: 'storeId',
   quantity: 'quantity',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  averageCost: 'averageCost',
+  inventoryValue: 'inventoryValue'
 } as const
 
 export type InventoryScalarFieldEnum = (typeof InventoryScalarFieldEnum)[keyof typeof InventoryScalarFieldEnum]
@@ -189,7 +196,11 @@ export const StockMovementScalarFieldEnum = {
   stockBefore: 'stockBefore',
   stockAfter: 'stockAfter',
   note: 'note',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  unitCost: 'unitCost',
+  valueChange: 'valueChange',
+  valueBefore: 'valueBefore',
+  valueAfter: 'valueAfter'
 } as const
 
 export type StockMovementScalarFieldEnum = (typeof StockMovementScalarFieldEnum)[keyof typeof StockMovementScalarFieldEnum]
@@ -238,7 +249,8 @@ export const SaleItemScalarFieldEnum = {
   unitPrice: 'unitPrice',
   unitCost: 'unitCost',
   lineTotal: 'lineTotal',
-  discountAmount: 'discountAmount'
+  discountAmount: 'discountAmount',
+  costAmount: 'costAmount'
 } as const
 
 export type SaleItemScalarFieldEnum = (typeof SaleItemScalarFieldEnum)[keyof typeof SaleItemScalarFieldEnum]
@@ -278,6 +290,7 @@ export const SaleReturnItemScalarFieldEnum = {
   productName: 'productName',
   quantity: 'quantity',
   lineTotal: 'lineTotal',
+  costAmount: 'costAmount',
   inventoryId: 'inventoryId'
 } as const
 
@@ -386,7 +399,14 @@ export const PurchaseScalarFieldEnum = {
   invoiceNumber: 'invoiceNumber',
   total: 'total',
   paidAmount: 'paidAmount',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  invoiceDate: 'invoiceDate',
+  dueDate: 'dueDate',
+  netAmount: 'netAmount',
+  vatAmount: 'vatAmount',
+  discountAmount: 'discountAmount',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint'
 } as const
 
 export type PurchaseScalarFieldEnum = (typeof PurchaseScalarFieldEnum)[keyof typeof PurchaseScalarFieldEnum]
@@ -400,7 +420,12 @@ export const PurchaseItemScalarFieldEnum = {
   unit: 'unit',
   quantity: 'quantity',
   unitCost: 'unitCost',
-  lineTotal: 'lineTotal'
+  lineTotal: 'lineTotal',
+  vatRate: 'vatRate',
+  vatAmount: 'vatAmount',
+  netAmount: 'netAmount',
+  discountAmount: 'discountAmount',
+  priceIncludesVat: 'priceIncludesVat'
 } as const
 
 export type PurchaseItemScalarFieldEnum = (typeof PurchaseItemScalarFieldEnum)[keyof typeof PurchaseItemScalarFieldEnum]
@@ -411,13 +436,16 @@ export const SupplierLedgerEntryScalarFieldEnum = {
   storeId: 'storeId',
   supplierId: 'supplierId',
   purchaseId: 'purchaseId',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
   userId: 'userId',
   type: 'type',
   amount: 'amount',
   balanceAfter: 'balanceAfter',
   method: 'method',
   note: 'note',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  paymentChannel: 'paymentChannel'
 } as const
 
 export type SupplierLedgerEntryScalarFieldEnum = (typeof SupplierLedgerEntryScalarFieldEnum)[keyof typeof SupplierLedgerEntryScalarFieldEnum]
@@ -479,11 +507,61 @@ export const ExpenseScalarFieldEnum = {
   userId: 'userId',
   amount: 'amount',
   method: 'method',
+  paymentChannel: 'paymentChannel',
   note: 'note',
   createdAt: 'createdAt'
 } as const
 
 export type ExpenseScalarFieldEnum = (typeof ExpenseScalarFieldEnum)[keyof typeof ExpenseScalarFieldEnum]
+
+
+export const ChartOfAccountScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  parentId: 'parentId',
+  code: 'code',
+  name: 'name',
+  type: 'type',
+  isActive: 'isActive',
+  isSystem: 'isSystem',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChartOfAccountScalarFieldEnum = (typeof ChartOfAccountScalarFieldEnum)[keyof typeof ChartOfAccountScalarFieldEnum]
+
+
+export const JournalEntryScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  createdByUserId: 'createdByUserId',
+  entryNumber: 'entryNumber',
+  entryDate: 'entryDate',
+  description: 'description',
+  reference: 'reference',
+  sourceType: 'sourceType',
+  sourceId: 'sourceId',
+  status: 'status',
+  idempotencyKey: 'idempotencyKey',
+  postedAt: 'postedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JournalEntryScalarFieldEnum = (typeof JournalEntryScalarFieldEnum)[keyof typeof JournalEntryScalarFieldEnum]
+
+
+export const JournalLineScalarFieldEnum = {
+  id: 'id',
+  journalEntryId: 'journalEntryId',
+  accountId: 'accountId',
+  description: 'description',
+  debit: 'debit',
+  credit: 'credit',
+  createdAt: 'createdAt'
+} as const
+
+export type JournalLineScalarFieldEnum = (typeof JournalLineScalarFieldEnum)[keyof typeof JournalLineScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -30,12 +30,20 @@ export type StockMovementAvgAggregateOutputType = {
   quantityChange: runtime.Decimal | null
   stockBefore: runtime.Decimal | null
   stockAfter: runtime.Decimal | null
+  unitCost: runtime.Decimal | null
+  valueChange: runtime.Decimal | null
+  valueBefore: runtime.Decimal | null
+  valueAfter: runtime.Decimal | null
 }
 
 export type StockMovementSumAggregateOutputType = {
   quantityChange: runtime.Decimal | null
   stockBefore: runtime.Decimal | null
   stockAfter: runtime.Decimal | null
+  unitCost: runtime.Decimal | null
+  valueChange: runtime.Decimal | null
+  valueBefore: runtime.Decimal | null
+  valueAfter: runtime.Decimal | null
 }
 
 export type StockMovementMinAggregateOutputType = {
@@ -53,6 +61,10 @@ export type StockMovementMinAggregateOutputType = {
   stockAfter: runtime.Decimal | null
   note: string | null
   createdAt: Date | null
+  unitCost: runtime.Decimal | null
+  valueChange: runtime.Decimal | null
+  valueBefore: runtime.Decimal | null
+  valueAfter: runtime.Decimal | null
 }
 
 export type StockMovementMaxAggregateOutputType = {
@@ -70,6 +82,10 @@ export type StockMovementMaxAggregateOutputType = {
   stockAfter: runtime.Decimal | null
   note: string | null
   createdAt: Date | null
+  unitCost: runtime.Decimal | null
+  valueChange: runtime.Decimal | null
+  valueBefore: runtime.Decimal | null
+  valueAfter: runtime.Decimal | null
 }
 
 export type StockMovementCountAggregateOutputType = {
@@ -87,6 +103,10 @@ export type StockMovementCountAggregateOutputType = {
   stockAfter: number
   note: number
   createdAt: number
+  unitCost: number
+  valueChange: number
+  valueBefore: number
+  valueAfter: number
   _all: number
 }
 
@@ -95,12 +115,20 @@ export type StockMovementAvgAggregateInputType = {
   quantityChange?: true
   stockBefore?: true
   stockAfter?: true
+  unitCost?: true
+  valueChange?: true
+  valueBefore?: true
+  valueAfter?: true
 }
 
 export type StockMovementSumAggregateInputType = {
   quantityChange?: true
   stockBefore?: true
   stockAfter?: true
+  unitCost?: true
+  valueChange?: true
+  valueBefore?: true
+  valueAfter?: true
 }
 
 export type StockMovementMinAggregateInputType = {
@@ -118,6 +146,10 @@ export type StockMovementMinAggregateInputType = {
   stockAfter?: true
   note?: true
   createdAt?: true
+  unitCost?: true
+  valueChange?: true
+  valueBefore?: true
+  valueAfter?: true
 }
 
 export type StockMovementMaxAggregateInputType = {
@@ -135,6 +167,10 @@ export type StockMovementMaxAggregateInputType = {
   stockAfter?: true
   note?: true
   createdAt?: true
+  unitCost?: true
+  valueChange?: true
+  valueBefore?: true
+  valueAfter?: true
 }
 
 export type StockMovementCountAggregateInputType = {
@@ -152,6 +188,10 @@ export type StockMovementCountAggregateInputType = {
   stockAfter?: true
   note?: true
   createdAt?: true
+  unitCost?: true
+  valueChange?: true
+  valueBefore?: true
+  valueAfter?: true
   _all?: true
 }
 
@@ -256,6 +296,10 @@ export type StockMovementGroupByOutputType = {
   stockAfter: runtime.Decimal | null
   note: string | null
   createdAt: Date
+  unitCost: runtime.Decimal | null
+  valueChange: runtime.Decimal | null
+  valueBefore: runtime.Decimal | null
+  valueAfter: runtime.Decimal | null
   _count: StockMovementCountAggregateOutputType | null
   _avg: StockMovementAvgAggregateOutputType | null
   _sum: StockMovementSumAggregateOutputType | null
@@ -296,6 +340,10 @@ export type StockMovementWhereInput = {
   stockAfter?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.StringNullableFilter<"StockMovement"> | string | null
   createdAt?: Prisma.DateTimeFilter<"StockMovement"> | Date | string
+  unitCost?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -319,6 +367,10 @@ export type StockMovementOrderByWithRelationInput = {
   stockAfter?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrderInput | Prisma.SortOrder
+  valueChange?: Prisma.SortOrderInput | Prisma.SortOrder
+  valueBefore?: Prisma.SortOrderInput | Prisma.SortOrder
+  valueAfter?: Prisma.SortOrderInput | Prisma.SortOrder
   product?: Prisma.ProductOrderByWithRelationInput
   store?: Prisma.StoreOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
@@ -345,6 +397,10 @@ export type StockMovementWhereUniqueInput = Prisma.AtLeast<{
   stockAfter?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.StringNullableFilter<"StockMovement"> | string | null
   createdAt?: Prisma.DateTimeFilter<"StockMovement"> | Date | string
+  unitCost?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -368,6 +424,10 @@ export type StockMovementOrderByWithAggregationInput = {
   stockAfter?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrderInput | Prisma.SortOrder
+  valueChange?: Prisma.SortOrderInput | Prisma.SortOrder
+  valueBefore?: Prisma.SortOrderInput | Prisma.SortOrder
+  valueAfter?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.StockMovementCountOrderByAggregateInput
   _avg?: Prisma.StockMovementAvgOrderByAggregateInput
   _max?: Prisma.StockMovementMaxOrderByAggregateInput
@@ -393,6 +453,10 @@ export type StockMovementScalarWhereWithAggregatesInput = {
   stockAfter?: Prisma.DecimalNullableWithAggregatesFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.StringNullableWithAggregatesFilter<"StockMovement"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"StockMovement"> | Date | string
+  unitCost?: Prisma.DecimalNullableWithAggregatesFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.DecimalNullableWithAggregatesFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.DecimalNullableWithAggregatesFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.DecimalNullableWithAggregatesFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateInput = {
@@ -404,6 +468,10 @@ export type StockMovementCreateInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
@@ -427,6 +495,10 @@ export type StockMovementUncheckedCreateInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUpdateInput = {
@@ -438,6 +510,10 @@ export type StockMovementUpdateInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
@@ -461,6 +537,10 @@ export type StockMovementUncheckedUpdateInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateManyInput = {
@@ -478,6 +558,10 @@ export type StockMovementCreateManyInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUpdateManyMutationInput = {
@@ -489,6 +573,10 @@ export type StockMovementUpdateManyMutationInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUncheckedUpdateManyInput = {
@@ -506,6 +594,10 @@ export type StockMovementUncheckedUpdateManyInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementListRelationFilter = {
@@ -533,12 +625,20 @@ export type StockMovementCountOrderByAggregateInput = {
   stockAfter?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
+  valueChange?: Prisma.SortOrder
+  valueBefore?: Prisma.SortOrder
+  valueAfter?: Prisma.SortOrder
 }
 
 export type StockMovementAvgOrderByAggregateInput = {
   quantityChange?: Prisma.SortOrder
   stockBefore?: Prisma.SortOrder
   stockAfter?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
+  valueChange?: Prisma.SortOrder
+  valueBefore?: Prisma.SortOrder
+  valueAfter?: Prisma.SortOrder
 }
 
 export type StockMovementMaxOrderByAggregateInput = {
@@ -556,6 +656,10 @@ export type StockMovementMaxOrderByAggregateInput = {
   stockAfter?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
+  valueChange?: Prisma.SortOrder
+  valueBefore?: Prisma.SortOrder
+  valueAfter?: Prisma.SortOrder
 }
 
 export type StockMovementMinOrderByAggregateInput = {
@@ -573,12 +677,20 @@ export type StockMovementMinOrderByAggregateInput = {
   stockAfter?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
+  valueChange?: Prisma.SortOrder
+  valueBefore?: Prisma.SortOrder
+  valueAfter?: Prisma.SortOrder
 }
 
 export type StockMovementSumOrderByAggregateInput = {
   quantityChange?: Prisma.SortOrder
   stockBefore?: Prisma.SortOrder
   stockAfter?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
+  valueChange?: Prisma.SortOrder
+  valueBefore?: Prisma.SortOrder
+  valueAfter?: Prisma.SortOrder
 }
 
 export type StockMovementCreateNestedManyWithoutStoreInput = {
@@ -713,14 +825,6 @@ export type EnumStockMovementTypeFieldUpdateOperationsInput = {
 
 export type NullableEnumStockMovementReasonFieldUpdateOperationsInput = {
   set?: $Enums.StockMovementReason | null
-}
-
-export type NullableDecimalFieldUpdateOperationsInput = {
-  set?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
 export type StockMovementCreateNestedManyWithoutSaleInput = {
@@ -858,6 +962,10 @@ export type StockMovementCreateWithoutStoreInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
   sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
@@ -879,6 +987,10 @@ export type StockMovementUncheckedCreateWithoutStoreInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateOrConnectWithoutStoreInput = {
@@ -925,6 +1037,10 @@ export type StockMovementScalarWhereInput = {
   stockAfter?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.StringNullableFilter<"StockMovement"> | string | null
   createdAt?: Prisma.DateTimeFilter<"StockMovement"> | Date | string
+  unitCost?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateWithoutUserInput = {
@@ -936,6 +1052,10 @@ export type StockMovementCreateWithoutUserInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
@@ -957,6 +1077,10 @@ export type StockMovementUncheckedCreateWithoutUserInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateOrConnectWithoutUserInput = {
@@ -994,6 +1118,10 @@ export type StockMovementCreateWithoutProductInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
   sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
@@ -1015,6 +1143,10 @@ export type StockMovementUncheckedCreateWithoutProductInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateOrConnectWithoutProductInput = {
@@ -1052,6 +1184,10 @@ export type StockMovementCreateWithoutSaleInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
@@ -1073,6 +1209,10 @@ export type StockMovementUncheckedCreateWithoutSaleInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateOrConnectWithoutSaleInput = {
@@ -1110,6 +1250,10 @@ export type StockMovementCreateWithoutSaleReturnInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
@@ -1131,6 +1275,10 @@ export type StockMovementUncheckedCreateWithoutSaleReturnInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateOrConnectWithoutSaleReturnInput = {
@@ -1168,6 +1316,10 @@ export type StockMovementCreateWithoutPurchaseInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
@@ -1189,6 +1341,10 @@ export type StockMovementUncheckedCreateWithoutPurchaseInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateOrConnectWithoutPurchaseInput = {
@@ -1231,6 +1387,10 @@ export type StockMovementCreateManyStoreInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUpdateWithoutStoreInput = {
@@ -1242,6 +1402,10 @@ export type StockMovementUpdateWithoutStoreInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
   sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
@@ -1263,6 +1427,10 @@ export type StockMovementUncheckedUpdateWithoutStoreInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUncheckedUpdateManyWithoutStoreInput = {
@@ -1279,6 +1447,10 @@ export type StockMovementUncheckedUpdateManyWithoutStoreInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateManyUserInput = {
@@ -1295,6 +1467,10 @@ export type StockMovementCreateManyUserInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUpdateWithoutUserInput = {
@@ -1306,6 +1482,10 @@ export type StockMovementUpdateWithoutUserInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
@@ -1327,6 +1507,10 @@ export type StockMovementUncheckedUpdateWithoutUserInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUncheckedUpdateManyWithoutUserInput = {
@@ -1343,6 +1527,10 @@ export type StockMovementUncheckedUpdateManyWithoutUserInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateManyProductInput = {
@@ -1359,6 +1547,10 @@ export type StockMovementCreateManyProductInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUpdateWithoutProductInput = {
@@ -1370,6 +1562,10 @@ export type StockMovementUpdateWithoutProductInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
   sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
@@ -1391,6 +1587,10 @@ export type StockMovementUncheckedUpdateWithoutProductInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUncheckedUpdateManyWithoutProductInput = {
@@ -1407,6 +1607,10 @@ export type StockMovementUncheckedUpdateManyWithoutProductInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateManySaleInput = {
@@ -1423,6 +1627,10 @@ export type StockMovementCreateManySaleInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUpdateWithoutSaleInput = {
@@ -1434,6 +1642,10 @@ export type StockMovementUpdateWithoutSaleInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
@@ -1455,6 +1667,10 @@ export type StockMovementUncheckedUpdateWithoutSaleInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUncheckedUpdateManyWithoutSaleInput = {
@@ -1471,6 +1687,10 @@ export type StockMovementUncheckedUpdateManyWithoutSaleInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateManySaleReturnInput = {
@@ -1487,6 +1707,10 @@ export type StockMovementCreateManySaleReturnInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUpdateWithoutSaleReturnInput = {
@@ -1498,6 +1722,10 @@ export type StockMovementUpdateWithoutSaleReturnInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
@@ -1519,6 +1747,10 @@ export type StockMovementUncheckedUpdateWithoutSaleReturnInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUncheckedUpdateManyWithoutSaleReturnInput = {
@@ -1535,6 +1767,10 @@ export type StockMovementUncheckedUpdateManyWithoutSaleReturnInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementCreateManyPurchaseInput = {
@@ -1551,6 +1787,10 @@ export type StockMovementCreateManyPurchaseInput = {
   stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: string | null
   createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUpdateWithoutPurchaseInput = {
@@ -1562,6 +1802,10 @@ export type StockMovementUpdateWithoutPurchaseInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
@@ -1583,6 +1827,10 @@ export type StockMovementUncheckedUpdateWithoutPurchaseInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type StockMovementUncheckedUpdateManyWithoutPurchaseInput = {
@@ -1599,6 +1847,10 @@ export type StockMovementUncheckedUpdateManyWithoutPurchaseInput = {
   stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 
@@ -1618,6 +1870,10 @@ export type StockMovementSelect<ExtArgs extends runtime.Types.Extensions.Interna
   stockAfter?: boolean
   note?: boolean
   createdAt?: boolean
+  unitCost?: boolean
+  valueChange?: boolean
+  valueBefore?: boolean
+  valueAfter?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   user?: boolean | Prisma.StockMovement$userArgs<ExtArgs>
@@ -1641,6 +1897,10 @@ export type StockMovementSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   stockAfter?: boolean
   note?: boolean
   createdAt?: boolean
+  unitCost?: boolean
+  valueChange?: boolean
+  valueBefore?: boolean
+  valueAfter?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   user?: boolean | Prisma.StockMovement$userArgs<ExtArgs>
@@ -1664,6 +1924,10 @@ export type StockMovementSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   stockAfter?: boolean
   note?: boolean
   createdAt?: boolean
+  unitCost?: boolean
+  valueChange?: boolean
+  valueBefore?: boolean
+  valueAfter?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   user?: boolean | Prisma.StockMovement$userArgs<ExtArgs>
@@ -1687,9 +1951,13 @@ export type StockMovementSelectScalar = {
   stockAfter?: boolean
   note?: boolean
   createdAt?: boolean
+  unitCost?: boolean
+  valueChange?: boolean
+  valueBefore?: boolean
+  valueAfter?: boolean
 }
 
-export type StockMovementOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productId" | "storeId" | "userId" | "saleId" | "saleReturnId" | "purchaseId" | "type" | "reason" | "quantityChange" | "stockBefore" | "stockAfter" | "note" | "createdAt", ExtArgs["result"]["stockMovement"]>
+export type StockMovementOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productId" | "storeId" | "userId" | "saleId" | "saleReturnId" | "purchaseId" | "type" | "reason" | "quantityChange" | "stockBefore" | "stockAfter" | "note" | "createdAt" | "unitCost" | "valueChange" | "valueBefore" | "valueAfter", ExtArgs["result"]["stockMovement"]>
 export type StockMovementInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
@@ -1740,6 +2008,10 @@ export type $StockMovementPayload<ExtArgs extends runtime.Types.Extensions.Inter
     stockAfter: runtime.Decimal | null
     note: string | null
     createdAt: Date
+    unitCost: runtime.Decimal | null
+    valueChange: runtime.Decimal | null
+    valueBefore: runtime.Decimal | null
+    valueAfter: runtime.Decimal | null
   }, ExtArgs["result"]["stockMovement"]>
   composites: {}
 }
@@ -2183,6 +2455,10 @@ export interface StockMovementFieldRefs {
   readonly stockAfter: Prisma.FieldRef<"StockMovement", 'Decimal'>
   readonly note: Prisma.FieldRef<"StockMovement", 'String'>
   readonly createdAt: Prisma.FieldRef<"StockMovement", 'DateTime'>
+  readonly unitCost: Prisma.FieldRef<"StockMovement", 'Decimal'>
+  readonly valueChange: Prisma.FieldRef<"StockMovement", 'Decimal'>
+  readonly valueBefore: Prisma.FieldRef<"StockMovement", 'Decimal'>
+  readonly valueAfter: Prisma.FieldRef<"StockMovement", 'Decimal'>
 }
     
 

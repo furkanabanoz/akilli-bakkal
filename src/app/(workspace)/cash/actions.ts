@@ -1,5 +1,9 @@
 "use server";
 
+import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
+
+import { createHash as cashRequestHash } from "node:crypto";
+
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
@@ -10,6 +14,10 @@ import {
 } from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
 import { prisma } from "@/lib/prisma";
+import { requireOperationalAccounting } from "@/lib/accounting/status";
+import { ensureDefaultAccountsInTransaction } from "@/lib/accounting/accounts";
+import { createJournalEntry } from "@/lib/accounting/journal";
+
 
 const MAX_AMOUNT = new Prisma.Decimal("9999999999.99");
 
@@ -27,9 +35,7 @@ function parseAmount(value: string, allowZero = false) {
     : null;
 }
 
-function validMethod(value: string): "CASH" | "CARD" | null {
-  return value === "CASH" || value === "CARD" ? value : null;
-}
+
 
 export async function openCashSession(formData: FormData) {
   const user = await requireWorkspaceUser("/cash");
@@ -37,14 +43,44 @@ export async function openCashSession(formData: FormData) {
   if (!openingAmount) redirect("/cash?error=validation");
 
   try {
-    await prisma.cashSession.create({
-      data: {
-        storeId: user.storeId,
-        openedByUserId: user.id,
-        openingAmount,
-      },
+    await prisma.$transaction(async (tx) => {
+      const accounting = await requireOperationalAccounting(tx, user.storeId);
+
+      if (accounting.accountingStatus === "ACTIVE") {
+        const reconciliation = await getAccountingReconciliation(
+          tx,
+          user.storeId,
+        );
+
+        if (reconciliation.openCashSessions > 0) {
+          throw new Error("CASH_ALREADY_OPEN");
+        }
+
+        if (!reconciliation.cash.eq(openingAmount)) {
+          throw new Error("CASH_OPENING_BALANCE_MISMATCH");
+        }
+      }
+
+      await tx.cashSession.create({
+        data: {
+          storeId: user.storeId,
+          openedByUserId: user.id,
+          openingAmount,
+        },
+      });
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "CASH_ALREADY_OPEN") {
+      redirect("/cash?error=already-open");
+    }
+
+    if (error instanceof Error && error.message === "CASH_OPENING_BALANCE_MISMATCH") {
+      redirect("/cash?error=opening-balance");
+    }
+
+    if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
+      redirect("/cash?error=accountingTransition");
+    }
     if (
       typeof error === "object" &&
       error !== null &&
@@ -67,6 +103,7 @@ export async function closeCashSession(formData: FormData) {
   if (!sessionId || !countedAmount) redirect("/cash?error=validation");
 
   const closed = await prisma.$transaction(async (tx) => {
+    const accounting = await requireOperationalAccounting(tx, user.storeId);
     const updated = await tx.cashSession.updateMany({
       where: {
         id: sessionId,
@@ -102,11 +139,46 @@ export async function closeCashSession(formData: FormData) {
         difference: countedAmount.minus(expectedAmount),
       },
     });
-    return updatedTotals.count === 1;
+    if (updatedTotals.count !== 1) {
+      throw new Error("CASH_CLOSE_FAILED");
+    }
+
+    const difference = countedAmount.minus(expectedAmount);
+
+    if (accounting.accountingStatus === "ACTIVE" && !difference.isZero()) {
+      await ensureDefaultAccountsInTransaction(tx, user.storeId);
+
+      await createJournalEntry(tx, {
+        storeId: user.storeId,
+        userId: user.id,
+        description: difference.gt(0) ? "Kasa sayım fazlası" : "Kasa sayım noksanı",
+        sourceType: "MANUAL",
+        sourceId: sessionId,
+        idempotencyKey: `CASH_COUNT:${sessionId}`,
+        lines: [
+          {
+            accountCode: difference.gt(0) ? "100" : "197",
+            debit: difference.abs(),
+          },
+          {
+            accountCode: difference.gt(0) ? "397" : "100",
+            credit: difference.abs(),
+          },
+        ],
+      });
+    }
+
+    return true;
+  }).catch((error: unknown) => {
+    if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
+      redirect("/cash?error=accountingTransition");
+    }
+    throw error;
   });
 
   if (!closed) redirect("/cash?error=not-open");
   revalidatePath("/cash");
+  revalidatePath("/accounting");
   redirect("/cash?closed=1");
 }
 
@@ -120,6 +192,9 @@ export async function createExpenseCategory(formData: FormData) {
       data: { storeId: user.storeId, name },
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
+      redirect("/cash?error=accountingTransition");
+    }
     if (
       typeof error === "object" &&
       error !== null &&
@@ -147,6 +222,9 @@ export async function updateExpenseCategory(formData: FormData) {
     });
     if (updated.count !== 1) redirect("/cash?error=notfound");
   } catch (error) {
+    if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
+      redirect("/cash?error=accountingTransition");
+    }
     if (
       typeof error === "object" &&
       error !== null &&
@@ -191,12 +269,62 @@ export async function recordExpense(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const categoryId = field(formData, "categoryId", 200);
   const amount = parseAmount(field(formData, "amount", 32));
-  const method = validMethod(field(formData, "method", 16));
+  const channelValue = field(formData, "method", 16);
+  const channel =
+    channelValue === "CASH" ||
+    channelValue === "BANK_TRANSFER" ||
+    channelValue === "DEBIT_CARD" ||
+    channelValue === "CREDIT_CARD"
+      ? channelValue
+      : null;
+
+  const method =
+    channel === "CASH" ? "CASH" :
+    channel === "BANK_TRANSFER" ? null :
+    channel ? "CARD" : null;
   const note = field(formData, "note", 300);
-  if (!categoryId || !amount || !method) redirect("/cash?error=validation");
+  const requestId = field(formData, "idempotencyKey", 36);
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    redirect("/cash?error=validation");
+  }
+
+  if (!categoryId || !amount || !channel) redirect("/cash?error=validation");
+
+  const journalKey = `EXPENSE_REQUEST:${requestId}`;
+
+  const fingerprint = cashRequestHash("sha256")
+    .update(JSON.stringify({
+      userId: user.id,
+      amount: amount.toFixed(2),
+      categoryId, channel, note,
+    }))
+    .digest("hex");
 
   try {
     await prisma.$transaction(async (tx) => {
+      await requireOperationalAccounting(tx, user.storeId);
+
+      const existing = await tx.journalEntry.findUnique({
+        where: {
+          storeId_idempotencyKey: {
+            storeId: user.storeId,
+            idempotencyKey: journalKey,
+          },
+        },
+      });
+
+      if (existing) {
+        if (
+          existing.status === "POSTED" &&
+          existing.reference === fingerprint
+        ) {
+          return;
+        }
+
+        throw new Error("CASH_IDEMPOTENCY_CONFLICT");
+      }
+
       const category = await tx.expenseCategory.findFirst({
         where: { id: categoryId, storeId: user.storeId, active: true },
         select: { id: true },
@@ -210,21 +338,52 @@ export async function recordExpense(formData: FormData) {
           userId: user.id,
           amount,
           method,
+          paymentChannel: channel,
           note: note || null,
         },
         select: { id: true },
       });
-      await createCashMovement(tx, {
+      if (channel === "CASH") {
+        await createCashMovement(tx, {
+          storeId: user.storeId,
+          userId: user.id,
+          type: "EXPENSE",
+          method: "CASH",
+          amount: amount.negated(),
+          note,
+          expenseId: expense.id,
+        });
+      }
+
+      await ensureDefaultAccountsInTransaction(tx, user.storeId);
+
+      await createJournalEntry(tx, {
         storeId: user.storeId,
         userId: user.id,
-        type: "EXPENSE",
-        method,
-        amount: amount.negated(),
-        note,
-        expenseId: expense.id,
+        description: "İşletme gideri",
+        sourceType: "EXPENSE",
+        sourceId: expense.id,
+        reference: fingerprint,
+        idempotencyKey: journalKey,
+        lines: [
+          { accountCode: "770", debit: amount },
+          {
+            accountCode:
+              channel === "CASH" ? "100" :
+              channel === "CREDIT_CARD" ? "300.01" : "102",
+            credit: amount,
+          },
+        ],
       });
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "CASH_IDEMPOTENCY_CONFLICT") {
+      redirect("/cash?error=idempotency");
+    }
+
+    if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
+      redirect("/cash?error=accountingTransition");
+    }
     if (error instanceof Error && error.message === "INVALID_CATEGORY") {
       redirect("/cash?error=category");
     }
@@ -235,40 +394,124 @@ export async function recordExpense(formData: FormData) {
   }
   revalidatePath("/cash");
   revalidatePath("/reports");
+  revalidatePath("/accounting");
+  revalidatePath("/");
   redirect("/cash?expense=created");
 }
 
 export async function recordCashAdjustment(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const amount = parseAmount(field(formData, "amount", 32));
-  const typeValue = field(formData, "type", 20);
+  const operation = field(formData, "operation", 32);
   const note = field(formData, "note", 300);
-  const type =
-    typeValue === "MANUAL_IN" || typeValue === "MANUAL_OUT"
-      ? typeValue
-      : null;
-  if (!amount || !type || note.length < 3) {
+  const requestId = field(formData, "idempotencyKey", 36);
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
     redirect("/cash?error=validation");
   }
 
+
+  const operations = {
+    BANK_IN: { incoming: true, account: "102", label: "Bankadan kasaya" },
+    BANK_OUT: { incoming: false, account: "102", label: "Kasadan bankaya" },
+    OWNER_LOAN: { incoming: true, account: "331", label: "Ortaktan borç alındı" },
+    OWNER_REPAYMENT: { incoming: false, account: "331", label: "Ortağa borç ödendi" },
+    OWNER_ADVANCE: { incoming: false, account: "131", label: "Ortağa borç verildi" },
+    OWNER_COLLECTION: { incoming: true, account: "131", label: "Ortaktan alacak tahsilatı" },
+  } as const;
+
+  if (
+    !amount ||
+    note.length < 3 ||
+    !Object.prototype.hasOwnProperty.call(operations, operation)
+  ) {
+    redirect("/cash?error=validation");
+  }
+
+  const selected = operations[operation as keyof typeof operations];
+
+  const journalKey = `CASH_ADJUSTMENT_REQUEST:${requestId}`;
+
+  const fingerprint = cashRequestHash("sha256")
+    .update(JSON.stringify({
+      userId: user.id,
+      amount: amount.toFixed(2),
+      operation, note,
+    }))
+    .digest("hex");
+
   try {
-    await prisma.$transaction((tx) =>
-      createCashMovement(tx, {
+    await prisma.$transaction(async (tx) => {
+      await requireOperationalAccounting(tx, user.storeId);
+
+      const existing = await tx.journalEntry.findUnique({
+        where: {
+          storeId_idempotencyKey: {
+            storeId: user.storeId,
+            idempotencyKey: journalKey,
+          },
+        },
+      });
+
+      if (existing) {
+        if (
+          existing.status === "POSTED" &&
+          existing.reference === fingerprint
+        ) {
+          return;
+        }
+
+        throw new Error("CASH_IDEMPOTENCY_CONFLICT");
+      }
+
+
+      const movement = await createCashMovement(tx, {
         storeId: user.storeId,
         userId: user.id,
-        type,
+        type: selected.incoming ? "MANUAL_IN" : "MANUAL_OUT",
         method: "CASH",
-        amount: type === "MANUAL_IN" ? amount : amount.negated(),
-        note,
-      }),
-    );
+        amount: selected.incoming ? amount : amount.negated(),
+        note: `${selected.label}: ${note}`,
+      });
+
+      await ensureDefaultAccountsInTransaction(tx, user.storeId);
+
+      await createJournalEntry(tx, {
+        storeId: user.storeId,
+        userId: user.id,
+        description: selected.label,
+        sourceType: "MANUAL",
+        sourceId: movement.id,
+        reference: fingerprint,
+        idempotencyKey: journalKey,
+        lines: [
+          {
+            accountCode: selected.incoming ? "100" : selected.account,
+            debit: amount,
+          },
+          {
+            accountCode: selected.incoming ? selected.account : "100",
+            credit: amount,
+          },
+        ],
+      });
+    });
   } catch (error) {
+    if (error instanceof Error && error.message === "CASH_IDEMPOTENCY_CONFLICT") {
+      redirect("/cash?error=idempotency");
+    }
+
+    if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
+      redirect("/cash?error=accountingTransition");
+    }
     if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
       redirect("/cash?error=session-required");
     }
     throw error;
   }
+
   revalidatePath("/cash");
   revalidatePath("/reports");
+  revalidatePath("/accounting");
   redirect("/cash?movement=created");
 }

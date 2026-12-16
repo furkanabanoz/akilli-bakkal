@@ -25,6 +25,8 @@ export type AggregateStore = {
 }
 
 export type StoreMinAggregateOutputType = {
+  accountingStatus: $Enums.AccountingStatus | null
+  accountingActivatedAt: Date | null
   id: string | null
   name: string | null
   createdAt: Date | null
@@ -32,6 +34,8 @@ export type StoreMinAggregateOutputType = {
 }
 
 export type StoreMaxAggregateOutputType = {
+  accountingStatus: $Enums.AccountingStatus | null
+  accountingActivatedAt: Date | null
   id: string | null
   name: string | null
   createdAt: Date | null
@@ -39,6 +43,8 @@ export type StoreMaxAggregateOutputType = {
 }
 
 export type StoreCountAggregateOutputType = {
+  accountingStatus: number
+  accountingActivatedAt: number
   id: number
   name: number
   createdAt: number
@@ -48,6 +54,8 @@ export type StoreCountAggregateOutputType = {
 
 
 export type StoreMinAggregateInputType = {
+  accountingStatus?: true
+  accountingActivatedAt?: true
   id?: true
   name?: true
   createdAt?: true
@@ -55,6 +63,8 @@ export type StoreMinAggregateInputType = {
 }
 
 export type StoreMaxAggregateInputType = {
+  accountingStatus?: true
+  accountingActivatedAt?: true
   id?: true
   name?: true
   createdAt?: true
@@ -62,6 +72,8 @@ export type StoreMaxAggregateInputType = {
 }
 
 export type StoreCountAggregateInputType = {
+  accountingStatus?: true
+  accountingActivatedAt?: true
   id?: true
   name?: true
   createdAt?: true
@@ -142,6 +154,8 @@ export type StoreGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 }
 
 export type StoreGroupByOutputType = {
+  accountingStatus: $Enums.AccountingStatus
+  accountingActivatedAt: Date | null
   id: string
   name: string
   createdAt: Date
@@ -170,6 +184,8 @@ export type StoreWhereInput = {
   AND?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
   OR?: Prisma.StoreWhereInput[]
   NOT?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
+  accountingStatus?: Prisma.EnumAccountingStatusFilter<"Store"> | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.DateTimeNullableFilter<"Store"> | Date | string | null
   id?: Prisma.StringFilter<"Store"> | string
   name?: Prisma.StringFilter<"Store"> | string
   createdAt?: Prisma.DateTimeFilter<"Store"> | Date | string
@@ -194,9 +210,13 @@ export type StoreWhereInput = {
   saleReturns?: Prisma.SaleReturnListRelationFilter
   salePayments?: Prisma.SalePaymentListRelationFilter
   saleReturnPayments?: Prisma.SaleReturnPaymentListRelationFilter
+  accounts?: Prisma.ChartOfAccountListRelationFilter
+  journalEntries?: Prisma.JournalEntryListRelationFilter
 }
 
 export type StoreOrderByWithRelationInput = {
+  accountingStatus?: Prisma.SortOrder
+  accountingActivatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -221,6 +241,8 @@ export type StoreOrderByWithRelationInput = {
   saleReturns?: Prisma.SaleReturnOrderByRelationAggregateInput
   salePayments?: Prisma.SalePaymentOrderByRelationAggregateInput
   saleReturnPayments?: Prisma.SaleReturnPaymentOrderByRelationAggregateInput
+  accounts?: Prisma.ChartOfAccountOrderByRelationAggregateInput
+  journalEntries?: Prisma.JournalEntryOrderByRelationAggregateInput
 }
 
 export type StoreWhereUniqueInput = Prisma.AtLeast<{
@@ -228,6 +250,8 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
   OR?: Prisma.StoreWhereInput[]
   NOT?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
+  accountingStatus?: Prisma.EnumAccountingStatusFilter<"Store"> | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.DateTimeNullableFilter<"Store"> | Date | string | null
   name?: Prisma.StringFilter<"Store"> | string
   createdAt?: Prisma.DateTimeFilter<"Store"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Store"> | Date | string
@@ -251,9 +275,13 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   saleReturns?: Prisma.SaleReturnListRelationFilter
   salePayments?: Prisma.SalePaymentListRelationFilter
   saleReturnPayments?: Prisma.SaleReturnPaymentListRelationFilter
+  accounts?: Prisma.ChartOfAccountListRelationFilter
+  journalEntries?: Prisma.JournalEntryListRelationFilter
 }, "id">
 
 export type StoreOrderByWithAggregationInput = {
+  accountingStatus?: Prisma.SortOrder
+  accountingActivatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -267,6 +295,8 @@ export type StoreScalarWhereWithAggregatesInput = {
   AND?: Prisma.StoreScalarWhereWithAggregatesInput | Prisma.StoreScalarWhereWithAggregatesInput[]
   OR?: Prisma.StoreScalarWhereWithAggregatesInput[]
   NOT?: Prisma.StoreScalarWhereWithAggregatesInput | Prisma.StoreScalarWhereWithAggregatesInput[]
+  accountingStatus?: Prisma.EnumAccountingStatusWithAggregatesFilter<"Store"> | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Store"> | Date | string | null
   id?: Prisma.StringWithAggregatesFilter<"Store"> | string
   name?: Prisma.StringWithAggregatesFilter<"Store"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Store"> | Date | string
@@ -274,6 +304,8 @@ export type StoreScalarWhereWithAggregatesInput = {
 }
 
 export type StoreCreateInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -298,9 +330,13 @@ export type StoreCreateInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -325,9 +361,13 @@ export type StoreUncheckedCreateInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUpdateInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -352,9 +392,13 @@ export type StoreUpdateInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -379,9 +423,13 @@ export type StoreUncheckedUpdateInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateManyInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -389,6 +437,8 @@ export type StoreCreateManyInput = {
 }
 
 export type StoreUpdateManyMutationInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -396,6 +446,8 @@ export type StoreUpdateManyMutationInput = {
 }
 
 export type StoreUncheckedUpdateManyInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -403,6 +455,8 @@ export type StoreUncheckedUpdateManyInput = {
 }
 
 export type StoreCountOrderByAggregateInput = {
+  accountingStatus?: Prisma.SortOrder
+  accountingActivatedAt?: Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -410,6 +464,8 @@ export type StoreCountOrderByAggregateInput = {
 }
 
 export type StoreMaxOrderByAggregateInput = {
+  accountingStatus?: Prisma.SortOrder
+  accountingActivatedAt?: Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -417,6 +473,8 @@ export type StoreMaxOrderByAggregateInput = {
 }
 
 export type StoreMinOrderByAggregateInput = {
+  accountingStatus?: Prisma.SortOrder
+  accountingActivatedAt?: Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -426,6 +484,14 @@ export type StoreMinOrderByAggregateInput = {
 export type StoreScalarRelationFilter = {
   is?: Prisma.StoreWhereInput
   isNot?: Prisma.StoreWhereInput
+}
+
+export type EnumAccountingStatusFieldUpdateOperationsInput = {
+  set?: $Enums.AccountingStatus
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -716,7 +782,37 @@ export type StoreUpdateOneRequiredWithoutExpensesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutExpensesInput, Prisma.StoreUpdateWithoutExpensesInput>, Prisma.StoreUncheckedUpdateWithoutExpensesInput>
 }
 
+export type StoreCreateNestedOneWithoutAccountsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutAccountsInput, Prisma.StoreUncheckedCreateWithoutAccountsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutAccountsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutAccountsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutAccountsInput, Prisma.StoreUncheckedCreateWithoutAccountsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutAccountsInput
+  upsert?: Prisma.StoreUpsertWithoutAccountsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutAccountsInput, Prisma.StoreUpdateWithoutAccountsInput>, Prisma.StoreUncheckedUpdateWithoutAccountsInput>
+}
+
+export type StoreCreateNestedOneWithoutJournalEntriesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutJournalEntriesInput, Prisma.StoreUncheckedCreateWithoutJournalEntriesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutJournalEntriesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutJournalEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutJournalEntriesInput, Prisma.StoreUncheckedCreateWithoutJournalEntriesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutJournalEntriesInput
+  upsert?: Prisma.StoreUpsertWithoutJournalEntriesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutJournalEntriesInput, Prisma.StoreUpdateWithoutJournalEntriesInput>, Prisma.StoreUncheckedUpdateWithoutJournalEntriesInput>
+}
+
 export type StoreCreateWithoutUsersInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -740,9 +836,13 @@ export type StoreCreateWithoutUsersInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutUsersInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -766,6 +866,8 @@ export type StoreUncheckedCreateWithoutUsersInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutUsersInput = {
@@ -785,6 +887,8 @@ export type StoreUpdateToOneWithWhereWithoutUsersInput = {
 }
 
 export type StoreUpdateWithoutUsersInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -808,9 +912,13 @@ export type StoreUpdateWithoutUsersInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutUsersInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -834,9 +942,13 @@ export type StoreUncheckedUpdateWithoutUsersInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCategoriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -860,9 +972,13 @@ export type StoreCreateWithoutCategoriesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCategoriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -886,6 +1002,8 @@ export type StoreUncheckedCreateWithoutCategoriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCategoriesInput = {
@@ -905,6 +1023,8 @@ export type StoreUpdateToOneWithWhereWithoutCategoriesInput = {
 }
 
 export type StoreUpdateWithoutCategoriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -928,9 +1048,13 @@ export type StoreUpdateWithoutCategoriesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCategoriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -954,9 +1078,13 @@ export type StoreUncheckedUpdateWithoutCategoriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutProductsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -980,9 +1108,13 @@ export type StoreCreateWithoutProductsInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutProductsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1006,6 +1138,8 @@ export type StoreUncheckedCreateWithoutProductsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutProductsInput = {
@@ -1025,6 +1159,8 @@ export type StoreUpdateToOneWithWhereWithoutProductsInput = {
 }
 
 export type StoreUpdateWithoutProductsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1048,9 +1184,13 @@ export type StoreUpdateWithoutProductsInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutProductsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1074,9 +1214,13 @@ export type StoreUncheckedUpdateWithoutProductsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutInventoriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1100,9 +1244,13 @@ export type StoreCreateWithoutInventoriesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutInventoriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1126,6 +1274,8 @@ export type StoreUncheckedCreateWithoutInventoriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutInventoriesInput = {
@@ -1145,6 +1295,8 @@ export type StoreUpdateToOneWithWhereWithoutInventoriesInput = {
 }
 
 export type StoreUpdateWithoutInventoriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1168,9 +1320,13 @@ export type StoreUpdateWithoutInventoriesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutInventoriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1194,9 +1350,13 @@ export type StoreUncheckedUpdateWithoutInventoriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutProductBarcodesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1220,9 +1380,13 @@ export type StoreCreateWithoutProductBarcodesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutProductBarcodesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1246,6 +1410,8 @@ export type StoreUncheckedCreateWithoutProductBarcodesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutProductBarcodesInput = {
@@ -1265,6 +1431,8 @@ export type StoreUpdateToOneWithWhereWithoutProductBarcodesInput = {
 }
 
 export type StoreUpdateWithoutProductBarcodesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1288,9 +1456,13 @@ export type StoreUpdateWithoutProductBarcodesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1314,9 +1486,13 @@ export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutStockMovementsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1340,9 +1516,13 @@ export type StoreCreateWithoutStockMovementsInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutStockMovementsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1366,6 +1546,8 @@ export type StoreUncheckedCreateWithoutStockMovementsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutStockMovementsInput = {
@@ -1385,6 +1567,8 @@ export type StoreUpdateToOneWithWhereWithoutStockMovementsInput = {
 }
 
 export type StoreUpdateWithoutStockMovementsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1408,9 +1592,13 @@ export type StoreUpdateWithoutStockMovementsInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutStockMovementsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1434,9 +1622,13 @@ export type StoreUncheckedUpdateWithoutStockMovementsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSalesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1460,9 +1652,13 @@ export type StoreCreateWithoutSalesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSalesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1486,6 +1682,8 @@ export type StoreUncheckedCreateWithoutSalesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSalesInput = {
@@ -1505,6 +1703,8 @@ export type StoreUpdateToOneWithWhereWithoutSalesInput = {
 }
 
 export type StoreUpdateWithoutSalesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1528,9 +1728,13 @@ export type StoreUpdateWithoutSalesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSalesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1554,9 +1758,13 @@ export type StoreUncheckedUpdateWithoutSalesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSalePaymentsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1580,9 +1788,13 @@ export type StoreCreateWithoutSalePaymentsInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSalePaymentsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1606,6 +1818,8 @@ export type StoreUncheckedCreateWithoutSalePaymentsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSalePaymentsInput = {
@@ -1625,6 +1839,8 @@ export type StoreUpdateToOneWithWhereWithoutSalePaymentsInput = {
 }
 
 export type StoreUpdateWithoutSalePaymentsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1648,9 +1864,13 @@ export type StoreUpdateWithoutSalePaymentsInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSalePaymentsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1674,9 +1894,13 @@ export type StoreUncheckedUpdateWithoutSalePaymentsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSaleReturnsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1700,9 +1924,13 @@ export type StoreCreateWithoutSaleReturnsInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSaleReturnsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1726,6 +1954,8 @@ export type StoreUncheckedCreateWithoutSaleReturnsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSaleReturnsInput = {
@@ -1745,6 +1975,8 @@ export type StoreUpdateToOneWithWhereWithoutSaleReturnsInput = {
 }
 
 export type StoreUpdateWithoutSaleReturnsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1768,9 +2000,13 @@ export type StoreUpdateWithoutSaleReturnsInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSaleReturnsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1794,9 +2030,13 @@ export type StoreUncheckedUpdateWithoutSaleReturnsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSaleReturnPaymentsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1820,9 +2060,13 @@ export type StoreCreateWithoutSaleReturnPaymentsInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSaleReturnPaymentsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1846,6 +2090,8 @@ export type StoreUncheckedCreateWithoutSaleReturnPaymentsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSaleReturnPaymentsInput = {
@@ -1865,6 +2111,8 @@ export type StoreUpdateToOneWithWhereWithoutSaleReturnPaymentsInput = {
 }
 
 export type StoreUpdateWithoutSaleReturnPaymentsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1888,9 +2136,13 @@ export type StoreUpdateWithoutSaleReturnPaymentsInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSaleReturnPaymentsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1914,9 +2166,13 @@ export type StoreUncheckedUpdateWithoutSaleReturnPaymentsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutAuditEventsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1940,9 +2196,13 @@ export type StoreCreateWithoutAuditEventsInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutAuditEventsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1966,6 +2226,8 @@ export type StoreUncheckedCreateWithoutAuditEventsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutAuditEventsInput = {
@@ -1985,6 +2247,8 @@ export type StoreUpdateToOneWithWhereWithoutAuditEventsInput = {
 }
 
 export type StoreUpdateWithoutAuditEventsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2008,9 +2272,13 @@ export type StoreUpdateWithoutAuditEventsInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutAuditEventsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2034,9 +2302,13 @@ export type StoreUncheckedUpdateWithoutAuditEventsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCustomersInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2060,9 +2332,13 @@ export type StoreCreateWithoutCustomersInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCustomersInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2086,6 +2362,8 @@ export type StoreUncheckedCreateWithoutCustomersInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCustomersInput = {
@@ -2105,6 +2383,8 @@ export type StoreUpdateToOneWithWhereWithoutCustomersInput = {
 }
 
 export type StoreUpdateWithoutCustomersInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2128,9 +2408,13 @@ export type StoreUpdateWithoutCustomersInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCustomersInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2154,9 +2438,13 @@ export type StoreUncheckedUpdateWithoutCustomersInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCustomerLedgerEntriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2180,9 +2468,13 @@ export type StoreCreateWithoutCustomerLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCustomerLedgerEntriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2206,6 +2498,8 @@ export type StoreUncheckedCreateWithoutCustomerLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCustomerLedgerEntriesInput = {
@@ -2225,6 +2519,8 @@ export type StoreUpdateToOneWithWhereWithoutCustomerLedgerEntriesInput = {
 }
 
 export type StoreUpdateWithoutCustomerLedgerEntriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2248,9 +2544,13 @@ export type StoreUpdateWithoutCustomerLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2274,9 +2574,13 @@ export type StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSuppliersInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2300,9 +2604,13 @@ export type StoreCreateWithoutSuppliersInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSuppliersInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2326,6 +2634,8 @@ export type StoreUncheckedCreateWithoutSuppliersInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSuppliersInput = {
@@ -2345,6 +2655,8 @@ export type StoreUpdateToOneWithWhereWithoutSuppliersInput = {
 }
 
 export type StoreUpdateWithoutSuppliersInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2368,9 +2680,13 @@ export type StoreUpdateWithoutSuppliersInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSuppliersInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2394,9 +2710,13 @@ export type StoreUncheckedUpdateWithoutSuppliersInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutPurchasesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2420,9 +2740,13 @@ export type StoreCreateWithoutPurchasesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutPurchasesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2446,6 +2770,8 @@ export type StoreUncheckedCreateWithoutPurchasesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutPurchasesInput = {
@@ -2465,6 +2791,8 @@ export type StoreUpdateToOneWithWhereWithoutPurchasesInput = {
 }
 
 export type StoreUpdateWithoutPurchasesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2488,9 +2816,13 @@ export type StoreUpdateWithoutPurchasesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutPurchasesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2514,9 +2846,13 @@ export type StoreUncheckedUpdateWithoutPurchasesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSupplierLedgerEntriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2540,9 +2876,13 @@ export type StoreCreateWithoutSupplierLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSupplierLedgerEntriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2566,6 +2906,8 @@ export type StoreUncheckedCreateWithoutSupplierLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSupplierLedgerEntriesInput = {
@@ -2585,6 +2927,8 @@ export type StoreUpdateToOneWithWhereWithoutSupplierLedgerEntriesInput = {
 }
 
 export type StoreUpdateWithoutSupplierLedgerEntriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2608,9 +2952,13 @@ export type StoreUpdateWithoutSupplierLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2634,9 +2982,13 @@ export type StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCashSessionsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2660,9 +3012,13 @@ export type StoreCreateWithoutCashSessionsInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCashSessionsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2686,6 +3042,8 @@ export type StoreUncheckedCreateWithoutCashSessionsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCashSessionsInput = {
@@ -2705,6 +3063,8 @@ export type StoreUpdateToOneWithWhereWithoutCashSessionsInput = {
 }
 
 export type StoreUpdateWithoutCashSessionsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2728,9 +3088,13 @@ export type StoreUpdateWithoutCashSessionsInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCashSessionsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2754,9 +3118,13 @@ export type StoreUncheckedUpdateWithoutCashSessionsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCashMovementsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2780,9 +3148,13 @@ export type StoreCreateWithoutCashMovementsInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCashMovementsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2806,6 +3178,8 @@ export type StoreUncheckedCreateWithoutCashMovementsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCashMovementsInput = {
@@ -2825,6 +3199,8 @@ export type StoreUpdateToOneWithWhereWithoutCashMovementsInput = {
 }
 
 export type StoreUpdateWithoutCashMovementsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2848,9 +3224,13 @@ export type StoreUpdateWithoutCashMovementsInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCashMovementsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2874,9 +3254,13 @@ export type StoreUncheckedUpdateWithoutCashMovementsInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutExpenseCategoriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2900,9 +3284,13 @@ export type StoreCreateWithoutExpenseCategoriesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutExpenseCategoriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2926,6 +3314,8 @@ export type StoreUncheckedCreateWithoutExpenseCategoriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutExpenseCategoriesInput = {
@@ -2945,6 +3335,8 @@ export type StoreUpdateToOneWithWhereWithoutExpenseCategoriesInput = {
 }
 
 export type StoreUpdateWithoutExpenseCategoriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2968,9 +3360,13 @@ export type StoreUpdateWithoutExpenseCategoriesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutExpenseCategoriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2994,9 +3390,13 @@ export type StoreUncheckedUpdateWithoutExpenseCategoriesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutExpensesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3020,9 +3420,13 @@ export type StoreCreateWithoutExpensesInput = {
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutExpensesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3046,6 +3450,8 @@ export type StoreUncheckedCreateWithoutExpensesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutExpensesInput = {
@@ -3065,6 +3471,8 @@ export type StoreUpdateToOneWithWhereWithoutExpensesInput = {
 }
 
 export type StoreUpdateWithoutExpensesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3088,9 +3496,13 @@ export type StoreUpdateWithoutExpensesInput = {
   saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutExpensesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3114,6 +3526,280 @@ export type StoreUncheckedUpdateWithoutExpensesInput = {
   saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutAccountsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutAccountsInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutAccountsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutAccountsInput, Prisma.StoreUncheckedCreateWithoutAccountsInput>
+}
+
+export type StoreUpsertWithoutAccountsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutAccountsInput, Prisma.StoreUncheckedUpdateWithoutAccountsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutAccountsInput, Prisma.StoreUncheckedCreateWithoutAccountsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutAccountsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutAccountsInput, Prisma.StoreUncheckedUpdateWithoutAccountsInput>
+}
+
+export type StoreUpdateWithoutAccountsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutAccountsInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutJournalEntriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutJournalEntriesInput = {
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutJournalEntriesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutJournalEntriesInput, Prisma.StoreUncheckedCreateWithoutJournalEntriesInput>
+}
+
+export type StoreUpsertWithoutJournalEntriesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutJournalEntriesInput, Prisma.StoreUncheckedUpdateWithoutJournalEntriesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutJournalEntriesInput, Prisma.StoreUncheckedCreateWithoutJournalEntriesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutJournalEntriesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutJournalEntriesInput, Prisma.StoreUncheckedUpdateWithoutJournalEntriesInput>
+}
+
+export type StoreUpdateWithoutJournalEntriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutJournalEntriesInput = {
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 
@@ -3142,6 +3828,8 @@ export type StoreCountOutputType = {
   saleReturns: number
   salePayments: number
   saleReturnPayments: number
+  accounts: number
+  journalEntries: number
 }
 
 export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3165,6 +3853,8 @@ export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   saleReturns?: boolean | StoreCountOutputTypeCountSaleReturnsArgs
   salePayments?: boolean | StoreCountOutputTypeCountSalePaymentsArgs
   saleReturnPayments?: boolean | StoreCountOutputTypeCountSaleReturnPaymentsArgs
+  accounts?: boolean | StoreCountOutputTypeCountAccountsArgs
+  journalEntries?: boolean | StoreCountOutputTypeCountJournalEntriesArgs
 }
 
 /**
@@ -3317,8 +4007,24 @@ export type StoreCountOutputTypeCountSaleReturnPaymentsArgs<ExtArgs extends runt
   where?: Prisma.SaleReturnPaymentWhereInput
 }
 
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ChartOfAccountWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountJournalEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.JournalEntryWhereInput
+}
+
 
 export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  accountingStatus?: boolean
+  accountingActivatedAt?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
@@ -3343,10 +4049,14 @@ export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   saleReturns?: boolean | Prisma.Store$saleReturnsArgs<ExtArgs>
   salePayments?: boolean | Prisma.Store$salePaymentsArgs<ExtArgs>
   saleReturnPayments?: boolean | Prisma.Store$saleReturnPaymentsArgs<ExtArgs>
+  accounts?: boolean | Prisma.Store$accountsArgs<ExtArgs>
+  journalEntries?: boolean | Prisma.Store$journalEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.StoreCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["store"]>
 
 export type StoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  accountingStatus?: boolean
+  accountingActivatedAt?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
@@ -3354,6 +4064,8 @@ export type StoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 }, ExtArgs["result"]["store"]>
 
 export type StoreSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  accountingStatus?: boolean
+  accountingActivatedAt?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
@@ -3361,13 +4073,15 @@ export type StoreSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 }, ExtArgs["result"]["store"]>
 
 export type StoreSelectScalar = {
+  accountingStatus?: boolean
+  accountingActivatedAt?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type StoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["store"]>
+export type StoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"accountingStatus" | "accountingActivatedAt" | "id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["store"]>
 export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   users?: boolean | Prisma.Store$usersArgs<ExtArgs>
   categories?: boolean | Prisma.Store$categoriesArgs<ExtArgs>
@@ -3389,6 +4103,8 @@ export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   saleReturns?: boolean | Prisma.Store$saleReturnsArgs<ExtArgs>
   salePayments?: boolean | Prisma.Store$salePaymentsArgs<ExtArgs>
   saleReturnPayments?: boolean | Prisma.Store$saleReturnPaymentsArgs<ExtArgs>
+  accounts?: boolean | Prisma.Store$accountsArgs<ExtArgs>
+  journalEntries?: boolean | Prisma.Store$journalEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.StoreCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StoreIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -3417,8 +4133,12 @@ export type $StorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     saleReturns: Prisma.$SaleReturnPayload<ExtArgs>[]
     salePayments: Prisma.$SalePaymentPayload<ExtArgs>[]
     saleReturnPayments: Prisma.$SaleReturnPaymentPayload<ExtArgs>[]
+    accounts: Prisma.$ChartOfAccountPayload<ExtArgs>[]
+    journalEntries: Prisma.$JournalEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    accountingStatus: $Enums.AccountingStatus
+    accountingActivatedAt: Date | null
     id: string
     name: string
     createdAt: Date
@@ -3506,8 +4226,8 @@ export interface StoreDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    * // Get first 10 Stores
    * const stores = await prisma.store.findMany({ take: 10 })
    * 
-   * // Only select the `id`
-   * const storeWithIdOnly = await prisma.store.findMany({ select: { id: true } })
+   * // Only select the `accountingActivatedAt`
+   * const storeWithAccountingActivatedAtOnly = await prisma.store.findMany({ select: { accountingActivatedAt: true } })
    * 
    */
   findMany<T extends StoreFindManyArgs>(args?: Prisma.SelectSubset<T, StoreFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -3551,9 +4271,9 @@ export interface StoreDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    *   ]
    * })
    * 
-   * // Create many Stores and only return the `id`
-   * const storeWithIdOnly = await prisma.store.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many Stores and only return the `accountingActivatedAt`
+   * const storeWithAccountingActivatedAtOnly = await prisma.store.createManyAndReturn({
+   *   select: { accountingActivatedAt: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -3642,9 +4362,9 @@ export interface StoreDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    *   ]
    * })
    * 
-   * // Update zero or more Stores and only return the `id`
-   * const storeWithIdOnly = await prisma.store.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more Stores and only return the `accountingActivatedAt`
+   * const storeWithAccountingActivatedAtOnly = await prisma.store.updateManyAndReturn({
+   *   select: { accountingActivatedAt: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -3837,6 +4557,8 @@ export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Ty
   saleReturns<T extends Prisma.Store$saleReturnsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$saleReturnsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleReturnPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   salePayments<T extends Prisma.Store$salePaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$salePaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   saleReturnPayments<T extends Prisma.Store$saleReturnPaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$saleReturnPaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleReturnPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  accounts<T extends Prisma.Store$accountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChartOfAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  journalEntries<T extends Prisma.Store$journalEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$journalEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3866,6 +4588,8 @@ export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Ty
  * Fields of the Store model
  */
 export interface StoreFieldRefs {
+  readonly accountingStatus: Prisma.FieldRef<"Store", 'AccountingStatus'>
+  readonly accountingActivatedAt: Prisma.FieldRef<"Store", 'DateTime'>
   readonly id: Prisma.FieldRef<"Store", 'String'>
   readonly name: Prisma.FieldRef<"Store", 'String'>
   readonly createdAt: Prisma.FieldRef<"Store", 'DateTime'>
@@ -4740,6 +5464,54 @@ export type Store$saleReturnPaymentsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.SaleReturnPaymentScalarFieldEnum | Prisma.SaleReturnPaymentScalarFieldEnum[]
+}
+
+/**
+ * Store.accounts
+ */
+export type Store$accountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ChartOfAccount
+   */
+  select?: Prisma.ChartOfAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ChartOfAccount
+   */
+  omit?: Prisma.ChartOfAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ChartOfAccountInclude<ExtArgs> | null
+  where?: Prisma.ChartOfAccountWhereInput
+  orderBy?: Prisma.ChartOfAccountOrderByWithRelationInput | Prisma.ChartOfAccountOrderByWithRelationInput[]
+  cursor?: Prisma.ChartOfAccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ChartOfAccountScalarFieldEnum | Prisma.ChartOfAccountScalarFieldEnum[]
+}
+
+/**
+ * Store.journalEntries
+ */
+export type Store$journalEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the JournalEntry
+   */
+  select?: Prisma.JournalEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the JournalEntry
+   */
+  omit?: Prisma.JournalEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JournalEntryInclude<ExtArgs> | null
+  where?: Prisma.JournalEntryWhereInput
+  orderBy?: Prisma.JournalEntryOrderByWithRelationInput | Prisma.JournalEntryOrderByWithRelationInput[]
+  cursor?: Prisma.JournalEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.JournalEntryScalarFieldEnum | Prisma.JournalEntryScalarFieldEnum[]
 }
 
 /**

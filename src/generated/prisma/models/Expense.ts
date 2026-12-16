@@ -41,6 +41,7 @@ export type ExpenseMinAggregateOutputType = {
   userId: string | null
   amount: runtime.Decimal | null
   method: $Enums.PaymentMethod | null
+  paymentChannel: $Enums.SupplierPaymentChannel | null
   note: string | null
   createdAt: Date | null
 }
@@ -52,6 +53,7 @@ export type ExpenseMaxAggregateOutputType = {
   userId: string | null
   amount: runtime.Decimal | null
   method: $Enums.PaymentMethod | null
+  paymentChannel: $Enums.SupplierPaymentChannel | null
   note: string | null
   createdAt: Date | null
 }
@@ -63,6 +65,7 @@ export type ExpenseCountAggregateOutputType = {
   userId: number
   amount: number
   method: number
+  paymentChannel: number
   note: number
   createdAt: number
   _all: number
@@ -84,6 +87,7 @@ export type ExpenseMinAggregateInputType = {
   userId?: true
   amount?: true
   method?: true
+  paymentChannel?: true
   note?: true
   createdAt?: true
 }
@@ -95,6 +99,7 @@ export type ExpenseMaxAggregateInputType = {
   userId?: true
   amount?: true
   method?: true
+  paymentChannel?: true
   note?: true
   createdAt?: true
 }
@@ -106,6 +111,7 @@ export type ExpenseCountAggregateInputType = {
   userId?: true
   amount?: true
   method?: true
+  paymentChannel?: true
   note?: true
   createdAt?: true
   _all?: true
@@ -203,7 +209,8 @@ export type ExpenseGroupByOutputType = {
   categoryId: string
   userId: string
   amount: runtime.Decimal
-  method: $Enums.PaymentMethod
+  method: $Enums.PaymentMethod | null
+  paymentChannel: $Enums.SupplierPaymentChannel | null
   note: string | null
   createdAt: Date
   _count: ExpenseCountAggregateOutputType | null
@@ -237,7 +244,8 @@ export type ExpenseWhereInput = {
   categoryId?: Prisma.StringFilter<"Expense"> | string
   userId?: Prisma.StringFilter<"Expense"> | string
   amount?: Prisma.DecimalFilter<"Expense"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFilter<"Expense"> | $Enums.PaymentMethod
+  method?: Prisma.EnumPaymentMethodNullableFilter<"Expense"> | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.EnumSupplierPaymentChannelNullableFilter<"Expense"> | $Enums.SupplierPaymentChannel | null
   note?: Prisma.StringNullableFilter<"Expense"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Expense"> | Date | string
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
@@ -252,7 +260,8 @@ export type ExpenseOrderByWithRelationInput = {
   categoryId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
-  method?: Prisma.SortOrder
+  method?: Prisma.SortOrderInput | Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   store?: Prisma.StoreOrderByWithRelationInput
@@ -270,7 +279,8 @@ export type ExpenseWhereUniqueInput = Prisma.AtLeast<{
   categoryId?: Prisma.StringFilter<"Expense"> | string
   userId?: Prisma.StringFilter<"Expense"> | string
   amount?: Prisma.DecimalFilter<"Expense"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFilter<"Expense"> | $Enums.PaymentMethod
+  method?: Prisma.EnumPaymentMethodNullableFilter<"Expense"> | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.EnumSupplierPaymentChannelNullableFilter<"Expense"> | $Enums.SupplierPaymentChannel | null
   note?: Prisma.StringNullableFilter<"Expense"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Expense"> | Date | string
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
@@ -285,7 +295,8 @@ export type ExpenseOrderByWithAggregationInput = {
   categoryId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
-  method?: Prisma.SortOrder
+  method?: Prisma.SortOrderInput | Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.ExpenseCountOrderByAggregateInput
@@ -304,7 +315,8 @@ export type ExpenseScalarWhereWithAggregatesInput = {
   categoryId?: Prisma.StringWithAggregatesFilter<"Expense"> | string
   userId?: Prisma.StringWithAggregatesFilter<"Expense"> | string
   amount?: Prisma.DecimalWithAggregatesFilter<"Expense"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodWithAggregatesFilter<"Expense"> | $Enums.PaymentMethod
+  method?: Prisma.EnumPaymentMethodNullableWithAggregatesFilter<"Expense"> | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.EnumSupplierPaymentChannelNullableWithAggregatesFilter<"Expense"> | $Enums.SupplierPaymentChannel | null
   note?: Prisma.StringNullableWithAggregatesFilter<"Expense"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Expense"> | Date | string
 }
@@ -312,7 +324,8 @@ export type ExpenseScalarWhereWithAggregatesInput = {
 export type ExpenseCreateInput = {
   id?: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   store: Prisma.StoreCreateNestedOneWithoutExpensesInput
@@ -327,7 +340,8 @@ export type ExpenseUncheckedCreateInput = {
   categoryId: string
   userId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutExpenseInput
@@ -336,7 +350,8 @@ export type ExpenseUncheckedCreateInput = {
 export type ExpenseUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   store?: Prisma.StoreUpdateOneRequiredWithoutExpensesNestedInput
@@ -351,7 +366,8 @@ export type ExpenseUncheckedUpdateInput = {
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutExpenseNestedInput
@@ -363,7 +379,8 @@ export type ExpenseCreateManyInput = {
   categoryId: string
   userId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
 }
@@ -371,7 +388,8 @@ export type ExpenseCreateManyInput = {
 export type ExpenseUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -382,7 +400,8 @@ export type ExpenseUncheckedUpdateManyInput = {
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -409,6 +428,7 @@ export type ExpenseCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
   method?: Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -424,6 +444,7 @@ export type ExpenseMaxOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
   method?: Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -435,6 +456,7 @@ export type ExpenseMinOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
   method?: Prisma.SortOrder
+  paymentChannel?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -588,7 +610,8 @@ export type ExpenseUncheckedUpdateManyWithoutCategoryNestedInput = {
 export type ExpenseCreateWithoutStoreInput = {
   id?: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   category: Prisma.ExpenseCategoryCreateNestedOneWithoutExpensesInput
@@ -601,7 +624,8 @@ export type ExpenseUncheckedCreateWithoutStoreInput = {
   categoryId: string
   userId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutExpenseInput
@@ -642,7 +666,8 @@ export type ExpenseScalarWhereInput = {
   categoryId?: Prisma.StringFilter<"Expense"> | string
   userId?: Prisma.StringFilter<"Expense"> | string
   amount?: Prisma.DecimalFilter<"Expense"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFilter<"Expense"> | $Enums.PaymentMethod
+  method?: Prisma.EnumPaymentMethodNullableFilter<"Expense"> | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.EnumSupplierPaymentChannelNullableFilter<"Expense"> | $Enums.SupplierPaymentChannel | null
   note?: Prisma.StringNullableFilter<"Expense"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Expense"> | Date | string
 }
@@ -650,7 +675,8 @@ export type ExpenseScalarWhereInput = {
 export type ExpenseCreateWithoutUserInput = {
   id?: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   store: Prisma.StoreCreateNestedOneWithoutExpensesInput
@@ -663,7 +689,8 @@ export type ExpenseUncheckedCreateWithoutUserInput = {
   storeId: string
   categoryId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutExpenseInput
@@ -698,7 +725,8 @@ export type ExpenseUpdateManyWithWhereWithoutUserInput = {
 export type ExpenseCreateWithoutCashMovementInput = {
   id?: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   store: Prisma.StoreCreateNestedOneWithoutExpensesInput
@@ -712,7 +740,8 @@ export type ExpenseUncheckedCreateWithoutCashMovementInput = {
   categoryId: string
   userId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
 }
@@ -736,7 +765,8 @@ export type ExpenseUpdateToOneWithWhereWithoutCashMovementInput = {
 export type ExpenseUpdateWithoutCashMovementInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   store?: Prisma.StoreUpdateOneRequiredWithoutExpensesNestedInput
@@ -750,7 +780,8 @@ export type ExpenseUncheckedUpdateWithoutCashMovementInput = {
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -758,7 +789,8 @@ export type ExpenseUncheckedUpdateWithoutCashMovementInput = {
 export type ExpenseCreateWithoutCategoryInput = {
   id?: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   store: Prisma.StoreCreateNestedOneWithoutExpensesInput
@@ -771,7 +803,8 @@ export type ExpenseUncheckedCreateWithoutCategoryInput = {
   storeId: string
   userId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
   cashMovement?: Prisma.CashMovementUncheckedCreateNestedOneWithoutExpenseInput
@@ -808,7 +841,8 @@ export type ExpenseCreateManyStoreInput = {
   categoryId: string
   userId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
 }
@@ -816,7 +850,8 @@ export type ExpenseCreateManyStoreInput = {
 export type ExpenseUpdateWithoutStoreInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   category?: Prisma.ExpenseCategoryUpdateOneRequiredWithoutExpensesNestedInput
@@ -829,7 +864,8 @@ export type ExpenseUncheckedUpdateWithoutStoreInput = {
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutExpenseNestedInput
@@ -840,7 +876,8 @@ export type ExpenseUncheckedUpdateManyWithoutStoreInput = {
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -850,7 +887,8 @@ export type ExpenseCreateManyUserInput = {
   storeId: string
   categoryId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
 }
@@ -858,7 +896,8 @@ export type ExpenseCreateManyUserInput = {
 export type ExpenseUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   store?: Prisma.StoreUpdateOneRequiredWithoutExpensesNestedInput
@@ -871,7 +910,8 @@ export type ExpenseUncheckedUpdateWithoutUserInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutExpenseNestedInput
@@ -882,7 +922,8 @@ export type ExpenseUncheckedUpdateManyWithoutUserInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -892,7 +933,8 @@ export type ExpenseCreateManyCategoryInput = {
   storeId: string
   userId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  method: $Enums.PaymentMethod
+  method?: $Enums.PaymentMethod | null
+  paymentChannel?: $Enums.SupplierPaymentChannel | null
   note?: string | null
   createdAt?: Date | string
 }
@@ -900,7 +942,8 @@ export type ExpenseCreateManyCategoryInput = {
 export type ExpenseUpdateWithoutCategoryInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   store?: Prisma.StoreUpdateOneRequiredWithoutExpensesNestedInput
@@ -913,7 +956,8 @@ export type ExpenseUncheckedUpdateWithoutCategoryInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cashMovement?: Prisma.CashMovementUncheckedUpdateOneWithoutExpenseNestedInput
@@ -924,7 +968,8 @@ export type ExpenseUncheckedUpdateManyWithoutCategoryInput = {
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  method?: Prisma.NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+  paymentChannel?: Prisma.NullableEnumSupplierPaymentChannelFieldUpdateOperationsInput | $Enums.SupplierPaymentChannel | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -938,6 +983,7 @@ export type ExpenseSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   userId?: boolean
   amount?: boolean
   method?: boolean
+  paymentChannel?: boolean
   note?: boolean
   createdAt?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
@@ -953,6 +999,7 @@ export type ExpenseSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   userId?: boolean
   amount?: boolean
   method?: boolean
+  paymentChannel?: boolean
   note?: boolean
   createdAt?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
@@ -967,6 +1014,7 @@ export type ExpenseSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   userId?: boolean
   amount?: boolean
   method?: boolean
+  paymentChannel?: boolean
   note?: boolean
   createdAt?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
@@ -981,11 +1029,12 @@ export type ExpenseSelectScalar = {
   userId?: boolean
   amount?: boolean
   method?: boolean
+  paymentChannel?: boolean
   note?: boolean
   createdAt?: boolean
 }
 
-export type ExpenseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storeId" | "categoryId" | "userId" | "amount" | "method" | "note" | "createdAt", ExtArgs["result"]["expense"]>
+export type ExpenseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storeId" | "categoryId" | "userId" | "amount" | "method" | "paymentChannel" | "note" | "createdAt", ExtArgs["result"]["expense"]>
 export type ExpenseInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   category?: boolean | Prisma.ExpenseCategoryDefaultArgs<ExtArgs>
@@ -1017,7 +1066,8 @@ export type $ExpensePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     categoryId: string
     userId: string
     amount: runtime.Decimal
-    method: $Enums.PaymentMethod
+    method: $Enums.PaymentMethod | null
+    paymentChannel: $Enums.SupplierPaymentChannel | null
     note: string | null
     createdAt: Date
   }, ExtArgs["result"]["expense"]>
@@ -1453,6 +1503,7 @@ export interface ExpenseFieldRefs {
   readonly userId: Prisma.FieldRef<"Expense", 'String'>
   readonly amount: Prisma.FieldRef<"Expense", 'Decimal'>
   readonly method: Prisma.FieldRef<"Expense", 'PaymentMethod'>
+  readonly paymentChannel: Prisma.FieldRef<"Expense", 'SupplierPaymentChannel'>
   readonly note: Prisma.FieldRef<"Expense", 'String'>
   readonly createdAt: Prisma.FieldRef<"Expense", 'DateTime'>
 }

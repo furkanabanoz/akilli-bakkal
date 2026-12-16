@@ -1,5 +1,11 @@
-
 "use server";
+
+import { createHash as paymentHash } from "node:crypto";
+
+
+
+import { requireOperationalAccounting } from "@/lib/accounting/status";
+import { postSupplierPaymentAccounting } from "@/lib/accounting/supplier-payment";
 
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
@@ -141,20 +147,87 @@ export async function deleteArchivedSupplier(formData: FormData) {
 export async function recordSupplierPayment(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
   const supplierId = field(formData, "supplierId", 200);
+  const idempotencyKey = field(formData, "idempotencyKey", 36);
   const amount = parseAmount(field(formData, "amount", 32));
   const methodValue = field(formData, "method", 16);
   const note = field(formData, "note", 300);
-  const method =
-    methodValue === "CASH" || methodValue === "CARD" ? methodValue : null;
+  const channel =
+    methodValue === "CASH" ||
+    methodValue === "BANK_TRANSFER" ||
+    methodValue === "DEBIT_CARD" ||
+    methodValue === "CREDIT_CARD"
+      ? methodValue
+      : null;
 
-  if (!supplierId || !amount?.greaterThan(0) || !method) {
+  const method =
+    channel === "CASH" ? "CASH" :
+    channel === "BANK_TRANSFER" ? null :
+    channel ? "CARD" : null;
+
+  if (
+    !supplierId ||
+    !amount?.greaterThan(0) ||
+    !channel ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)
+  ) {
     redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=validation`);
+  }
+
+  const requestFingerprint = paymentHash("sha256")
+    .update(JSON.stringify({
+      supplierId,
+      userId: user.id,
+      amount: amount.toFixed(2),
+      channel,
+      note,
+    }))
+    .digest("hex");
+
+  const idempotencyWhere = {
+    storeId_idempotencyKey: {
+      storeId: user.storeId,
+      idempotencyKey,
+    },
+  };
+
+  const existing = await prisma.supplierLedgerEntry.findUnique({
+    where: idempotencyWhere,
+  });
+
+  if (existing) {
+    if (
+      existing.supplierId === supplierId &&
+      existing.userId === user.id &&
+      existing.requestFingerprint === requestFingerprint
+    ) {
+      redirect(`/suppliers/${supplierId}?payment=1`);
+    }
+
+    redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
   }
 
   let paid: boolean;
 
   try {
     paid = await prisma.$transaction(async (tx) => {
+      await requireOperationalAccounting(tx, user.storeId);
+
+      const repeated = await tx.supplierLedgerEntry.findUnique({
+        where: idempotencyWhere,
+      });
+
+      if (repeated) {
+        if (
+          repeated.supplierId === supplierId &&
+          repeated.userId === user.id &&
+          repeated.requestFingerprint === requestFingerprint
+        ) {
+          return true;
+        }
+
+        throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
+      }
+
       const updated = await tx.supplier.updateMany({
         where: {
           id: supplierId,
@@ -182,25 +255,47 @@ export async function recordSupplierPayment(formData: FormData) {
           type: "PAYMENT",
           amount: amount.negated(),
           balanceAfter: supplier.balance,
+          idempotencyKey,
+          requestFingerprint,
+          paymentChannel: channel,
           method,
           note: note || null,
         },
         select: { id: true },
       });
 
-      await createCashMovement(tx, {
+      if (channel === "CASH") {
+        await createCashMovement(tx, {
+          storeId: user.storeId,
+          userId: user.id,
+          type: "SUPPLIER_PAYMENT",
+          method: "CASH",
+          amount: amount.negated(),
+          supplierLedgerEntryId: entry.id,
+          note,
+        });
+      }
+
+      await postSupplierPaymentAccounting(tx, {
         storeId: user.storeId,
         userId: user.id,
-        type: "SUPPLIER_PAYMENT",
-        method,
-        amount: amount.negated(),
-        supplierLedgerEntryId: entry.id,
-        note,
+        ledgerEntryId: entry.id,
+        supplierId,
+        amount,
+        channel,
       });
 
       return true;
     });
   } catch (error) {
+
+    if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
+      redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
+    }
+
+    if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
+      redirect("/cash?error=accountingTransition");
+    }
     if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
       redirect("/cash?error=session-required");
     }
@@ -210,6 +305,9 @@ export async function recordSupplierPayment(formData: FormData) {
   if (!paid) {
     redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=balance`);
   }
+
+  revalidatePath("/accounting");
+  revalidatePath("/cash");
 
   revalidatePath("/suppliers");
   revalidatePath(`/suppliers/${supplierId}`);
