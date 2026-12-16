@@ -56,6 +56,7 @@ import { recordSupplierPayment } from "@/app/(workspace)/suppliers/actions";
 import HomePage from "@/app/(workspace)/page";
 import { GET as searchCustomers } from "@/app/api/customers/search/route";
 import { GET as searchProducts } from "@/app/api/products/search/route";
+import { GET as getOfflineCatalog } from "@/app/api/offline/catalog/route";
 import { GET as exportReports } from "@/app/(workspace)/reports/export/route";
 import ReportsPage from "@/app/(workspace)/reports/page";
 
@@ -96,7 +97,11 @@ function formData(values: Record<string, string | string[]>) {
 
 function signIn(user: TestUser, authVersion = user.authVersion) {
   authState.session = {
-    user: { id: user.id, authVersion },
+    user: {
+      id: user.id,
+      storeId: user.storeId,
+      authVersion,
+    },
   };
 }
 
@@ -2564,6 +2569,71 @@ describe("PostgreSQL commerce workflows", () => {
       createExpenseCategory(formData({ name: "Stale session category" })),
       "/login",
     );
+  });
+
+  it("protects the offline catalog API against unauthenticated and invalid users", async () => {
+    const data = await createFixture();
+
+    authState.session = undefined;
+    const anonymous = await getOfflineCatalog();
+    expect(anonymous.status).toBe(401);
+
+    await prisma.user.update({
+      where: { id: data.owner.id },
+      data: { active: false },
+    });
+
+    signIn(data.owner);
+    const inactive = await getOfflineCatalog();
+    expect(inactive.status).toBe(401);
+
+    await prisma.user.update({
+      where: { id: data.owner.id },
+      data: { active: true },
+    });
+
+    signIn(data.owner, data.owner.authVersion + 1);
+    const stale = await getOfflineCatalog();
+    expect(stale.status).toBe(401);
+  });
+
+  it("returns only the authenticated store catalog", async () => {
+    const own = await createFixture();
+    const foreign = await createFixture();
+
+    authState.session = {
+      user: {
+        id: own.owner.id,
+        storeId: own.store.id,
+        authVersion: own.owner.authVersion,
+      },
+    };
+
+    const response = await getOfflineCatalog();
+
+    expect(response.status).toBe(200);
+
+    const body = await response.json();
+
+    expect(body.scope.storeId).toBe(own.store.id);
+    expect(body.scope.userId).toBe(own.owner.id);
+
+    expect(
+      body.products.some(
+        (product: { id: string }) => product.id === own.product.id,
+      ),
+    ).toBe(true);
+
+    expect(
+      body.products.some(
+        (product: { id: string }) => product.id === foreign.product.id,
+      ),
+    ).toBe(false);
+
+    expect(body.categories).toBeDefined();
+    expect(body.cashSession).toBeNull();
+    expect(body.customers).toBeUndefined();
+    expect(body.suppliers).toBeUndefined();
   });
 
   it("returns unauthorized for stale API sessions and applies the database rate limit", async () => {
