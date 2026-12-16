@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#65f52b"/>
+      <stop offset="55%" stop-color="#00b83b"/>
+      <stop offset="100%" stop-color="#005c35"/>
+    </linearGradient>
+    <linearGradient id="cart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#d9ffe6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M92 174h55l32 175q5 25 31 25h177"
+        fill="none" stroke="white" stroke-width="25"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M163 220h260l-32 119H187z"
+        fill="url(#cart)" stroke="white" stroke-width="12"
+        stroke-linejoin="round"/>
+  <path d="M230 201c-5-42 37-68 69-39 16-40 67-30 65 9"
+        fill="none" stroke="#075b32" stroke-width="15"
+        stroke-linecap="round"/>
+  <path d="M248 285l40-48 40 48h-25l-15-19-16 19z"
+        fill="#009b43"/>
+  <circle cx="220" cy="390" r="23" fill="white"/>
+  <circle cx="369" cy="390" r="23" fill="white"/>
+  <path d="M205 160l-8-30 31 12 13 29z" fill="#ef4444"/>
+  <path d="M282 153l23-53 34 14-17 58z" fill="#ffb323"/>
+  <path d="M354 159l20-31 34 13-15 39z" fill="#60c9ff"/>
+</svg>

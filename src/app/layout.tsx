@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
@@ -14,12 +15,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Akıllı Bakkal",
   title: {
-    default: "Akıllı Bakkal",
+    default: "Akıllı Bakkal | Akıllı Market Yönetimi",
     template: "%s | Akıllı Bakkal",
   },
   description:
-    "Satış, stok, müşteri ve kasa yönetimi tek bir yerde.",
+    "Satış, stok, müşteri, ürün ve kasa yönetimini tek bir platformda kolayca yönetin.",
+  icons: {
+    icon: [
+      {
+        url: "/icon.svg",
+        type: "image/svg+xml",
+      },
+    ],
+    shortcut: "/icon.svg",
+  },
 };
 
 const themeInitializationScript = `
