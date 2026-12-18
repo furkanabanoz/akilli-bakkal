@@ -8,6 +8,7 @@ import net from "node:net";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
+import { Client } from "pg";
 import { backupDirectory, encryptionKey, openArchive, postgresEnvironment, verifyArchive, type BackupManifest } from "../src/lib/backup/archive";
 
 const execute = promisify(execFile);
@@ -79,6 +80,30 @@ async function main() {
     const result = await execute(binary("psql"), ["-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"], { env, windowsHide: true });
     const tables = Number(result.stdout.trim());
     if (!Number.isInteger(tables) || tables < 1) throw new Error("RESTORE_NO_PUBLIC_TABLES");
+    if (process.argv.includes("--check-migrations")) {
+      stage = "isolated-migration-preservation";
+      const client = new Client({ host: "127.0.0.1", port, user: "backup_verify", password, database: "postgres", ssl: false });
+      await client.connect();
+      try {
+        const existing = (await client.query<{ tablename: string }>("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename")).rows;
+        const snapshot = async () => {
+          const rows = [];
+          for (const { tablename } of existing) {
+            const quoted = '"' + tablename.replaceAll('"', '""') + '"';
+            const value = await client.query(`SELECT count(*)::text AS count, md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY md5(to_jsonb(t)::text)), '')) AS hash FROM public.${quoted} t`);
+            rows.push({ table: tablename, ...value.rows[0] });
+          }
+          return JSON.stringify(rows);
+        };
+        const before = await snapshot();
+        const connection = `postgresql://backup_verify:${password}@127.0.0.1:${port}/postgres?sslmode=disable`;
+        const cli = path.resolve("node_modules/prisma/build/index.js");
+        await execute(process.execPath, [cli, "migrate", "deploy"], { env: { ...process.env, DIRECT_URL: connection, DATABASE_URL: connection }, windowsHide: true });
+        if (await snapshot() !== before) throw new Error("MIGRATION_EXISTING_DATA_CHANGED");
+        await writeFile(path.join(directory, `${id}.migration-check.json`), JSON.stringify({ verifiedAt: new Date().toISOString(), preservedTables: existing.length, existingRowsUnchanged: true }, null, 2), { mode: 0o600 });
+        console.log(JSON.stringify({ isolatedMigrationsVerified: true, preservedTables: existing.length, existingRowsUnchanged: true }));
+      } finally { await client.end(); }
+    }
     manifest.restoreVerifiedAt = new Date().toISOString();
     await writeFile(`${metadata}.partial`, JSON.stringify(manifest, null, 2), { mode: 0o600 });
     await renameMetadata(`${metadata}.partial`, metadata);

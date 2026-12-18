@@ -1,7 +1,8 @@
 param(
   [ValidateSet('manual', 'daily', 'weekly', 'monthly')][string]$Kind = 'manual',
   [ValidateSet('Backup', 'Verify')][string]$Action = 'Backup',
-  [string]$BackupId
+  [string]$BackupId,
+  [switch]$CheckMigrations
 )
 $ErrorActionPreference = 'Stop'
 $projectDirectory = Split-Path -Parent $PSScriptRoot
@@ -35,7 +36,8 @@ try {
   }
   if ($Action -eq 'Verify') {
     if ($BackupId -notmatch '^[\dTZ-]+-[a-f0-9]{12}$') { throw 'BACKUP_INVALID_ID' }
-    & npx.cmd --no-install tsx scripts/verify-backup-restore.ts $BackupId
+    if ($CheckMigrations) { & npx.cmd --no-install tsx scripts/verify-backup-restore.ts $BackupId --check-migrations }
+    else { & npx.cmd --no-install tsx scripts/verify-backup-restore.ts $BackupId }
   } else {
     & npx.cmd --no-install tsx scripts/backup-database.ts $Kind
   }

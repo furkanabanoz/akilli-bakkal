@@ -1,0 +1,16 @@
+export const countMessages: Record<string, string> = {
+  COUNT_PRODUCT_CHANGED: "Ürün birimi değişti veya eski taslakta birim bilgisi eksik. Güncel stoğu alıp yeniden sayın.",
+  COUNT_TITLE_REQUIRED: "Sayım adı girin (en fazla 120 karakter).",
+  COUNT_NO_PRODUCTS: "Seçilen kapsamda aktif ürün bulunamadı.",
+  COUNT_SELECT_CATEGORY: "2000'den fazla ürün var; daha küçük kategori bazlı sayım açın.",
+  COUNT_INVALID_CATEGORY: "Kategori bu mağazada bulunamadı.",
+  COUNT_VERSION_CHANGED: "Sayım başka bir sekmede değişti. Güncel değerleri kontrol ederek yeniden deneyin.",
+  COUNT_NOT_DRAFT: "Bu sayım artık taslak değil; değiştirilemez.",
+  COUNT_INCOMPLETE: "Onaydan önce tüm ürünlerin sayılan miktarını kaydedin. Satır filtreleri sayım kapsamını daraltmaz.",
+  COUNT_INVALID_QUANTITY: "Sıfır veya daha büyük geçerli miktar/maliyet girin.",
+  COUNT_INVALID_PIECE_QUANTITY: "Adet ürünler için tam sayı girin.",
+  COUNT_CONFIRM_REQUIRED: "İşlemi onay kutusuyla doğrulayın.",
+  STOCK_CHANGED: "Sayım sırasında stok değişti. Etkilenen satırda güncel stoğu alıp ürünü yeniden sayın; henüz stok değiştirilmedi.",
+  STOCK_COUNT_COST_REQUIRED: "Sayım fazlası için birim maliyet girin.",
+  COUNT_SAVE_FAILED: "İşlem tamamlanamadı. Sayım kayıtları korunuyor; yeniden deneyin.",
+};
