@@ -55,19 +55,19 @@
 }
 
 :root {
-  --brand-50: oklch(0.97 0.02 255);
-  --brand-100: oklch(0.93 0.04 255);
-  --brand-500: oklch(0.59 0.19 255);
-  --brand-600: oklch(0.52 0.2 255);
-  --brand-700: oklch(0.45 0.18 255);
-  --brand-800: oklch(0.37 0.14 255);
-  --background: oklch(0.985 0.006 255);
+  --brand-50: #effaf5;
+  --brand-100: #d3f4e5;
+  --brand-500: #09845e;
+  --brand-600: #057550;
+  --brand-700: #075e44;
+  --brand-800: #104c39;
+  --background: #f5f7f8;
   --foreground: oklch(0.19 0.025 255);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.19 0.025 255);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.19 0.025 255);
-  --primary: oklch(0.5 0.2 255);
+  --primary: var(--brand-600);
   --primary-foreground: oklch(0.99 0.003 255);
   --secondary: oklch(0.95 0.012 255);
   --secondary-foreground: oklch(0.25 0.035 255);
@@ -84,7 +84,7 @@
   --chart-3: oklch(0.72 0.14 75);
   --chart-4: oklch(0.62 0.19 305);
   --chart-5: oklch(0.64 0.18 25);
-  --radius: 0.75rem;
+  --radius: 0.55rem;
   --sidebar: oklch(0.19 0.035 255);
   --sidebar-foreground: oklch(0.94 0.01 255);
   --sidebar-primary: oklch(0.59 0.19 255);
@@ -245,4 +245,64 @@
 .dark [class~="text-rose-700"],
 .dark [class~="text-red-700"] {
   color: oklch(0.78 0.14 25) !important;
+}
+
+/* Shared ERP surfaces. Keep print receipts and labels independent. */
+@media screen {
+  .dark {
+    --brand-50: #11362f;
+    --brand-100: #124437;
+    --brand-500: #54d6ab;
+    --brand-600: #087654;
+    --brand-700: #076044;
+    --brand-800: #104c39;
+    --primary: #087654;
+    --background: #10171e;
+    --card: #19232d;
+    --border: #354351;
+  }
+  body { font-variant-numeric: tabular-nums; }
+  main { min-width: 0; overflow-wrap: anywhere; }
+  main :is(h1,h2,h3) { text-wrap: balance; letter-spacing: -.02em; }
+  main :is(.rounded-3xl,.rounded-2xl):not(button,a) { border-radius: .875rem; }
+  main :is(.shadow-lg,.shadow-xl):not([role="dialog"]) { box-shadow: 0 3px 14px #0f172a0d; }
+  main table { font-size: .84375rem; line-height: 1.4; }
+  main table :is(th,td) { padding-block: .625rem; }
+  main table th { font-size: .75rem; font-weight: 600; }
+  main thead { background-color: var(--muted); color: var(--muted-foreground); }
+  main tbody tr:is(:hover,:focus-within) { background-color: color-mix(in srgb,var(--brand-500) 7%,transparent); }
+  :where(button,select,summary,[role="button"]):not(:disabled) { cursor: pointer; }
+  :is(a,button,summary,input,select,textarea,[tabindex]):focus-visible {
+    outline: 3px solid light-dark(#047857,#5ee2bc) !important;
+    outline-offset: 2px;
+    scroll-margin-block: 5rem;
+  }
+  :is(input,textarea,select) { max-width: 100%; min-width: 0; }
+  input[type=file]::file-selector-button {
+    background: var(--muted); color: var(--foreground); border: 1px solid var(--border);
+    border-radius: .5rem; padding: .5rem .75rem; margin-inline-end: .75rem; cursor: pointer;
+  }
+  .dark :is(.bg-slate-100,.bg-zinc-50,.bg-neutral-50) { background-color: var(--muted); }
+  .dark :is(.text-slate-800,.text-slate-700,.text-zinc-900,.text-neutral-900) { color: var(--foreground); }
+  .dark :is(.text-slate-600,.text-slate-500,.text-slate-400,.text-zinc-500) { color: #b7c5d3; }
+  .dark :is(.border-slate-100,.border-slate-300,.border-zinc-200) { border-color: var(--border); }
+  .dark :is(.text-emerald-600,.text-emerald-900,.text-brand-700,.text-brand-600) { color: #76e4bf; }
+  .dark :is(.text-red-600,.text-red-800,.text-rose-600) { color: #ffafb6; }
+  .dark :is(.text-amber-900,.text-amber-600) { color: #ffda92; }
+  .dark :is(.hover\:bg-slate-50,.hover\:bg-gray-100):hover { background-color: var(--muted); }
+}
+@media screen and (max-width: 639px) {
+  main :is(.p-8,.p-6,.p-5,.px-8,.px-6,.px-5) { padding-inline: .875rem; }
+  main :is(form,fieldset,section,article,.grid > *) { min-width: 0; }
+  main :is(input:not([type=checkbox],[type=radio]),select,textarea) { font-size: 1rem; }
+  main :is(button,a).inline-flex { min-height: 2.5rem; }
+  main table :is(th,td) { padding-inline: .75rem; overflow-wrap: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media screen {
+  .dark :is([class~="bg-slate-50/80"],[class~="bg-white/70"],[class~="bg-white/95"]) { background-color: var(--muted); }
+  .dark :is([class~="bg-emerald-50/30"],[class~="bg-emerald-50/50"],[class~="bg-emerald-50/60"]) { background-color: #12362f; }
+  .dark :is(input,textarea)::placeholder { color: #a9bac9; }
 }
