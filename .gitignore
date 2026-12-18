@@ -13,6 +13,8 @@
 /.next/
 /out/
 /build/
+/public/offline-pos.js
+/public/offline-pos.css
 /.vercel/
 
 # Environment variables and secrets
@@ -56,6 +58,9 @@ Thumbs.db
 *.pfx
 
 # Local backups
+/backups/encrypted/
+*.akbackup
+/backups/migration-review-*/
 *.bak
 *.backup
 akilli_bakkal_backup.dump
