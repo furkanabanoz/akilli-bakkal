@@ -39,7 +39,7 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
             expect.soft(overflow, route+" "+width+" "+dark).toBeLessThanOrEqual(0);
             if (process.env.UI_AXE && (width === 390 || width === 1440)) {
               const violations = await page.evaluate(async () => {
-                const engine = (window as Window & {axe: typeof axe}).axe;
+                const engine = (window as unknown as Window & {axe: typeof axe}).axe;
                 const result = await engine.run(document, {
                   runOnly: {type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]},
                   resultTypes:["violations"]
