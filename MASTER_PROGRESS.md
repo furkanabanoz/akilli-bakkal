@@ -19,7 +19,7 @@ Kaynak: 18 Aralık 2026 tarihli kullanıcının Ultimate Master ERP talimatı. M
 | --- | --- |
 | 0 — Mevcut durum, gereksinimler ve plan | Tamamlandı; ayrıntılı modül denetimleri kendi aşamalarında |
 | 1 — Offline yeniden açılış/kurtarma/senkronizasyon | Tamamlandı; hedefli tarayıcı ve kuyruk testleri geçti |
-| 2 — Yedekleme ve kurtarma yönetimi | Devam ediyor; hedef scheduler ortamı kullanıcıya soruldu |
+| 2 — Yedekleme ve kurtarma yönetimi | Şifreli CLI, OWNER ekranı ve izole public geri yükleme doğrulandı; gerçek scheduler kurulumu ortam yanıtını bekliyor |
 | 3 — Stok sayımı/fire/parti/koli/öneriler | Bekliyor |
 | 4 — Veresiye/limit/vade/ekstre | Bekliyor |
 | 5 — Fiyatlandırma/geçmiş/kampanyalar | Bekliyor |
@@ -57,3 +57,12 @@ Git: başlangıçtaki 135 dosyalık önceki çalışma ağacını kontrolsüz te
 ## Sıradaki iş
 
 Aşama 2: mevcut yedekleme scriptini güvenli, şifreli, doğrulanabilir ve tekrarlanabilir yönetime dönüştür; geçmiş/OWNER ekranı, scheduler kurulum dosyaları ve izole geri yükleme kontrolü ekle. Scheduler hedefi yanıtı beklenirken ortam bağımsız kod ve güvenli testler ilerletilecek. Çalışan gerçek scheduler doğrulanmadan otomatik yedek çalışıyor denmeyecek.
+
+## Aşama 2 doğrulama kaydı
+
+- AES-256-GCM akış şifreleme, iki SHA-256, tam pg_restore SQL çözümleme, özel dizin, ortak dizin kilidi, hata geçmişi, isteğe bağlı doğrulanan ayna ve açıkça etkinleştirilen saklama politikası eklendi. Eski düz yedek CLI güvenli girişe dönüştürüldü. DPAPI Windows sarmalayıcısı isteğe bağlıdır; taşınabilir harici anahtar desteklenir. Anahtar/bağlantı loglanmaz. Supabase harici dosyaları ve senkronize edilmemiş tarayıcı satışları kapsam dışıdır.
+- OWNER `/accounting/backups` ekranı ve muhasebe bağlantısı eklendi. Manuel CLI hazır; production restore API yok. Scheduler için günlük/haftalık/aylık kurulum komutları belgeli ancak hiçbir gerçek görev kurulmadı. Ortam yanıtı bekleniyor. DPAPI tek başına hesap/işletim sistemi kaybına karşı taşınabilir felaket kurtarma değildir.
+- Gerçek veritabanından yalnızca okuma ile alınan yeni şifreli yedek: `2026-12-18T01-13-51-173Z-fca31c660728`; 574158 bayt; SHA-256 `9235cf12ff52d1f78616becacbf30daf891f22090748587164760699b8babe2b`. 01:23:42Z izole loopback/SCRAM PostgreSQL public geri yüklemesi başarılı: 36 tablo. Canlıya yazılmadı. Tam yönetilen Supabase şemalarının geri yüklenebilirliği bu testin iddiası değildir.
+- İlk doğrulamalarda Windows pg_ctl pipe bekleme sorunu, eksik pg_restore çıktı parametresi ve bir ChildProcess TypeScript tipi hatası bulundu; düzeltildi ve ilgili kontroller tekrar çalıştırıldı. Son TypeScript ve hedefli ESLint başarılı. İki şifreleme güvenlik testi başarılı (roundtrip, yanlış anahtar, bozulan arşiv, public dizin reddi, anahtar ve bağlantı sınırları).
+- Sunucu migration'ı yok. Önceden var olan finansal kayıtlar değiştirilmedi. Aşama 1 yeni dosyalar commit'i `4118c79`; mevcut kirli dosyalardaki entegrasyonlar korunuyor.
+- Sıradaki: mevcut stok sayımı/fire servislerini yeniden kullanarak stok aşamasındaki eksikleri tamamlamak; scheduler hedefi yanıtı geldiğinde güvenli kurulumunu ayrıca ele almak.
