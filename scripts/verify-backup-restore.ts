@@ -86,11 +86,18 @@ async function main() {
       await client.connect();
       try {
         const existing = (await client.query<{ tablename: string }>("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename")).rows;
+        const columns = (await client.query<{ table_name: string; column_name: string; data_type: string }>("SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' ORDER BY table_name, ordinal_position")).rows;
         const snapshot = async () => {
           const rows = [];
           for (const { tablename } of existing) {
             const quoted = '"' + tablename.replaceAll('"', '""') + '"';
-            const value = await client.query(`SELECT count(*)::text AS count, md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY md5(to_jsonb(t)::text)), '')) AS hash FROM public.${quoted} t`);
+            // Compare all original columns, not newly added NULL/default columns. Numeric
+            // trim_scale canonicalizes insignificant zeros without converting through float.
+            const projection = columns.filter(column => column.table_name === tablename).map(column => {
+              const name = '"' + column.column_name.replaceAll('"', '""') + '"';
+              return column.data_type === "numeric" ? `trim_scale(${name}) AS ${name}` : name;
+            }).join(", ");
+            const value = await client.query(`SELECT count(*)::text AS count, md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY md5(to_jsonb(t)::text)), '')) AS hash FROM (SELECT ${projection} FROM public.${quoted}) t`);
             rows.push({ table: tablename, ...value.rows[0] });
           }
           return JSON.stringify(rows);
