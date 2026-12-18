@@ -1,0 +1,59 @@
+# Akıllı Bakkal — Ultimate ERP ilerleme kaydı
+
+## Hedef ve güvenlik sınırları
+
+Kaynak: 18 Aralık 2026 tarihli kullanıcının Ultimate Master ERP talimatı. Mevcut uygulama geliştirilecek; yeniden yazılmayacak. Online nakit/kart/veresiye/çoklu ödeme korunacak; offline finansal işlemler yalnızca nakit/veresiye satış olacak. Cihaz kaydı, WebAuthn ve PIN geri getirilmeyecek. Gerçek iş verisi silinmeyecek; gerçek veritabanında test satışı/tahsilatı yapılmayacak. Güvenli migration'lar ancak güncel yedek, bütünlük ve izole doğrulama sonrasında uygulanabilir. Deployment/push yapılmayacak.
+
+## Başlangıç durumu
+
+- Branch: `local-guncel`; başlangıçta 135 değişmiş/izlenmeyen dosya. Önceki kullanıcı/ajan çalışmaları korunacak; kontrolsüz git add yapılmayacak.
+- Önceden uygulanmış 32 migration; son işlemde Prisma status/validate, favori tablosu ve kasa unique indeksi gerçek veritabanında doğrulandı. Yeni iş öncesinde durum yeniden kontrol edilecek.
+- Mevcut POS: çoklu sepet, kalıcı taslak, rezervasyon, nakit/kart/veresiye/çoklu ödeme, akıllı dağılım, favori/ürün paneli, birimli satış, borç göstergesi, hızlı online tahsilat.
+- Mevcut offline: Dexie katalog, stok rezervasyonu, kalıcı satış kuyruğu, idempotency, sekmeler arası sahiplenme, otomatik retry/katalog mutabakatı ve belirsiz online satış kurtarma.
+- Eksik: tarayıcı yeniden açıldığında aynı POS'un PIN olmadan offline başlatılması. Eski statik giriş hâlâ eski kişisel doğrulayıcı bileşenine bağlı; mevcut worker yalnızca bilgi sayfasına düşüyor.
+- Mevcut muhasebe/alış/stok/cari/kasa/rapor/personel modülleri var; yeni master kapsamındaki tamamlanma durumları ilgili aşamada kod ve testlerle doğrulanacak. Önceki testlerin başarılı olması yeni ERP özelliklerinin tamamlandığı anlamına gelmez.
+
+## Aşamalar
+
+| Aşama | Durum |
+| --- | --- |
+| 0 — Mevcut durum, gereksinimler ve plan | Tamamlandı; ayrıntılı modül denetimleri kendi aşamalarında |
+| 1 — Offline yeniden açılış/kurtarma/senkronizasyon | Tamamlandı; hedefli tarayıcı ve kuyruk testleri geçti |
+| 2 — Yedekleme ve kurtarma yönetimi | Devam ediyor; hedef scheduler ortamı kullanıcıya soruldu |
+| 3 — Stok sayımı/fire/parti/koli/öneriler | Bekliyor |
+| 4 — Veresiye/limit/vade/ekstre | Bekliyor |
+| 5 — Fiyatlandırma/geçmiş/kampanyalar | Bekliyor |
+| 6 — Tedarikçi/sipariş/teslim/iade | Bekliyor |
+| 7 — Muhasebe ve mutabakat/raporlar | Bekliyor |
+| 8 — Kasa/gider/bütçe | Bekliyor |
+| 9 — Toplu ürün/barkod/etiket/çıktılar | Bekliyor |
+| 10 — İşletme göstergeleri/öneriler | Bekliyor |
+| 11 — Personel ve güvenlik denetimi | Bekliyor |
+| 12 — Arayüz ve performans | Bekliyor |
+| 13 — Kapsamlı regresyon/finansal doğrulama/build | Bekliyor |
+| 14 — Son rapor/kullanım kılavuzu/canlı hazırlık | Bekliyor |
+
+## Aşama 1 teknik kararları
+
+- Ayrı satış uygulaması kurulmayacak. Statik offline giriş, mevcut `PosTerminal` bileşenini ve aynı Dexie/kuyruk/taslak kodunu paketleyecek.
+- Service worker kişisel HTML/RSC/API yanıtı saklamayacak; yalnızca anonim POS kabuğu ve statik varlıklar cache'lenecek.
+- Önceden online giriş ve mağaza/kullanıcı kapsamı doğrulanmış katalog/açık kasa hazırlığı gerekli. Yerel bağlam sunucu kimlik kanıtı değildir; senkronizasyonda normal kullanıcı/rol/mağaza kontrolleri devam edecek.
+- Açık logout veya kullanıcı değişimi yerel açılış bağlamını geçersizleştirecek, ancak satış/sepet/kuyruk kayıtlarını silmeyecek. Gecikmiş eski kullanıcı async sonuçları yeni kullanıcının bağlamını yeniden oluşturamayacak.
+- Offline giriş yalnızca offline modda çalışacak; sunucu erişimi geri geldiğinde taslaklar kalıcılaştırılıp normal `/sales` sayfasına dönülecek. Online yetki süresi bitmişse normal sunucu authentication uygulanacak.
+- Veri tahliyesi, depolamanın kullanıcı tarafından silinmesi veya fiziksel cihaz arızası karşısında mutlak kurtarma garantisi verilmeyecek. Desteklenen tarayıcılarda persistent storage isteği değerlendirilecek.
+
+## Bu master görevin test/migration/commit kaydı
+
+Aşama 1: TypeScript ve hedefli ESLint başarılı. 9 hedefli offline test başarılı; son CacheStorage sınırı doğrulamasıyla cold-start testi ayrıca başarılı. Gerçek kalıcı Chromium profili offline kapatılıp açıldı, aynı `/sales` URL'sinde Nakit/Veresiye çalıştı, yanıt kaybı sonrası iki satış birer kez aktarıldı ve A/B taslak izolasyonu korundu. Backend bu browser testinde yerel HTTP fixture'dır; gerçek finansal doğruluk ayrı PostgreSQL testleri ve son regresyon kapsamındadır. Fiziksel elektrik kesintisi testi yapılmadı.
+
+İlk cold-start testi başarısızdı: online sayfaya erken dönüş in-flight sync isteğini kesiyor, kayıt 120 saniyelik stale süresini bekliyordu. Timeout artırılıp hata gizlenmedi; handoff ortak sync promise'ini ve taslak kaydını bekleyecek şekilde düzeltildi. Son test 7.2 saniyede başarılı oldu.
+
+Yeni sunucu migration'ı yok. IndexedDB v11 yalnızca yerel oturum bağlamı tablosunu ekler. Queue retry orijinal payload/kasa/kimlik/işlem anahtarını değiştirmez. SYNCHED kayıt yeniden açılmaz; yanlış kullanıcı ve eski deneme sürümü reddedilir.
+
+Aşama 1 dosyaları: `src/lib/offline/recovery-session.ts`, `db.ts`, `lock-personnel.ts`, `queue.ts`, `use-offline-catalog.ts`, `use-offline-sync.ts`, `use-sale-drafts.ts`; mevcut POS bileşeni; `src/offline-entry.tsx`, `scripts/build-offline-pos.mjs`, `public/sw.js`, `public/pos-offline.html`; `tests/offline/cold-start.spec.ts`, `storage.spec.ts`, `browser-entry.ts`; `.gitignore` ve `docs/offline-recovery.md`. Offline CSS artık aynı uygulama/Tailwind kaynaklarından üretilen artefakttır.
+
+Git: başlangıçtaki 135 dosyalık önceki çalışma ağacını kontrolsüz tek commit'e almamak için yeni recovery yardımcı/test/dokümantasyon dosyaları ayrı commit'lenecek. Önceden değiştirilmiş dosyalardaki entegrasyonlar silinmeden çalışma ağacında korunacak ve sonraki kapsam denetiminde ayrı ele alınacak. Gizli/yedek dosyalar commit'e alınmayacak.
+
+## Sıradaki iş
+
+Aşama 2: mevcut yedekleme scriptini güvenli, şifreli, doğrulanabilir ve tekrarlanabilir yönetime dönüştür; geçmiş/OWNER ekranı, scheduler kurulum dosyaları ve izole geri yükleme kontrolü ekle. Scheduler hedefi yanıtı beklenirken ortam bağımsız kod ve güvenli testler ilerletilecek. Çalışan gerçek scheduler doğrulanmadan otomatik yedek çalışıyor denmeyecek.
