@@ -7,6 +7,7 @@ import { approveStockCount, cancelStockCount, createStockCount, refreshStockCoun
 import { removeStock } from "@/lib/stock";
 import { ensureDefaultAccountsInTransaction } from "@/lib/accounting/accounts";
 import { createJournalEntry } from "@/lib/accounting/journal";
+import { recordStockWaste } from "@/lib/stock-waste";
 
 async function fixture() {
   const store = await prisma.store.create({ data: { name: `Count test ${randomUUID()}`, accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
@@ -101,5 +102,35 @@ describe("PostgreSQL stock-count documents", () => {
     await saveStockCountLine(prisma, data.actor, { id: data.count.id, lineId: data.lines[0].id, version: 3, countedQuantity: "8.5", confirmedUnitCost: "" });
     await approveStockCount(prisma, data.actor, { id: data.count.id, version: 4 });
     expect((await prisma.stockCountLine.findUniqueOrThrow({ where: { id: line.id } })).productNameSnapshot).toBe("Renamed product");
+  });
+
+  it("records a repeated waste request once and refuses payload changes with balanced stock expense", async () => {
+    const data = await fixture();
+    const input = { ...data.actor, productId: data.products[0].id, operationId: randomUUID(), quantity: "1", reason: "WASTE:THEFT", note: "Synthetic loss review" };
+    const [first, repeated] = await Promise.all([recordStockWaste(prisma, input), recordStockWaste(prisma, input)]);
+    expect(first.movementId).toBe(repeated.movementId);
+    await expect(recordStockWaste(prisma, { ...input, quantity: "2" })).rejects.toThrow("OPERATION_CHANGED");
+    expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: input.productId } })).quantity.toString()).toBe("9");
+    const movement = await prisma.stockMovement.findUniqueOrThrow({ where: { id: first.movementId } });
+    expect(movement.note).toContain("[ZAYI:THEFT]"); expect(movement.unitCost?.toString()).toBe("5");
+    expect(movement.valueChange?.toString()).toBe("-5");
+    expect(await prisma.auditEvent.count({ where: { storeId: data.store.id, action: "STOCK_WASTE" } })).toBe(1);
+    expect(await prisma.stockMovement.count({ where: { storeId: data.store.id, type: "MANUAL_OUT" } })).toBe(1);
+    const entries = await prisma.journalEntry.findMany({ where: { storeId: data.store.id }, include: { lines: true } });
+    expect(entries).toHaveLength(2);
+    for (const entry of entries) expect(entry.lines.reduce((sum, line) => sum.plus(line.debit).minus(line.credit), new Prisma.Decimal(0)).isZero()).toBe(true);
+  });
+
+  it("rolls waste back on journal failure and preserves role, stock and request-key validation", async () => {
+    const data = await fixture();
+    const input = { ...data.actor, productId: data.products[0].id, operationId: randomUUID(), quantity: "1", reason: "WASTE:SPOILAGE", note: "Synthetic spoiled goods" };
+    await expect(recordStockWaste(prisma, { ...input, userId: data.cashier.id })).rejects.toThrow("WASTE_FORBIDDEN");
+    await expect(recordStockWaste(prisma, { ...input, operationId: "" })).rejects.toThrow("INVALID_OPERATION");
+    await expect(recordStockWaste(prisma, { ...input, quantity: "11" })).rejects.toThrow("INSUFFICIENT_STOCK");
+    await prisma.chartOfAccount.updateMany({ where: { storeId: data.store.id, code: "689" }, data: { isActive: false } });
+    await expect(recordStockWaste(prisma, input)).rejects.toThrow();
+    expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: input.productId } })).quantity.toString()).toBe("10");
+    expect(await prisma.stockMovement.count({ where: { storeId: data.store.id, type: "MANUAL_OUT" } })).toBe(0);
+    expect(await prisma.auditEvent.count({ where: { storeId: data.store.id, action: "STOCK_WASTE" } })).toBe(0);
   });
 });
