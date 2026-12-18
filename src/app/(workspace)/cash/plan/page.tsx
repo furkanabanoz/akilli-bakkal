@@ -1,0 +1,79 @@
+import Link from "next/link";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
+import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
+import { breakEven, monthWindow } from "@/lib/monthly-plan";
+import { savePlan } from "./actions";
+
+export default async function PlanPage({ searchParams }: {
+  searchParams: Promise<{ month?: string; category?: string; error?: string; saved?: string }>
+}) {
+  const { storeId } = await requireWorkspaceRole(["OWNER","MANAGER"], "/cash/plan");
+  const query = await searchParams;
+  const month = typeof query.month === "string" && monthWindow(query.month) ? query.month
+    : new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit" }).format(new Date());
+  const { start, end, previous } = monthWindow(month)!;
+  const categoryId = typeof query.category === "string" && query.category || undefined;
+  const where = { storeId, createdAt: { gte: start, lt: end } };
+  const [plan, categories, totals, history] = await Promise.all([
+    prisma.monthlyPlan.findUnique({ where: { storeId_month: { storeId, month } } }),
+    prisma.expenseCategory.findMany({ where: { storeId }, orderBy: { name: "asc" },
+      include: { budgetLines: { where: { storeId, month: { in: [month, previous] } } } } }),
+    prisma.expense.groupBy({ by: ["categoryId"], where, _sum: { amount: true } }),
+    prisma.expense.findMany({ where: { ...where, categoryId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 101, include: { category: { select: { name: true } } } }),
+  ]);
+  const zero = new Prisma.Decimal(0);
+  const lines = categories.flatMap(c => c.budgetLines.filter(b => b.month === month));
+  const fixed = lines.reduce((s,b) => b.fixed ? s.plus(b.amount) : s, zero);
+  const planned = lines.reduce((s,b) => s.plus(b.amount), zero);
+  const actual = totals.reduce((s,t) => s.plus(t._sum.amount ?? 0), zero);
+  const target = breakEven(fixed.toString(), plan?.contributionPct?.toString());
+  const fields = "flex flex-wrap items-center gap-3 rounded-xl border p-3";
+  return <main className="mx-auto max-w-5xl space-y-4 p-5 [&_input]:rounded [&_input]:border [&_input]:p-1 [&_button]:underline">
+    <Link href="/cash">← Kasa</Link>
+    <h1 className="text-xl font-semibold">Aylık gider planı · {month}</h1>
+    <form className={fields}>
+      <label>Ay <input type="month" name="month" min="2020-01" max="2099-12" defaultValue={month} required /></label>
+      <select aria-label="Geçmiş kategorisi" name="category" defaultValue={categoryId}>
+        <option value="">Tüm giderler</option>
+        {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select><button>Göster</button>
+    </form>
+    {query.error && <p role="alert">Kategori, tutar ve oranı kontrol edin.</p>}
+    {query.saved && <p role="status">Plan kaydedildi. Ödeme yapılmadı.</p>}
+    <p>Ay bütçesi: {lines.length ? planned.toFixed(2) + " TL" : "Tanımsız"} · Gerçekleşen: {actual.toFixed(2)} TL</p>
+    {!!lines.length && actual.gt(planned) && <p role="alert">Bütçe {actual.minus(planned).toFixed(2)} TL aşıldı.</p>}
+    <form action={savePlan} className={fields} key={month}>
+      <input type="hidden" name="month" value={month} />
+      <input type="hidden" name="mode" value="goals" />
+      <label>Günlük satış hedefi (TL) <input name="dailyGoal" defaultValue={plan?.dailyGoal?.toString()} /></label>
+      <label>Aylık satış hedefi (TL) <input name="monthlyGoal" defaultValue={plan?.monthlyGoal?.toString()} /></label>
+      <label>Tahmini katkı payı (%) <input name="contributionPct" defaultValue={plan?.contributionPct?.toString()} /></label>
+      <button>Hedefleri kaydet</button>
+    </form>
+    <p>Planlanan sabit gider: {fixed.toFixed(2)} TL · {target ? "Tahmini aylık başabaş cirosu: " + target + " TL"
+      : "Başabaş tahmini için sabit gider ve pozitif katkı payı girin."}</p>
+    <p>Tekrarlanan kalemler sonraki ay taslak olarak gelir. Plan kaydı ödeme oluşturmaz.</p>
+    {categories.filter(c => c.active).map(c => {
+      const current = c.budgetLines.find(b => b.month === month);
+      const draft = current ?? c.budgetLines.find(b => b.month === previous && b.recurring);
+      const spent = totals.find(t => t.categoryId === c.id)?._sum.amount ?? zero;
+      return <form key={month + c.id} action={savePlan} className={fields}>
+        <input type="hidden" name="month" value={month} />
+        <input type="hidden" name="mode" value="expense" />
+        <input type="hidden" name="categoryId" value={c.id} />
+        <strong>{c.name}</strong> {spent.toFixed(2)} TL
+        {current && spent.gt(current.amount) && <span role="alert">Bütçe aşıldı</span>}
+        {!current && draft && <span>Önceki aydan taslak</span>}
+        <label>Bütçe (TL) <input name="amount" required defaultValue={draft?.amount.toString()} /></label>
+        <label><input name="fixed" type="checkbox" defaultChecked={draft?.fixed} /> Sabit (aksi halde değişken)</label>
+        <label><input name="recurring" type="checkbox" defaultChecked={draft?.recurring} /> Tekrarla</label>
+        <button>Bütçeyi kaydet</button>
+      </form>;
+    })}
+    <h2 className="font-semibold">Gider geçmişi {history.length > 100 && "· son 100 kayıt"}</h2>
+    {history.slice(0,100).map(e => <p key={e.id}>{e.createdAt.toLocaleDateString("tr-TR",{ timeZone:"Europe/Istanbul" })} · {e.category.name} · {e.amount.toFixed(2)} TL · {e.note}</p>)}
+    {!history.length && <p>Seçilen dönemde kayıt yok.</p>}
+  </main>;
+}
