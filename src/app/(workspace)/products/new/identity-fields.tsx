@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Barcode } from "lucide-react";
+import { internalBarcode } from "@/lib/label-barcode";
 
 type Match = {
   id: string;
@@ -226,6 +227,13 @@ export default function ProductIdentityFields({
           virgül ve noktalı virgül de ayraç olarak kullanılabilir.
         </p>
 
+        <button type="button" className="rounded border px-3 py-2 text-sm disabled:opacity-50"
+          disabled={barcodes.split(/[\n,;]+/).filter(b => b.trim()).length >= 20}
+          onClick={() => {
+            const serial = Array.from(crypto.getRandomValues(new Uint8Array(10)), byte => byte % 10).join("");
+            setBarcodes(current => [internalBarcode(serial), current.trim()].filter(Boolean).join("\n"));
+          }}>İşletme içi barkod üret</button>
+        <p className="text-xs">Yalnız mağaza içinde kullanın. Benzersizlik kayıt sırasında kontrol edilir.</p>
         {barcodeMatches.length > 0 && (
           <div className="space-y-3 rounded-xl border border-red-300 bg-red-50 p-3">
             <p className="flex items-center gap-2 text-xs font-semibold text-red-800">
