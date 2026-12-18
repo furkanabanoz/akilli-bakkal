@@ -182,6 +182,7 @@ export type ProductBarcodeWhereInput = {
   productId?: Prisma.StringFilter<"ProductBarcode"> | string
   storeId?: Prisma.StringFilter<"ProductBarcode"> | string
   createdAt?: Prisma.DateTimeFilter<"ProductBarcode"> | Date | string
+  package?: Prisma.XOR<Prisma.ProductPackageNullableScalarRelationFilter, Prisma.ProductPackageWhereInput> | null
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
 }
@@ -192,6 +193,7 @@ export type ProductBarcodeOrderByWithRelationInput = {
   productId?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  package?: Prisma.ProductPackageOrderByWithRelationInput
   product?: Prisma.ProductOrderByWithRelationInput
   store?: Prisma.StoreOrderByWithRelationInput
 }
@@ -206,6 +208,7 @@ export type ProductBarcodeWhereUniqueInput = Prisma.AtLeast<{
   productId?: Prisma.StringFilter<"ProductBarcode"> | string
   storeId?: Prisma.StringFilter<"ProductBarcode"> | string
   createdAt?: Prisma.DateTimeFilter<"ProductBarcode"> | Date | string
+  package?: Prisma.XOR<Prisma.ProductPackageNullableScalarRelationFilter, Prisma.ProductPackageWhereInput> | null
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
 }, "id" | "storeId_barcode">
@@ -236,6 +239,7 @@ export type ProductBarcodeCreateInput = {
   id?: string
   barcode: string
   createdAt?: Date | string
+  package?: Prisma.ProductPackageCreateNestedOneWithoutBarcodeInput
   product: Prisma.ProductCreateNestedOneWithoutBarcodesInput
   store: Prisma.StoreCreateNestedOneWithoutProductBarcodesInput
 }
@@ -246,12 +250,14 @@ export type ProductBarcodeUncheckedCreateInput = {
   productId: string
   storeId: string
   createdAt?: Date | string
+  package?: Prisma.ProductPackageUncheckedCreateNestedOneWithoutBarcodeInput
 }
 
 export type ProductBarcodeUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   barcode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  package?: Prisma.ProductPackageUpdateOneWithoutBarcodeNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutBarcodesNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutProductBarcodesNestedInput
 }
@@ -262,6 +268,7 @@ export type ProductBarcodeUncheckedUpdateInput = {
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  package?: Prisma.ProductPackageUncheckedUpdateOneWithoutBarcodeNestedInput
 }
 
 export type ProductBarcodeCreateManyInput = {
@@ -323,6 +330,11 @@ export type ProductBarcodeMinOrderByAggregateInput = {
   productId?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type ProductBarcodeNullableScalarRelationFilter = {
+  is?: Prisma.ProductBarcodeWhereInput | null
+  isNot?: Prisma.ProductBarcodeWhereInput | null
 }
 
 export type ProductBarcodeCreateNestedManyWithoutStoreInput = {
@@ -409,10 +421,27 @@ export type ProductBarcodeUncheckedUpdateManyWithoutProductNestedInput = {
   deleteMany?: Prisma.ProductBarcodeScalarWhereInput | Prisma.ProductBarcodeScalarWhereInput[]
 }
 
+export type ProductBarcodeCreateNestedOneWithoutPackageInput = {
+  create?: Prisma.XOR<Prisma.ProductBarcodeCreateWithoutPackageInput, Prisma.ProductBarcodeUncheckedCreateWithoutPackageInput>
+  connectOrCreate?: Prisma.ProductBarcodeCreateOrConnectWithoutPackageInput
+  connect?: Prisma.ProductBarcodeWhereUniqueInput
+}
+
+export type ProductBarcodeUpdateOneWithoutPackageNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductBarcodeCreateWithoutPackageInput, Prisma.ProductBarcodeUncheckedCreateWithoutPackageInput>
+  connectOrCreate?: Prisma.ProductBarcodeCreateOrConnectWithoutPackageInput
+  upsert?: Prisma.ProductBarcodeUpsertWithoutPackageInput
+  disconnect?: Prisma.ProductBarcodeWhereInput | boolean
+  delete?: Prisma.ProductBarcodeWhereInput | boolean
+  connect?: Prisma.ProductBarcodeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductBarcodeUpdateToOneWithWhereWithoutPackageInput, Prisma.ProductBarcodeUpdateWithoutPackageInput>, Prisma.ProductBarcodeUncheckedUpdateWithoutPackageInput>
+}
+
 export type ProductBarcodeCreateWithoutStoreInput = {
   id?: string
   barcode: string
   createdAt?: Date | string
+  package?: Prisma.ProductPackageCreateNestedOneWithoutBarcodeInput
   product: Prisma.ProductCreateNestedOneWithoutBarcodesInput
 }
 
@@ -421,6 +450,7 @@ export type ProductBarcodeUncheckedCreateWithoutStoreInput = {
   barcode: string
   productId: string
   createdAt?: Date | string
+  package?: Prisma.ProductPackageUncheckedCreateNestedOneWithoutBarcodeInput
 }
 
 export type ProductBarcodeCreateOrConnectWithoutStoreInput = {
@@ -464,6 +494,7 @@ export type ProductBarcodeCreateWithoutProductInput = {
   id?: string
   barcode: string
   createdAt?: Date | string
+  package?: Prisma.ProductPackageCreateNestedOneWithoutBarcodeInput
   store: Prisma.StoreCreateNestedOneWithoutProductBarcodesInput
 }
 
@@ -472,6 +503,7 @@ export type ProductBarcodeUncheckedCreateWithoutProductInput = {
   barcode: string
   storeId: string
   createdAt?: Date | string
+  package?: Prisma.ProductPackageUncheckedCreateNestedOneWithoutBarcodeInput
 }
 
 export type ProductBarcodeCreateOrConnectWithoutProductInput = {
@@ -500,6 +532,54 @@ export type ProductBarcodeUpdateManyWithWhereWithoutProductInput = {
   data: Prisma.XOR<Prisma.ProductBarcodeUpdateManyMutationInput, Prisma.ProductBarcodeUncheckedUpdateManyWithoutProductInput>
 }
 
+export type ProductBarcodeCreateWithoutPackageInput = {
+  id?: string
+  barcode: string
+  createdAt?: Date | string
+  product: Prisma.ProductCreateNestedOneWithoutBarcodesInput
+  store: Prisma.StoreCreateNestedOneWithoutProductBarcodesInput
+}
+
+export type ProductBarcodeUncheckedCreateWithoutPackageInput = {
+  id?: string
+  barcode: string
+  productId: string
+  storeId: string
+  createdAt?: Date | string
+}
+
+export type ProductBarcodeCreateOrConnectWithoutPackageInput = {
+  where: Prisma.ProductBarcodeWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductBarcodeCreateWithoutPackageInput, Prisma.ProductBarcodeUncheckedCreateWithoutPackageInput>
+}
+
+export type ProductBarcodeUpsertWithoutPackageInput = {
+  update: Prisma.XOR<Prisma.ProductBarcodeUpdateWithoutPackageInput, Prisma.ProductBarcodeUncheckedUpdateWithoutPackageInput>
+  create: Prisma.XOR<Prisma.ProductBarcodeCreateWithoutPackageInput, Prisma.ProductBarcodeUncheckedCreateWithoutPackageInput>
+  where?: Prisma.ProductBarcodeWhereInput
+}
+
+export type ProductBarcodeUpdateToOneWithWhereWithoutPackageInput = {
+  where?: Prisma.ProductBarcodeWhereInput
+  data: Prisma.XOR<Prisma.ProductBarcodeUpdateWithoutPackageInput, Prisma.ProductBarcodeUncheckedUpdateWithoutPackageInput>
+}
+
+export type ProductBarcodeUpdateWithoutPackageInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  barcode?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  product?: Prisma.ProductUpdateOneRequiredWithoutBarcodesNestedInput
+  store?: Prisma.StoreUpdateOneRequiredWithoutProductBarcodesNestedInput
+}
+
+export type ProductBarcodeUncheckedUpdateWithoutPackageInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  barcode?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type ProductBarcodeCreateManyStoreInput = {
   id?: string
   barcode: string
@@ -511,6 +591,7 @@ export type ProductBarcodeUpdateWithoutStoreInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   barcode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  package?: Prisma.ProductPackageUpdateOneWithoutBarcodeNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutBarcodesNestedInput
 }
 
@@ -519,6 +600,7 @@ export type ProductBarcodeUncheckedUpdateWithoutStoreInput = {
   barcode?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  package?: Prisma.ProductPackageUncheckedUpdateOneWithoutBarcodeNestedInput
 }
 
 export type ProductBarcodeUncheckedUpdateManyWithoutStoreInput = {
@@ -539,6 +621,7 @@ export type ProductBarcodeUpdateWithoutProductInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   barcode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  package?: Prisma.ProductPackageUpdateOneWithoutBarcodeNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutProductBarcodesNestedInput
 }
 
@@ -547,6 +630,7 @@ export type ProductBarcodeUncheckedUpdateWithoutProductInput = {
   barcode?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  package?: Prisma.ProductPackageUncheckedUpdateOneWithoutBarcodeNestedInput
 }
 
 export type ProductBarcodeUncheckedUpdateManyWithoutProductInput = {
@@ -564,6 +648,7 @@ export type ProductBarcodeSelect<ExtArgs extends runtime.Types.Extensions.Intern
   productId?: boolean
   storeId?: boolean
   createdAt?: boolean
+  package?: boolean | Prisma.ProductBarcode$packageArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["productBarcode"]>
@@ -598,6 +683,7 @@ export type ProductBarcodeSelectScalar = {
 
 export type ProductBarcodeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "barcode" | "productId" | "storeId" | "createdAt", ExtArgs["result"]["productBarcode"]>
 export type ProductBarcodeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  package?: boolean | Prisma.ProductBarcode$packageArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
 }
@@ -613,6 +699,7 @@ export type ProductBarcodeIncludeUpdateManyAndReturn<ExtArgs extends runtime.Typ
 export type $ProductBarcodePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "ProductBarcode"
   objects: {
+    package: Prisma.$ProductPackagePayload<ExtArgs> | null
     product: Prisma.$ProductPayload<ExtArgs>
     store: Prisma.$StorePayload<ExtArgs>
   }
@@ -1016,6 +1103,7 @@ readonly fields: ProductBarcodeFieldRefs;
  */
 export interface Prisma__ProductBarcodeClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  package<T extends Prisma.ProductBarcode$packageArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductBarcode$packageArgs<ExtArgs>>): Prisma.Prisma__ProductPackageClient<runtime.Types.Result.GetResult<Prisma.$ProductPackagePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   product<T extends Prisma.ProductDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductClient<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   store<T extends Prisma.StoreDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StoreDefaultArgs<ExtArgs>>): Prisma.Prisma__StoreClient<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
@@ -1450,6 +1538,25 @@ export type ProductBarcodeDeleteManyArgs<ExtArgs extends runtime.Types.Extension
    * Limit how many ProductBarcodes to delete.
    */
   limit?: number
+}
+
+/**
+ * ProductBarcode.package
+ */
+export type ProductBarcode$packageArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProductPackage
+   */
+  select?: Prisma.ProductPackageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProductPackage
+   */
+  omit?: Prisma.ProductPackageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProductPackageInclude<ExtArgs> | null
+  where?: Prisma.ProductPackageWhereInput
 }
 
 /**

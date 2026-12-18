@@ -45,18 +45,18 @@ export default function ImportForm() {
     finally { setBusy(false); }
   }
   const invalid = result?.preview.filter(p => p.error).length ?? 0;
-  return <fieldset disabled={busy} className="space-y-4 [&_button]:rounded [&_button]:border [&_button]:p-2 [&_button:disabled]:opacity-50">
-    <div className="flex flex-wrap items-center gap-4">
+  return <fieldset disabled={busy} aria-busy={busy} className="min-w-0 space-y-4 rounded-xl border bg-card p-4 text-sm [&_button]:rounded [&_button]:border [&_button]:p-2 [&_button:disabled]:opacity-50">
+    <div className="flex flex-wrap items-center gap-4"><span className="w-full font-semibold">1. Şablon indirin veya kendi dosyanızı hazırlayın</span>
       <a className="underline" download="urun.csv" href={"data:text/csv;charset=utf-8," + encodeURIComponent("\uFEFF" + Papa.unparse(template,{ delimiter:";" }))}>CSV şablonu</a>
       <button onClick={async () => {
         const { default: write } = await import("write-excel-file/browser");
         await write(template.map(row => row.map(value => ({ value, type: String })))).toFile("urun.xlsx");
       }}>Excel şablonu</button>
-      <input type="file" aria-label="Ürün dosyası" accept=".csv,.xlsx" onChange={event => {
+      <label className="grid w-full min-w-0 gap-2 rounded-lg border border-dashed bg-muted/40 p-4 font-medium">2. Doldurulan dosyayı seçin<input className="w-full" type="file" aria-label="Ürün dosyası" accept=".csv,.xlsx" onChange={event => {
         const file = event.target.files?.[0];
         if (file) void load(file);
         event.target.value = "";
-      }} />
+      }} /></label>
     </div>
     {message && <p role="alert">{message}</p>}
     {table.length > 0 && !result?.saved && <div className="flex flex-wrap gap-3">
@@ -71,7 +71,7 @@ export default function ImportForm() {
       {result.preview.map((p,i) => <p key={i} className="border-b py-1 text-sm">
         {i+2}. {p.barcode} · {p.previous || "Yeni"} → {p.name} · {p.salePrice} TL · %{p.vatRate} <strong>{p.error}</strong>
       </p>)}
-      {!invalid && !result.saved && <button onClick={() => submit(result.token)}>Tüm satırları onayla ve kaydet</button>}
+      {!invalid && !result.saved && <button className="bg-emerald-700 font-semibold text-white" onClick={() => submit(result.token)}>Tüm satırları onayla ve kaydet</button>}
     </>}
   </fieldset>;
 }

@@ -20,18 +20,18 @@ Kaynak: 18 Aralık 2026 tarihli kullanıcının Ultimate Master ERP talimatı. M
 | 0 — Mevcut durum, gereksinimler ve plan | Tamamlandı; ayrıntılı modül denetimleri kendi aşamalarında |
 | 1 — Offline yeniden açılış/kurtarma/senkronizasyon | Tamamlandı; hedefli tarayıcı ve kuyruk testleri geçti |
 | 2 — Yedekleme ve kurtarma yönetimi | Şifreli CLI, OWNER ekranı ve izole public geri yükleme doğrulandı; gerçek scheduler kurulumu ortam yanıtını bekliyor |
-| 3 — Stok sayımı/fire/parti/koli/öneriler | Devam ediyor; taslak/onaylı sayım alt aşaması tamamlandı, diğer başlıklar bekliyor |
-| 4 — Veresiye/limit/vade/ekstre | Bekliyor |
-| 5 — Fiyatlandırma/geçmiş/kampanyalar | Bekliyor |
-| 6 — Tedarikçi/sipariş/teslim/iade | Bekliyor |
-| 7 — Muhasebe ve mutabakat/raporlar | Bekliyor |
-| 8 — Kasa/gider/bütçe | Bekliyor |
-| 9 — Toplu ürün/barkod/etiket/çıktılar | Bekliyor |
-| 10 — İşletme göstergeleri/öneriler | Bekliyor |
-| 11 — Personel ve güvenlik denetimi | Bekliyor |
-| 12 — Arayüz ve performans | Bekliyor |
-| 13 — Kapsamlı regresyon/finansal doğrulama/build | Bekliyor |
-| 14 — Son rapor/kullanım kılavuzu/canlı hazırlık | Bekliyor |
+| 3 — Stok sayımı/fire/koli/analiz | Açık sipariş hesabı bağlandı; SKT/PARTİ/FEFO KAPSAM DIŞI. |
+| 4 — Veresiye/limit/vade/ekstre | Uygulandı; hedefli PostgreSQL ve mevcut POS tarayıcı regresyonu geçti. |
+| 5 — Fiyatlandırma/geçmiş/kampanyalar | Önizleme, geçmiş ve kampanya satış entegrasyonu uygulandı. |
+| 6 — Tedarikçi/sipariş/teslim/iade | Yerel entegrasyon ve izole testler geçti. Canlı geçmiş kontrol edildi; iade migration bekliyor. |
+| 7 — Muhasebe ve mutabakat/raporlar | Mizan, yevmiye, büyük defter ve özet test edildi. |
+| 8 — Kasa/gider/bütçe | Kapanış ve bütçe test edildi; plan migration bekliyor. |
+| 9 — Toplu ürün/barkod/etiket/çıktılar | Excel ve barkod sınandı; fiziksel çıktı açık. |
+| 10 — İşletme göstergeleri/öneriler | Analiz ve işlem bağlantıları uygulandı; tüm öneriler doğrulanmadı. |
+| 11 — Personel ve güvenlik denetimi | Yetki ve audit kontrolleri; harici RLS açık. |
+| 12 — Arayüz ve performans | Sipariş sayfalama ve hedefli mobil test; tüm cihazlar doğrulanmadı. |
+| 13 — Kapsamlı regresyon/finansal doğrulama/build | İzole testler ve webpack geçti; eski kabul paketleri açık. |
+| 14 — Son rapor/kullanım kılavuzu/canlı hazırlık | [Rapor](ULTIMATE_MASTER_REPORT.md) ve [kılavuz](docs/erp-kullanim.md) hazır. Canlı geçiş yapılmadı. |
 
 ## Aşama 1 teknik kararları
 
@@ -102,3 +102,127 @@ Aşama 2: mevcut yedekleme scriptini güvenli, şifreli, doğrulanabilir ve tekr
 - Ambalaj alt aşaması son doğrulama: **4 unit + 3 yeni PostgreSQL + 5 mevcut alış regresyonu + 2 browser testi başarılı**. Son integration seçimi 8 geçti, 41 test filtre nedeniyle çalıştırılmadı. 2 browser testi mevcut cold-start/oturum izolasyonunu ve çoklu sepet/online dört yöntem/offline kısıtları + ikincil/paket barkod taramasını, offline paket satışında payload temel miktar 2 ve stok rezervasyonunu doğruladı. Paketli alış toplamı, maliyet, tedarikçi bakiyesi, muhasebe ve idempotency izole gerçek PostgreSQL üzerinde doğrulandı. Full build ve tam UI regresyonu son aşamada bekliyor.
 - İlk paket browser koşusu Enter handler'ın yalnızca birincil barkoda bakması nedeniyle başarısızdı; handler ve filtre ikincil/paket barkodlarına genişletildi. Ek katalog testi eksik storeId içeren test oturumundan 401 aldı; güvenlik guard'ı korunup fixture düzeltildi. Son testler geçti. pg sürücüsünün mevcut query-concurrency deprecation uyarısı var; test hatası değil, dependency upgrade yapılmadı.
 - Ürün profiline Koli/Paket bağlantısı eklendi. Belgeler: `docs/product-packages.md`. Canlıda test alış/satış/ambalaj kaydı oluşturulmadı. Mevcut veri/kuyruk silinmedi. Sıradaki stok alt aşaması: isteğe bağlı parti/SKT/FEFO; sipariş hesaplayıcısının tedarik verisine bağlanması satın alma sipariş aşamasıyla tamamlanacak. Stok master aşaması henüz tamamlanmadı.
+
+## Aşama 3 — Parti/SKT/FEFO (başlandı, tamamlanmadı)
+
+- Mevcut stok değiştiren 14 StockMovement.create noktası belirlendi: stock.ts, accounting/stock-service, accounting/opening-stock, sales/actions legacy satış/iade, purchases/actions legacy alış, products/new/actions. Stok değerleme algoritması değiştirilmeden aynı transaction içinde fiziksel lot dağıtımı yapılacak; yeni trigger/muhasebe hesabı kullanılmayacak.
+- ProductLotTracking, InventoryLot ve LotAllocation modelleri ve `20261218070000_add_optional_inventory_lots` migration'ı **hazır ancak henüz canlıya uygulanmadı**. Ürünler otomatik parti takibine alınmayacak. Mevcut maliyet/lot bilinmiyorsa tahminle doldurulmayacak. SQL yalnızca 3 yeni metadata tablosu ve kısıt/index ekler; eski tablo kolonu/verisi değişmez.
+- `lot-policy.ts`: İstanbul gün sınırı, satılabilir/karantina/SKT kontrolü, 7/15/30 gün uyarısı; ilk 3 unit testi geçti, canonical tarih kontrolü eklendi. `lot-tracking.ts` ve `inventory-movement.ts` henüz hiçbir mevcut finansal giriş noktasına bağlanmadı; bu nedenle çalışan satış akışı şu aşamada değişmedi. Yeni engine optional enabled takip yoksa no-op olacak; FEFO stok hareketiyle aynı transaction'da, idempotent hareket/lot bağıyla çalışacak ve finansal değerleme değil fiziksel dağıtım tutacak.
+- Plan: güvenli yedek/izole DDL doğrulaması → metadata migration; OWNER/MANAGER açık başlangıç ve bilinmeyen stok sınıflandırması; tüm stok hareketi girişlerini ortak transaction hook'una bağlama; parti bazlı fire/sayım, iadede karantina, source/history; online/offline katalog ve satış öncesi SKT kontrolü; eski katalogla kuyrukta bekleyen takip öncesi satışları sessizce işlemeyip inceleme; yetki/eşzamanlılık/idempotency/rollback ve mevcut finansal regresyon testleri. Takipsiz ürünler ve online dört ödeme değişmeyecek. Whole-product sayımda takipli ürünlerin fiziksel dağılımını tahmin etmek yerine ayrı parti sayımı kullanılacak.
+- Şu an bu alt aşama bitmiş değildir; admin UI, gerçek stok hook entegrasyonu, offline version/snapshot kontrolü ve lot integration testleri henüz yazılmadı. Gerçek veride hiçbir parti başlatılmadı. Son başarıyla biten commit: `07a892a` (ambalaj). Daha eski alt aşamalar: `96c08e5` stok analizi, `5b09e41` fire, `a53b5af` sayım, `6449fa3` yedekleme, `4118c79` offline recovery.
+
+### Parti/SKT/FEFO kontrol noktası
+
+- Önceki “migration uygulanmadı / stok hareketlerine bağlanmadı” notları artık geçerli değil. Şifreli güncel yedek izole PostgreSQL'e geri yüklendi; migration sonrasında 38 mevcut iş tablosunun orijinal satır değerleri korundu. Yalnızca üç yeni metadata tablosunu ekleyen migration canlıya uygulandı. Son status/validate: 36 migration güncel. Gerçek üründe takip açılmadı.
+- Fiziksel lot yardımcısı 14 stok hareketi noktasına bağlandı. Mevcut PostgreSQL regresyonunda 48 test geçti, migration uyumluluk testi seçilmedi. Yeni hedefli PostgreSQL testi FEFO sırasını ve satılabilir miktar yetersizliğinde stok/lot rollback'ini doğruladı. TypeScript ve hedefli ESLint geçti.
+- Modül tamamlanmadı: yönetim ekranı, offline katalog/senkronizasyon parti doğrulaması ve iade karantinası ile parti bazlı fire/sayımın uçtan uca doğrulaması bekliyor. Üretim deploy edilmedi.
+
+### Parti yönetim ekranı
+
+- Ürün profilinden erişilen OWNER/MANAGER ekranı eklendi: takip açma/kapatma, SKT zorunluluğu, kalan miktar ve giriş maliyeti, 7/15/30 gün uyarıları, sınıflandırma ve parti sayımı. Yazma işlemleri mevcut transaction servislerine bağlandı; mağaza ve ürün kapsamı sunucuda kontrol ediliyor.
+- TypeScript başarılı; hedefli ESLint 0 hata, ürün profilinde mevcut 3 kullanılmayan import uyarısı. Bu adımda migration veya canlı veri yazımı yok. Offline parti bağlamı, parti seçerek fire, iade ve yönetim ekranının tarayıcı doğrulaması açık.
+
+## Kapsam değişikliği — SKT/PARTİ/FEFO: KAPSAM DIŞI
+
+Kullanıcı kararıyla parti yönetim ekranı, bağlantısı, uygulama servisleri ve 14 stok hareketi bağlantısı kaldırıldı. Önceki geliştirme notları tarihsel kayıttır. Uygulanmış migration ve Prisma modelleri korunur; mevcut parti verisi değiştirilmez ve normal işlemlerde okunmaz. SKT geçmiş ürün fire nedeni olarak kalır. Sipariş önerisinin tedarik ve açık sipariş bağlantısı satın alma aşamasına taşındı.
+
+- Kapsam değişikliği sonrası TypeScript geçti; izole koşuda 1 migration uyumluluk testi ve 48 PostgreSQL regresyon testi geçti. Canlıya yazılmadı.
+- Aşama 4 başladı: müşteri hesabında İstanbul tarih aralığı ve Decimal açılış/kapanış bakiyesiyle CSV ekstre. Mağaza/rol kapsamı korunuyor; hedefli PostgreSQL testi gece sınırı, bakiye, formül metni ve mağaza izolasyonunu doğruladı. TypeScript ve hedefli ESLint geçti. Limit/vade/yaşlandırma ve diğer aşamalar açık; bu alt adım migration gerektirmedi.
+
+### Veresiye — ekstre, müşteri özeti ve hatırlatma
+
+- Tarih aralıklı ekstreye yazdırılabilir HTML eklendi; tarayıcıdan PDF kaydedilebilir. CSV ve HTML aynı Decimal hesaplamasını kullanır. PostgreSQL testi başarılı: Türkiye gün sınırı, açılış/kapanış, farklı mağaza reddi, CSV formül ve HTML metin koruması.
+- Müşteri hesabında son kayıtlı alışveriş, son tahsilat ve iadeler düşülmeden kayıtlı alışveriş toplamı gösteriliyor. Borçlu aktif müşteriler için düzenlenebilir, kullanıcı tıklamasıyla WhatsApp'ta açılan hatırlatma eklendi; otomatik iletim yok.
+- TypeScript ve hedefli ESLint geçti. Migration, canlı veri yazımı ve deploy yok. Tarayıcıda PDF kaydetme/WhatsApp açılışı elle doğrulanmadı.
+- ULTIMATE_MASTER.md çalışma alanında bulunamadı; planın özgün ekli talimatı ve bu kayıt kullanıldı. Sıradaki: müşteri limit/vade ayarları, transaction içinde limit politikası ve geçmiş kayıtlar için vade uydurmayan yaşlandırma. SKT/PARTİ/FEFO kapsam dışı.
+
+### Master veresiye ve fiyatlandırma kontrol noktası
+
+- Özgün Ultimate Master talimatı proje kökünde ULTIMATE_MASTER.md olarak kaydedildi. Üst not SKT/PARTİ/FEFO kapsam dışı kararını ve güncel uygulama sınırlarını belirtir.
+- Müşteri bazında nullable limit/vade, not/grup ve engelle/onay/uyarı politikası eklendi. Satış transaction'ında müşteri satırı kilitlenir; limit aşımlarında online yetkili açık onayı gerekir veya seçilen politika uygulanır. Offline önizleme tahminidir; sunucu tekrar kontrol eder. Retler çatışma olarak korunur. Vade kredi hareketinde Türkiye takvim günüyle snapshot alınır (offline işlemde sunucuda kaydedilen satış tarihi esas); eski kayıtlara tarih atanmaz. Yaşlandırma bağlı iadeyi satıştan ve kalan kredileri en eski borçtan düşürür. Tarayıcıda özel limit aşımı onay senaryosu ayrıca doğrulanmadı; sunucu yetkisi ve idempotency PostgreSQL testinde doğrulandı.
+- 20261218080000_add_customer_credit_terms migration: yedek 2026-12-18T04-52-06-912Z-346ebabe2511 şifreli/arşiv doğrulandı; izole restore ve migration kontrolünde 41 iş tablosunun önceki değerleri değişmedi. Canlıya yalnızca bu migration uygulandı; 37 migration güncel ve checksum doğru, açık kasa 1 ve unique indeks geçerli. Canlı test satışı ve uygulama deployment yapılmadı.
+- Fiyat düzenleme önizlemesi: Decimal, KDV hariç satış, brüt marj ve maliyet üzerine oran ayrı; deneme indirimi, düşük marj ve bilinmeyen maliyet gösterimi. Öneri yalnızca kullanıcı seçerse forma aktarılır. Manuel fiyat değişiklikleri ve alış kaynaklı maliyet değişiklikleri aynı transaction içerisinde AuditEvent'e kaydedilir; ürün düzenleme ekranı son 20 olayı gösterir. Eski kayıtlar geriye dönük uydurulmaz.
+- Test: 1 migration uyumluluk + 50 PostgreSQL regresyonu, 2 hedefli POS tarayıcı testi, 2 veresiye unit + 1 fiyat unit, TypeScript ve hedefli ESLint geçti. Kampanya, gerçek satışta maliyet/indirim politikası, toplu fiyat ve takip eden Master aşamaları tamamlanmadı. Sıradaki iş: kampanya ve toplu fiyat işlemleri; tedarikçi/açık sipariş bağlantısını satın alma aşamasında tamamla.
+
+### Toplu fiyat ve tedarikçi karşılaştırması
+
+- Ürünler → Toplu fiyat: kategori/alış geçmişi tedarikçisi filtresi, yüzdelik artış/azalış veya hedef marj, yukarı yuvarlama ve 100 ürün sınırı. Salt okunur önizlemeden sonra yetkili onayı ve gerekçe gerekir. Uygulama transaction içinde önizlemeyi yeniden hesaplar; eski önizleme ve tekrar gönderim fiyatı ikinci kez değiştirmez. Fiyat geçmişi aynı transaction içinde yazılır.
+- Ürün profilinde tedarikçi karşılaştırması eklendi: her tedarikçinin son karşılaştırılabilir alış satırı, KDV hariç ve temel birim başına. KDV ayrıştırılmamış veya farklı birimli kayıtlar fiyata karıştırılmaz.
+- TypeScript ve hedefli ESLint geçti. İzole PostgreSQL: 1 toplu fiyat testi ve 3 paket/tedarikçi testi geçti. Bu değişiklikler için migration, canlı veri yazımı ve deploy yapılmadı.
+- Sıradaki: satışta maliyet/indirim politikası, kampanyalar; ardından sipariş taslak/onay/teslim, tedarik süreleri ve açık siparişlerin stok önerisine bağlanması. Tedarikçi karşılaştırması tamamlandı ancak satın alma aşaması bitmedi. SKT/PARTİ/FEFO kapsam dışı.
+
+### Satışta kârlılık — sunucu uyarıları
+
+- Gerçek satış satırında tahsis edilmiş indirim sonrası KDV hariç hasılat, kayıtlı stok değerleme maliyetiyle Decimal üzerinden karşılaştırılır. Zarar, %10 altı marj ve bilinmeyen maliyet ayrıdır; eski alış fiyatı değerleme yerine geçmez. Satış ile aynı transaction içinde denetim izi ve POS'a genel uyarı eklenir. Tekrar isteğinde sonuç kayıtlı satırlardan hesaplanır; yeni denetim kaydı açılmaz.
+- İlk regresyonda tekrar isteğinde uyarı eksikti; düzeltildi. Son izole tam koşu: 1 migration uyumluluk ve 51 PostgreSQL testi başarılı; birim test, TypeScript ve hedefli ESLint geçti. Migration veya canlı veri işlemi yok.
+- Açık: satış öncesi yetkili onayı ve kampanya kuralları/yönetimi/POS entegrasyonu, ardından satın alma siparişleri. Uyarı akışı satışı engellemez; bunlar tamamlanmış sayılmaz.
+
+### Kampanya altyapısı — satıra özel indirim
+
+- Kesintisiz çalışma kuralı AGENTS.md dosyasına mevcut kurallar korunarak eklendi.
+- Ortak satış hesaplayıcısı, ürün bazlı kampanya indirimini ilgili satırda tutar ve manuel indirimi kalan brüt tutarlara dağıtır. Kampanyalar henüz POS veya senkronizasyona bağlanmadı; mevcut satış çağrıları aynı davranışı sürdürür.
+- Hedefli birim testi, TypeScript ve ESLint başarılı. Sıradaki iş: kampanya tanım/yönetimi, sunucu kural çözümleme ve POS teklif/snapshot doğrulaması; ardından yetkili maliyet onayı ve satın alma.
+
+### Kampanya altyapısı — kural çözümleyici
+
+- Tarih aralığı, ürün/kategori kapsamı, minimum miktar, yüzde/sabit/3 al 2 öde/ikinci ürün yüzdesi, öncelik, aynı satırda birleştirmeme ve sepet başına kural tavanı için saf Decimal çözümleyici eklendi. Öncelik/tavan dağıtımı deterministik, adet kampanyası ağırlığa uygulanmaz.
+- Kural ve satır tutarı birim testleri, TypeScript ve hedefli ESLint geçti. Henüz veri modeli, yönetim, sunucu teklif doğrulaması ve POS bağlantısı yok; canlı POS davranışı değişmedi. Sonraki işlem yönetim ve sunucu teklif entegrasyonudur.
+
+### Kampanya yönetimi ve güvenli migration kontrol noktası
+
+- `20261218090000_add_campaigns` yalnızca yeni Campaign tablosu ve indeks/ilişkileri ekler. Canlı işlem öncesinde şifreli yedek `2026-12-18T10-25-57-806Z-d8bfda78fed2` alındı; izole geri yükleme ve migration karşılaştırmasında 41 mevcut iş tablosunun satır değerleri korundu. Sonrasında migration uygulandı; 38 migration güncel. İş kaydı veya test satışı oluşturulmadı, deployment yapılmadı.
+- OWNER/MANAGER için mağaza kapsamlı kampanya taslağı oluşturma ve listeleme eklendi. Kurallar etkin olmayan taslak olarak kaydedilir; geçersiz takvim tarihleri reddedilir. Mevcut POS satışları değiştirilmedi.
+- İmzalı kısa süreli kampanya teklifi için ön çalışma eklendi; satış transaction'ına, POS'a, offline kuyruğa veya kampanya etkinleştirmeye henüz bağlanmadı ve uçtan uca doğrulanmadı. Bu nedenle kampanyalar tamamlanmış sayılmaz. Sonraki iş: teklifin ürün/fiyat/kural/tutar ve idempotency açısından transaction içinde yeniden doğrulanması, POS sepet izolasyonu, offline çakışma politikası ve finansal regresyon testleri; ardından satın alma ve diğer Master aşamaları.
+- TypeScript ve değişen kampanya dosyalarında ESLint başarılı. Kampanya kuralı ve satış hesaplama birim testleri: 2/2 başarılı. İlk test çağrısı yanlış Vitest yapılandırması nedeniyle test bulamadı; unit yapılandırmasıyla tekrar başarıyla çalıştırıldı. Tarayıcı/POS ve offline kampanya senaryoları henüz test edilmedi.
+
+- Kampanya teklif API'sinde boş/geçersiz ürün satırları güvenli şekilde reddedilecek biçimde doğrulama güçlendirildi. TypeScript ve hedefli ESLint başarılı; teklif hâlâ satışa bağlı veya uçtan uca doğrulanmış değildir.
+
+- Kampanya teklif imzasında hatalı karakter ve bozuk yük reddi güçlendirildi. Yeni hedefli testler mağaza/kullanıcı izolasyonu, süre dolumu, değiştirilmiş imza ve yetersiz anahtarın reddini doğrular. 3 test dosyası / 4 test, TypeScript ve hedefli ESLint başarılı. Satış ve POS entegrasyonu hâlâ açık; kampanyalar etkinleştirilmedi.
+
+- Kampanya teklifi süresi, teklif geçerliyken başlayabilecek sonraki aktif kampanyanın başlangıcını da aşmayacak şekilde sınırlandı. TypeScript, hedefli ESLint ve 4 kampanya birim testi başarılı. POS/satış transaction entegrasyonu, offline doğrulaması ve sonraki Master aşamaları tamamlanmadı.
+
+- Kampanya çözümleyici artık geçersiz kapsam, tür, tarih, oran, miktar veya indirim sınırını reddeder. Hedefli 6 test, TypeScript ve ESLint başarılı. İmzalı teklifin transaction/POS bağlantısı ve ilgili offline/finansal uçtan uca doğrulamalar tamamlanmadı; sonraki görev bunlardır. SKT/PARTİ/FEFO kapsam dışı.
+
+- Kampanya teklif snapshot karşılaştırması boş sepeti, tekrar eden ürün/kampanya kimliklerini ve geçersiz sayısal indirimi reddeder. Hedefli 6 test, TypeScript ve ESLint başarılı. Bu kontrol henüz satış transaction'ına bağlanmadı; POS/offline entegrasyonu ve sonraki Master aşamaları açık.
+
+- Kampanya teklifi oluşturulurken doğrulayıcının kabul etmediği büyüklükte token üretilmesi engellendi; adet bazlı kesirli miktar da reddediliyor. 7 hedefli test, TypeScript ve ESLint başarılı. Entegrasyon hâlâ açık: transaction içinde güncel kuralların ve fiyatların kilitli doğrulanması, POS sepet/snapshot/idempotency ve offline çatışma politikası; ardından izole finansal regresyon ve sonraki Master aşamaları. Gerçek veriye işlem veya deployment yapılmadı.
+
+### Aşama 5 — Kampanya satış entegrasyonu ve doğrulama
+
+- Kampanya yönetimi mağaza kapsamlı taslak oluşturma, düzenleme, etkinleştirme ve devre dışı bırakmayı destekler; yönetim ve satış kayıtlarının denetim izi vardır. POS teklifini aktif sepete bağlayarak IndexedDB'de saklar; ödeme, indirim sonrası KDV özeti ve kalıcı satış denemesi aynı tutarı kullanır.
+- Satış transaction'ı imzayı, mağaza/personel kapsamını, güncel fiyatı, kapsamı, miktarı, indirim kurallarını ve finansal snapshot'ı tekrar kontrol eder. Satır indirimleri, KDV, iade ve muhasebe mevcut hesaplayıcı ve yevmiye yollarını kullanır. Kampanyayla maliyet altına düşen satış, online OWNER/MANAGER açık onayı olmadan kaydedilmez. Kampanyasız kârlılık uyarıları önceki davranışta kalır.
+- Offline satış yalnızca önceden alınmış ve süresi geçmemiş sepet teklifini kullanabilir. Sunucu senkronizasyonda teklif artık geçerli değilse/kurallar değişmişse veya yetkili onayı gerekiyorsa çakışma döndürür; kuyruk ve özgün tutar korunur. Teklif en fazla 60 saniyeliktir, kampanya sınırında daha kısa olabilir. Uzun kesintilerde yeni kampanya teklifi üretilmez. Kesinleşmiş satışın idempotent tekrarı teklif sonradan değişse de önceki sonucu döndürür.
+- Doğrulama: TypeScript, hedefli ESLint, 29 birim testi, 1 migration uyumluluk testi ve 54 izole PostgreSQL senaryosu geçti. 15 offline Chromium testi geçti; son KDV görünümü değişikliği için hedefli POS senaryosu yeniden geçti. İzole ayarlarla Next.js production build geçti; mevcut yedekleme modülünde dosya izleme uyarıları var. Bu adımda yeni migration, canlı veri yazımı veya deployment yok.
+
+### Aşama 6 — Tedarikçi ekstresi
+
+- Tedarikçi detayına tarih aralıklı CSV ekstre eklendi. Türkiye gün sınırı, Decimal açılış/kapanış borcu, mağaza izolasyonu ve CSV formül koruması izole PostgreSQL testinde doğrulandı. Müşteri ve tedarikçi ekstreleri tarih ve CSV güvenliğini ortak kullanır.
+- Satın alma sipariş taslağı/onayı, kısmi/tam teslim ve iptal, teslim süresi, tedarikçi iadesi ve akıllı stok önerilerine açık sipariş bağlantısı hâlâ açık. Sonraki çalışma, gerçek alış transaction'ına idempotent teslim bağlayarak siparişleri tamamlamak ve ardından diğer Master aşamalarını doğrulamaktır. SKT/PARTİ/FEFO kapsam dışı.
+
+### Aşama 6 — Siparişten teslim formu
+
+- Önceki nottan farklı olarak taslak, onay, iptal, alışla teslim ve stok önerisinde açık sipariş hesabı çalışma ağacında mevcut. Bu turda teslim formuna yalnızca kalan, aktif ve birimi eşleşen kalemlerin aktarımı, kaldırma/geri ekleme ve ambalaj dahil temel miktar sınırı eklendi. KDV kullanıcı tarafından girilir. Sunucu kontrolü korunur.
+- 31 birim testi (2 yeni), TypeScript ve hedefli ESLint geçti. Tarayıcı ve izole PostgreSQL doğrulaması, sipariş migration durumunun kontrolü ve tedarikçi iadesi açık. Bu turda canlı veriye yazılmadı.
+
+### Aşama 6 — Tekrar teslim, performans ve iade hesabı
+
+- Aynı sipariş için aynı numaralı faturanın farklı işlem anahtarıyla ikinci kez kaydı sipariş kilidi altında reddedilir. Aynı anahtarın paralel tekrarları önceki sonucu alır. İzole Prisma Dev üzerinde sipariş migration dahil 1 uyumluluk + 58 entegrasyon testi geçti. pg eşzamanlı sorgu deprecation uyarısı var. Canlı migration durumu bu testten çıkarılamaz.
+- Tedarikçi detayında son 100 tamamlanan sipariş için onaydan son fatura kaydına ortalama süre ve İstanbul gününe göre zamanında kaydedilenler gösterilir. Fiziksel teslim zamanı değildir.
+- İade hesaplayıcısı orijinal net tutar ve KDV'yi kümülatif miktardan paylaştırır. 35 birim testi, TypeScript ve hedefli ESLint geçti. İade belge/işlem entegrasyonu, stok değerlemesi, cari/yevmiye, tarayıcı ve finansal regresyon açık. Aşama 6 tamamlanmadı; 7–14 açık. Canlı veri yazımı ve deploy yok.
+
+### Aşama 6 — Tedarikçi iadesi ve doğrulama
+
+- Tedarikçi detayında alış satırı başına iade belge no ve temel miktar girilir. Aynı satır/belge tekrarı aynı miktarla idempotent, farklı miktarla reddedilir. Satırlar ayrı işlemlerdir. Kasaya ödeme girilmez; borcu aşan tutar alacak olarak gösterilir. Kaynak kesinleşmiş fiş ve KDV ayrımı gerekir.
+- Ortak mağaza kilidi altında tek transaction: ortalama maliyetli stok çıkışı, cari hareket, 320 borç, 153 ve 391 alacak, 621 maliyet farkı, audit. Bu hesap eşlemesi uygulama politikasıdır; mali müşavir onayı iddiası yok. CSV ekstre iadeyi ödemeden ayırır.
+- 20261218130000_supplier_returns yalnızca izole ortamda uygulandı. Güncel yedek, izole geri yükleme/veri karşılaştırması ve canlı migration kontrolü olmadan yeni sürüm canlıya alınmamalı. Canlıya yazılmadı.
+- 1 migration + 59 entegrasyon testi geçti: muhasebe hesabı kapalıyken geri alma, yetki/mağaza, paralel tekrar, kısmi/tam iade, tutarlar, fazla iade reddi. Yerel PostgreSQL 18 ve ayrı Next kopyasında Chromium testi geçti (5 sipariş, 3 teslim, kalan iptal, 1 iade, 24 TL bakiye). İlk denemede mevcut dev sunucusu kilidi vardı; çalışan sunucu durdurulmadı. Tekrar: node scripts/test-procurement.mjs.
+
+### Aşama 7–14 — 18 Aralık 2026 son doğrulama
+
+- 37 birim, 1 migration, 61 entegrasyon, 16 offline Chromium ve 1 izole uçtan uca senaryo geçti. Prisma validate, ESLint --quiet ve TypeScript başarılı. semver 6.3.2 sonrası üretim bağımlılık taraması temiz; izole webpack derlemesi yeniden geçti (32/32).
+- Canlı 39 migration doğrulandı. 22:23 UTC şifreli yedekten izole PostgreSQL 18 üzerinde supplier_returns ve monthly_plans uygulandı; 45 iş tablosunun önceki verileri korundu. Enum eklemesi doğrudan geri alınamaz; canlıya uygulanmadı. Yeni sürümü eski şemayla açmayın.
+- Rapor ve kılavuz: 0f977ea. Önceden değişmiş dosyalar dahil çalışma ağacı test edildi; commit'ler tek başına sürüm değildir. Açık donanım, kurtarma, güvenlik ve kabul kontrolleri raporda. Push/deploy yok.
+
+### Arayüz yenileme
+
+[İlerleme](UI_MASTER_PROGRESS.md) · [Testler ve açık işler](UI_MASTER_REPORT.md). 43 yol denetlendi. Canlı veri yazımı ve deployment yok.

@@ -29,8 +29,8 @@ export default async function PlanPage({ searchParams }: {
   const planned = lines.reduce((s,b) => s.plus(b.amount), zero);
   const actual = totals.reduce((s,t) => s.plus(t._sum.amount ?? 0), zero);
   const target = breakEven(fixed.toString(), plan?.contributionPct?.toString());
-  const fields = "flex flex-wrap items-center gap-3 rounded-xl border p-3";
-  return <main className="mx-auto max-w-5xl space-y-4 p-5 [&_input]:rounded [&_input]:border [&_input]:p-1 [&_button]:underline">
+  const fields = "flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm";
+  return <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto max-w-5xl space-y-4 p-4 [&_input]:rounded [&_input]:border [&_input]:px-2 [&_select]:min-h-10 [&_select]:rounded-lg [&_select]:border [&_select]:px-2 [&_button]:rounded-lg [&_button]:bg-emerald-700 [&_button]:px-3 [&_button]:py-2.5 [&_button]:font-semibold [&_button]:text-white [&_input:not([type=checkbox])]:min-h-10 [&_label]:min-w-0">
     <Link href="/cash">← Kasa</Link>
     <h1 className="text-xl font-semibold">Aylık gider planı · {month}</h1>
     <form className={fields}>
@@ -43,13 +43,13 @@ export default async function PlanPage({ searchParams }: {
     {query.error && <p role="alert">Kategori, tutar ve oranı kontrol edin.</p>}
     {query.saved && <p role="status">Plan kaydedildi. Ödeme yapılmadı.</p>}
     <p>Ay bütçesi: {lines.length ? planned.toFixed(2) + " TL" : "Tanımsız"} · Gerçekleşen: {actual.toFixed(2)} TL</p>
-    {!!lines.length && actual.gt(planned) && <p role="alert">Bütçe {actual.minus(planned).toFixed(2)} TL aşıldı.</p>}
-    <form action={savePlan} className={fields} key={month}>
+    {!!lines.length && actual.gt(planned) && <p role="alert" className="rounded-md bg-red-50 px-2 py-1 font-semibold text-red-800">Bütçe {actual.minus(planned).toFixed(2)} TL aşıldı.</p>}
+    <form action={savePlan} aria-label="Satış hedefleri" className="grid items-end gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm sm:grid-cols-2 lg:grid-cols-4 [&_input]:mt-1 [&_input]:block [&_input]:w-full" key={month}>
       <input type="hidden" name="month" value={month} />
       <input type="hidden" name="mode" value="goals" />
-      <label>Günlük satış hedefi (TL) <input name="dailyGoal" defaultValue={plan?.dailyGoal?.toString()} /></label>
-      <label>Aylık satış hedefi (TL) <input name="monthlyGoal" defaultValue={plan?.monthlyGoal?.toString()} /></label>
-      <label>Tahmini katkı payı (%) <input name="contributionPct" defaultValue={plan?.contributionPct?.toString()} /></label>
+      <label>Günlük satış hedefi (TL) <input inputMode="decimal" name="dailyGoal" defaultValue={plan?.dailyGoal?.toString()} /></label>
+      <label>Aylık satış hedefi (TL) <input inputMode="decimal" name="monthlyGoal" defaultValue={plan?.monthlyGoal?.toString()} /></label>
+      <label>Tahmini katkı payı (%) <input inputMode="decimal" name="contributionPct" defaultValue={plan?.contributionPct?.toString()} /></label>
       <button>Hedefleri kaydet</button>
     </form>
     <p>Planlanan sabit gider: {fixed.toFixed(2)} TL · {target ? "Tahmini aylık başabaş cirosu: " + target + " TL"
@@ -59,14 +59,14 @@ export default async function PlanPage({ searchParams }: {
       const current = c.budgetLines.find(b => b.month === month);
       const draft = current ?? c.budgetLines.find(b => b.month === previous && b.recurring);
       const spent = totals.find(t => t.categoryId === c.id)?._sum.amount ?? zero;
-      return <form key={month + c.id} action={savePlan} className={fields}>
+      return <form key={month + c.id} aria-label={`${c.name} bütçesi`} action={savePlan} className={fields}>
         <input type="hidden" name="month" value={month} />
         <input type="hidden" name="mode" value="expense" />
         <input type="hidden" name="categoryId" value={c.id} />
-        <strong>{c.name}</strong> {spent.toFixed(2)} TL
-        {current && spent.gt(current.amount) && <span role="alert">Bütçe aşıldı</span>}
+        <strong>{c.name}</strong> <span className="font-medium">Gerçekleşen: {spent.toFixed(2)} TL</span>
+        {current && spent.gt(current.amount) && <span role="alert" className="rounded-md bg-red-50 px-2 py-1 font-semibold text-red-800">Bütçe aşıldı</span>}
         {!current && draft && <span>Önceki aydan taslak</span>}
-        <label>Bütçe (TL) <input name="amount" required defaultValue={draft?.amount.toString()} /></label>
+        <label>Bütçe (TL) <input inputMode="decimal" name="amount" required defaultValue={draft?.amount.toString()} /></label>
         <label><input name="fixed" type="checkbox" defaultChecked={draft?.fixed} /> Sabit (aksi halde değişken)</label>
         <label><input name="recurring" type="checkbox" defaultChecked={draft?.recurring} /> Tekrarla</label>
         <button>Bütçeyi kaydet</button>

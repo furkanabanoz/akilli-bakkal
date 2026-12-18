@@ -16,6 +16,30 @@ import { prisma } from "@/lib/prisma";
 
 const MAX_AMOUNT = new Prisma.Decimal("9999999999.99");
 
+export async function saveCreditTerms(customerId: string, form: FormData) {
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
+  const rawLimit = String(form.get("creditLimit") ?? "").trim().replace(",", ".");
+  const rawDays = String(form.get("paymentTermDays") ?? "").trim();
+  const policy = String(form.get("creditPolicy") ?? "");
+  const url = `/customers/${encodeURIComponent(customerId)}`;
+  if ((rawLimit && !/^\d{1,10}(?:\.\d{1,2})?$/.test(rawLimit))
+    || (rawDays && (!/^\d{1,3}$/.test(rawDays) || Number(rawDays) > 365))
+    || !["BLOCK", "APPROVAL", "WARN"].includes(policy)) redirect(`${url}?error=creditTerms`);
+  const result = await prisma.customer.updateMany({
+    where: { id: customerId, storeId: user.storeId, active: true },
+    data: {
+      creditLimit: rawLimit ? new Prisma.Decimal(rawLimit) : null,
+      paymentTermDays: rawDays ? Number(rawDays) : null,
+      creditPolicy: policy,
+      creditNote: field(form, "creditNote", 500) || null,
+      customerGroup: field(form, "customerGroup", 80) || null,
+    },
+  });
+  if (!result.count) redirect("/customers");
+  revalidatePath(url);
+  redirect(`${url}?updated=1`);
+}
+
 function field(formData: FormData, key: string, maxLength: number) {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
@@ -214,6 +238,10 @@ export async function recordCustomerPayment(formData: FormData) {
         },
         select: { id: true },
       });
+      await tx.auditEvent.create({ data: {
+        storeId: user.storeId, actorUserId: user.id, action: "CUSTOMER_PAYMENT",
+        details: JSON.stringify({ entryId: entry.id, customerId, method, amount: amount.toFixed(2) }),
+      } });
       await createCashMovement(tx, {
         storeId: user.storeId,
         userId: user.id,

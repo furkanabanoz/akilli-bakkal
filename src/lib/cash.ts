@@ -61,7 +61,7 @@ export async function createCashMovement(
     throw new CashSessionError();
   }
 
-  return tx.cashMovement.create({
+  const movement = await tx.cashMovement.create({
     data: {
       storeId: input.storeId,
       cashSessionId: session.id,
@@ -78,5 +78,22 @@ export async function createCashMovement(
     },
     select: { id: true },
   });
+
+  const updated = await tx.cashSession.updateMany({
+    where: {
+      id: session.id,
+      storeId: input.storeId,
+      closedAt: null,
+    },
+    data: {
+      activityVersion: { increment: 1 },
+    },
+  });
+
+  if (updated.count !== 1) {
+    throw new CashSessionError();
+  }
+
+  return movement;
 }
 

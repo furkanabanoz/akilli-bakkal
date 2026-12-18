@@ -23,10 +23,35 @@ export * from './enums';
  */
 export type Store = Prisma.StoreModel
 /**
+ * Model PosFavoriteSet
+ * 
+ */
+export type PosFavoriteSet = Prisma.PosFavoriteSetModel
+/**
  * Model User
  * 
  */
 export type User = Prisma.UserModel
+/**
+ * Model PosDevice
+ * 
+ */
+export type PosDevice = Prisma.PosDeviceModel
+/**
+ * Model PosDeviceStaff
+ * 
+ */
+export type PosDeviceStaff = Prisma.PosDeviceStaffModel
+/**
+ * Model OfflineCredential
+ * 
+ */
+export type OfflineCredential = Prisma.OfflineCredentialModel
+/**
+ * Model OfflineReceipt
+ * 
+ */
+export type OfflineReceipt = Prisma.OfflineReceiptModel
 /**
  * Model Category
  * 
@@ -38,6 +63,21 @@ export type Category = Prisma.CategoryModel
  */
 export type Product = Prisma.ProductModel
 /**
+ * Model StockCount
+ * 
+ */
+export type StockCount = Prisma.StockCountModel
+/**
+ * Model StockCountLine
+ * 
+ */
+export type StockCountLine = Prisma.StockCountLineModel
+/**
+ * Model Campaign
+ * 
+ */
+export type Campaign = Prisma.CampaignModel
+/**
  * Model Inventory
  * 
  */
@@ -48,10 +88,30 @@ export type Inventory = Prisma.InventoryModel
  */
 export type ProductBarcode = Prisma.ProductBarcodeModel
 /**
+ * Model ProductPackage
+ * 
+ */
+export type ProductPackage = Prisma.ProductPackageModel
+/**
  * Model StockMovement
  * 
  */
 export type StockMovement = Prisma.StockMovementModel
+/**
+ * Model ProductLotTracking
+ * 
+ */
+export type ProductLotTracking = Prisma.ProductLotTrackingModel
+/**
+ * Model InventoryLot
+ * 
+ */
+export type InventoryLot = Prisma.InventoryLotModel
+/**
+ * Model LotAllocation
+ * 
+ */
+export type LotAllocation = Prisma.LotAllocationModel
 /**
  * Model Sale
  * 
@@ -118,6 +178,21 @@ export type CustomerLedgerEntry = Prisma.CustomerLedgerEntryModel
  */
 export type Supplier = Prisma.SupplierModel
 /**
+ * Model ProcurementOrder
+ * 
+ */
+export type ProcurementOrder = Prisma.ProcurementOrderModel
+/**
+ * Model ProcurementOrderLine
+ * 
+ */
+export type ProcurementOrderLine = Prisma.ProcurementOrderLineModel
+/**
+ * Model ProcurementReceipt
+ * 
+ */
+export type ProcurementReceipt = Prisma.ProcurementReceiptModel
+/**
  * Model Purchase
  * 
  */
@@ -147,6 +222,16 @@ export type CashMovement = Prisma.CashMovementModel
  * 
  */
 export type ExpenseCategory = Prisma.ExpenseCategoryModel
+/**
+ * Model MonthlyPlan
+ * 
+ */
+export type MonthlyPlan = Prisma.MonthlyPlanModel
+/**
+ * Model ExpenseBudget
+ * 
+ */
+export type ExpenseBudget = Prisma.ExpenseBudgetModel
 /**
  * Model Expense
  * 

@@ -240,21 +240,21 @@ export default function ReportDashboard({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
 
       {/* İSTATİSTİK KARTLARI */}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((stat) => {
           const Icon = stat.icon;
 
           return (
             <article
               key={stat.label}
-              className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md"
+              className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
             >
               <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-gray-600">
                   {stat.label}
                 </p>
 
@@ -263,11 +263,11 @@ export default function ReportDashboard({
                 </span>
               </div>
 
-              <p className="mt-4 break-words text-2xl font-bold">
+              <p className="mt-2 break-words text-xl font-bold">
                 {stat.value}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 {stat.description}
               </p>
             </article>
@@ -277,16 +277,16 @@ export default function ReportDashboard({
 
       {/* ÖDEME YÖNTEMLERİ */}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 
-        <article className="rounded-2xl border border-gray-200 bg-white p-5">
+        <article className="rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
               <Wallet size={21} />
             </span>
 
             <div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-600">
                 Nakit satışları
               </p>
 
@@ -296,19 +296,19 @@ export default function ReportDashboard({
             </div>
           </div>
 
-          <p className="mt-4 text-sm text-gray-500">
+          <p className="mt-4 text-sm text-gray-600">
             {cashSales.reduce((sum, payment) => sum + payment.count, 0)} satışta kullanıldı
           </p>
         </article>
 
-        <article className="rounded-2xl border border-gray-200 bg-white p-5">
+        <article className="rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-blue-50 p-3 text-blue-700">
               <Banknote size={21} />
             </span>
 
             <div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-600">
                 Kart satışları
               </p>
 
@@ -318,19 +318,19 @@ export default function ReportDashboard({
             </div>
           </div>
 
-          <p className="mt-4 text-sm text-gray-500">
+          <p className="mt-4 text-sm text-gray-600">
             {cardSales.reduce((sum, payment) => sum + payment.count, 0)} satışta kullanıldı
           </p>
         </article>
 
-        <article className="rounded-2xl border border-gray-200 bg-white p-5">
+        <article className="rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-amber-50 p-3 text-amber-700">
               <ShoppingCart size={21} />
             </span>
 
             <div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-600">
                 Veresiye satışları
               </p>
 
@@ -340,30 +340,30 @@ export default function ReportDashboard({
             </div>
           </div>
 
-          <p className="mt-4 text-sm text-gray-500">
+          <p className="mt-4 text-sm text-gray-600">
             {creditSales.reduce((sum, payment) => sum + payment.count, 0)} satışta kullanıldı
           </p>
         </article>
 
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <div className="border-b border-gray-100 p-5">
+      <section className="grid gap-3 xl:grid-cols-2">
+        <article className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 p-4">
             <h2 className="font-semibold">Ürün performansı</h2>
-            <p className="mt-1 text-sm text-gray-500">Satışlar ve iadeler birlikte hesaplanır · İlk 100 ürün</p>
+            <p className="mt-1 text-sm text-gray-600">Satışlar ve iadeler birlikte hesaplanır · İlk 100 ürün</p>
           </div>
           {products.length === 0 ? (
-            <p className="p-8 text-center text-sm text-gray-500">Bu dönemde ürün hareketi yok.</p>
+            <p className="p-8 text-center text-sm text-gray-600">Bu dönemde ürün hareketi yok.</p>
           ) : (
-            <div className="max-h-[440px] overflow-auto">
-              <table className="w-full min-w-[620px] text-left text-sm">
-                <thead className="sticky top-0 bg-gray-50 text-gray-500">
+            <div role="region" aria-label="Ürün performansı" tabIndex={0} className="max-h-[440px] overflow-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
+              <table className="[&_.text-right]:whitespace-nowrap w-full min-w-[620px] text-left text-sm">
+                <thead className="sticky top-0 bg-gray-50 text-gray-600">
                   <tr>
-                    <th className="px-4 py-3">Ürün</th>
-                    <th className="px-4 py-3 text-right">Net miktar</th>
-                    <th className="px-4 py-3 text-right">Net satış</th>
-                    <th className="px-4 py-3 text-right">Tahmini brüt kâr</th>
+                    <th scope="col" className="px-4 py-3">Ürün</th>
+                    <th scope="col" className="px-4 py-3 text-right">Net miktar</th>
+                    <th scope="col" className="px-4 py-3 text-right">Net satış</th>
+                    <th scope="col" className="px-4 py-3 text-right">Tahmini brüt kâr</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -383,16 +383,16 @@ export default function ReportDashboard({
           )}
         </article>
 
-        <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <div className="border-b border-gray-100 p-5">
+        <article className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 p-4">
             <h2 className="font-semibold">Gider ve kasa hareketleri</h2>
-            <p className="mt-1 text-sm text-gray-500">Dönem aralığı: {from} – {to}</p>
+            <p className="mt-1 text-sm text-gray-600">Dönem aralığı: {from} – {to}</p>
           </div>
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <div className="grid gap-3 p-4 sm:grid-cols-2">
             <div>
               <h3 className="text-sm font-semibold">Gider kategorileri</h3>
               {expenses.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500">Gider kaydı yok.</p>
+                <p className="mt-3 text-sm text-gray-600">Gider kaydı yok.</p>
               ) : (
                 <ul className="mt-3 space-y-2 text-sm">
                   {expenses.map((expense) => (
@@ -406,7 +406,7 @@ export default function ReportDashboard({
             <div>
               <h3 className="text-sm font-semibold">Net kasa hareketi</h3>
               {cashTotals.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500">Kasa hareketi yok.</p>
+                <p className="mt-3 text-sm text-gray-600">Kasa hareketi yok.</p>
               ) : (
                 <ul className="mt-3 space-y-2 text-sm">
                   {cashTotals.map((movement) => (
@@ -424,9 +424,9 @@ export default function ReportDashboard({
 
       {/* KRİTİK STOKLAR */}
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
 
-        <div className="border-b border-gray-100 p-5">
+        <div className="border-b border-gray-100 p-4">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-amber-50 p-2.5 text-amber-700">
               <CircleAlert size={21} />
@@ -437,7 +437,7 @@ export default function ReportDashboard({
                 Kritik stok raporu
               </h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-600">
                 Minimum stok seviyesine ulaşan ürünler
               </p>
             </div>
@@ -449,20 +449,20 @@ export default function ReportDashboard({
             Kritik stok bulunmuyor.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+          <div role="region" aria-label="Kritik stok raporu" tabIndex={0} className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
+            <table className="[&_.text-right]:whitespace-nowrap w-full min-w-[580px] text-left text-sm">
+              <thead className="bg-gray-50 text-gray-600">
                 <tr>
-                  <th className="px-5 py-3 font-medium">
+                  <th scope="col" className="px-3 py-2.5 font-medium">
                     Ürün
                   </th>
-                  <th className="px-5 py-3 font-medium">
+                  <th scope="col" className="px-3 py-2.5 font-medium">
                     Mevcut stok
                   </th>
-                  <th className="px-5 py-3 font-medium">
+                  <th scope="col" className="px-3 py-2.5 font-medium">
                     Minimum stok
                   </th>
-                  <th className="px-5 py-3 text-right font-medium">
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
                     Alış maliyeti
                   </th>
                 </tr>
@@ -490,7 +490,7 @@ export default function ReportDashboard({
                       {!item.valuationMismatch &&
                         item.inventoryValue === null &&
                         item.quantity > 0 && (
-                          <span className="block text-xs text-gray-500">
+                          <span className="block text-xs text-gray-600">
                             Tahmini
                           </span>
                         )}
@@ -505,9 +505,9 @@ export default function ReportDashboard({
 
       {/* SATIŞ KAYITLARI */}
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
 
-        <div className="border-b border-gray-100 p-5">
+        <div className="border-b border-gray-100 p-4">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700">
               <Package size={21} />
@@ -518,7 +518,7 @@ export default function ReportDashboard({
                 Satış kayıtları
               </h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-600">
                 En yeni satışlar önce gösterilir. Sayfa başına 100 kayıt.
               </p>
             </div>
@@ -526,35 +526,35 @@ export default function ReportDashboard({
         </div>
 
         {sales.length === 0 ? (
-          <p className="p-8 text-center text-sm text-gray-500">
+          <p className="p-8 text-center text-sm text-gray-600">
             Henüz satış kaydı bulunmuyor.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+          <div role="region" aria-label="Satış kayıtları" tabIndex={0} className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
+            <table className="[&_.text-right]:whitespace-nowrap w-full min-w-[580px] text-left text-sm">
+              <thead className="bg-gray-50 text-gray-600">
                 <tr>
-                  <th className="px-5 py-3 font-medium">
+                  <th scope="col" className="px-3 py-2.5 font-medium">
                     Tarih
                   </th>
 
-                  <th className="px-5 py-3 font-medium">
+                  <th scope="col" className="px-3 py-2.5 font-medium">
                     Kasiyer
                   </th>
 
-                  <th className="px-5 py-3 font-medium">
+                  <th scope="col" className="px-3 py-2.5 font-medium">
                     Ürün miktarı
                   </th>
 
-                  <th className="px-5 py-3 font-medium">
+                  <th scope="col" className="px-3 py-2.5 font-medium">
                     Ödeme
                   </th>
 
-                  <th className="px-5 py-3 font-medium">
+                  <th scope="col" className="px-3 py-2.5 font-medium">
                     Durum
                   </th>
 
-                  <th className="px-5 py-3 text-right font-medium">
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
                     Tutar
                   </th>
                 </tr>
@@ -645,7 +645,7 @@ export default function ReportDashboard({
           </div>
         )}
         <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-5 py-4">
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-gray-600">
             Sayfa {page} / {totalPages}
           </span>
           <div className="flex gap-2">

@@ -35,7 +35,10 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "pnpm exec next dev --hostname 127.0.0.1 --port 3100",
+    cwd: process.env.PROCUREMENT_TEST_APP,
+    command: process.env.PROCUREMENT_TEST_APP
+      ? "node ../../node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3100"
+      : "pnpm run dev --hostname 127.0.0.1 --port 3100",
     url: `${baseURL}/login`,
     reuseExistingServer: false,
     timeout: 120_000,

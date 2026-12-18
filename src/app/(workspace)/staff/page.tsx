@@ -60,10 +60,10 @@ export default async function StaffPage({ searchParams }: Props) {
       : "";
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="mb-8">
+    <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto min-h-screen max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
+      <header className="mb-4">
         <p className="text-sm font-semibold text-emerald-700">Yönetim</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-gray-950">
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-950">
           Personel
         </h1>
         <p className="mt-2 text-sm text-gray-600">
@@ -92,11 +92,11 @@ export default async function StaffPage({ searchParams }: Props) {
         </p>
       )}
 
-      <section className="mb-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+      <section className="mb-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-4">
         <h2 className="text-lg font-semibold text-gray-900">
           Yeni personel hesabı
         </h2>
-        <form action={createStaff} className="mt-5 grid gap-4 sm:grid-cols-2">
+        <form action={createStaff} className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="grid gap-1.5 text-sm font-medium text-gray-700">
             Ad soyad
             <input
@@ -153,12 +153,12 @@ export default async function StaffPage({ searchParams }: Props) {
         </form>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="border-b border-gray-100 px-5 py-4 sm:px-6">
-          <h2 className="font-semibold text-gray-900">Personel hesapları</h2>
+          <h2 className="font-semibold text-gray-900">Personel hesapları <span className="ml-1 rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-800">{staff.length}</span></h2>
         </div>
         {staff.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-gray-500">
+          <p className="px-5 py-10 text-center text-sm text-gray-600">
             Henüz personel hesabı eklenmemiş.
           </p>
         ) : (
@@ -167,12 +167,13 @@ export default async function StaffPage({ searchParams }: Props) {
               <form
                 key={member.id}
                 action={updateStaff}
-                className="grid gap-3 px-5 py-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center sm:px-6"
+                aria-label={`${member.name} hesabı`}
+                className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] hover:bg-gray-50 sm:items-center sm:px-6"
               >
                 <input type="hidden" name="staffId" value={member.id} />
                 <div>
                   <p className="font-medium text-gray-900">{member.name}</p>
-                  <p className="text-sm text-gray-500">{member.email}</p>
+                  <p className="text-sm text-gray-600">{member.email}</p>
                 </div>
                 <select
                   name="role"
@@ -187,6 +188,7 @@ export default async function StaffPage({ searchParams }: Props) {
                   <input
                     type="checkbox"
                     name="active"
+                    aria-label={`${member.name} · Aktif`}
                     value="true"
                     defaultChecked={member.active}
                     className="size-4 accent-emerald-700"
@@ -205,12 +207,12 @@ export default async function StaffPage({ searchParams }: Props) {
         )}
       </section>
 
-      <section className="mt-8 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <section className="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="border-b border-gray-100 px-5 py-4 sm:px-6">
           <h2 className="font-semibold text-gray-900">Son personel işlemleri</h2>
         </div>
         {events.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-gray-500">
+          <p className="px-5 py-8 text-sm text-gray-600">
             Personel değişikliği kaydı bulunmuyor.
           </p>
         ) : (
@@ -218,7 +220,7 @@ export default async function StaffPage({ searchParams }: Props) {
             {events.map((event, index) => (
               <li
                 key={`${event.createdAt.toISOString()}-${index}`}
-                className="flex flex-col gap-1 px-5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                className="flex flex-col gap-1 px-3 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6"
               >
                 <span className="text-gray-800">
                   <strong>{event.actor.name}</strong>{" "}
@@ -229,14 +231,14 @@ export default async function StaffPage({ searchParams }: Props) {
                     {event.target?.name ?? event.target?.email ?? "Silinmiş hesap"}
                   </span>
                   {event.details && (
-                    <span className="ml-2 text-xs text-gray-500">
+                    <span className="ml-2 text-xs text-gray-600">
                       {event.details}
                     </span>
                   )}
                 </span>
                 <time
                   dateTime={event.createdAt.toISOString()}
-                  className="shrink-0 text-xs text-gray-500"
+                  className="shrink-0 text-xs text-gray-600"
                 >
                   {event.createdAt.toLocaleString("tr-TR")}
                 </time>

@@ -12,6 +12,7 @@ if (!connectionString) {
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
+  prismaConstructor: typeof PrismaClient | undefined;
 };
 
 function createPrismaClient() {
@@ -21,6 +22,10 @@ function createPrismaClient() {
 }
 
 export const prisma =
-  globalForPrisma.prisma ?? createPrismaClient();
+  globalForPrisma.prismaConstructor === PrismaClient && globalForPrisma.prisma
+    ? globalForPrisma.prisma
+    : createPrismaClient();
 
 globalForPrisma.prisma = prisma;
+// Hot reload must not reuse a client created before the generated schema changed.
+globalForPrisma.prismaConstructor = PrismaClient;

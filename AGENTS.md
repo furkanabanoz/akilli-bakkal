@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Kalıcı kesintisiz çalışma
+
+ULTIMATE_MASTER.md ve MASTER_PROGRESS.md içindeki tamamlanmamış işleri tek ana görev olarak ele al. Alt görev, başarılı test, commit, migration, modül tamamlanması veya ilerleme kaydı bir durma noktası değildir. Kullanıcıdan devam mesajı beklemeden sıradaki güvenli işi kodla, test et ve kaydet. Rutin ve önceden onaylanmış işlemler için yeniden onay isteme. Bir iş engellenirse engeli kaydet ve diğer güvenli işlere geç. Kullanılabilir çalışma bütçesi varken gönüllü olarak bitirme; zorunlu çalışma, token veya bağlam sınırında doğrulanan ilerlemeyi ve açık işleri kaydet. Önceki onaylar ve güvenlik sınırları devam eder. SKT/PARTİ/FEFO kapsam dışıdır.

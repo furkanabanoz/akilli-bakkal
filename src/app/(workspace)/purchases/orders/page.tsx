@@ -1,0 +1,86 @@
+import Link from "next/link";
+import { requireWorkspaceRole } from "@/lib/auth-guard";
+import { prisma } from "@/lib/prisma";
+import { changeProcurementStatus, createProcurementDraft } from "./actions";
+
+const labels = {
+  DRAFT: "Taslak", APPROVED: "Onaylandı", PARTIAL: "Kısmen teslim alındı", RECEIVED: "Tamamlandı", CANCELLED: "İptal edildi",
+};
+
+export default async function OrdersPage({ searchParams }: {
+  searchParams: Promise<{ error?: string; saved?: string; product?: string; quantity?: string; page?: string; q?: string }>;
+}) {
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/purchases/orders");
+  const params = await searchParams;
+  const page = typeof params.page === "string" && /^[1-9]\d{0,4}$/.test(params.page) ? Number(params.page) : 1;
+  const q = typeof params.q === "string" ? params.q.trim().slice(0,100) : "";
+  const href = (n: number) => "/purchases/orders?" + new URLSearchParams({ q, page: String(n) });
+  const [suppliers, products, orders] = await Promise.all([
+    prisma.supplier.findMany({ where: { storeId: user.storeId, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.product.findMany({ where: { storeId: user.storeId, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.procurementOrder.findMany({ where: { storeId: user.storeId, ...(q ? { OR: [
+      { reference: { contains: q, mode: "insensitive" as const } },
+      { supplier: { name: { contains: q, mode: "insensitive" as const } } },
+    ] } : {}) }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 26, skip: (page - 1) * 25,
+      include: { supplier: { select: { name: true } }, lines: { include: { product: { select: { name: true } } } },
+        receipts: { select: { purchase: { select: { invoiceNumber: true, createdAt: true } } } } } }),
+  ]);
+  return <main className="mx-auto max-w-5xl space-y-3 p-3 text-sm sm:p-4 [&_button]:min-h-10 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_select]:min-h-10 [&_input]:min-h-10 [overflow-wrap:anywhere] [&_label]:min-w-0 [&_input]:min-w-0 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:p-2">
+    <Link href="/purchases" className="font-medium text-emerald-700 hover:underline">← Alış faturaları</Link>
+    <h1 className="text-2xl font-bold">Satın alma siparişleri</h1>
+    {params.error && <p role="alert">{params.error === "duplicate" ? "Bu sipariş numarası zaten kullanıldı." : "Sipariş bilgileri veya durumu geçersiz."}</p>}
+    {params.saved && <p role="status">Sipariş kaydedildi.</p>}
+    <form action={createProcurementDraft} className="grid gap-2 rounded-xl border bg-white p-4 md:grid-cols-3 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:p-2">
+      <h2 className="font-semibold md:col-span-3">Yeni sipariş taslağı</h2>
+      <label>Sipariş numarası <input name="reference" required maxLength={100} className="rounded border p-1" /></label>
+      <label>Tedarikçi <select name="supplierId" required><option value="">Seçin</option>
+        {suppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+      </select></label>
+      <label>Beklenen teslim tarihi <input name="expectedAt" type="date" /></label>
+      {Array.from({ length: 5 }, (_, index) => <div key={index} className="grid grid-cols-[minmax(0,1fr)_8rem] items-end gap-2 md:col-span-3">
+        <label>Ürün {index + 1} <select name="productId" defaultValue={index === 0 ? params.product : undefined}>
+          <option value="">Seçin</option>
+          {products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
+        </select></label>
+        <label>Temel birim miktarı <span className="sr-only">Ürün {index + 1}</span> <input name="quantity" inputMode="decimal" defaultValue={index === 0 ? params.quantity : undefined} /></label>
+      </div>)}
+      <button className="justify-self-start rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white">Taslak oluştur</button>
+    </form>
+    <form role="search" className="flex flex-wrap gap-2">
+      <input type="search" className="min-w-0 flex-1 rounded-lg border p-2" aria-label="Sipariş veya tedarikçi" name="q" defaultValue={q} placeholder="Sipariş veya tedarikçi" />
+      <button className="rounded border px-3">Ara</button>
+      {q && <Link href="/purchases/orders" className="underline">Temizle</Link>}
+    </form>
+    {!orders.length && <p>Bu sayfada sipariş yok.</p>}
+    {orders.slice(0,25).map(order => {
+      const lastReceipt = order.receipts.reduce((last, receipt) => Math.max(last, receipt.purchase.createdAt.getTime()), 0);
+      const deliveredDays = order.status === "RECEIVED" && order.approvedAt && lastReceipt >= order.approvedAt.getTime()
+        ? (lastReceipt - order.approvedAt.getTime()) / 86_400_000 : null;
+      return <section key={order.id} className="space-y-2 rounded-xl border bg-white p-4 [&_button]:min-h-10 [&_summary]:cursor-pointer">
+      <h2 className="font-semibold">{order.reference} · {order.supplier.name} <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs">{labels[order.status]}</span></h2>
+      {order.expectedAt && <p>Beklenen teslim: {order.expectedAt.toLocaleDateString("tr-TR", { timeZone: "UTC" })}</p>}
+      <p className="text-xs font-medium text-gray-600">Teslim alınan / Sipariş edilen</p>
+      <ul>{order.lines.map(line => <li key={line.productId}>
+        {line.product.name}: {line.received.toString()} / {line.quantity.toString()}
+      </li>)}</ul>
+      {order.receipts.length > 0 && <details><summary className="cursor-pointer py-2 font-medium">{order.receipts.length} teslim faturası</summary>
+        {order.receipts.map(({ purchase }, i) => <p key={i}>{purchase.invoiceNumber} · {purchase.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>)}
+      </details>}
+      {deliveredDays !== null && <p>Onaydan son teslim kaydına: {deliveredDays.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} gün</p>}
+      <div className="flex flex-wrap gap-3">
+        {["APPROVED", "PARTIAL"].includes(order.status) && <Link className="rounded-lg bg-emerald-700 px-3 font-semibold text-white" href={`/purchases?order=${order.id}`}>Teslim al ve fatura kaydet</Link>}
+        {["DRAFT", "APPROVED", "PARTIAL"].includes(order.status) && <form action={changeProcurementStatus} className="flex gap-3">
+          <input type="hidden" name="orderId" value={order.id} />
+          {order.status === "DRAFT" && <button name="command" value="approve" className="rounded-lg border px-3 font-semibold text-emerald-700">Onayla</button>}
+          <button name="command" value="cancel" className="rounded-lg border border-red-200 px-3 font-medium text-red-700">Teslim alınmamış kısmı iptal et</button>
+        </form>}
+      </div>
+      </section>;
+    })}
+    <nav className="flex gap-4" aria-label="Sipariş sayfaları">
+      {page > 1 && <Link href={href(page-1)}>Önceki</Link>}
+      <span>Sayfa {page}</span>
+      {orders.length > 25 && <Link href={href(page+1)}>Sonraki</Link>}
+    </nav>
+  </main>;
+}

@@ -30,6 +30,7 @@ function getError(value: string | string[] | undefined) {
 }
 
 const errorMessages: Record<string, string> = {
+  package: "Ambalaj tanımı bulunan ürünün temel birimi değiştirilemez. Ambalaj barkodlarını ayrı ekrandan yönetin; toplam barkod sınırı 20'dir.",
   validation: "Bilgileri kontrol et. Girdiğin değerlerden biri geçersiz.",
   category: "Seçilen kategori bulunamadı veya bu mağazaya ait değil.",
   barcode: "Bu barkod mağazanda başka bir üründe kayıtlı veya geçersiz.",
@@ -72,12 +73,18 @@ export default async function EditProductPage({
       },
       barcodes: {
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: { barcode: true },
+        select: { barcode: true, package: { select: { id: true } } },
       },
     },
   });
 
   if (!product) notFound();
+  const priceHistory = await prisma.auditEvent.findMany({
+    where: { storeId: user.storeId, action: `PRODUCT_PRICE:${product.id}` },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { id: true, details: true, createdAt: true, actor: { select: { name: true } } },
+    take: 20,
+  });
 
   const categories = await prisma.category.findMany({
     where: { storeId: user.storeId },
@@ -206,13 +213,14 @@ export default async function EditProductPage({
                 name="barcodes"
                 rows={4}
                 maxLength={2000}
-                defaultValue={product.barcodes.map((item) => item.barcode).join("\n")}
+                defaultValue={product.barcodes.filter(item => !item.package).map((item) => item.barcode).join("\n")}
                 autoComplete="off"
                 placeholder={"Her satıra bir barkod yaz.\nÖrn. 8690000000000"}
                 className={`${inputClass} resize-y`}
               />
               <p className="text-xs leading-5 text-gray-500">
                 En fazla 20 barkod. Satır sonu, virgül veya noktalı virgül ayraç olarak kullanılabilir.
+                {product.barcodes.some(item => item.package) && <> Ambalaj barkodları bu listeden ayrıdır ve burada silinmez. <Link href={`/products/${product.id}/packages`} className="underline">Ambalajları yönet</Link>.</>}
               </p>
             </div>
 
@@ -257,6 +265,20 @@ export default async function EditProductPage({
             </div>
           </section>
 
+          <details className="rounded border p-4">
+            <summary>Son fiyat değişiklikleri</summary>
+            {!priceHistory.length && <p className="mt-2 text-sm">Henüz kayıtlı fiyat değişikliği yok.</p>}
+            <ul className="mt-2 space-y-2 text-sm">{priceHistory.map(entry => {
+              let details;
+              try { details = JSON.parse(entry.details ?? "{}"); } catch { details = {}; }
+              const label = (key: string) => typeof details?.[key] === "string" ? details[key] : "—";
+              return <li key={entry.id} className="rounded border p-2">
+                <p>{entry.createdAt.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })} · {entry.actor.name} · {label("reason")}</p>
+                <p>Alış: {label("previousPurchase")} → {label("nextPurchase")} TL · Satış: {label("previousSale")} → {label("nextSale")} TL · Ortalama stok maliyeti: {label("averageCost")}</p>
+              </li>;
+            })}</ul>
+          </details>
+          <label className="block text-sm">Fiyat değişikliği nedeni <input name="priceChangeReason" maxLength={300} className={inputClass} /></label>
           <ProductPriceFields
             purchasePrice={product.purchasePrice.toString()}
             salePrice={product.salePrice.toString()}

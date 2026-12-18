@@ -1,7 +1,7 @@
 
 import { ensureDefaultAccountsInTransaction as ensureTestAccounts } from "@/lib/accounting/accounts";
 import { createJournalEntry as createTestOpeningJournal } from "@/lib/accounting/journal";
-import { randomUUID } from "node:crypto";
+import { randomUUID, generateKeyPairSync, sign, createPublicKey, diffieHellman, hkdfSync, createCipheriv } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactElement, ReactNode } from "react";
@@ -24,17 +24,29 @@ vi.mock("next-auth", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (destination: string): never => {
-    throw new Error(`NEXT_REDIRECT:${destination}`);
+    throw Object.assign(new Error(`NEXT_REDIRECT:${destination}`), { digest: `NEXT_REDIRECT;replace;${destination};307;` });
   },
 }));
 
 import { prisma } from "@/lib/prisma";
+import { returnToSupplier } from "@/lib/supplier-return";
+import { savePlan } from "@/app/(workspace)/cash/plan/actions";
+import { importProducts } from "@/app/(workspace)/products/import/actions";
 import { Prisma } from "@/generated/prisma/client";
 import { initializeStockValuation } from "@/lib/accounting/opening-stock";
+import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
+import { getInventoryInsights } from "@/lib/inventory-insights-query";
 import { removeStock, setStockCount } from "@/lib/stock";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import SalesHistoryPage from "@/app/(workspace)/sales/history/page";
 import CustomerAccountPage from "@/app/(workspace)/customers/[id]/page";
+import { GET as exportCustomerStatement } from "@/app/(workspace)/customers/[id]/statement/route";
+import { GET as exportSupplierStatement } from "@/app/(workspace)/suppliers/[id]/statement/route";
+import { GET as exportTrialBalance } from "@/app/(workspace)/accounting/trial-balance/route";
+import { GET as exportBook } from "@/app/(workspace)/accounting/books/route";
+import { bulkPricePreview } from "@/lib/bulk-pricing";
+import { applyBulkPrices } from "@/app/(workspace)/products/pricing/actions";
+import { createCampaign, setCampaignActive } from "@/app/(workspace)/products/campaigns/actions";
 import SupplierDetailPage from "@/app/(workspace)/suppliers/[id]/page";
 import {
   cancelSale,
@@ -51,12 +63,27 @@ import {
   restoreExpenseCategory,
 } from "@/app/(workspace)/cash/actions";
 import { createPurchase } from "@/app/(workspace)/purchases/actions";
+import { createProcurementDraft, changeProcurementStatus } from "@/app/(workspace)/purchases/orders/actions";
 import { recordCustomerPayment } from "@/app/(workspace)/customers/actions";
+import { collectPosCustomerPayment, savePosFavorites } from "@/app/(workspace)/sales/pos-tools-actions";
 import { recordSupplierPayment } from "@/app/(workspace)/suppliers/actions";
 import HomePage from "@/app/(workspace)/page";
 import { GET as searchCustomers } from "@/app/api/customers/search/route";
 import { GET as searchProducts } from "@/app/api/products/search/route";
 import { GET as getOfflineCatalog } from "@/app/api/offline/catalog/route";
+import { POST as postOfflineSale } from "@/app/api/offline/sales/route";
+import { POST as requestCampaignOffer } from "@/app/api/sales/campaign-offer/route";
+import { POST as postSealedSale } from "@/app/api/offline/sealed-sales/route";
+import { issueOfflineGrant, offlineServerKeys, readAuthorizationValue } from "@/lib/offline/server-authorization";
+import { POST as postDeviceStatus } from "@/app/api/offline/device-status/route";
+import { saleSigningMessage, type SignedOfflineSale } from "@/lib/offline/authorization-types";
+import { reviewOfflineReceipt } from "@/app/(workspace)/pos-devices/history/actions";
+import {
+  grantPosDeviceStaff,
+  registerPosDevice,
+  revokePosDevice,
+  revokePosDeviceStaff,
+} from "@/app/(workspace)/pos-devices/actions";
 import { GET as exportReports } from "@/app/(workspace)/reports/export/route";
 import ReportsPage from "@/app/(workspace)/reports/page";
 
@@ -188,7 +215,12 @@ function reportDashboardProps(page: ReactElement): ReportDashboardTestProps {
     }
   ).children;
   const children = root.props.children;
-  const dashboard = children[2] as ReactElement<ReportDashboardTestProps>;
+  const dashboard = children.find((child): child is ReactElement<ReportDashboardTestProps> =>
+    !!child && typeof child === "object" && "props" in child &&
+    typeof child.props === "object" && child.props !== null &&
+    "sales" in child.props && "summary" in child.props
+  );
+  if (!dashboard) throw new Error("ReportDashboard not rendered");
   return dashboard.props;
 }
 
@@ -238,6 +270,389 @@ async function openTill(user: TestUser, openingAmount = "100.00") {
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+
+it("PostgreSQL cash close rolls back unexplained or unauthorized discrepancies", async () => {
+  const { owner, cashier, store } = await createFixture();
+  const session = await openTill(owner);
+  const form = (differenceNote = "") => formData({ sessionId: session.id, countedAmount: "90", differenceNote });
+  signIn(cashier);
+  await expectRedirect(closeCashSession(form("Cash count checked")), "/cash?error=difference-role");
+  signIn(owner);
+  await expectRedirect(closeCashSession(form()), "/cash?error=difference-note");
+  expect((await prisma.cashSession.findUniqueOrThrow({ where: { id: session.id } })).closedAt).toBeNull();
+  await expectRedirect(closeCashSession(form("Cash count checked")), "/cash?closed=1");
+  const audit = await prisma.auditEvent.findFirstOrThrow({ where: { storeId: store.id, action: "CASH_CLOSE_DIFFERENCE" } });
+  expect(JSON.parse(audit.details!)).toMatchObject({ difference: "-10.00", note: "Cash count checked" });
+});
+
+it("PostgreSQL imports require current preview and preserve stock", async () => {
+  const { owner, store, product } = await createFixture();
+  signIn(owner);
+  const storeId = store.id, productId = product.id;
+  await prisma.productBarcode.create({ data: { storeId, productId, barcode: "002123" } });
+  const rows = [["002123","Test update","10,50","10"],["003123","Test insert","15","20"]];
+  const preview = await importProducts(rows);
+  expect(preview.saved).toBe(false);
+  expect((await importProducts([rows[0],rows[0]])).preview.every(row => row.error)).toBe(true);
+  await prisma.product.update({ where: { id: productId }, data: { name: "Changed after preview" } });
+  const stale = await importProducts(rows, preview.token);
+  expect(stale.saved).toBe(false);
+  expect((await importProducts(rows, stale.token)).saved).toBe(true);
+  expect((await importProducts(rows, stale.token)).saved).toBe(false);
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId } })).quantity.toString()).toBe("10");
+  expect(await prisma.product.count({ where: { storeId, name: "Test insert" } })).toBe(1);
+});
+
+it("PostgreSQL monthly plans do not create cash, expense or journal records", async () => {
+  const { owner, store } = await createFixture();
+  signIn(owner);
+  const storeId = store.id, month = "2026-12";
+  const category = await prisma.expenseCategory.create({ data: { storeId, name: "Rent" } });
+  const save = (fields: Record<string,string>) => savePlan(formData({ month, ...fields }));
+  await expectRedirect(save({ mode: "goals", dailyGoal: "100", contributionPct: "25" }), "/cash/plan?month=2026-12&saved=1");
+  await expectRedirect(save({ mode: "expense", categoryId: category.id, fixed: "on", recurring: "on", amount: "70,25" }), "/cash/plan?month=2026-12&saved=1");
+  expect((await prisma.monthlyPlan.findFirstOrThrow({ where: { storeId } })).dailyGoal?.toString()).toBe("100");
+  expect((await prisma.expenseBudget.findFirstOrThrow({ where: { storeId } })).amount.toString()).toBe("70.25");
+  expect(await prisma.expense.count({ where: { storeId } })).toBe(0);
+  expect(await prisma.cashMovement.count({ where: { storeId } })).toBe(0);
+  expect(await prisma.journalEntry.count({ where: { storeId } })).toBe(0);
+  signIn((await createFixture()).owner);
+  await expectRedirect(save({ mode: "expense", categoryId: category.id, amount: "20" }), "/cash/plan?month=2026-12&error=1");
+});
+
+it("PostgreSQL supplier returns roll back on journal failure and post once under concurrency", async () => {
+  const { store, supplier, product, owner, cashier } = await createFixture();
+  signIn(owner);
+  const storeId = store.id, productId = product.id;
+  await prisma.$transaction(tx => ensureTestAccounts(tx, storeId));
+  await prisma.inventory.update({ where: { productId }, data: { averageCost: "4", inventoryValue: "40" } });
+  await prisma.store.update({ where: { id: storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await expectRedirect(createPurchase(formData({
+    supplierId: supplier.id, invoiceNumber: "SRC", paymentChannel: "CASH", paidAmount: "0",
+    items: JSON.stringify([{ productId, quantity: "10", unitCost: "6", vatRate: "20", priceIncludesVat: false }]),
+  })), /purchases\?created=/);
+  const item = await prisma.purchaseItem.findFirstOrThrow({ where: { productId } });
+  const input = { supplierId: supplier.id, itemId: item.id, quantity: "2", reference: "RET-1" };
+  await expect(returnToSupplier(cashier, input)).rejects.toThrow("RETURN_FORBIDDEN");
+  await expect(returnToSupplier((await createFixture()).owner, input)).rejects.toThrow("RETURN_INVALID_INPUT");
+  const toggle = (isActive: boolean) => prisma.chartOfAccount.updateMany({ where: { storeId, code: "391" }, data: { isActive } });
+  await toggle(false);
+  await expect(returnToSupplier(owner, input)).rejects.toThrow("JOURNAL_ACCOUNT_NOT_FOUND");
+  const inventory = () => prisma.inventory.findUniqueOrThrow({ where: { productId } });
+  const balance = async () => (await prisma.supplier.findUniqueOrThrow({ where: { id: supplier.id } })).balance.toFixed(2);
+  expect((await inventory()).quantity.toString()).toBe("20");
+  expect(await balance()).toBe("72.00");
+  expect(await prisma.stockMovement.count({ where: { storeId, type: "PURCHASE_RETURN" } })).toBe(0);
+  await toggle(true);
+  const [id, retry] = await Promise.all([returnToSupplier(owner, input), returnToSupplier(owner, input)]);
+  expect(id).toBe(retry);
+  expect(await balance()).toBe("57.60");
+  expect((await inventory()).inventoryValue?.toString()).toBe("90");
+  expect((await inventory()).quantity.toString()).toBe("18");
+  const journal = await prisma.journalEntry.findFirstOrThrow({ where: { storeId, sourceId: id },
+    include: { lines: { include: { account: true } } } });
+  expect(Object.fromEntries(journal.lines.map(l => [l.account.code, l.debit.minus(l.credit).toFixed(2)])))
+    .toEqual({ "320": "14.40", "153": "-10.00", "391": "-2.40", "621": "-2.00" });
+  await expect(returnToSupplier(owner, { ...input, quantity: "3" })).rejects.toThrow("RETURN_DUPLICATE");
+  await expect(returnToSupplier(owner, { ...input, reference: "RET-2", quantity: "9" })).rejects.toThrow("RETURN_INVALID_QUANTITY");
+  await returnToSupplier(owner, { ...input, reference: "RET-2", quantity: "8" });
+  expect(await balance()).toBe("0.00");
+  expect(await prisma.cashMovement.count({ where: { storeId } })).toBe(0);
+});
+
+it("PostgreSQL procurement separates approval from stock and receives only the remaining quantity once", async () => {
+  const { owner, product, store, supplier } = await createFixture();
+  signIn(owner);
+  await expectRedirect(createProcurementDraft(formData({
+    supplierId: supplier.id, reference: "Order test", productId: product.id, quantity: "5",
+  })), "/purchases/orders?saved=1");
+  const order = await prisma.procurementOrder.findFirstOrThrow({ where: { storeId: store.id } });
+  const change = (command: string) => changeProcurementStatus(formData({ orderId: order.id, command }));
+  const receipt = (quantity: string, key: string, invoiceNumber = key) => createPurchase(formData({
+    supplierId: supplier.id, orderId: order.id, invoiceNumber, idempotencyKey: key,
+    paymentChannel: "CASH", paidAmount: "0",
+    items: JSON.stringify([{ productId: product.id, quantity, unitCost: "7", vatRate: "20", priceIncludesVat: false, discountAmount: "0" }]),
+  }));
+  const firstKey = randomUUID();
+  await expectRedirect(receipt("2", firstKey), /error=order&order=/);
+  signIn((await createFixture()).owner);
+  await expectRedirect(change("approve"), "/purchases/orders?error=state");
+  signIn(owner);
+  await expectRedirect(change("approve"), "/purchases/orders?saved=1");
+  expect(await prisma.purchase.count({ where: { storeId: store.id } })).toBe(0);
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: product.id } })).quantity.toString()).toBe("10");
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: supplier.id } })).balance.toString()).toBe("0");
+  await Promise.all([
+    expectRedirect(receipt("2", firstKey), /purchases\?created=/),
+    expectRedirect(receipt("2", firstKey), /purchases\?created=/),
+  ]);
+  await expectRedirect(receipt("2", randomUUID(), firstKey), /error=orderInvoice&order=/);
+  await expectRedirect(receipt("2", firstKey), /purchases\?created=/);
+  expect((await prisma.procurementOrder.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("PARTIAL");
+  expect((await getInventoryInsights(prisma, store.id, { page: 1 })).rows[0].pendingQuantity).toBe("3");
+  await expectRedirect(receipt("4", randomUUID()), /error=orderQuantity&order=/);
+  await expectRedirect(receipt("3", randomUUID()), /purchases\?created=/);
+  expect(await prisma.procurementReceipt.count({ where: { orderId: order.id } })).toBe(2);
+  expect((await prisma.procurementOrder.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("RECEIVED");
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: product.id } })).quantity.toString()).toBe("15");
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: supplier.id } })).balance.toString()).toBe("42");
+  await expectRedirect(change("cancel"), "/purchases/orders?error=state");
+});
+
+it("PostgreSQL reconciliation finds imbalanced posted journals even when their deltas cancel", async () => {
+  const { store } = await createFixture();
+  await prisma.$transaction(tx => ensureTestAccounts(tx, store.id));
+  const account = await prisma.chartOfAccount.findFirstOrThrow({ where: { storeId: store.id, code: "100" } });
+  for (const [index, amounts] of [{ debit: "5", credit: "0" }, { debit: "0", credit: "5" }].entries()) {
+    await prisma.journalEntry.create({ data: {
+      storeId: store.id, entryNumber: index + 1, description: "Isolated malformed journal", status: "POSTED",
+      postedAt: new Date(), lines: { create: { accountId: account.id, ...amounts } },
+    } });
+  }
+  const result = await prisma.$transaction(tx => getAccountingReconciliation(tx, store.id));
+  expect(result.journalDifference.toFixed(2)).toBe("0.00");
+  expect(result.invalidJournalCount).toBe(2);
+});
+
+it("PostgreSQL trial balance separates devir and period movement at the Istanbul boundary", async () => {
+  const { store, owner } = await createFixture();
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, store.id);
+    for (const [index, time, amount] of [
+      [1, "2026-12-17T20:59:59Z", "10"], [2, "2026-12-17T21:00:00Z", "5"], [3, "2026-12-18T21:00:00Z", "20"],
+    ]) await createTestOpeningJournal(tx, {
+      storeId: store.id, userId: owner.id, description: "Isolated trial balance",
+      sourceType: "OPENING_BALANCE", sourceId: String(index), idempotencyKey: `TRIAL_TEST:${index}`,
+      entryDate: new Date(time),
+      lines: [{ accountCode: "100", debit: new Prisma.Decimal(amount) }, { accountCode: "500", credit: new Prisma.Decimal(amount) }],
+    });
+  });
+  const request = new Request("http://localhost/trial-balance?from=2026-12-18&to=2026-12-18");
+  signIn(owner);
+  const response = await exportTrialBalance(request);
+  const summary = await (await exportTrialBalance(new Request(request.url + "&report=summary"))).text();
+  expect(summary).toContain("Varlıklar;15,00");
+  expect(summary).toContain("Özkaynak hesapları;15,00");
+  expect(summary).toContain("Bilanço farkı;0,00");
+  const ledger = await (await exportBook(new Request(request.url + "&book=ledger"))).text();
+  expect(ledger.split("\r\n")).toHaveLength(3);
+  expect(ledger).toContain(";5,00;0,00;15,00");
+  expect(ledger).toContain(";0,00;5,00;-15,00");
+  expect(await (await exportBook(request)).text()).not.toContain("15,00");
+  expect(response.status).toBe(200);
+  expect(await response.text()).toMatch(/"100";"[^"]+";10,00;5,00;0,00;15,00/);
+  signIn((await createFixture()).owner);
+  expect(await (await exportTrialBalance(request)).text()).not.toContain("15,00");
+  expect(await (await exportBook(request)).text()).not.toContain("OPENING_BALANCE");
+});
+
+it("PostgreSQL campaign management scopes draft, edit and activation to the authorized store", async () => {
+  const { owner, product, store } = await createFixture();
+  const localInput = (offset: number) => new Date(Date.now() + 10_800_000 + offset).toISOString().slice(0, 16);
+  const input = {
+    name: "Campaign draft", productId: product.id, kind: "PERCENT", value: "10",
+    minimum: "1", start: localInput(-3_600_000), end: localInput(3_600_000),
+  };
+  signIn(owner);
+  await expectRedirect(createCampaign(formData(input)), "/products/campaigns?saved=1");
+  const draft = await prisma.campaign.findFirstOrThrow({ where: { storeId: store.id } });
+  expect(draft.active).toBe(false);
+  await expectRedirect(createCampaign(formData({ ...input, campaignId: draft.id, name: "New name", value: "15" })),
+    "/products/campaigns?saved=1");
+  const toggle = (active: boolean) => setCampaignActive(formData({ campaignId: draft.id, active: String(active) }));
+  signIn((await createFixture()).owner);
+  await expectRedirect(toggle(true), "/products/campaigns?error=scope");
+  signIn(owner);
+  await expectRedirect(toggle(true), "/products/campaigns?saved=1");
+  expect(await prisma.campaign.findUniqueOrThrow({ where: { id: draft.id } })).toMatchObject({
+    name: "New name", value: new Prisma.Decimal("15"), active: true,
+  });
+  await expectRedirect(toggle(false), "/products/campaigns?saved=1");
+  expect((await prisma.campaign.findUniqueOrThrow({ where: { id: draft.id } })).active).toBe(false);
+});
+
+it("PostgreSQL supplier statement exports Istanbul-day balances only to the supplier's store", async () => {
+  const { owner, supplier, store } = await createFixture();
+  await prisma.supplier.update({ where: { id: supplier.id }, data: { balance: "85.00" } });
+  const scope = { storeId: store.id, supplierId: supplier.id };
+  await prisma.supplierLedgerEntry.createMany({ data: [
+    { ...scope, type: "PURCHASE", amount: "100", balanceAfter: "100", createdAt: new Date("2026-12-17T20:59:59Z") },
+    { ...scope, type: "PAYMENT", amount: "-30", balanceAfter: "70", createdAt: new Date("2026-12-17T21:00:00Z"), note: "=1+1" },
+    { ...scope, type: "PURCHASE", amount: "15", balanceAfter: "85", createdAt: new Date("2026-12-18T21:00:00Z") },
+  ] });
+  const request = new Request("http://localhost/statement?from=2026-12-18&to=2026-12-18");
+  const context = { params: Promise.resolve({ id: supplier.id }) };
+  signIn(owner);
+  const response = await exportSupplierStatement(request, context);
+  expect(response.status).toBe(200);
+  const csv = await response.text();
+  expect(csv).toContain(";Açılış;;100,00;");
+  expect(csv).toContain("Ödeme;-30,00;70,00;\"'=1+1\"");
+  expect(csv).toContain(";Kapanış;;70,00;");
+  signIn((await createFixture()).owner);
+  expect((await exportSupplierStatement(request, context)).status).toBe(404);
+});
+
+it("PostgreSQL checkout applies a store-scoped campaign once and rejects changed offline terms", async () => {
+  const { owner, product, store } = await createFixture();
+  const till = await openTill(owner);
+  await prisma.store.update({ where: { id: store.id }, data: { accountingStatus: "PREPARING" } });
+  await prisma.$transaction(async tx => {
+    const opening = await initializeStockValuation(tx, {
+      storeId: store.id, userId: owner.id, productId: product.id,
+      expectedQuantity: new Prisma.Decimal(10), unitCost: new Prisma.Decimal(7), note: "Campaign test opening",
+    });
+    await ensureTestAccounts(tx, store.id);
+    await createTestOpeningJournal(tx, {
+      storeId: store.id, userId: owner.id, description: "Test opening balance",
+      sourceType: "OPENING_BALANCE", sourceId: opening.movementId, idempotencyKey: `TEST_OPENING:${product.id}`,
+      lines: [{ accountCode: "153", debit: opening.inventoryValue }, { accountCode: "500", credit: opening.inventoryValue }],
+    });
+    await tx.store.update({ where: { id: store.id }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  });
+  const campaign = await prisma.campaign.create({ data: {
+    storeId: store.id, productId: product.id, name: "Synthetic sale offer", active: true,
+    minimumQuantity: "1", value: "10", kind: "PERCENT",
+    startsAt: new Date(Date.now() - 60_000), endsAt: new Date(Date.now() + 120_000),
+  } });
+  const quoteResponse = await requestCampaignOffer(new Request("http://localhost/api/sales/campaign-offer", {
+    method: "POST", body: JSON.stringify({ items: [{ productId: product.id, quantity: "1" }], discount: "0" }),
+  }));
+  expect(quoteResponse.status).toBe(200);
+  const quote = await quoteResponse.json();
+  const key = randomUUID();
+  const items = [{ productId: product.id, quantity: 1 }];
+  const snapshot = { products: [{ productId: product.id, unitPrice: "12.50", vatRate: "20" }],
+    subtotal: "12.50", discountTotal: "1.25", total: "11.25" };
+  const sell = () => completeSale(key, items, "CASH", undefined, "0", "12", undefined,
+    undefined, snapshot, undefined, undefined, quote.token);
+  const result = await sell();
+  expect(result).toMatchObject({ success: true, total: "11.25", discountTotal: "1.25", changeDue: "0.75" });
+  const sync = (idempotencyKey: string) => postOfflineSale(new Request("http://localhost/api/offline/sales", {
+    method: "POST", body: JSON.stringify({ idempotencyKey, cashSessionId: till.id,
+      storeId: store.id, userId: owner.id, deviceId: randomUUID(),
+      payload: { items, paymentMethod: "CASH", discountInput: "0", cashReceivedInput: "12",
+        financialSnapshot: { ...snapshot, campaign: { token: quote.token, expiresAt: quote.expiresAt,
+          discounts: [{ productId: product.id, discount: "1.25" }] } } } }),
+  }));
+  const offlineKey = randomUUID();
+  const synced = await sync(offlineKey);
+  expect(synced.status).toBe(200);
+  const syncedSale = await synced.json();
+  expect(syncedSale).toMatchObject({ success: true, total: "11.25" });
+  await prisma.campaign.update({ where: { id: campaign.id }, data: { active: false } });
+  expect(await sell()).toEqual(result);
+  expect(await (await sync(offlineKey)).json()).toEqual(syncedSale);
+  const offline = await sync(randomUUID());
+  expect(offline.status).toBe(409);
+  expect(await offline.json()).toMatchObject({ code: "CAMPAIGN_OFFER_CHANGED" });
+  expect(await prisma.sale.count({ where: { storeId: store.id } })).toBe(2);
+  if (!result.success) throw new Error(result.error);
+  const sold = await prisma.saleItem.findFirstOrThrow({ where: { saleId: result.saleId } });
+  expect(sold).toMatchObject({
+    discountAmount: new Prisma.Decimal("1.25"),
+  });
+  const saleJournal = await prisma.journalEntry.findFirstOrThrow({
+    where: { storeId: store.id, sourceType: "SALE", sourceId: sold.saleId }, include: { lines: true },
+  });
+  const journalDelta = (lines: typeof saleJournal.lines) => lines.reduce(
+    (sum, line) => sum.plus(line.debit).minus(line.credit), new Prisma.Decimal(0));
+  expect(journalDelta(saleJournal.lines).toFixed(2)).toBe("0.00");
+  await expectRedirect(cancelSale(formData({
+    saleId: sold.saleId, saleItemId: sold.id, note: "Campaign cancellation",
+  })), /NEXT_REDIRECT:\/sales\/history\?reversed=/);
+  const reversal = await prisma.saleReturn.findFirstOrThrow({ where: { saleId: sold.saleId } });
+  expect(reversal.total.toFixed(2)).toBe("11.25");
+  const refundJournal = await prisma.journalEntry.findFirstOrThrow({
+    where: { storeId: store.id, sourceType: "SALE_RETURN", sourceId: reversal.id }, include: { lines: true },
+  });
+  expect(journalDelta(refundJournal.lines).toFixed(2)).toBe("0.00");
+  expect(await prisma.auditEvent.count({ where: { storeId: store.id, action: "SALE_CAMPAIGN_APPLIED" } })).toBe(2);
+  await prisma.campaign.update({ where: { id: campaign.id }, data: { active: true, value: "50" } });
+  const lossQuoteResponse = await requestCampaignOffer(new Request("http://localhost/api/sales/campaign-offer", {
+    method: "POST", body: JSON.stringify({ items: [{ productId: product.id, quantity: "1" }], discount: "0" }),
+  }));
+  expect(lossQuoteResponse.status).toBe(200);
+  const lossQuote = await lossQuoteResponse.json();
+  const lossKey = randomUUID();
+  const sellBelowCost = (approved?: boolean) => completeSale(lossKey, items, "CASH", undefined, "0", "7",
+    undefined, undefined, { ...snapshot, discountTotal: "6.25", total: "6.25" },
+    undefined, undefined, lossQuote.token, approved);
+  expect(await sellBelowCost()).toMatchObject({ success: false, code: "CAMPAIGN_LOSS_APPROVAL_REQUIRED" });
+  expect(await prisma.sale.count({ where: { storeId: store.id } })).toBe(2);
+  expect(await sellBelowCost(true)).toMatchObject({ success: true, profitabilityWarning: true });
+  expect(await prisma.auditEvent.count({ where: { storeId: store.id, action: "CAMPAIGN_LOSS_APPROVED" } })).toBe(1);
+});
+
+it("PostgreSQL bulk pricing rejects stale previews and records authorized changes once", async () => {
+  const { owner, product, store } = await createFixture();
+  const category = await prisma.category.create({ data: { storeId: store.id, name: "Bulk pricing" } });
+  await prisma.product.update({ where: { id: product.id }, data: { categoryId: category.id, salePrice: "12.55" } });
+  const input = { category: category.id, supplier: "", mode: "change", percent: "10", rounding: "0.05" };
+  signIn(owner);
+  const preview = await bulkPricePreview(prisma, store.id, input);
+  expect(preview.rows[0].next).toBe("13.85");
+  expect((await bulkPricePreview(prisma, (await createFixture()).store.id, input)).rows).toEqual([]);
+  await prisma.product.update({ where: { id: product.id }, data: { salePrice: "15" } });
+  const approval = formData({ confirm: "on", reason: "Synthetic increase" });
+  await expectRedirect(applyBulkPrices(input, preview.fingerprint, approval), "/products/pricing?error=stale");
+  const fresh = await bulkPricePreview(prisma, store.id, input);
+  await expectRedirect(applyBulkPrices(input, fresh.fingerprint, approval), "/products/pricing?saved=1");
+  await expectRedirect(applyBulkPrices(input, fresh.fingerprint, approval), "/products/pricing?error=stale");
+  expect((await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).salePrice.toFixed(2)).toBe("16.50");
+  expect(await prisma.auditEvent.count({ where: { storeId: store.id, action: `PRODUCT_PRICE:${product.id}` } })).toBe(1);
+});
+
+it("PostgreSQL credit policy prevents unauthorized overrides and snapshots the due date", async () => {
+  const { owner, cashier, customer, product } = await createFixture();
+  await openTill(owner);
+  await prisma.customer.update({ where: { id: customer.id }, data: { creditLimit: "1", creditPolicy: "APPROVAL", paymentTermDays: 21 } });
+  const key = randomUUID();
+  const sell = (approved?: boolean) => completeSale(key, [{ productId: product.id, quantity: 1 }], "CREDIT", customer.id, "0", "", undefined, undefined, undefined, undefined, approved);
+  signIn(cashier);
+  expect(await sell(true)).toMatchObject({ success: false, code: "CUSTOMER_CREDIT_APPROVAL_REQUIRED" });
+  expect(await prisma.sale.count({ where: { customerId: customer.id } })).toBe(0);
+  signIn(owner);
+  expect(await sell()).toMatchObject({ success: false, code: "CUSTOMER_CREDIT_APPROVAL_REQUIRED" });
+  const result = await sell(true);
+  expect(result.success).toBe(true);
+  expect(result).toMatchObject({ profitabilityWarning: true });
+  const retry = await sell(true);
+  expect(retry).toMatchObject({ success: true, saleId: result.success ? result.saleId : undefined });
+  const entries = await prisma.customerLedgerEntry.findMany({ where: { customerId: customer.id } });
+  expect(entries).toHaveLength(1);
+  expect(entries[0].dueOn).not.toBeNull();
+  expect(await prisma.auditEvent.count({ where: { storeId: owner.storeId, action: "CREDIT_LIMIT_APPROVED" } })).toBe(1);
+  expect(await prisma.auditEvent.count({ where: { storeId: owner.storeId, action: "SALE_PROFITABILITY_WARNING" } })).toBe(1);
+});
+
+it("PostgreSQL customer statement respects Istanbul boundaries and store scope", async () => {
+  const { owner, customer, store } = await createFixture();
+  await prisma.customer.update({ where: { id: customer.id }, data: { balance: "8" } });
+  await prisma.customerLedgerEntry.createMany({ data: [
+    { storeId: store.id, customerId: customer.id, type: "CREDIT_SALE", amount: "10", balanceAfter: "10", createdAt: new Date("2026-12-17T20:59:59Z") },
+    { storeId: store.id, customerId: customer.id, type: "PAYMENT", amount: "-3", balanceAfter: "7", createdAt: new Date("2026-12-17T21:00:00Z"), note: "=1+1 <script>" },
+    { storeId: store.id, customerId: customer.id, type: "CREDIT_SALE", amount: "1", balanceAfter: "8", createdAt: new Date("2026-12-18T21:00:00Z") },
+  ] });
+  const request = new Request("http://localhost/statement?from=2026-12-18&to=2026-12-18");
+  const context = { params: Promise.resolve({ id: customer.id }) };
+  signIn(owner);
+  const response = await exportCustomerStatement(request, context);
+  expect(response.status).toBe(200);
+  const csv = await response.text();
+  expect(csv).toContain(";Açılış;;10,00;");
+  expect(csv).toContain(";PAYMENT;-3,00;7,00;\"'=1+1 <script>\"");
+  expect(csv).toContain(";Kapanış;;7,00;");
+  expect(csv).not.toContain(";CREDIT_SALE;");
+  const printable = await exportCustomerStatement(new Request(`${request.url}&format=print`), context);
+  expect(printable.headers.get("content-type")).toContain("text/html");
+  const html = await printable.text();
+  expect(html).toContain("&lt;script&gt;");
+  expect(html).not.toContain("<script>");
+  expect(html).toContain("<td>Kapanış</td><td></td><td>7,00</td>");
+  signIn((await createFixture()).owner);
+  expect((await exportCustomerStatement(request, context)).status).toBe(404);
 });
 
 afterAll(async () => {
@@ -354,6 +769,32 @@ describe("migration compatibility", () => {
 });
 
 describe("PostgreSQL commerce workflows", () => {
+  it("keeps quick POS collections idempotent and favorites store-scoped", async () => {
+    const data = await createFixture();
+    const other = await createFixture();
+    await openTill(data.owner);
+    signIn(data.cashier);
+    expect(await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 2 }], "CREDIT", data.customer.id))
+      .toMatchObject({ success: true });
+    await expect(savePosFavorites([data.product.id])).rejects.toThrow("NEXT_REDIRECT");
+    signIn(data.owner);
+    expect(await savePosFavorites([other.product.id])).toMatchObject({ success: false });
+    expect(await savePosFavorites([data.product.id])).toMatchObject({ success: true });
+    expect((await prisma.posFavoriteSet.findUniqueOrThrow({ where: { storeId: data.store.id } })).productIds).toEqual([data.product.id]);
+    const request = formData({ customerId: data.customer.id, amount: "5.00", method: "CASH", note: "POS collection", idempotencyKey: randomUUID() });
+    expect(await collectPosCustomerPayment(request)).toMatchObject({ success: true, balance: "20.00" });
+    expect(await collectPosCustomerPayment(request)).toMatchObject({ success: true, balance: "20.00" });
+    expect(await prisma.sale.count({ where: { storeId: data.store.id } })).toBe(1);
+    expect(await prisma.customerLedgerEntry.count({ where: { storeId: data.store.id, type: "PAYMENT" } })).toBe(1);
+    expect(await prisma.cashMovement.count({ where: { storeId: data.store.id, type: "CUSTOMER_PAYMENT" } })).toBe(1);
+    const journals = await prisma.journalEntry.findMany({ where: { storeId: data.store.id, sourceType: "CUSTOMER_PAYMENT" }, include: { lines: true } });
+    expect(journals).toHaveLength(1);
+    expect(journals[0].lines.reduce((sum, line) => sum.add(line.debit), new Prisma.Decimal(0)).toFixed(2)).toBe("5.00");
+    expect(journals[0].lines.reduce((sum, line) => sum.add(line.credit), new Prisma.Decimal(0)).toFixed(2)).toBe("5.00");
+    expect(await collectPosCustomerPayment(formData({ customerId: other.customer.id, amount: "1", method: "CASH", idempotencyKey: randomUUID() }))).toMatchObject({ success: false });
+    signIn(data.cashier);
+    await expect(collectPosCustomerPayment(request)).rejects.toThrow("NEXT_REDIRECT");
+  });
 
   it("rolls back valued sale when journal posting fails", async () => {
     const data = await createFixture();
@@ -850,14 +1291,25 @@ describe("PostgreSQL commerce workflows", () => {
     await openTill(data.owner);
     signIn(data.cashier);
 
-    const cashSale = await completeSale(
+    const staleDraft = await completeSale(randomUUID(),
+      [{ productId: data.product.id, quantity: 2 }], "CASH", undefined, "0", "30.00",
+      undefined, undefined, { products: [{ productId: data.product.id, unitPrice: "12.00", vatRate: "20" }],
+        subtotal: "24.00", discountTotal: "0.00", total: "24.00" });
+    expect(staleDraft).toMatchObject({ success: false, code: "SALE_PRICE_CHANGED" });
+    expect(await prisma.sale.count({ where: { storeId: data.store.id } })).toBe(0);
+
+    const cashArgs: Parameters<typeof completeSale> = [
       randomUUID(),
       [{ productId: data.product.id, quantity: 2 }],
       "CASH",
       undefined,
       "0",
       "30.00",
-    );
+      undefined, undefined, { products: [{ productId: data.product.id, unitPrice: "12.50", vatRate: "20" }],
+        subtotal: "25.00", discountTotal: "0.00", total: "25.00" },
+    ];
+    const cashSale = await completeSale(...cashArgs);
+    expect(await completeSale(...cashArgs)).toMatchObject(cashSale);
     expect(cashSale).toMatchObject({
       success: true,
       total: "25.00",
@@ -1019,6 +1471,344 @@ describe("PostgreSQL commerce workflows", () => {
     expect(customerAccount).toContain("Toplam tahsilat");
     expect(customerAccount).toContain("Kalan bakiye");
     expect(customerAccount).toContain("12,50");
+  });
+
+  it("scopes POS device administration and staff assignments to one store", async () => {
+    const first = await createFixture();
+    const second = await createFixture();
+    const name = new FormData();
+    name.set("name", "Ön kasa");
+
+    signIn(first.cashier);
+    await expectRedirect(registerPosDevice(name), "/");
+
+    signIn(first.owner);
+    await registerPosDevice(name);
+    const device = await prisma.posDevice.findFirstOrThrow({ where: { storeId: first.store.id } });
+    expect(device.enrolledAt).toBeNull();
+
+    const grant = new FormData();
+    grant.set("deviceId", device.id);
+    grant.set("userId", second.cashier.id);
+    await expectRedirect(grantPosDeviceStaff(grant), "/pos-devices?error=unavailable");
+    grant.set("userId", first.cashier.id);
+    await grantPosDeviceStaff(grant);
+    await grantPosDeviceStaff(grant);
+    expect(await prisma.posDeviceStaff.count({ where: { deviceId: device.id } })).toBe(1);
+
+    signIn(second.owner);
+    await revokePosDeviceStaff(grant);
+    expect((await prisma.posDeviceStaff.findFirstOrThrow({ where: { deviceId: device.id } })).revokedAt).toBeNull();
+    await revokePosDevice(grant);
+    expect((await prisma.posDevice.findUniqueOrThrow({ where: { id: device.id } })).revokedAt).toBeNull();
+
+    signIn(first.owner);
+    await revokePosDeviceStaff(grant);
+    expect((await prisma.posDeviceStaff.findFirstOrThrow({ where: { deviceId: device.id } })).revokedAt).not.toBeNull();
+    await grantPosDeviceStaff(grant);
+    await revokePosDevice(grant);
+    await revokePosDevice(grant);
+    await expectRedirect(grantPosDeviceStaff(grant), "/pos-devices?error=unavailable");
+    expect(await prisma.auditEvent.count({
+      where: { storeId: first.store.id, action: "POS_DEVICE_REVOKED" },
+    })).toBe(1);
+  });
+
+  it("keeps the original offline seller across a different online session and rejects tampering and revocation", async () => {
+    const data = await createFixture();
+    await openTill(data.owner);
+    const till = await prisma.cashSession.findFirstOrThrow({ where: { storeId: data.store.id, closedAt: null } });
+    const binding = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    const device = await prisma.posDevice.create({ data: { name: "Signed device", storeId: data.store.id,
+      enrolledAt: new Date(), bindingKey: JSON.stringify(binding.publicKey.export({ format: "jwk" })) } });
+    await prisma.posDeviceStaff.create({
+      data: { deviceId: device.id, storeId: data.store.id, userId: data.cashier.id },
+    });
+    const signing = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    const key = JSON.stringify(signing.publicKey.export({ format: "jwk" }));
+    const credentialId = randomUUID();
+    const now = Date.now();
+    const expiresAt = now + 60 * 60_000;
+    await prisma.offlineCredential.create({
+      data: { id: credentialId, deviceId: device.id, storeId: data.store.id, userId: data.cashier.id,
+        credentialId: randomUUID(), publicKey: Buffer.from([1]), signingKey: key,
+        authVersion: data.cashier.authVersion, expiresAt: new Date(expiresAt) },
+    });
+    const grant = issueOfflineGrant({
+      id: credentialId, deviceId: device.id, storeId: data.store.id, userId: data.cashier.id,
+      userName: data.cashier.name, authVersion: data.cashier.authVersion,
+      issuedAt: now, expiresAt, signingKey: key,
+    });
+    function envelope(override?: { grant: string; createdAt: string }) {
+      const id = randomUUID();
+      const sale: SignedOfflineSale = {
+        grant: override?.grant ?? grant, createdAt: override?.createdAt ?? new Date().toISOString(), signature: "",
+        request: { idempotencyKey: id, storeId: data.store.id, userId: data.cashier.id,
+          deviceId: device.id, cashSessionId: till.id, payload: {
+            items: [{ productId: data.product.id, quantity: 1 }], paymentMethod: "CASH",
+            discountInput: "0", cashReceivedInput: "15.00",
+            financialSnapshot: { products: [{ productId: data.product.id, unitPrice: "12.50", vatRate: "20.00" }],
+              subtotal: "12.50", discountTotal: "0.00", total: "12.50" },
+          } },
+      };
+      sale.signature = sign("sha256", Buffer.from(saleSigningMessage(sale)),
+        { key: signing.privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
+      const ephemeral = generateKeyPairSync("x25519");
+      const shared = diffieHellman({ privateKey: ephemeral.privateKey,
+        publicKey: createPublicKey({ key: offlineServerKeys().encryption, format: "jwk" }) });
+      const secret = Buffer.from(hkdfSync("sha256", shared, Buffer.alloc(0), Buffer.from("offline-sale-v1"), 32));
+      const iv = Buffer.from(randomUUID().replaceAll("-", "").slice(0, 24), "hex");
+      const cipher = createCipheriv("aes-256-gcm", secret, iv);
+      cipher.setAAD(Buffer.from(id));
+      const ciphertext = Buffer.concat([cipher.update(JSON.stringify(sale)), cipher.final(), cipher.getAuthTag()]);
+      return { id, ephemeralKey: ephemeral.publicKey.export({ format: "jwk" }).x!,
+        iv: iv.toString("base64url"), ciphertext: ciphertext.toString("base64url") };
+    }
+    const submit = (body: ReturnType<typeof envelope>) => postSealedSale(new Request("http://localhost/api/offline/sealed-sales",
+      { method: "POST", body: JSON.stringify(body) }));
+    async function deviceStatus() {
+      const timestamp = Date.now();
+      const nonce = randomUUID();
+      const signature = sign("sha256", Buffer.from(JSON.stringify([device.id, timestamp, nonce])),
+        { key: binding.privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
+      const response = await postDeviceStatus(new Request("http://localhost/api/offline/device-status", {
+        method: "POST", body: JSON.stringify({ deviceId: device.id, timestamp, nonce, signature }),
+      }));
+      expect(response.status).toBe(200);
+      return readAuthorizationValue((await response.json()).status) as {
+        revoked: string[]; deviceRevoked: boolean;
+      };
+    }
+    // B (owner) is now online; A (cashier) remains the cryptographically verified seller.
+    signIn(data.owner);
+    const body = envelope();
+    const [first, concurrentRetry] = await Promise.all([submit(body), submit(body)]);
+    expect(first.status).toBe(200);
+    expect(concurrentRetry.status).toBe(200);
+    const result = await first.json() as { saleId: string };
+    expect((await prisma.sale.findUniqueOrThrow({ where: { id: result.saleId } })).userId).toBe(data.cashier.id);
+    expect((await submit(body)).status).toBe(200);
+    expect(await prisma.sale.count({ where: { storeId: data.store.id } })).toBe(1);
+    expect(await prisma.cashMovement.count({ where: { saleId: result.saleId } })).toBe(1);
+    expect(await prisma.journalEntry.count({ where: { storeId: data.store.id, sourceId: result.saleId } })).toBe(1);
+    expect((await deviceStatus()).revoked).not.toContain(credentialId);
+    expect((await submit({ ...body, ciphertext: body.ciphertext.slice(0, -5) + "AAAAA" })).status).toBe(400);
+
+    const expiredId = randomUUID();
+    const expiredAt = now - 60 * 60_000;
+    await prisma.offlineCredential.create({
+      data: { id: expiredId, deviceId: device.id, storeId: data.store.id, userId: data.cashier.id,
+        credentialId: randomUUID(), publicKey: Buffer.from([1]), signingKey: key,
+        authVersion: data.cashier.authVersion, expiresAt: new Date(expiredAt) },
+    });
+    const expired = envelope({
+      grant: issueOfflineGrant({ id: expiredId, storeId: data.store.id, deviceId: device.id,
+        userId: data.cashier.id, userName: data.cashier.name, authVersion: data.cashier.authVersion,
+        signingKey: key, issuedAt: now - 2 * 60 * 60_000, expiresAt: expiredAt }),
+      createdAt: new Date(now - 90 * 60_000).toISOString(),
+    });
+    const expiredResponse = await submit(expired);
+    expect(expiredResponse.status).toBe(409);
+    expect(await expiredResponse.json()).toMatchObject({ code: "OFFLINE_AUTHORIZATION_EXPIRED" });
+
+    await prisma.posDeviceStaff.updateMany({ where: { deviceId: device.id }, data: { revokedAt: new Date() } });
+    expect((await deviceStatus()).revoked).toContain(credentialId);
+    const revokedStaffSale = envelope();
+    expect((await submit(revokedStaffSale)).status).toBe(409);
+    expect((await prisma.offlineReceipt.findUniqueOrThrow({ where: { id: revokedStaffSale.id } })).state).toBe("REVIEW");
+    await prisma.posDevice.update({ where: { id: device.id }, data: { revokedAt: new Date() } });
+    expect((await deviceStatus()).deviceRevoked).toBe(true);
+    const revokedDeviceSale = envelope();
+    expect((await submit(revokedDeviceSale)).status).toBe(409);
+    expect(await prisma.sale.count({ where: { storeId: data.store.id } })).toBe(1);
+    expect((await prisma.posDevice.findUniqueOrThrow({ where: { id: device.id } })).lastOfflineAt).not.toBeNull();
+    expect(await prisma.offlineReceipt.count({ where: { storeId: data.store.id } })).toBe(4);
+    signIn(data.owner);
+    await reviewOfflineReceipt(formData({
+      receiptId: revokedStaffSale.id, decision: "REJECT", note: "Yetki kaldırıldığı için inceleme sonrası reddedildi.",
+    }));
+    expect((await prisma.offlineReceipt.findUniqueOrThrow({ where: { id: revokedStaffSale.id } })).state).toBe("REJECTED");
+    expect(await prisma.sale.count({ where: { storeId: data.store.id } })).toBe(1);
+  });
+
+  it("synchronizes offline sales without duplicate financial records", async () => {
+    const data = await createFixture();
+    await openTill(data.owner);
+    signIn(data.cashier);
+
+    const till = await prisma.cashSession.findFirstOrThrow({
+      where: {
+        storeId: data.store.id,
+        closedAt: null,
+      },
+    });
+
+    const key = randomUUID();
+    const items = [{ productId: data.product.id, quantity: 2 }];
+
+    const snapshot = {
+      products: [{
+        productId: data.product.id,
+        unitPrice: "12.50",
+        vatRate: "20.00",
+      }],
+      subtotal: "25.00",
+      discountTotal: "0.00",
+      total: "25.00",
+    };
+
+    const submit = (
+      requestKey = key,
+      financial = snapshot,
+      sessionId = till.id,
+    ) => completeSale(
+      requestKey,
+      items,
+      "CASH",
+      undefined,
+      "0",
+      "30.00",
+      undefined,
+      sessionId,
+      financial,
+    );
+
+    const sale = await submit();
+
+    expect(sale).toMatchObject({
+      success: true,
+      total: "25.00",
+      changeDue: "5.00",
+    });
+
+    if (!sale.success) throw new Error(sale.error);
+
+    const retry = await submit();
+
+    expect(retry).toMatchObject({
+      success: true,
+      saleId: sale.saleId,
+    });
+
+    const wrongPrice = await submit(randomUUID(), {
+      ...snapshot,
+      products: [{
+        ...snapshot.products[0],
+        unitPrice: "13.00",
+      }],
+    });
+
+    expect(wrongPrice).toMatchObject({
+      success: false,
+      code: "OFFLINE_FINANCIAL_CONFLICT",
+    });
+
+    const wrongVat = await submit(randomUUID(), {
+      ...snapshot,
+      products: [{
+        ...snapshot.products[0],
+        vatRate: "10.00",
+      }],
+    });
+
+    expect(wrongVat).toMatchObject({
+      success: false,
+      code: "OFFLINE_FINANCIAL_CONFLICT",
+    });
+
+    const wrongTotal = await submit(randomUUID(), {
+      ...snapshot,
+      total: "24.00",
+    });
+
+    expect(wrongTotal).toMatchObject({
+      success: false,
+      code: "OFFLINE_FINANCIAL_CONFLICT",
+    });
+
+    const wrongSession = await submit(
+      randomUUID(),
+      snapshot,
+      "invalid-session",
+    );
+
+    expect(wrongSession).toMatchObject({
+      success: false,
+      code: "OFFLINE_CASH_SESSION_CONFLICT",
+    });
+
+    const changedRequest = await submit(key, {
+      ...snapshot,
+      total: "24.00",
+    });
+
+    expect(changedRequest.success).toBe(false);
+
+    expect(await prisma.sale.count({
+      where: { storeId: data.store.id },
+    })).toBe(1);
+
+    expect(await prisma.cashMovement.count({
+      where: { saleId: sale.saleId },
+    })).toBe(1);
+
+    expect(await prisma.journalEntry.count({
+      where: {
+        storeId: data.store.id,
+        sourceType: "SALE",
+      },
+    })).toBe(1);
+
+    const inventory = await prisma.inventory.findUniqueOrThrow({
+      where: { productId: data.product.id },
+    });
+
+    expect(inventory.quantity.toFixed(3)).toBe("8.000");
+  });
+
+  it("does not oversell when two offline devices sync the same product concurrently", async () => {
+    const data = await createFixture();
+    await openTill(data.owner);
+    signIn(data.cashier);
+    const till = await prisma.cashSession.findFirstOrThrow({
+      where: { storeId: data.store.id, closedAt: null },
+    });
+
+    const send = () => postOfflineSale(new Request("http://localhost/api/offline/sales", {
+      method: "POST",
+      body: JSON.stringify({
+        storeId: data.store.id,
+        userId: data.cashier.id,
+        deviceId: randomUUID(),
+        idempotencyKey: randomUUID(),
+        cashSessionId: till.id,
+        payload: {
+          items: [{ productId: data.product.id, quantity: 6 }],
+          paymentMethod: "CASH",
+          discountInput: "0",
+          cashReceivedInput: "75.00",
+          financialSnapshot: {
+            products: [{ productId: data.product.id, unitPrice: "12.50", vatRate: "20.00" }],
+            subtotal: "75.00",
+            discountTotal: "0.00",
+            total: "75.00",
+          },
+        },
+      }),
+    }));
+
+    const responses = await Promise.all([send(), send()]);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect(await responses.find((response) => response.status === 409)?.json())
+      .toMatchObject({ code: "INSUFFICIENT_STOCK" });
+    const inventory = await prisma.inventory.findUniqueOrThrow({
+      where: { productId: data.product.id },
+    });
+    expect(inventory.quantity.toFixed(3)).toBe("4.000");
+    const scope = { storeId: data.store.id };
+    expect(await prisma.sale.count({ where: scope })).toBe(1);
+    expect(await prisma.cashMovement.count({ where: { ...scope, type: "SALE" } })).toBe(1);
+    expect(await prisma.journalEntry.count({ where: { ...scope, sourceType: "SALE" } })).toBe(1);
   });
 
   it("allocates mixed tenders and proportionally reverses refunds and cancellations", async () => {
@@ -2374,6 +3164,43 @@ describe("PostgreSQL commerce workflows", () => {
         where: { productId: noTill.product.id },
       })).quantity.toFixed(3),
     ).toBe("10.000");
+
+    // Kasa kapalıyken veresiye satış da engellenmeli.
+    const creditResult = await completeSale(
+      randomUUID(),
+      [{ productId: noTill.product.id, quantity: 1 }],
+      "CREDIT",
+      noTill.customer.id,
+    );
+
+    expect(creditResult).toMatchObject({
+      success: false,
+      error: "Satış almadan önce kasa oturumu açın.",
+    });
+
+    expect(await prisma.sale.count({
+      where: { storeId: noTill.store.id },
+    })).toBe(0);
+
+    expect(await prisma.journalEntry.count({
+      where: { storeId: noTill.store.id },
+    })).toBe(0);
+
+    expect(await prisma.cashMovement.count({
+      where: { storeId: noTill.store.id },
+    })).toBe(0);
+
+    const customer = await prisma.customer.findUniqueOrThrow({
+      where: { id: noTill.customer.id },
+    });
+
+    expect(customer.balance.toFixed(2)).toBe("0.00");
+
+    expect(
+      (await prisma.inventory.findUniqueOrThrow({
+        where: { productId: noTill.product.id },
+      })).quantity.toFixed(3),
+    ).toBe("10.000");
   });
 
   it("isolates customer search and CSV exports between two stores", async () => {
@@ -2597,43 +3424,96 @@ describe("PostgreSQL commerce workflows", () => {
     expect(stale.status).toBe(401);
   });
 
-  it("returns only the authenticated store catalog", async () => {
+  it("returns the authenticated store catalog and open cash session for every sales role", async () => {
     const own = await createFixture();
     const foreign = await createFixture();
 
-    authState.session = {
-      user: {
-        id: own.owner.id,
+    const cashSession = await prisma.cashSession.create({
+      data: {
         storeId: own.store.id,
-        authVersion: own.owner.authVersion,
+        openedByUserId: own.owner.id,
+        openingAmount: "100.00",
       },
-    };
+    });
 
-    const response = await getOfflineCatalog();
+    const salesUsers = [
+      { user: own.owner, role: "OWNER" },
+      { user: own.manager, role: "MANAGER" },
+      { user: own.cashier, role: "CASHIER" },
+    ] as const;
 
-    expect(response.status).toBe(200);
+    for (const { user, role } of salesUsers) {
+      signIn(user);
 
-    const body = await response.json();
+      const response = await getOfflineCatalog();
 
-    expect(body.scope.storeId).toBe(own.store.id);
-    expect(body.scope.userId).toBe(own.owner.id);
+      expect(response.status).toBe(200);
 
-    expect(
-      body.products.some(
-        (product: { id: string }) => product.id === own.product.id,
-      ),
-    ).toBe(true);
+      const body = await response.json();
 
-    expect(
-      body.products.some(
-        (product: { id: string }) => product.id === foreign.product.id,
-      ),
-    ).toBe(false);
+      expect(body.scope.storeId).toBe(own.store.id);
+      expect(body.scope.userId).toBe(user.id);
+      expect(body.scope.role).toBe(role);
 
-    expect(body.categories).toBeDefined();
-    expect(body.cashSession).toBeNull();
-    expect(body.customers).toBeUndefined();
-    expect(body.suppliers).toBeUndefined();
+      expect(
+        body.products.some(
+          (product: { id: string }) => product.id === own.product.id,
+        ),
+      ).toBe(true);
+
+      expect(
+        body.products.some(
+          (product: { id: string }) => product.id === foreign.product.id,
+        ),
+      ).toBe(false);
+
+      expect(body.cashSession).toMatchObject({
+        id: cashSession.id,
+        openingAmount: "100",
+      });
+
+      expect(body.categories).toBeDefined();
+
+      expect(
+        body.customers.some(
+          (customer: { id: string }) => customer.id === own.customer.id,
+        ),
+      ).toBe(true);
+
+      expect(
+        body.customers.some(
+          (customer: { id: string }) => customer.id === foreign.customer.id,
+        ),
+      ).toBe(false);
+
+      if (role === "CASHIER") {
+        expect(body.suppliers).toHaveLength(0);
+      } else {
+        expect(
+          body.suppliers.some(
+            (supplier: { id: string }) => supplier.id === own.supplier.id,
+          ),
+        ).toBe(true);
+
+        expect(
+          body.suppliers.some(
+            (supplier: { id: string }) => supplier.id === foreign.supplier.id,
+          ),
+        ).toBe(false);
+      }
+
+      const product = body.products.find(
+        (item: { id: string }) => item.id === own.product.id,
+      );
+
+      if (role === "CASHIER") {
+        expect(product.purchasePrice).toBeNull();
+        expect(product.averageCost).toBeNull();
+        expect(product.inventoryValue).toBeNull();
+      } else {
+        expect(product.purchasePrice).toBe("7");
+      }
+    }
   });
 
   it("returns unauthorized for stale API sessions and applies the database rate limit", async () => {

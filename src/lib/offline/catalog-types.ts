@@ -1,4 +1,5 @@
 import type { OfflineScope } from "./types";
+import type { PackageBarcode } from "../product-barcodes";
 
 export interface OfflineProduct extends OfflineScope {
   id: string;
@@ -15,6 +16,7 @@ export interface OfflineProduct extends OfflineScope {
   averageCost: string | null;
   inventoryValue: string | null;
   barcodes: string[];
+  packageBarcodes?: PackageBarcode[];
   updatedAt: string;
 }
 
@@ -25,13 +27,10 @@ export interface OfflineCategory extends OfflineScope {
 }
 
 export interface OfflineCustomer extends OfflineScope {
+  creditLimit?: string | null;
   id: string;
   name: string;
-  phone: string | null;
-  email: string | null;
-  active: boolean;
-  balance: string;
-  updatedAt: string;
+  balance?: string;
 }
 
 export interface OfflineSupplier extends OfflineScope {

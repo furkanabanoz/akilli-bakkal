@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { lockStockValuation } from "@/lib/accounting/stock-lock";
 
 function getText(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -137,6 +138,16 @@ export async function updateProduct(
 
   try {
     await prisma.$transaction(async (tx) => {
+      await lockStockValuation(tx, storeId);
+      await tx.$queryRaw`SELECT "id" FROM "Product" WHERE "id" = ${productId} AND "storeId" = ${storeId} FOR UPDATE`;
+      const currentProduct = await tx.product.findFirst({ where: { id: productId, storeId }, select: {
+        unit: true, purchasePrice: true, salePrice: true, vatRate: true,
+        inventory: { select: { averageCost: true } },
+      } });
+      if (!currentProduct) throw new Error("PRODUCT_NOT_FOUND");
+      if (currentProduct.unit !== unit && await tx.productPackage.count({ where: { productId, storeId } })) throw new Error("PACKAGE_UNIT_LOCKED");
+      const protectedBarcodes = await tx.productBarcode.findMany({ where: { productId, storeId, package: { isNot: null } }, select: { barcode: true } });
+      if (barcodes.some(code => protectedBarcodes.some(item => item.barcode === code)) || barcodes.length + protectedBarcodes.length > 20) throw new Error("PACKAGE_BARCODE_LOCKED");
       const result = await tx.product.updateMany({
         where: {
           id: productId,
@@ -156,9 +167,21 @@ export async function updateProduct(
       if (result.count !== 1) {
         throw new Error("PRODUCT_NOT_FOUND");
       }
+      if (!currentProduct.purchasePrice.eq(purchasePrice) || !currentProduct.salePrice.eq(salePrice) || !currentProduct.vatRate.eq(vatRate)) {
+        const reason = getText(formData, "priceChangeReason").slice(0, 300) || "Ürün düzenleme";
+        await tx.auditEvent.create({ data: {
+          storeId, actorUserId: user.id, action: `PRODUCT_PRICE:${productId}`,
+          details: JSON.stringify({
+            previousPurchase: currentProduct.purchasePrice.toFixed(2), nextPurchase: new Prisma.Decimal(purchasePrice).toFixed(2),
+            previousSale: currentProduct.salePrice.toFixed(2), nextSale: new Prisma.Decimal(salePrice).toFixed(2),
+            previousVat: currentProduct.vatRate.toFixed(2), nextVat: new Prisma.Decimal(vatRate).toFixed(2),
+            averageCost: currentProduct.inventory?.averageCost?.toString() ?? null, reason,
+          }),
+        } });
+      }
 
       await tx.productBarcode.deleteMany({
-        where: { productId, storeId },
+        where: { productId, storeId, package: { is: null } },
       });
 
       if (barcodes.length > 0) {
@@ -172,6 +195,7 @@ export async function updateProduct(
       }
     });
   } catch (error) {
+    if (error instanceof Error && (error.message === "PACKAGE_UNIT_LOCKED" || error.message === "PACKAGE_BARCODE_LOCKED")) redirect(`${editUrl}?error=package`);
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"

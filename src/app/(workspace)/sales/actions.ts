@@ -1,9 +1,16 @@
 
 "use server";
+import { saleProfitabilityWarnings } from "@/lib/sale-profitability";
+import { creditDecision, creditDueOn } from "@/lib/customer-credit";
+
+
+import { calculateSaleTotals } from "@/lib/sale-calculator";
+import { assertCampaignOfferMatches, calculateCampaignOffer, verifyCampaignOffer } from "@/lib/campaign-offer";
+import type { CampaignRule } from "@/lib/campaign-rules";
 
 import { createHash } from "crypto";
 import { requireRole, requireUser } from "@/lib/auth-guard";
-import { createCashMovement } from "@/lib/cash";
+import { CashSessionError, createCashMovement } from "@/lib/cash";
 import { postSaleAccounting } from "@/lib/accounting/sales";
 import {
   calculateStockSale,
@@ -21,6 +28,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MAX_STOCK } from "@/lib/stock";
 import { prisma } from "@/lib/prisma";
+import type { SignedOfflineSale } from "@/lib/offline/authorization-types";
+import { requireOfflineSaleActor, lockOfflineSaleAuthorization } from "@/lib/offline/sale-authorization";
 
 type CartItem = {
   productId: string;
@@ -40,6 +49,9 @@ type StoredSale = {
   discountTotal: Prisma.Decimal;
   changeDue: Prisma.Decimal;
   items: {
+    productId: string;
+    vatRate: Prisma.Decimal;
+    costAmount: Prisma.Decimal | null;
     productName: string;
     quantity: Prisma.Decimal;
     unit: string;
@@ -51,6 +63,8 @@ type StoredSale = {
 type CheckoutResult =
   | {
       success: true;
+      creditLimitWarning?: boolean;
+      profitabilityWarning?: boolean;
       saleId: string;
       total: string;
       subtotal: string;
@@ -66,7 +80,7 @@ type CheckoutResult =
     }
   | {
       success: false;
-      error: string;
+      error: string; code?: string;
     };
 
 const MAX_QUANTITY = 10000;
@@ -86,6 +100,7 @@ function formatStoredSale(
 
   return {
     success: true,
+    ...(profitabilityIssues(sale.items).length ? { profitabilityWarning: true } : {}),
     saleId: sale.id,
     total: sale.total.toFixed(2),
     subtotal: sale.subtotal.toFixed(2),
@@ -99,6 +114,15 @@ function formatStoredSale(
       lineTotal: item.lineTotal.toFixed(2),
     })),
   };
+}
+
+function profitabilityIssues(items: Pick<StoredSale["items"][number], "productId" | "lineTotal" | "vatRate" | "costAmount">[]) {
+  return saleProfitabilityWarnings(items.map(item => ({
+    productId: item.productId,
+    lineTotal: item.lineTotal.toFixed(2),
+    vatRate: item.vatRate.toString(),
+    costAmount: item.costAmount?.toFixed(2) ?? null,
+  })));
 }
 
 function isUniqueConstraintError(error: unknown) {
@@ -173,8 +197,27 @@ export async function completeSale(
   discountInput = "0",
   cashReceivedInput = "",
   paymentSplitsInput?: PaymentSplitInput[],
+  expectedCashSessionId?: string,
+  financialSnapshot?: import("@/lib/offline/sale-types").OfflineSaleFinancialSnapshot,
+  signedOfflineSale?: SignedOfflineSale,
+  approveCreditLimit?: boolean,
+  campaignToken?: string,
+  approveCampaignLoss?: boolean,
 ): Promise<CheckoutResult> {
-  const user = await requireUser();
+  const user = signedOfflineSale
+    ? await requireOfflineSaleActor(signedOfflineSale)
+    : await requireUser();
+  if (signedOfflineSale) {
+    const request = signedOfflineSale.request;
+    const payload = request.payload;
+    if (JSON.stringify([idempotencyKey, items, paymentMethod, customerId, discountInput,
+      cashReceivedInput, paymentSplitsInput, expectedCashSessionId, financialSnapshot]) !==
+      JSON.stringify([request.idempotencyKey, payload.items, payload.paymentMethod,
+        payload.customerId, payload.discountInput, payload.cashReceivedInput,
+        payload.paymentSplitsInput, request.cashSessionId, payload.financialSnapshot])) {
+      return { success: false, code: "OFFLINE_SIGNATURE_MISMATCH", error: "İmzalanan satış değiştirilemez." };
+    }
+  }
   if (
     typeof idempotencyKey !== "string" ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -291,6 +334,11 @@ export async function completeSale(
     quantities.set(item.productId, newQuantity);
   }
 
+  if (expectedCashSessionId !== undefined) campaignToken = financialSnapshot?.campaign?.token;
+  if ((financialSnapshot?.campaign && !campaignToken) || (campaignToken !== undefined && (typeof campaignToken !== "string" ||
+      campaignToken.length > 100_000 || !financialSnapshot))) {
+    return { success: false, code: "CAMPAIGN_OFFER_INVALID", error: "Kampanya teklifi bu satışta kullanılamaz." };
+  }
   const requestFingerprint = createHash("sha256")
     .update(
       JSON.stringify({
@@ -303,7 +351,32 @@ export async function completeSale(
         paymentMethod,
         customerId: customerId ?? null,
         discount: discountAmount.toFixed(2),
+        ...(campaignToken !== undefined ? { campaignToken } : {}),
+        ...(approveCampaignLoss === true ? { approveCampaignLoss: true } : {}),
         cashReceived: cashReceived?.toFixed(2) ?? null,
+        ...(approveCreditLimit === true ? { approveCreditLimit: true } : {}),
+        ...(expectedCashSessionId === undefined && financialSnapshot
+          ? { draftPrices: [...financialSnapshot.products].sort((a, b) => a.productId.localeCompare(b.productId))
+              .map((item) => [item.productId, new Prisma.Decimal(item.unitPrice).toFixed(2), new Prisma.Decimal(item.vatRate).toFixed(2)]) }
+          : {}),
+        ...(expectedCashSessionId !== undefined && financialSnapshot
+          ? {
+              offline: {
+                cashSessionId: expectedCashSessionId,
+                products: [...financialSnapshot.products]
+                  .sort((a, b) => a.productId.localeCompare(b.productId))
+                  .map((item) => [
+                    item.productId,
+                    new Prisma.Decimal(item.unitPrice).toFixed(2),
+                    new Prisma.Decimal(item.vatRate).toFixed(2),
+                  ]),
+                subtotal: new Prisma.Decimal(financialSnapshot.subtotal).toFixed(2),
+                discountTotal: new Prisma.Decimal(financialSnapshot.discountTotal).toFixed(2),
+                total: new Prisma.Decimal(financialSnapshot.total).toFixed(2),
+              },
+            }
+          : {}),
+
         ...(requestedSplits
           ? {
               payments: requestedSplits
@@ -319,9 +392,6 @@ export async function completeSale(
 
   try {
     const result = await prisma.$transaction(async (tx) => {
-      const accounting = await requireOperationalAccounting(tx, user.storeId);
-      await ensureDefaultAccountsInTransaction(tx, user.storeId);
-
       const existingSale = await tx.sale.findUnique({
         where: {
           storeId_idempotencyKey: {
@@ -340,6 +410,9 @@ export async function completeSale(
           items: {
             select: {
               productName: true,
+              productId: true,
+              vatRate: true,
+              costAmount: true,
               quantity: true,
               unit: true,
               unitPrice: true,
@@ -350,6 +423,30 @@ export async function completeSale(
       });
       if (existingSale) {
         return formatStoredSale(existingSale, user.id, requestFingerprint);
+      }
+
+      const accounting = await requireOperationalAccounting(tx, user.storeId);
+      if (signedOfflineSale) await lockOfflineSaleAuthorization(tx, signedOfflineSale);
+      await ensureDefaultAccountsInTransaction(tx, user.storeId);
+
+      // Her satış yöntemi için açık kasa oturumunu doğrula ve kilitle.
+      const openSessions = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id"
+        FROM "CashSession"
+        WHERE "storeId" = ${user.storeId}
+          AND "closedAt" IS NULL
+        FOR UPDATE
+      `;
+
+      if (openSessions.length !== 1) {
+        throw new CashSessionError();
+      }
+
+      if (
+        expectedCashSessionId !== undefined &&
+        openSessions[0].id !== expectedCashSessionId
+      ) {
+        throw new Error("OFFLINE_CASH_SESSION_CONFLICT");
       }
 
       const products = await tx.product.findMany({
@@ -363,6 +460,32 @@ export async function completeSale(
 
       if (products.length !== quantities.size) {
         throw new Error("INVALID_PRODUCTS");
+      }
+
+      if (expectedCashSessionId !== undefined || financialSnapshot !== undefined) {
+        if (
+          !financialSnapshot ||
+          !Array.isArray(financialSnapshot.products) ||
+          financialSnapshot.products.length !== products.length
+        ) {
+          throw new Error(expectedCashSessionId === undefined ? "SALE_PRICE_CHANGED" : "OFFLINE_FINANCIAL_CONFLICT");
+        }
+
+        for (const product of products) {
+          const snapshot = financialSnapshot.products.find(
+            (item) => item?.productId === product.id,
+          );
+
+          if (
+            !snapshot ||
+            typeof snapshot.unitPrice !== "string" ||
+            typeof snapshot.vatRate !== "string" ||
+            !product.salePrice.equals(snapshot.unitPrice) ||
+            !product.vatRate.equals(snapshot.vatRate)
+          ) {
+            throw new Error(expectedCashSessionId === undefined ? "SALE_PRICE_CHANGED" : "OFFLINE_FINANCIAL_CONFLICT");
+          }
+        }
       }
 
       const customer =
@@ -461,40 +584,78 @@ export async function completeSale(
         });
       }
 
-      subtotal = subtotal.toDecimalPlaces(2);
-      if (discountAmount.greaterThan(subtotal)) {
-        throw new Error("DISCOUNT_EXCEEDS_TOTAL");
+      const campaignTotals = campaignToken === undefined ? null : await (async () => {
+        await tx.$queryRaw`SELECT id FROM "Store" WHERE id = ${user.storeId} FOR NO KEY UPDATE`;
+        const now = new Date();
+        const offer = verifyCampaignOffer(campaignToken, user.storeId, user.id, now.getTime());
+        const campaigns = await tx.campaign.findMany({ where: {
+          storeId: user.storeId, active: true, startsAt: { lte: now }, endsAt: { gt: now },
+        }, take: 1000 });
+        if (campaigns.length === 1000) throw new Error("CAMPAIGN_OFFER_CHANGED");
+        const rules = campaigns.map(item => ({
+          ...item, startsAt: item.startsAt.toISOString(), endsAt: item.endsAt.toISOString(),
+          minimumQuantity: item.minimumQuantity.toString(),
+          maximumDiscount: item.maximumDiscount?.toString() ?? null, value: item.value.toString(),
+        })) as CampaignRule[];
+        assertCampaignOfferMatches(offer, {
+          rules, discountInput: discountAmount.toFixed(2),
+          lines: products.map(product => ({
+            productId: product.id, categoryId: product.categoryId, unit: product.unit,
+            unitPrice: product.salePrice.toString(), quantity: String(quantities.get(product.id)!),
+          })),
+        });
+        const totals = calculateCampaignOffer(offer, now);
+        if (financialSnapshot?.campaign) {
+          const expected = totals.applied.map(({ productId, discount }) => ({ productId, discount }));
+          if (JSON.stringify(expected) !== JSON.stringify(financialSnapshot.campaign.discounts)) {
+            throw new Error("OFFLINE_FINANCIAL_CONFLICT");
+          }
+        }
+        return totals;
+      })();
+      const calculated = campaignTotals ?? calculateSaleTotals(
+        saleItems.map(item => ({
+          productId: item.productId,
+          unitPrice: item.unitPrice.toString(),
+          quantity: item.quantity.toString(),
+        })),
+        discountAmount.toFixed(2),
+      );
+
+      subtotal = new Prisma.Decimal(calculated.subtotal);
+
+      const calculatedLines = new Map(
+        calculated.lines.map(line => [line.productId, line]),
+      );
+
+      for (const item of saleItems) {
+        const line = calculatedLines.get(item.productId)!;
+        item.lineTotal = new Prisma.Decimal(line.lineTotal);
+        item.discountAmount = new Prisma.Decimal(line.discountAmount);
       }
 
-      let remainingDiscount = discountAmount;
-      let remainingGross = subtotal;
-      for (let index = 0; index < saleItems.length; index += 1) {
-        const item = saleItems[index];
-        const allocatedDiscount =
-          index === saleItems.length - 1
-            ? remainingDiscount
-            : Prisma.Decimal.min(
-                remainingDiscount
-                  .mul(item.lineTotal)
-                  .div(remainingGross)
-                  .toDecimalPlaces(2),
-                item.lineTotal,
-                remainingDiscount,
-              );
-        item.discountAmount = allocatedDiscount;
-        item.lineTotal = item.lineTotal.sub(allocatedDiscount);
-        remainingDiscount = remainingDiscount.sub(allocatedDiscount);
-        remainingGross = remainingGross.sub(
-          item.lineTotal.add(allocatedDiscount),
-        );
+      const total = new Prisma.Decimal(calculated.total);
+      const effectiveDiscount = new Prisma.Decimal(calculated.discountTotal);
+      const needsCampaignApproval = Boolean(campaignTotals?.applied.length &&
+        profitabilityIssues(saleItems).some(issue => issue.reason === "BELOW_COST"));
+      if (needsCampaignApproval && !(approveCampaignLoss === true && !signedOfflineSale &&
+          expectedCashSessionId === undefined && (user.role === "OWNER" || user.role === "MANAGER"))) {
+        throw new Error("CAMPAIGN_LOSS_APPROVAL_REQUIRED");
       }
-      if (!remainingDiscount.isZero()) {
-        throw new Error("DISCOUNT_ALLOCATION_FAILED");
+
+      if (financialSnapshot) {
+        if (
+          typeof financialSnapshot.subtotal !== "string" ||
+          typeof financialSnapshot.discountTotal !== "string" ||
+          typeof financialSnapshot.total !== "string" ||
+          !subtotal.equals(financialSnapshot.subtotal) ||
+          !effectiveDiscount.equals(financialSnapshot.discountTotal) ||
+          !total.equals(financialSnapshot.total)
+        ) {
+          throw new Error(expectedCashSessionId === undefined ? "SALE_PRICE_CHANGED" : "OFFLINE_FINANCIAL_CONFLICT");
+        }
       }
-      const total = saleItems
-        .reduce((sum, item) => sum.add(item.lineTotal), new Prisma.Decimal(0))
-        .toDecimalPlaces(2);
-      if (total.greaterThan(MAX_AMOUNT)) throw new Error("SALE_TOTAL_TOO_LARGE");
+
       const paymentAllocations =
         requestedSplits ??
         (paymentMethod === "MIXED"
@@ -523,7 +684,8 @@ export async function completeSale(
       if (cashAmount.greaterThan(0) && !cashReceived) {
         throw new Error("CASH_RECEIVED_REQUIRED");
       }
-      if (cashAmount.isZero() && cashReceived) {
+      if (cashAmount.isZero() && cashReceived &&
+          !(paymentMethod === "CASH" && total.isZero() && cashReceived.isZero())) {
         throw new Error("UNEXPECTED_CASH_RECEIVED");
       }
       if (cashReceived && cashReceived.lessThan(cashAmount)) {
@@ -543,7 +705,7 @@ export async function completeSale(
             paymentAllocations.length > 1 ? "MIXED" : paymentMethod,
           total,
           subtotal,
-          discountTotal: discountAmount,
+          discountTotal: effectiveDiscount,
           cashReceived,
           changeDue,
           idempotencyKey,
@@ -629,7 +791,48 @@ export async function completeSale(
         });
       }
 
+      let creditLimitWarning = false;
+      const profitabilityWarnings = profitabilityIssues(saleItems);
+      if (discountAmount.gt(0)) await tx.auditEvent.create({ data: {
+        storeId: user.storeId, actorUserId: user.id, action: "SALE_MANUAL_DISCOUNT",
+        details: JSON.stringify({ saleId: sale.id, amount: discountAmount.toFixed(2) }),
+      } });
+      if (campaignTotals?.applied.length) {
+        await tx.auditEvent.create({ data: {
+          storeId: user.storeId, actorUserId: user.id, action: "SALE_CAMPAIGN_APPLIED",
+          details: JSON.stringify({ saleId: sale.id, applied: campaignTotals.applied }),
+        } });
+      }
+      if (needsCampaignApproval) {
+        await tx.auditEvent.create({ data: {
+          storeId: user.storeId, actorUserId: user.id, action: "CAMPAIGN_LOSS_APPROVED",
+          details: JSON.stringify({ saleId: sale.id }),
+        } });
+      }
+      if (profitabilityWarnings.length > 0) {
+        await tx.auditEvent.create({ data: {
+          storeId: user.storeId, actorUserId: user.id, action: "SALE_PROFITABILITY_WARNING",
+          details: JSON.stringify({ saleId: sale.id, warnings: profitabilityWarnings }),
+        } });
+      }
       if (customer && creditAmount.greaterThan(0)) {
+        await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customer.id} AND "storeId" = ${user.storeId} FOR UPDATE`;
+        const terms = await tx.customer.findFirst({
+          where: { id: customer.id, storeId: user.storeId, active: true },
+          select: { balance: true, creditLimit: true, creditPolicy: true, paymentTermDays: true },
+        });
+        if (!terms) throw new Error("INVALID_CUSTOMER");
+        const decision = creditDecision(terms.balance.toString(), creditAmount.toString(), terms.creditLimit?.toString() ?? null, terms.creditPolicy,
+          approveCreditLimit === true && !signedOfflineSale && expectedCashSessionId === undefined && (user.role === "OWNER" || user.role === "MANAGER"));
+        if (decision === "BLOCK") throw new Error("CUSTOMER_CREDIT_POLICY_BLOCK");
+        if (decision === "APPROVAL_REQUIRED") throw new Error("CUSTOMER_CREDIT_APPROVAL_REQUIRED");
+        creditLimitWarning = decision === "WARN";
+        if (decision === "APPROVED" || decision === "WARN") {
+          await tx.auditEvent.create({ data: {
+            storeId: user.storeId, actorUserId: user.id, action: `CREDIT_LIMIT_${decision}`,
+            details: JSON.stringify({ saleId: sale.id, customerId: customer.id, amount: creditAmount.toFixed(2) }),
+          } });
+        }
         const updated = await tx.customer.updateMany({
           where: {
             id: customer.id,
@@ -658,6 +861,7 @@ export async function completeSale(
             saleId: sale.id,
             userId: user.id,
             type: "CREDIT_SALE",
+            dueOn: creditDueOn(sale.createdAt, terms.paymentTermDays),
             amount: creditAmount,
             balanceAfter: customerBalance.balance,
             method: "CREDIT",
@@ -689,12 +893,31 @@ export async function completeSale(
         payments: paymentAllocations,
       });
 
+      if (signedOfflineSale) {
+        await tx.offlineReceipt.update({
+          where: { id: idempotencyKey },
+          data: { state: "SYNCED", saleId: sale.id, reason: null },
+        });
+        await tx.posDevice.update({
+          where: { id: signedOfflineSale.request.deviceId },
+          data: { lastSeenAt: new Date() },
+        });
+        await tx.posDevice.updateMany({
+          where: { id: signedOfflineSale.request.deviceId, OR: [
+            { lastOfflineAt: null }, { lastOfflineAt: { lt: new Date(signedOfflineSale.createdAt) } },
+          ] },
+          data: { lastOfflineAt: new Date(signedOfflineSale.createdAt) },
+        });
+      }
+
       return {
         success: true as const,
+        ...(creditLimitWarning ? { creditLimitWarning } : {}),
+        ...(profitabilityWarnings.length ? { profitabilityWarning: true } : {}),
         saleId: sale.id,
         total: total.toFixed(2),
         subtotal: subtotal.toFixed(2),
-        discountTotal: discountAmount.toFixed(2),
+        discountTotal: effectiveDiscount.toFixed(2),
         changeDue: changeDue.toFixed(2),
         items: saleItems.map((item) => ({
           productName: item.productName,
@@ -727,6 +950,9 @@ export async function completeSale(
           items: {
             select: {
               productName: true,
+              productId: true,
+              vatRate: true,
+              costAmount: true,
               quantity: true,
               unit: true,
               unitPrice: true,
@@ -742,6 +968,13 @@ export async function completeSale(
 
     if (error instanceof Error) {
       const errors: Record<string, string> = {
+        CAMPAIGN_LOSS_APPROVAL_REQUIRED: "Kampanyalı satış maliyetin altında. Online yetkili onayı gerekiyor.",
+        CAMPAIGN_OFFER_INVALID: "Kampanya teklifi geçersiz. Tekrar hesaplayın.",
+        CAMPAIGN_OFFER_EXPIRED: "Kampanya teklifinin süresi doldu. Tekrar hesaplayın.",
+        CAMPAIGN_OFFER_CHANGED: "Kampanya veya sepet değişti. Tekrar hesaplayın.",
+        OFFLINE_DEVICE_REVOKED: "Cihazın offline yetkisi kaldırılmış. Yönetici incelemesi gerekli.",
+        OFFLINE_STAFF_NOT_AUTHORIZED: "Personelin offline yetkisi doğrulanamadı. Yönetici incelemesi gerekli.",
+        OFFLINE_AUTHORIZATION_EXPIRED: "Offline yetki süresi dolmuş. Yönetici incelemesi gerekli.",
         ACCOUNTING_TRANSITION_IN_PROGRESS: "Muhasebe geçişi devam ediyor. Satış işlemleri geçici olarak durduruldu. Mağaza yöneticinize başvurun.",
         INVALID_PRODUCTS: "Sepetteki bir ürün artık satışta değil.",
         MISSING_INVENTORY: "Bir ürünün stok kaydı bulunamadı.",
@@ -759,7 +992,12 @@ export async function completeSale(
         INSUFFICIENT_CASH: "Alınan nakit satış toplamından az olamaz.",
         INVALID_CUSTOMER: "Müşteri bulunamadı veya artık veresiye satışa uygun değil.",
         CUSTOMER_CREDIT_LIMIT: "Müşteri bakiyesi izin verilen üst sınırı aşıyor.",
+        CUSTOMER_CREDIT_POLICY_BLOCK: "Müşteri veresiye limiti aşıldı.",
+        CUSTOMER_CREDIT_APPROVAL_REQUIRED: "Limit aşımı için yetkili kullanıcı onayı gerekiyor.",
         CASH_SESSION_REQUIRED: "Satış almadan önce kasa oturumu açın.",
+        OFFLINE_FINANCIAL_CONFLICT: "Offline satışın fiyat, KDV veya toplam tutarı uyuşmuyor. Yönetici incelemesi gerekli.",
+        SALE_PRICE_CHANGED: "Sepetin fiyat, KDV veya toplamı değişmiş. Güncel fiyatları uygulayıp tekrar kontrol edin.",
+        OFFLINE_CASH_SESSION_CONFLICT: "Offline satışın kasa oturumu değişmiş. İşlem güvenlik nedeniyle aktarılmadı.",
         PAYMENT_TOTAL_MISMATCH: "Ödeme tutarlarının toplamı satış tutarıyla eşleşmiyor.",
         CASH_RECEIVED_REQUIRED: "Nakit ödeme için alınan tutarı girin.",
         UNEXPECTED_CASH_RECEIVED: "Nakit seçilmediği için alınan nakit tutarı geçersiz.",
@@ -769,6 +1007,7 @@ export async function completeSale(
         return {
           success: false,
           error: errors[error.message],
+          code: error.message,
         };
       }
     }
@@ -778,6 +1017,7 @@ export async function completeSale(
     return {
       success: false,
       error: "Satış kaydedilemedi. Lütfen tekrar deneyin.",
+      code: "SALE_SAVE_FAILED",
     };
   }
 }
@@ -1018,6 +1258,10 @@ export async function completeSale(
             select: { id: true },
           });
 
+          await tx.auditEvent.create({ data: {
+            storeId: user.storeId, actorUserId: user.id, action: "SALE_" + type,
+            details: JSON.stringify({ saleId: sale.id, returnId: saleReturn.id, total: total.toFixed(2) }),
+          } });
           for (const item of returnItems) {
             const originalItem = sale.items.find(
               (entry) => entry.id === item.saleItemId,

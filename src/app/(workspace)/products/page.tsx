@@ -1,17 +1,15 @@
 
+import ProductTable from "./product-table";
 import Link from "next/link";
 import {
   PackagePlus,
   Package,
-  Barcode,
   Search,
-  Pencil,
   LayoutGrid,
   Boxes,
   AlertTriangle,
   X,
   ChevronRight,
-  ArrowUpRight,
   ArrowLeft,
   CircleCheck,
   CircleX,
@@ -31,6 +29,7 @@ type Props = {
     error?: string | string[];
     q?: string | string[];
     category?: string | string[];
+    barcode?: string | string[];
     stock?: string | string[];
     status?: string | string[];
   }>;
@@ -38,19 +37,6 @@ type Props = {
 
 function getParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
-}
-
-function money(value: unknown) {
-  return Number(value).toLocaleString("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-  });
-}
-
-function quantity(value: unknown) {
-  return Number(value).toLocaleString("tr-TR", {
-    maximumFractionDigits: 3,
-  });
 }
 
 export default async function ProductsPage({
@@ -70,6 +56,7 @@ export default async function ProductsPage({
 
   const query = getParam(params.q).trim().slice(0, 100);
   const selectedCategory = getParam(params.category);
+  const barcodeFilter = getParam(params.barcode);
   const stockFilter = getParam(params.stock);
   const statusFilter = getParam(params.status);
 
@@ -123,15 +110,7 @@ export default async function ProductsPage({
           ? { active: false }
           : {}),
 
-      ...(stockFilter === "empty"
-        ? {
-            inventory: {
-              is: {
-                quantity: { lte: 0 },
-              },
-            },
-          }
-        : {}),
+
     },
 
     include: {
@@ -161,6 +140,10 @@ export default async function ProductsPage({
 
     const minimum = Number(product.minStock);
 
+    if (barcodeFilter === "missing" && product.barcodes.length) return false;
+    if (barcodeFilter === "present" && !product.barcodes.length) return false;
+    if (stockFilter === "empty") return stock <= 0;
+    if (stockFilter === "available") return stock > 0;
     if (stockFilter === "low") {
       return (
         stock > 0 &&
@@ -218,6 +201,7 @@ export default async function ProductsPage({
   }) => {
     const search = new URLSearchParams();
 
+    if (barcodeFilter) search.set("barcode", barcodeFilter);
     if (query) {
       search.set("q", query);
     }
@@ -240,17 +224,16 @@ export default async function ProductsPage({
     return `/products${result ? `?${result}` : ""}`;
   };
 
-  // 2. bölüm burada devam edecek.
 
   return (
-    <main className="min-h-screen bg-[#f6f8f7] text-gray-900">
+    <main className="[&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-[#f6f8f7] text-gray-900">
 
       {/* ÜST BAŞLIK */}
 
-      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-2.5 sm:px-5">
 
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+          <div className="flex size-11 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
             <Package size={23} />
           </div>
 
@@ -258,7 +241,7 @@ export default async function ProductsPage({
             <h1 className="text-xl font-bold">
               Ürün yönetimi
             </h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600">
               Ürünlerini, kategorilerini ve stoklarını yönet.
             </p>
           </div>
@@ -269,7 +252,7 @@ export default async function ProductsPage({
           <Link
             href="/"
             aria-label="Ana sayfa"
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
           >
             <ArrowLeft size={18} />
             <span className="hidden sm:inline">
@@ -280,26 +263,41 @@ export default async function ProductsPage({
           {canManage && (
             <Link
               href="/products/new"
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
             >
               <PackagePlus size={18} />
               Yeni ürün
             </Link>
           )}
 
+          {canManage && (
+            <details className="relative">
+              <summary className="cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold hover:bg-gray-50">
+                Ürün işlemleri
+              </summary>
+              <nav aria-label="Ürün işlemleri" className="mt-1 grid rounded-lg border border-gray-200 bg-white p-1 shadow-md sm:absolute sm:right-0 sm:z-30 sm:w-52">
+                <Link href="/products/counts" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Stok sayımları</Link>
+                <Link href="/products/analysis" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Stok analizi</Link>
+                <Link href="/products/import" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Excel / CSV aktar</Link>
+                <Link href="/products/pricing" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Toplu fiyat</Link>
+                <Link href="/products/campaigns" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Kampanyalar</Link>
+                <Link href="/products/labels" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Raf etiketleri</Link>
+              </nav>
+            </details>
+          )}
           <LogoutButton />
 
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl space-y-7 p-4 sm:p-7">
+      <div className="mx-auto max-w-7xl space-y-4 p-3 sm:p-5">
 
         {/* BİLDİRİMLER */}
 
         {created === "1" && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+            className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
           >
             <CircleCheck size={19} />
             Ürün başarıyla kaydedildi.
@@ -309,7 +307,7 @@ export default async function ProductsPage({
         {updated === "1" && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+            className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
           >
             <CircleCheck size={19} />
             Ürün başarıyla güncellendi.
@@ -319,7 +317,7 @@ export default async function ProductsPage({
         {error === "notfound" && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+            className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
           >
             <CircleX size={19} />
             Ürün bulunamadı veya bu mağazaya ait değil.
@@ -329,7 +327,7 @@ export default async function ProductsPage({
         {error === "save" && (
           <div
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+            className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
           >
             İşlem kaydedilemedi. Lütfen tekrar dene.
           </div>
@@ -337,104 +335,104 @@ export default async function ProductsPage({
 
         {/* İSTATİSTİKLER */}
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
 
           <Link
             href={filterUrl({ stock: "", status: "" })}
-            className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-emerald-300 hover:shadow-sm"
+            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-emerald-300 hover:shadow-sm"
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-gray-600">
                 Toplam ürün
               </span>
               <Package size={21} className="text-emerald-700" />
             </div>
 
-            <p className="mt-3 text-3xl font-bold">
+            <p className="mt-1 text-xl font-bold">
               {allProducts.length}
             </p>
 
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-gray-600">
               Mağazadaki tüm ürünler
             </p>
           </Link>
 
           <Link
             href={filterUrl({ status: "active", stock: "" })}
-            className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-blue-300 hover:shadow-sm"
+            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-blue-300 hover:shadow-sm"
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-gray-600">
                 Aktif ürün
               </span>
               <Boxes size={21} className="text-blue-600" />
             </div>
 
-            <p className="mt-3 text-3xl font-bold">
+            <p className="mt-1 text-xl font-bold">
               {activeCount}
             </p>
 
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-gray-600">
               Satışa açık ürünler
             </p>
           </Link>
 
           <Link
             href={filterUrl({ status: "passive", stock: "" })}
-            className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-gray-400 hover:shadow-sm"
+            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-gray-400 hover:shadow-sm"
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-gray-600">
                 Pasif ürün
               </span>
-              <Package size={21} className="text-gray-500" />
+              <Package size={21} className="text-gray-600" />
             </div>
 
-            <p className="mt-3 text-3xl font-bold">
+            <p className="mt-1 text-xl font-bold">
               {passiveCount}
             </p>
 
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-gray-600">
               Satışa kapalı ürünler
             </p>
           </Link>
 
           <Link
             href={filterUrl({ stock: "low" })}
-            className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-orange-300 hover:shadow-sm"
+            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-gray-600">
                 Azalan stok
               </span>
               <AlertTriangle size={21} className="text-orange-500" />
             </div>
 
-            <p className="mt-3 text-3xl font-bold">
+            <p className="mt-1 text-xl font-bold">
               {lowCount}
             </p>
 
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-gray-600">
               Minimum stok seviyesinde
             </p>
           </Link>
 
           <Link
             href={filterUrl({ stock: "empty" })}
-            className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-red-300 hover:shadow-sm"
+            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-red-300 hover:shadow-sm"
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-gray-600">
                 Stokta yok
               </span>
               <Package size={21} className="text-red-500" />
             </div>
 
-            <p className="mt-3 text-3xl font-bold">
+            <p className="mt-1 text-xl font-bold">
               {emptyCount}
             </p>
 
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-gray-600">
               Stoğu tükenen ürünler
             </p>
           </Link>
@@ -443,7 +441,7 @@ export default async function ProductsPage({
 
         {/* KATEGORİLER */}
 
-        <section className="space-y-4">
+        <section className="space-y-2">
 
           <div className="flex flex-wrap items-center justify-between gap-3">
 
@@ -452,22 +450,22 @@ export default async function ProductsPage({
                 Ürün kategorileri
               </h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-600">
                 Bir kategori seçerek ürünleri daraltabilirsin.
               </p>
             </div>
 
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-gray-600">
               {categories.length} kategori
             </span>
 
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid max-h-40 grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
 
             <Link
               href={filterUrl({ category: "" })}
-              className={`group rounded-2xl border p-4 transition hover:shadow-sm ${
+              className={`group min-w-0 rounded-lg border p-2 transition hover:shadow-sm ${
                 !selectedCategory
                   ? "border-emerald-600 bg-emerald-50"
                   : "border-gray-200 bg-white hover:border-emerald-300"
@@ -478,14 +476,14 @@ export default async function ProductsPage({
                   size={23}
                   className="text-emerald-700"
                 />
-                <ChevronRight size={17} className="text-gray-400" />
+                <ChevronRight size={17} className="text-gray-600" />
               </div>
 
-              <p className="mt-4 font-semibold">
+              <p className="mt-1 text-sm font-semibold">
                 Tüm kategoriler
               </p>
 
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-gray-600">
                 {allProducts.length} ürün
               </p>
             </Link>
@@ -494,7 +492,7 @@ export default async function ProductsPage({
               <Link
                 key={item.id}
                 href={filterUrl({ category: item.id })}
-                className={`group rounded-2xl border p-4 transition hover:shadow-sm ${
+                className={`group min-w-0 rounded-lg border p-2 transition hover:shadow-sm ${
                   selectedCategory === item.id
                     ? "border-emerald-600 bg-emerald-50"
                     : "border-gray-200 bg-white hover:border-emerald-300"
@@ -505,14 +503,14 @@ export default async function ProductsPage({
                     size={23}
                     className="text-emerald-700"
                   />
-                  <ChevronRight size={17} className="text-gray-400" />
+                  <ChevronRight size={17} className="text-gray-600" />
                 </div>
 
-                <p className="mt-4 truncate font-semibold">
+                <p className="mt-1 text-sm font-semibold [overflow-wrap:anywhere]">
                   {item.name}
                 </p>
 
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-gray-600">
                   {item._count.products} ürün
                 </p>
               </Link>
@@ -523,9 +521,9 @@ export default async function ProductsPage({
 
         {/* ÜRÜN LİSTESİ BAŞLANGICI */}
 
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
-          <div className="border-b border-gray-100 p-5 sm:p-6">
+          <div className="border-b border-gray-100 p-3 sm:p-4">
 
             <div className="flex flex-wrap items-center justify-between gap-3">
 
@@ -538,7 +536,7 @@ export default async function ProductsPage({
                     : "Bütün ürünler"}
                 </h2>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-gray-600">
                   {visibleProducts.length} ürün listeleniyor
                 </p>
               </div>
@@ -546,7 +544,7 @@ export default async function ProductsPage({
               {canManage && (
                 <Link
                   href="/products/new"
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
                 >
                   <PackagePlus size={17} />
                   Ürün ekle
@@ -558,6 +556,8 @@ export default async function ProductsPage({
             {/* ARAMA */}
 
             <form
+              key={filterUrl({})}
+              data-testid="products-filters"
               action="/products"
               method="GET"
               className="mt-5 flex flex-col gap-3 sm:flex-row"
@@ -587,37 +587,41 @@ export default async function ProductsPage({
                 />
               )}
 
-              <div className="relative flex-1">
+              <div className="relative min-w-0 flex-1">
                 <Search
                   size={19}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600"
                 />
 
                 <input
                   type="search"
+                  aria-label="Ürün adı veya barkod"
                   name="q"
                   defaultValue={query}
                   maxLength={100}
                   placeholder="Ürün adı veya barkod ara..."
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+                  className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2.5 pl-11 pr-4 text-sm outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
 
+              <select name="barcode" aria-label="Barkod durumu" defaultValue={barcodeFilter}
+                className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
+                <option value="">Tüm barkod durumları</option>
+                <option value="present">Barkodlu</option>
+                <option value="missing">Barkodsuz</option>
+              </select>
+
               <button
                 type="submit"
-                className="rounded-xl bg-gray-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-700"
+                className="rounded-lg bg-gray-900 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700"
               >
                 Ara
               </button>
 
-              {(query || stockFilter || statusFilter) && (
+              {(query || stockFilter || statusFilter || selectedCategory || barcodeFilter) && (
                 <Link
-                  href={filterUrl({
-                    category: selectedCategory,
-                    stock: "",
-                    status: "",
-                  })}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium hover:bg-gray-50"
+                  href="/products" data-testid="products-reset"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium hover:bg-gray-50"
                 >
                   <X size={16} />
                   Temizle
@@ -628,7 +632,7 @@ export default async function ProductsPage({
 
             {/* FİLTRELER */}
 
-            <div className="mt-5 space-y-3">
+            <div className="mt-3 grid items-center gap-2 lg:grid-cols-[auto_1fr]">
 
               <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
                 <SlidersHorizontal size={17} />
@@ -639,6 +643,7 @@ export default async function ProductsPage({
 
                 <Link
                   href={filterUrl({ stock: "" })}
+                  aria-current={!stockFilter ? "true" : undefined}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     !stockFilter
                       ? "bg-gray-900 text-white"
@@ -649,7 +654,16 @@ export default async function ProductsPage({
                 </Link>
 
                 <Link
+                  href={filterUrl({ stock: "available" })}
+                  aria-current={stockFilter === "available" ? "true" : undefined}
+                  className="rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-200 aria-[current=true]:bg-emerald-100 aria-[current=true]:text-emerald-800"
+                >
+                  Stokta var
+                </Link>
+
+                <Link
                   href={filterUrl({ stock: "low" })}
+                  aria-current={stockFilter === "low" ? "true" : undefined}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     stockFilter === "low"
                       ? "bg-orange-100 text-orange-800"
@@ -661,6 +675,7 @@ export default async function ProductsPage({
 
                 <Link
                   href={filterUrl({ stock: "empty" })}
+                  aria-current={stockFilter === "empty" ? "true" : undefined}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     stockFilter === "empty"
                       ? "bg-red-100 text-red-800"
@@ -681,6 +696,7 @@ export default async function ProductsPage({
 
                 <Link
                   href={filterUrl({ status: "" })}
+                  aria-current={!statusFilter ? "true" : undefined}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     !statusFilter
                       ? "bg-gray-900 text-white"
@@ -692,6 +708,7 @@ export default async function ProductsPage({
 
                 <Link
                   href={filterUrl({ status: "active" })}
+                  aria-current={statusFilter === "active" ? "true" : undefined}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     statusFilter === "active"
                       ? "bg-blue-100 text-blue-800"
@@ -703,6 +720,7 @@ export default async function ProductsPage({
 
                 <Link
                   href={filterUrl({ status: "passive" })}
+                  aria-current={statusFilter === "passive" ? "true" : undefined}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     statusFilter === "passive"
                       ? "bg-gray-200 text-gray-800"
@@ -717,7 +735,6 @@ export default async function ProductsPage({
             </div>
           </div>
 
-          {/* 3. BÖLÜM BURADA DEVAM EDECEK */}
 
           {/* ÜRÜN TABLOSU */}
 
@@ -733,7 +750,7 @@ export default async function ProductsPage({
                 Ürün bulunamadı
               </h3>
 
-              <p className="mt-2 text-sm text-gray-500">
+              <p className="mt-2 text-sm text-gray-600">
                 Arama veya filtre kriterlerini değiştirebilirsin.
               </p>
 
@@ -747,239 +764,35 @@ export default async function ProductsPage({
 
             </div>
           ) : (
-            <div className="overflow-x-auto">
-
-              <table className="w-full min-w-[950px] text-left text-sm">
-
-                <thead className="border-b border-gray-100 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-
-                  <tr>
-                    <th className="px-5 py-4">
-                      Ürün
-                    </th>
-
-                    <th className="px-5 py-4">
-                      Barkod
-                    </th>
-
-                    <th className="px-5 py-4">
-                      Kategori
-                    </th>
-
-                    {canViewCosts && (
-                      <th className="px-5 py-4 text-right">
-                        Alış fiyatı
-                      </th>
-                    )}
-
-                    <th className="px-5 py-4 text-right">
-                      Satış fiyatı
-                    </th>
-
-                    <th className="px-5 py-4 text-right">
-                      Stok
-                    </th>
-
-                    <th className="px-5 py-4 text-right">
-                      İşlemler
-                    </th>
-                  </tr>
-
-                </thead>
-
-                <tbody className="divide-y divide-gray-100">
-
-                  {visibleProducts.map((product) => {
-
-                    const stock = Number(
-                      product.inventory?.quantity ?? 0,
-                    );
-
-                    const minimum = Number(
-                      product.minStock,
-                    );
-
-                    const isEmpty = stock <= 0;
-
-                    const isLow =
-                      !isEmpty &&
-                      minimum > 0 &&
-                      stock <= minimum;
-
-                    return (
-                      <tr
-                        key={product.id}
-                        className="transition hover:bg-gray-50"
-                      >
-
-                        {/* ÜRÜN ADI */}
-
-                        <td className="px-5 py-4">
-
-                          <Link
-                            href={`/products/${product.id}`}
-                            className="font-semibold text-gray-900 hover:text-emerald-700 hover:underline"
-                          >
-                            {product.name}
-                          </Link>
-
-                          <div className="mt-1 flex items-center gap-2">
-
-                            <span
-                              className={`inline-flex rounded-md px-2 py-1 text-[11px] font-semibold ${
-                                product.active
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : "bg-gray-100 text-gray-600"
-                              }`}
-                            >
-                              {product.active
-                                ? "Aktif"
-                                : "Pasif"}
-                            </span>
-
-                            {isEmpty && (
-                              <span className="text-[11px] font-medium text-red-600">
-                                Stok tükendi
-                              </span>
-                            )}
-
-                            {isLow && (
-                              <span className="text-[11px] font-medium text-orange-600">
-                                Azalan stok
-                              </span>
-                            )}
-
-                          </div>
-
-                        </td>
-
-                        {/* BARKOD */}
-
-                        <td className="px-5 py-4">
-
-                          <div className="flex items-center gap-2 text-gray-600">
-
-                            <Barcode
-                              size={16}
-                              className="shrink-0"
-                            />
-
-                            <span className="max-w-44 truncate font-mono text-xs">
-                              {product.barcodes.length > 0
-                                ? product.barcodes
-                                    .map((item) => item.barcode)
-                                    .join(", ")
-                                : "Barkod tanımlanmamış"}
-                            </span>
-
-                          </div>
-
-                        </td>
-
-                        {/* KATEGORİ */}
-
-                        <td className="px-5 py-4">
-
-                          <span className="rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-medium text-gray-700">
-                            {product.category?.name ?? "Kategorisiz"}
-                          </span>
-
-                        </td>
-
-                        {/* ALIŞ FİYATI */}
-
-                        {canViewCosts && (
-                          <td className="px-5 py-4 text-right tabular-nums text-gray-600">
-                            {money(product.purchasePrice)}
-                          </td>
-                        )}
-
-                        {/* SATIŞ FİYATI */}
-
-                        <td className="px-5 py-4 text-right font-semibold tabular-nums text-gray-900">
-                          {money(product.salePrice)}
-                        </td>
-
-                        {/* STOK */}
-
-                        <td className="px-5 py-4 text-right">
-
-                          <div className="flex flex-col items-end gap-1">
-
-                            <span
-                              className={`inline-flex rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                                isEmpty
-                                  ? "bg-red-100 text-red-700"
-                                  : isLow
-                                    ? "bg-orange-100 text-orange-700"
-                                    : "bg-emerald-100 text-emerald-700"
-                              }`}
-                            >
-                              {quantity(stock)}
-                            </span>
-
-                            <span className="text-[10px] text-gray-400">
-                              Minimum: {quantity(minimum)}
-                            </span>
-
-                          </div>
-
-                        </td>
-
-                        {/* İŞLEMLER */}
-
-                        <td className="px-5 py-4 text-right">
-
-                          <div className="flex justify-end gap-2">
-
-                            <Link
-                              href={`/products/${product.id}`}
-                              className="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800"
-                            >
-                              Profil
-                            </Link>
-
-                            <Link
-                              href={`/products/${product.id}/stock`}
-                              className="inline-flex items-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-                            >
-                              Stok
-                            </Link>
-
-                            {canManage && (
-                              <Link
-                                href={`/products/${product.id}/edit`}
-                                className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-                              >
-                                <Pencil size={14} />
-                                Düzenle
-                              </Link>
-                            )}
-
-                          </div>
-
-                        </td>
-
-                      </tr>
-                    );
-                  })}
-
-                </tbody>
-
-              </table>
-
-            </div>
+            <ProductTable
+              key={filterUrl({})}
+              preferenceKey={`products.columns.v1:${storeId}:${user.id}`}
+              canManage={canManage}
+              canViewCosts={canViewCosts}
+              products={visibleProducts.map(product => ({
+                id: product.id,
+                name: product.name,
+                active: product.active,
+                categoryId: product.categoryId,
+                category: product.category,
+                barcodes: product.barcodes,
+                salePrice: Number(product.salePrice),
+                purchasePrice: canViewCosts ? Number(product.purchasePrice) : null,
+                stock: Number(product.inventory?.quantity ?? 0),
+                minStock: Number(product.minStock),
+              }))}
+            />
           )}
 
           {/* ALT BİLGİ */}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-gray-50 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-gray-50 px-3 py-2">
 
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600">
               Gösterilen ürün: {visibleProducts.length}
             </p>
 
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-600">
               Toplam ürün: {allProducts.length}
             </p>
 

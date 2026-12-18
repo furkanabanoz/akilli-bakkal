@@ -1,3 +1,4 @@
+import { paymentMethodLabel } from "@/lib/payment-labels";
 import Link from "next/link";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
@@ -49,38 +50,72 @@ export default async function Insights() {
   const ranked = products.filter(p => p.profit !== null).sort((a,b) => b.profit!.cmp(a.profit!));
   const categories = new Map<string,Prisma.Decimal>();
   for (const p of products) categories.set(p.category,p.total.plus(categories.get(p.category) ?? 0));
-  const panel = "min-w-0 space-y-2 rounded-xl border bg-background p-4";
-  return <main className="mx-auto max-w-6xl space-y-4 p-4 text-foreground">
-    <Link href="/">← Gösterge paneli</Link>
-    <h1 className="text-xl font-semibold">İşletme analizi · {day}</h1>
-    <p className="text-sm">İstanbul saatiyle, iptaller hariç ve iadeler düşülmeden satış hacmi. Bugün ve bu ay henüz tamamlanmadı. Kâr tahmini muhasebe sonucu değildir.</p>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  const panel = "min-w-0 rounded-xl border border-gray-200 bg-white p-3 sm:p-4 [&_h2]:font-semibold";
+  const row = "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-gray-100 py-2";
+  const action = "block rounded-lg bg-gray-50 px-3 py-2.5 text-blue-800 underline underline-offset-4 hover:bg-blue-50";
+  return <main className="mx-auto min-h-screen max-w-[1500px] space-y-4 bg-[#f7f8fa] p-3 text-sm text-gray-900 tabular-nums [overflow-wrap:anywhere] sm:p-5 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-blue-700">
+    <header>
+      <Link className="inline-flex min-h-10 items-center font-medium text-blue-700 hover:underline" href="/">← Gösterge paneli</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">İşletme analizi</h1>
+        <time dateTime={day} className="text-gray-600">{now.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "long" })}</time>
+      </div>
+      <p className="mt-1 text-xs leading-5 text-gray-600">Satış hacmine iptaller dahil değildir. İadeler düşülmemiştir. İstanbul saatine göre bugün ve bu ay henüz tamamlanmadı. Tahmini kâr muhasebe sonucu değildir.</p>
+    </header>
+    <div className="grid gap-2 min-[360px]:grid-cols-2 sm:gap-3 xl:grid-cols-4">
       {([["Son 7 gün",week],["Önceki 7 gün",priorWeek],["Bu ay",currentMonth],["Geçen ay",priorMonth]] as const).map(([label,data]) =>
-        <section key={label} className={panel}><h2>{label}</h2><strong>{data._sum.total ? money(data._sum.total) : "Satış yok"}</strong>
-          <p>{data._count} satış · Ort. {data._avg.total ? money(data._avg.total) : "—"}</p></section>)}
+        <section key={label} className={panel + " odd:border-blue-200 odd:bg-blue-50"}><h2>{label}</h2><strong className="my-1 block text-lg tracking-tight sm:text-xl">{data._sum.total ? money(data._sum.total) : "Satış yok"}</strong>
+          <p className="text-xs leading-5 text-gray-600">{data._count} satış · Ort. sepet: {data._avg.total ? money(data._avg.total) : "—"}</p></section>)}
     </div>
-    <section className={panel}><h2 className="font-semibold">Kontrol önerileri</h2>
-      {missing > 0 && <Link className="block underline" href="/products/analysis">{missing} stokta değer eksik. Kâr hesabı için maliyetleri inceleyin.</Link>}
-      {late > 0 && <Link className="block underline" href="/purchases/orders">{late} sipariş gecikti. Yeniden siparişten önce teslimatı doğrulayın.</Link>}
-      {cash > 0 && <Link className="block underline" href="/cash">{cash} kapanışta kasa farkı var. Sayım açıklamalarını inceleyin.</Link>}
-      {debt > 0 && <Link className="block underline" href="/customers">{debt} müşteride bakiye var. Tahsilat için vadeleri kontrol edin.</Link>}
-      {role === "OWNER" && <Link className="block underline" href="/accounting/backups">Veri kaybına karşı son yedeği doğrulayın.</Link>}
-      <Link className="block underline" href="/cash/plan">Bütçeyi ve satış hedeflerini gözden geçirin.</Link>
+    <section className={panel}><h2>Kontrol önerileri</h2>
+      <div className="mt-2 grid gap-2 lg:grid-cols-2">
+      {missing > 0 && <Link className={action} href="/products/analysis">{missing} stokta değer eksik. Kâr hesabı için maliyetleri inceleyin.</Link>}
+      {late > 0 && <Link className={action} href="/purchases/orders">{late} sipariş gecikti. Yeniden siparişten önce teslimatı doğrulayın.</Link>}
+      {cash > 0 && <Link className={action} href="/cash">{cash} kapanışta kasa farkı var. Sayım açıklamalarını inceleyin.</Link>}
+      {debt > 0 && <Link className={action} href="/customers">{debt} müşteride bakiye var. Tahsilat için vadeleri kontrol edin.</Link>}
+      {role === "OWNER" && <Link className={action} href="/accounting/backups">Veri kaybına karşı son yedeği doğrulayın.</Link>}
+      <Link className={action} href="/cash/plan">Bütçeyi ve satış hedeflerini gözden geçirin.</Link>
+      </div>
     </section>
-    <div className="grid gap-3 md:grid-cols-2">
-      <section className={panel}><h2>Bu ay · En yoğun saatler</h2>
-        {hours.slice(0,5).map(h => <p key={h.hour}>{h.hour}:00 · {h.count} satış · {money(h.total)}</p>)}
-        <p>İade içeren satış oranı: {currentMonth._count ? "%" + (100*returns/currentMonth._count).toFixed(1) : "—"}</p>
-        {payments.map(p => <p key={p.method}>{p.method}: {p._sum.amount && money(p._sum.amount)}</p>)}
+    <div className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">
+      <section className={panel}>
+        <h2 className="mb-2">Bu ay · En yoğun saatler</h2>
+        {!hours.length && <p>Bu ay satış yok.</p>}
+        {hours.slice(0,5).map(h => (
+          <p className={row} key={h.hour}>
+            <span>{String(h.hour).padStart(2,"0")}:00 · {h.count} satış</span>
+            <strong>{money(h.total)}</strong>
+          </p>
+        ))}
+        <p className="rounded-lg bg-gray-50 p-2">İade içeren satış oranı: {currentMonth._count ? "%" + (100*returns/currentMonth._count).toFixed(1).replace(".", ",") : "—"}</p>
       </section>
-      <section className={panel}><h2>Bu ay · Güncel kategoriye göre satış</h2>
-        {[...categories].sort((a,b) => b[1].cmp(a[1])).slice(0,10).map(([name,value]) => <p key={name}>{name} · {money(value)}</p>)}
+      <section className={panel}>
+        <h2 className="mb-2">Bu ay · Ödeme yöntemleri</h2>
+        {!payments.length && <p>Ödeme kaydı yok.</p>}
+        {payments.map(p => (
+          <p className={row} key={p.method}>
+            <span>{paymentMethodLabel(p.method)}</span>
+            <strong>{p._sum.amount ? money(p._sum.amount) : "—"}</strong>
+          </p>
+        ))}
+      </section>
+      <section className={panel}>
+        <h2 className="mb-2">Bu ay · Güncel kategoriye göre satış</h2>
+        {!categories.size && <p>Kategori satış kaydı yok.</p>}
+        {[...categories].sort((a,b) => b[1].cmp(a[1])).slice(0,10).map(([name,value]) => (
+          <p className={row} key={name}><span>{name}</span><strong>{money(value)}</strong></p>
+        ))}
       </section>
       {([["En yüksek satış tutarı",products],["En yüksek tahmini brüt kâr",ranked],
         ["En düşük tahmini brüt kâr",[...ranked].reverse()]] as const).map(([label,list]) =>
-        <section key={label} className={panel}><h2>Bu ay · {label}</h2>
-          {list.slice(0,5).map(p => <Link className="block underline" key={p.id} href={"/products/"+p.id}>
-            {p.name} · {money(p.total)} · Kâr {p.profit ? money(p.profit) : "bilinmiyor"}</Link>)}
+        <section key={label} className={panel}><h2 className="mb-2">Bu ay · {label}</h2>
+          {list.slice(0,5).map(p => <Link className="block rounded border-t border-gray-100 py-2 hover:bg-blue-50" key={p.id} href={"/products/"+p.id}>
+            <span className="font-medium text-blue-800 underline underline-offset-2">{p.name}</span>
+            <span className="mt-1 flex flex-wrap justify-between gap-x-2 text-xs leading-5 text-gray-700">
+              <span>Satış: {money(p.total)}</span>
+              <span>Kâr: {p.profit ? money(p.profit) : "bilinmiyor"}</span>
+            </span>
+          </Link>)}
           {!list.length && <p>Karşılaştırılabilir kayıt yok.</p>}
         </section>)}
     </div>

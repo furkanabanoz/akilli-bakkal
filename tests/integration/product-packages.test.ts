@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { renderToStaticMarkup } from "react-dom/server";
+import SupplierPricesPage from "@/app/(workspace)/products/[id]/supplier-prices/page";
 import { afterAll, describe, expect, it, vi } from "vitest";
 const authState = vi.hoisted(() => ({ session: undefined as unknown }));
 vi.mock("server-only", () => ({}));
@@ -47,6 +49,14 @@ describe("PostgreSQL package conversions", () => {
     expect(journals).toHaveLength(1);
     expect(journals[0].lines.reduce((sum, line) => sum.plus(line.debit).minus(line.credit), new Prisma.Decimal(0)).isZero()).toBe(true);
     expect(await prisma.stockMovement.count({ where: { storeId: data.store.id } })).toBe(1);
+    const priceEvents = await prisma.auditEvent.findMany({ where: { storeId: data.store.id, action: `PRODUCT_PRICE:${data.product.id}` } });
+    expect(priceEvents).toHaveLength(1);
+    expect(JSON.parse(priceEvents[0].details ?? "{}")).toMatchObject({
+      previousPurchase: "5.00", nextPurchase: "5.17",
+      previousSale: "10.00", nextSale: "10.00", averageCost: "5.166667",
+    });
+    const comparison = await SupplierPricesPage({ params: Promise.resolve({ id: data.product.id }) });
+    expect(renderToStaticMarkup(comparison)).toContain("5,166667 TL");
   });
 
   it("preserves package barcodes when editing base barcodes and prevents unit reinterpretation and cross-store definitions", async () => {

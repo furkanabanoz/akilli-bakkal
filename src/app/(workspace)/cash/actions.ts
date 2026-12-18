@@ -100,6 +100,7 @@ export async function closeCashSession(formData: FormData) {
   const user = await requireWorkspaceUser("/cash");
   const sessionId = field(formData, "sessionId", 200);
   const countedAmount = parseAmount(field(formData, "countedAmount", 32), true);
+  const differenceNote = field(formData, "differenceNote", 300);
   if (!sessionId || !countedAmount) redirect("/cash?error=validation");
 
   const closed = await prisma.$transaction(async (tx) => {
@@ -144,6 +145,15 @@ export async function closeCashSession(formData: FormData) {
     }
 
     const difference = countedAmount.minus(expectedAmount);
+    if (!difference.isZero()) {
+      if (user.role !== "OWNER" && user.role !== "MANAGER") throw new Error("CASH_DIFFERENCE_APPROVAL_REQUIRED");
+      if (differenceNote.length < 3) throw new Error("CASH_DIFFERENCE_NOTE_REQUIRED");
+      await tx.auditEvent.create({ data: {
+        storeId: user.storeId, actorUserId: user.id, action: "CASH_CLOSE_DIFFERENCE",
+        details: JSON.stringify({ sessionId, expected: expectedAmount.toFixed(2), counted: countedAmount.toFixed(2),
+          difference: difference.toFixed(2), note: differenceNote }),
+      } });
+    }
 
     if (accounting.accountingStatus === "ACTIVE" && !difference.isZero()) {
       await ensureDefaultAccountsInTransaction(tx, user.storeId);
@@ -170,6 +180,8 @@ export async function closeCashSession(formData: FormData) {
 
     return true;
   }).catch((error: unknown) => {
+    if (error instanceof Error && error.message === "CASH_DIFFERENCE_APPROVAL_REQUIRED") redirect("/cash?error=difference-role");
+    if (error instanceof Error && error.message === "CASH_DIFFERENCE_NOTE_REQUIRED") redirect("/cash?error=difference-note");
     if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
       redirect("/cash?error=accountingTransition");
     }
@@ -343,6 +355,10 @@ export async function recordExpense(formData: FormData) {
         },
         select: { id: true },
       });
+      await tx.auditEvent.create({ data: {
+        storeId: user.storeId, actorUserId: user.id, action: "EXPENSE_RECORDED",
+        details: JSON.stringify({ expenseId: expense.id, categoryId, channel, amount: amount.toFixed(2) }),
+      } });
       if (channel === "CASH") {
         await createCashMovement(tx, {
           storeId: user.storeId,

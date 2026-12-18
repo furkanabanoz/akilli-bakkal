@@ -2,16 +2,15 @@
 
 import { redirect } from "next/navigation";
 
-import type { StockMovementReason } from "@/generated/prisma/client";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import {
   addStock,
-  removeStock,
   setStockCount,
   StockError,
 } from "@/lib/stock";
 import type { StockResult } from "@/lib/stock";
+import { recordStockWaste } from "@/lib/stock-waste";
 
 function getText(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -71,12 +70,13 @@ export async function removeStockAction(
   let result: StockResult;
 
   try {
-    result = await removeStock(prisma, {
+    result = await recordStockWaste(prisma, {
       storeId: user.storeId,
       userId: user.id,
       productId,
       quantity: getText(formData, "quantity"),
-      reason: getText(formData, "reason") as StockMovementReason,
+      operationId: getText(formData, "operationId"),
+      reason: getText(formData, "reason"),
       note: getText(formData, "note"),
     });
   } catch (error) {

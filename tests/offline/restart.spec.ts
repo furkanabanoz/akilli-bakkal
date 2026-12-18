@@ -4,6 +4,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+declare global {
+  interface Window {
+    OfflineTest: typeof import("./browser-entry");
+  }
+}
+
 test("offline records survive browser restart", async () => {
   const bundle = await build({
     entryPoints: ["tests/offline/browser-entry.ts"],
@@ -53,7 +59,7 @@ test("offline records survive browser restart", async () => {
 
     try {
       saved = await first.page.evaluate(async () => {
-        const api = (window as any).OfflineTest;
+        const api = window.OfflineTest;
         const scope = api.createOfflineScope("store-a", "user-a");
 
         const operation = await api.enqueueOperation(
@@ -61,10 +67,17 @@ test("offline records survive browser restart", async () => {
           "SALE",
           { total: "125.00" },
         );
+        const onlineKey = crypto.randomUUID();
+        await api.claimOnlineCheckout(
+          ["store-a", "user-a"],
+          [onlineKey, [{ productId: "product-a", quantity: 1 }], "CASH", undefined, "0", "125.00"],
+          "browser-before-restart",
+        );
 
         return {
           id: operation.id,
           deviceId: scope.deviceId,
+          onlineKey,
         };
       });
     } finally {
@@ -75,13 +88,15 @@ test("offline records survive browser restart", async () => {
 
     try {
       const restored = await second.page.evaluate(async () => {
-        const api = (window as any).OfflineTest;
+        const api = window.OfflineTest;
         const scope = api.createOfflineScope("store-a", "user-a");
         const operations = await api.getQueuedOperations(scope);
 
         return {
           deviceId: scope.deviceId,
           operations,
+          checkout: await api.readOnlineCheckout(["store-a", "user-a"]),
+          otherUserCheckout: await api.readOnlineCheckout(["store-a", "user-b"]),
         };
       });
 
@@ -89,7 +104,10 @@ test("offline records survive browser restart", async () => {
       expect(restored.operations).toHaveLength(1);
       expect(restored.operations[0].id).toBe(saved.id);
       expect(restored.operations[0].status).toBe("PENDING");
-      expect(restored.operations[0].payload.total).toBe("125.00");
+      expect(restored.operations[0].payload).toEqual({ total: "125.00" });
+      expect(restored.checkout?.args[0]).toBe(saved.onlineKey);
+      expect(restored.checkout?.owner).toBe("browser-before-restart");
+      expect(restored.otherUserCheckout).toBeUndefined();
     } finally {
       await second.context.close();
     }

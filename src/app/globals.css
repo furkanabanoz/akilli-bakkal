@@ -305,4 +305,13 @@
   .dark :is([class~="bg-slate-50/80"],[class~="bg-white/70"],[class~="bg-white/95"]) { background-color: var(--muted); }
   .dark :is([class~="bg-emerald-50/30"],[class~="bg-emerald-50/50"],[class~="bg-emerald-50/60"]) { background-color: #12362f; }
   .dark :is(input,textarea)::placeholder { color: #a9bac9; }
+  .dark :is(.text-gray-950,.text-slate-950,.text-zinc-950,.text-neutral-950) { color: var(--foreground); }
+  html:not(.dark) :is(.text-slate-500,.text-gray-500,.text-gray-400,.text-slate-400) { color: #526276; }
+  html:not(.dark) :is(input,textarea)::placeholder { color: #59697a; }
+  :where(main,header,aside) button:not(:disabled) { touch-action: manipulation; }
+  @media (pointer:coarse) {
+    :is(main,header,aside) :is(button,a.inline-flex,select,input:not([type=hidden],[type=checkbox],[type=radio],[type=file])) { min-height: 44px; }
+    :is(main,header,aside) button:has(> svg:only-child) { min-width: 44px; }
+    main :is([type=checkbox],[type=radio]) { min-width: 20px; min-height: 20px; accent-color: #047857; }
+  }
 }

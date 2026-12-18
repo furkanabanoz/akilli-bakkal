@@ -68,6 +68,7 @@ export async function GET(request: Request) {
       name: true,
       unit: true,
       purchasePrice: true,
+      packages: { where: { storeId: user.storeId, active: true }, select: { id: true, name: true, baseQuantity: true, baseUnitSnapshot: true } },
     },
     orderBy: { name: "asc" },
     take: 20,
@@ -78,6 +79,7 @@ export async function GET(request: Request) {
       products: products.map((product) => ({
         ...product,
         purchasePrice: Number(product.purchasePrice),
+        packages: product.packages.filter(pack => pack.baseUnitSnapshot === product.unit).map(pack => ({ id: pack.id, name: pack.name, factor: pack.baseQuantity.toString() })),
       })),
     },
     { headers: { "Cache-Control": "private, no-store" } },

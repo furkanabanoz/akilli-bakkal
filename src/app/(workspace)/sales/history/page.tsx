@@ -283,15 +283,15 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
           action="/sales/history"
           className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
         >
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="block text-sm font-medium text-gray-700 md:col-span-2">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 [&>label]:min-w-0 [&_input]:min-h-11 [&_select]:min-h-11">
+            <label className="block text-sm font-medium text-gray-700 sm:col-span-2 xl:col-span-4">
               Satış ara
               <input
                 type="search"
                 name="q"
                 defaultValue={q}
                 maxLength={100}
-                placeholder="Satış numarası, ürün adı veya kasiyer..."
+                placeholder="Satış no, ürün veya kasiyer"
                 className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               />
             </label>

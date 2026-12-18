@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireWorkspaceUser } from "@/lib/auth-guard";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import PrintButton from "./print-button";
@@ -13,6 +14,9 @@ const currency = (value: unknown) =>
     style: "currency",
     currency: "TRY",
   });
+const receiptDate = new Intl.DateTimeFormat("tr-TR", {
+  timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "medium",
+});
 
 const unitLabels: Record<string, string> = {
   PIECE: "adet",
@@ -55,26 +59,27 @@ export default async function SaleReceiptPage({ params }: Props) {
     where: { id: user.storeId },
     select: { name: true },
   });
-  const returnedTotal = sale.returns.reduce(
-    (sum, entry) => sum + Number(entry.total),
-    0,
-  );
+  const zero = new Prisma.Decimal(0);
+  const returnedTotal = sale.returns.reduce((sum, entry) => sum.plus(entry.total), zero);
+  const vatTotal = sale.items.reduce((sum, item) =>
+    sum.plus(item.lineTotal.mul(item.vatRate).div(item.vatRate.plus(100))), zero,
+  ).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 
   return (
     <main className="mx-auto min-h-screen max-w-xl bg-white px-5 py-8 text-gray-950 print:max-w-none print:px-0 print:py-0">
-      <header className="mb-6 flex items-center justify-between gap-3 print:hidden">
-        <Link href="/sales/history" className="text-sm font-medium text-emerald-700 hover:underline">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link href="/sales/history" className="inline-flex min-h-11 items-center text-sm font-medium text-emerald-700 hover:underline">
           ← Satış geçmişi
         </Link>
         <PrintButton />
       </header>
 
-      <article className="border border-gray-200 p-6 print:border-0 print:p-0">
+      <article className="rounded-xl border border-gray-200 p-4 tabular-nums [overflow-wrap:anywhere] sm:p-6 print:rounded-none print:border-0 print:p-0">
         <header className="border-b border-dashed border-gray-300 pb-4 text-center">
           <h1 className="text-xl font-bold">{store?.name || "Mağaza"}</h1>
           <p className="mt-1 text-sm">Satış fişi</p>
           <p className="mt-2 text-xs text-gray-600">
-            {sale.createdAt.toLocaleString("tr-TR")}
+            {receiptDate.format(sale.createdAt)}
           </p>
           <p className="mt-1 text-xs text-gray-600">İşlem: {sale.id}</p>
         </header>
@@ -100,9 +105,9 @@ export default async function SaleReceiptPage({ params }: Props) {
           {sale.items.map((item) => (
             <div key={item.id} className="text-sm">
               <div className="font-medium">{item.productName}</div>
-              <div className="mt-1 flex justify-between text-gray-600">
+              <div className="mt-1 flex justify-between gap-3 text-gray-600">
                 <span>{Number(item.quantity).toLocaleString("tr-TR")} {unitLabels[item.unit] || item.unit} × {currency(item.unitPrice)}</span>
-                <span>{currency(item.lineTotal)}</span>
+                <span className="shrink-0 font-semibold">{currency(item.lineTotal)}</span>
               </div>
               {Number(item.discountAmount) > 0 && (
                 <div className="flex justify-between text-xs text-emerald-700">
@@ -116,6 +121,7 @@ export default async function SaleReceiptPage({ params }: Props) {
         <section className="space-y-2 border-b border-dashed border-gray-300 py-4 text-sm">
           <div className="flex justify-between"><span>Ara toplam</span><span>{currency(sale.subtotal)}</span></div>
           <div className="flex justify-between"><span>İndirim</span><span>-{currency(sale.discountTotal)}</span></div>
+          <div className="flex justify-between"><span>Toplama dahil KDV</span><span>{currency(vatTotal)}</span></div>
           <div className="flex justify-between text-base font-bold"><span>Ödenecek</span><span>{currency(sale.total)}</span></div>
           {sale.cashReceived !== null && (
             <>
@@ -133,7 +139,7 @@ export default async function SaleReceiptPage({ params }: Props) {
                 <div className="flex justify-between gap-3">
                   <span>
                     {entry.type === "CANCELLATION" ? "İptal" : "İade"} ·{" "}
-                    {entry.createdAt.toLocaleDateString("tr-TR")}
+                    {receiptDate.format(entry.createdAt)}
                   </span>
                   <span>-{currency(entry.total)}</span>
                 </div>
@@ -149,13 +155,13 @@ export default async function SaleReceiptPage({ params }: Props) {
             ))}
             <div className="flex justify-between font-semibold">
               <span>Net tahsilat</span>
-              <span>{currency(Number(sale.total) - returnedTotal)}</span>
+              <span>{currency(sale.total.minus(returnedTotal))}</span>
             </div>
           </section>
         )}
 
         <footer className="pt-4 text-center text-xs text-gray-500">
-          Teşekkür ederiz.
+          Satış özeti · Mali fiş veya fatura değildir.
         </footer>
       </article>
     </main>

@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { LockKeyhole, Store } from "lucide-react";
+import { lockPersonalSessions } from "@/lib/offline/lock-personnel";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -32,6 +33,8 @@ export default function LoginForm() {
         setError("E-posta veya parola hatalı ya da hesabınız pasif.");
         return;
       }
+
+      await lockPersonalSessions().catch(() => undefined);
 
       const requestedCallback = searchParams.get("callbackUrl");
 

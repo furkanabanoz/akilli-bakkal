@@ -65,10 +65,10 @@ export default async function CustomersPage({ searchParams }: Props) {
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-6xl min-w-0 space-y-4 px-3 py-5 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
       <header>
         <p className="text-sm font-semibold text-emerald-700">Müşteriler</p>
-        <h1 className="mt-1 text-3xl font-bold text-gray-950">Müşteri hesapları</h1>
+        <h1 className="mt-1 text-2xl font-bold text-gray-950">Müşteri hesapları</h1>
         <p className="mt-2 text-sm text-gray-600">
           Müşteri bilgilerini, veresiye bakiyelerini ve hesap ekstrelerini yönetin.
         </p>
@@ -84,31 +84,37 @@ export default async function CustomersPage({ searchParams }: Props) {
 
       <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-gray-900">Müşteri ekle</h2>
-        <form action={createCustomer} className="mt-4 grid gap-3 md:grid-cols-4">
-          <input
-            name="name"
-            required
-            minLength={2}
-            maxLength={100}
-            placeholder="Ad soyad"
-            aria-label="Müşteri adı"
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-          />
-          <input
-            name="phone"
-            maxLength={30}
-            placeholder="Telefon (isteğe bağlı)"
-            aria-label="Telefon"
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-          />
-          <input
-            name="email"
-            type="email"
-            maxLength={254}
-            placeholder="E-posta (isteğe bağlı)"
-            aria-label="E-posta"
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-          />
+        <form action={createCustomer} className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="block min-w-0 text-sm font-medium">
+            Ad soyad
+            <input
+              name="name"
+              required
+              minLength={2}
+              maxLength={100}
+              aria-label="Müşteri adı"
+              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+            />
+          </label>
+          <label className="block min-w-0 text-sm font-medium">
+            Telefon <span className="text-xs font-normal text-gray-500">(isteğe bağlı)</span>
+            <input
+              name="phone" type="tel"
+              maxLength={30}
+              aria-label="Telefon"
+              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+            />
+          </label>
+          <label className="block min-w-0 text-sm font-medium">
+            E-posta <span className="text-xs font-normal text-gray-500">(isteğe bağlı)</span>
+            <input
+              name="email"
+              type="email"
+              maxLength={254}
+              aria-label="E-posta"
+              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+            />
+          </label>
           <button className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
             Müşteriyi kaydet
           </button>
@@ -118,16 +124,17 @@ export default async function CustomersPage({ searchParams }: Props) {
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-semibold text-gray-900">{count} müşteri</h2>
-          <form action="/customers" method="GET" className="flex gap-2">
+          <form action="/customers" method="GET" role="search" className="flex gap-2">
             <input
               name="q"
               defaultValue={query}
-              placeholder="Ad, telefon veya e-posta ara"
-              className="min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              type="search" aria-label="Müşteri ara" placeholder="Ad, telefon veya e-posta ara"
+              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
             <button className="rounded-lg border px-3 py-2 text-sm font-medium">
               Ara
             </button>
+            {query && <Link className="inline-flex items-center text-sm font-medium underline" href="/customers">Temizle</Link>}
           </form>
         </div>
         {customers.length === 0 ? (
@@ -135,36 +142,37 @@ export default async function CustomersPage({ searchParams }: Props) {
             Müşteri bulunamadı.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+          <div role="region" aria-label="Müşteri hesapları" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700">
+            <table className="w-full max-md:block max-md:[&_tbody]:block max-md:[&_thead]:sr-only max-md:[&_td]:p-1 text-left text-sm">
+              <thead className="bg-gray-50 text-xs uppercase text-gray-700">
                 <tr>
-                  <th className="px-5 py-3">Müşteri</th>
-                  <th className="px-5 py-3">İletişim</th>
-                  <th className="px-5 py-3 text-right">Bakiye</th>
-                  <th className="px-5 py-3">Durum</th>
-                  <th className="px-5 py-3">Hesap</th>
+                  <th scope="col" className="px-3 py-3">Müşteri</th>
+                  <th scope="col" className="px-3 py-3">İletişim</th>
+                  <th scope="col" className="px-3 py-3 text-right">Bakiye</th>
+                  <th scope="col" className="px-3 py-3">Durum</th>
+                  <th scope="col" className="px-3 py-3">Hesap</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {customers.map((customer) => (
-                  <tr key={customer.id}>
-                    <td className="px-5 py-4 font-medium text-gray-900">
-                      {customer.name}
+                  <tr key={customer.id} className="hover:bg-emerald-50/50 focus-within:bg-emerald-50 max-md:grid max-md:grid-cols-2 max-md:items-center max-md:p-2 max-md:[&>td]:px-2 max-md:[&>td]:py-1 max-md:[&>td:nth-child(4)]:text-right max-md:[&>td:nth-child(2)]:col-start-1 max-md:[&>td:nth-child(3)]:col-start-2 max-md:[&>td:nth-child(3)]:row-start-1">
+                    <td className="px-3 py-3 font-medium text-gray-900">
+                      <Link href={`/customers/${customer.id}`} className="inline-flex min-h-10 items-center font-semibold text-emerald-800 underline-offset-4 hover:underline">{customer.name}</Link>
                     </td>
-                    <td className="px-5 py-4 text-gray-600">
+                    <td className="px-3 py-3 text-gray-600">
                       {customer.phone || customer.email || "—"}
                     </td>
-                    <td className="px-5 py-4 text-right font-semibold tabular-nums">
-                      {money(customer.balance)}
+                    <td className="px-3 py-3 text-right font-semibold tabular-nums">
+                      <span className="block text-xs font-medium text-gray-600">{customer.balance.lt(0) ? "Müşteri alacağı" : "Müşteri borcu"}</span>
+                      {money(customer.balance.abs())}
                     </td>
-                    <td className="px-5 py-4">
-                      {customer.active ? "Aktif" : "Arşivlendi"}
+                    <td className="px-3 py-3">
+                      <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium">{customer.active ? "Aktif" : "Arşivlendi"}</span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-3">
                       <Link
                         href={`/customers/${customer.id}`}
-                        className="font-semibold text-emerald-700 hover:underline"
+                        aria-label={customer.name + " hesap ekstresi"} className="inline-flex min-h-10 items-center rounded-lg bg-emerald-50 px-3 font-semibold text-emerald-800 hover:underline"
                       >
                         Ekstre
                       </Link>
@@ -175,24 +183,12 @@ export default async function CustomersPage({ searchParams }: Props) {
             </table>
           </div>
         )}
-        <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm">
-          <Link
-            aria-disabled={page <= 1}
-            className={page <= 1 ? "pointer-events-none text-gray-300" : "text-emerald-700"}
-            href={`/customers?q=${encodeURIComponent(query)}&page=${page - 1}`}
-          >
-            Önceki
-          </Link>
+        <div className="flex items-center justify-between border-t border-gray-100 px-3 py-3 text-sm">
+          {page <= 1 ? <span aria-disabled="true" className="text-gray-500">Önceki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={`/customers?q=${encodeURIComponent(query)}&page=${page - 1}`}>Önceki</Link>}
           <span className="text-gray-500">
             Sayfa {page} / {pageCount}
           </span>
-          <Link
-            aria-disabled={page >= pageCount}
-            className={page >= pageCount ? "pointer-events-none text-gray-300" : "text-emerald-700"}
-            href={`/customers?q=${encodeURIComponent(query)}&page=${page + 1}`}
-          >
-            Sonraki
-          </Link>
+          {page >= pageCount ? <span aria-disabled="true" className="text-gray-500">Sonraki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={`/customers?q=${encodeURIComponent(query)}&page=${page + 1}`}>Sonraki</Link>}
         </div>
       </section>
     </main>

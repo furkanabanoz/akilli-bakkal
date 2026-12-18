@@ -19,6 +19,7 @@ export type UserRole = (typeof UserRole)[keyof typeof UserRole]
 
 
 export const StockMovementType = {
+  PURCHASE_RETURN: 'PURCHASE_RETURN',
   INITIAL: 'INITIAL',
   SALE: 'SALE',
   PURCHASE: 'PURCHASE',
@@ -62,6 +63,7 @@ export type CustomerLedgerType = (typeof CustomerLedgerType)[keyof typeof Custom
 
 
 export const SupplierLedgerType = {
+  PURCHASE_RETURN: 'PURCHASE_RETURN',
   PURCHASE: 'PURCHASE',
   PAYMENT: 'PAYMENT'
 } as const
@@ -121,6 +123,17 @@ export const AccountingStatus = {
 export type AccountingStatus = (typeof AccountingStatus)[keyof typeof AccountingStatus]
 
 
+export const ProcurementStatus = {
+  DRAFT: 'DRAFT',
+  APPROVED: 'APPROVED',
+  PARTIAL: 'PARTIAL',
+  RECEIVED: 'RECEIVED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type ProcurementStatus = (typeof ProcurementStatus)[keyof typeof ProcurementStatus]
+
+
 export const AccountType = {
   ASSET: 'ASSET',
   LIABILITY: 'LIABILITY',
@@ -142,6 +155,7 @@ export type JournalEntryStatus = (typeof JournalEntryStatus)[keyof typeof Journa
 
 
 export const JournalSourceType = {
+  PURCHASE_RETURN: 'PURCHASE_RETURN',
   SALE: 'SALE',
   PURCHASE: 'PURCHASE',
   CUSTOMER_PAYMENT: 'CUSTOMER_PAYMENT',

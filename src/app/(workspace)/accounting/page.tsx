@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Calculator,
   Wallet,
@@ -209,6 +210,7 @@ export default async function AccountingPage() {
     reconciliation.openCashSessions === 0 &&
     reconciliation.missingInventoryCount === 0 &&
     reconciliation.invalidInventoryCount === 0 &&
+    reconciliation.invalidJournalCount === 0 &&
     reconciliation.journalDifference.isZero() &&
     reconciliation.unvaluedStockCount === 0 &&
     reconciliation.stock.difference.isZero() &&
@@ -306,11 +308,48 @@ export default async function AccountingPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-6">
-      <div className="mx-auto max-w-7xl space-y-6">
+    <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-6">
+      <div className="mx-auto max-w-7xl space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-emerald-100 p-3 text-emerald-700">
+              <Calculator size={26} />
+            </div>
+
+            <div>
+              <h1 className="text-2xl font-bold">
+                Muhasebe yönetimi
+              </h1>
+              <p className="mt-1 text-sm text-gray-600">
+                {user.storeName} · Tüm dönemler
+              </p>
+            </div>
+          </div>
+
+          <form action={initializeAccounting}>
+            <button
+              type="submit"
+              className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800"
+            >
+              {accounts.length === 0
+                ? "Muhasebeyi başlat"
+                : "Hesap planını tamamla"}
+            </button>
+          </form>
+        </header>
+        {user.role === "OWNER" && <Link href="/accounting/backups" className="inline-block text-sm underline">Yedekleme ve kurtarma durumu</Link>}
+        <form action="/accounting/trial-balance" aria-labelledby="accounting-exports" className="grid grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-3 xl:grid-cols-4 print:hidden">
+          <h2 id="accounting-exports" className="col-span-full font-semibold">Dönem raporlarını indir</h2>
+          <label className="min-w-0 text-sm font-medium xl:col-span-2">Başlangıç tarihi <input name="from" type="date" required className="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-1 text-xs sm:px-2 sm:text-sm" /></label>
+          <label className="min-w-0 text-sm font-medium xl:col-span-2">Bitiş tarihi <input name="to" type="date" required className="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-1 text-xs sm:px-2 sm:text-sm" /></label>
+          <button type="submit" className="min-h-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 hover:underline underline-offset-4">Dönem mizanı CSV</button>
+          <button name="report" value="summary" className="min-h-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 hover:underline underline-offset-4">Gelir, bilanço ve nakit özeti CSV</button>
+          <button formAction="/accounting/books" name="book" value="journal" className="min-h-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 hover:underline underline-offset-4">Yevmiye CSV</button>
+          <button formAction="/accounting/books" name="book" value="ledger" className="min-h-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 hover:underline underline-offset-4">Büyük defter CSV</button>
+        </form>
 
         {user.role === "OWNER" && (
-          <section className="space-y-5 rounded-2xl border bg-white p-5">
+          <section className="space-y-5 rounded-xl border bg-white p-4">
             <h2 className="text-xl font-bold">Muhasebe geçiş merkezi</h2>
 
             {store.accountingStatus === "LEGACY" && (
@@ -371,6 +410,7 @@ export default async function AccountingPage() {
                   <p>Eksik envanter kaydı: {reconciliation.missingInventoryCount}</p>
                   <p>Tutarsız envanter: {reconciliation.invalidInventoryCount}</p>
                   <p>Yevmiye denge farkı: {money(reconciliation.journalDifference)}</p>
+                  <p>Tutarsız kesinleşmiş fiş: {reconciliation.invalidJournalCount}</p>
                   <p>Açık kasa: {reconciliation.openCashSessions}</p>
                   <p>Stok farkı: {money(reconciliation.stock.difference)}</p>
                   <p>Müşteri farkı: {money(reconciliation.customers.difference)}</p>
@@ -421,7 +461,7 @@ export default async function AccountingPage() {
                 <form action={cancelAccountingTransition} className="space-y-3 rounded-xl border p-4">
                   <h3 className="font-semibold">Hazırlığı iptal et</h3>
 
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-600">
                     Kalan açılış fişi: {reversibleEntries.length} ·
                     Değerlenmiş stok: {valuedStockCount}
                   </p>
@@ -465,7 +505,7 @@ export default async function AccountingPage() {
         )}
 
         {canValueStock && reversibleStock.length > 0 && (
-          <section className="space-y-3 rounded-2xl border bg-white p-5">
+          <section className="space-y-3 rounded-xl border bg-white p-4">
             <h2 className="text-lg font-semibold">Stok değerleme düzeltmeleri</h2>
 
             {stockJournalExists && (
@@ -516,12 +556,12 @@ export default async function AccountingPage() {
 
 
         {canValueStock && reversibleEntries.length > 0 && (
-          <section className="space-y-4 rounded-2xl border p-5">
+          <section className="space-y-4 rounded-xl border p-4">
             <h2 className="text-lg font-semibold">
               Açılış fişi düzeltmeleri
             </h2>
 
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-600">
               Hatalı fişler silinmez. Ters kayıt oluşturularak
               muhasebe etkileri sıfırlanır.
             </p>
@@ -563,7 +603,7 @@ export default async function AccountingPage() {
         )}
 
 
-        <section className="rounded-2xl border bg-white p-5">
+        <section className="rounded-xl border bg-white p-4">
           <h2 className="text-lg font-semibold">Muhasebe durumu</h2>
           <p className="mt-2 text-sm font-medium">
             {{
@@ -575,10 +615,10 @@ export default async function AccountingPage() {
         </section>
 
         {canValueStock && (
-          <section className="space-y-4 rounded-2xl border bg-white p-5">
+          <section className="space-y-4 rounded-xl border bg-white p-4">
             <h2 className="text-lg font-semibold">Açılış stok değerlemesi</h2>
 
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-600">
               Mevcut alış fiyatı yalnızca referanstır.
               Gerçek birim maliyeti doğrulayarak kaydedin.
               Stok miktarı değiştirilmeyecektir.
@@ -600,10 +640,10 @@ export default async function AccountingPage() {
 
                 <div>
                   <p className="font-semibold">{item.product.name}</p>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-600">
                     Stok: {item.quantity.toString()} · {item.product.unit}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-600">
                     Kayıtlı alış fiyatı: {money(item.product.purchasePrice)}
                   </p>
                 </div>
@@ -649,33 +689,36 @@ export default async function AccountingPage() {
         )}
 
 
-        <section className="space-y-4 rounded-2xl border bg-white p-5">
+        <section className="space-y-4 rounded-xl border bg-white p-4">
           <div>
             <h2 className="text-lg font-semibold">Muhasebe mutabakatı</h2>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-600">
               Operasyonel bakiyeler ile muhasebe kayıtlarının karşılaştırılması.
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border p-4">
-              <p className="text-sm text-gray-500">Değerlemesi eksik stok</p>
+              <p className="text-sm text-gray-600">Değerlemesi eksik stok</p>
               <p className="text-2xl font-bold">{reconciliation.unvaluedStockCount}</p>
             </div>
             <div className="rounded-xl border p-4">
-              <p className="text-sm text-gray-500">Açık kasa oturumu</p>
+              <p className="text-sm text-gray-600">Açık kasa oturumu</p>
               <p className="text-2xl font-bold">{reconciliation.openCashSessions}</p>
             </div>
           </div>
+          {reconciliation.invalidJournalCount > 0 && <p role="alert" className="rounded border border-amber-400 p-3">
+            {reconciliation.invalidJournalCount} kesinleşmiş fişte satır, mağaza kapsamı veya borç/alacak dengesi tutarsız.
+          </p>}
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b text-left text-gray-500">
+          <div role="region" aria-label="Muhasebe mutabakatı" tabIndex={0} className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
+            <table className="[&_.text-right]:whitespace-nowrap w-full min-w-[540px] text-left text-sm">
+              <thead className="border-b text-left text-gray-600">
                 <tr>
-                  <th className="p-3">Hesap</th>
-                  <th className="p-3 text-right">Sistem</th>
-                  <th className="p-3 text-right">Muhasebe</th>
-                  <th className="p-3 text-right">Fark</th>
+                  <th scope="col" className="p-3">Hesap</th>
+                  <th scope="col" className="p-3 text-right">Sistem</th>
+                  <th scope="col" className="p-3 text-right">Muhasebe</th>
+                  <th scope="col" className="p-3 text-right">Fark</th>
                 </tr>
               </thead>
               <tbody>
@@ -771,9 +814,9 @@ export default async function AccountingPage() {
               { label: "POS", value: reconciliation.pos },
             ].map(item => (
               <div key={item.label} className="rounded-xl border p-4">
-                <p className="text-sm text-gray-500">{item.label}</p>
+                <p className="text-sm text-gray-600">{item.label}</p>
                 <p className="text-xl font-bold">{money(item.value)}</p>
-                <p className="text-xs text-gray-500">Muhasebe bakiyesi · Doğrulanmalı</p>
+                <p className="text-xs text-gray-600">Muhasebe bakiyesi · Doğrulanmalı</p>
               </div>
             ))}
           </div>
@@ -799,7 +842,7 @@ export default async function AccountingPage() {
                     {item.code} · {item.label}
                   </h4>
 
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-600">
                     Muhasebe bakiyesi: {money(item.value)}
                   </p>
 
@@ -864,7 +907,7 @@ export default async function AccountingPage() {
                 </form>
               ))}
 
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-600">
                 Bakiye zaten eşitse fark kaydı oluşturmayın.
                 Eşit bakiyeler aktivasyon sırasında doğrulanacaktır.
               </p>
@@ -878,33 +921,7 @@ export default async function AccountingPage() {
         </section>
 
 
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-emerald-100 p-3 text-emerald-700">
-              <Calculator size={26} />
-            </div>
 
-            <div>
-              <h1 className="text-2xl font-bold">
-                Muhasebe yönetimi
-              </h1>
-              <p className="mt-1 text-sm text-gray-500">
-                {user.storeName} · Tüm dönemler
-              </p>
-            </div>
-          </div>
-
-          <form action={initializeAccounting}>
-            <button
-              type="submit"
-              className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800"
-            >
-              {accounts.length === 0
-                ? "Muhasebeyi başlat"
-                : "Hesap planını tamamla"}
-            </button>
-          </form>
-        </header>
 
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           Muhasebe entegrasyonu geliştirme aşamasındadır.
@@ -917,10 +934,10 @@ export default async function AccountingPage() {
           {cards.map((card) => (
             <article
               key={card.label}
-              className="rounded-2xl border border-gray-200 bg-white p-5"
+              className="rounded-xl border border-gray-200 bg-white p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-gray-600">
                   {card.label}
                 </p>
                 <card.icon size={22} className={card.color} />
@@ -934,12 +951,12 @@ export default async function AccountingPage() {
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">
-          <article className="rounded-2xl border border-gray-200 bg-white p-6">
-            <p className="text-sm text-gray-500">
+          <article className="rounded-xl border border-gray-200 bg-white p-6">
+            <p className="text-sm text-gray-600">
               Kayıtlı gelir - gider farkı
             </p>
 
-            <p className={`mt-3 text-3xl font-bold ${
+            <p className={`mt-3 text-2xl font-bold ${
               profit.gte(0)
                 ? "text-emerald-700"
                 : "text-red-600"
@@ -947,13 +964,13 @@ export default async function AccountingPage() {
               {money(profit)}
             </p>
 
-            <p className="mt-3 text-xs text-gray-500">
+            <p className="mt-3 text-xs text-gray-600">
               Vergi ve eksik muhasebe kayıtları nedeniyle
               kesin dönem kârı değildir.
             </p>
           </article>
 
-          <article className="rounded-2xl border border-gray-200 bg-white p-6">
+          <article className="rounded-xl border border-gray-200 bg-white p-6">
             <div className="flex items-center gap-2">
               <Scale size={20} />
               <h2 className="font-semibold">
@@ -996,24 +1013,24 @@ export default async function AccountingPage() {
           </article>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <div className="border-b border-gray-100 p-5">
+        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 p-4">
             <h2 className="font-semibold">Hesap planı ve mizan</h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-600">
               {accounts.length} hesap · Tüm dönemler
             </p>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full whitespace-nowrap text-left text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+          <div role="region" aria-label="Hesap planı ve mizan" tabIndex={0} className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
+            <table className="[&_.text-right]:whitespace-nowrap w-full whitespace-nowrap text-left text-sm">
+              <thead className="bg-gray-50 text-gray-600">
                 <tr>
-                  <th className="p-4">Kod</th>
-                  <th className="p-4">Hesap adı</th>
-                  <th className="p-4">Tür</th>
-                  <th className="p-4 text-right">Borç</th>
-                  <th className="p-4 text-right">Alacak</th>
-                  <th className="p-4 text-right">Bakiye</th>
+                  <th scope="col" className="p-4">Kod</th>
+                  <th scope="col" className="p-4">Hesap adı</th>
+                  <th scope="col" className="p-4">Tür</th>
+                  <th scope="col" className="p-3 text-right text-blue-800">Borç</th>
+                  <th scope="col" className="border-l border-gray-200 p-3 text-right text-emerald-900">Alacak</th>
+                  <th scope="col" className="p-3 text-right">Bakiye</th>
                 </tr>
               </thead>
 
@@ -1027,16 +1044,16 @@ export default async function AccountingPage() {
                       {account.name}
                       {!account.isActive && " · Pasif"}
                     </td>
-                    <td className="p-4 text-gray-500">
+                    <td className="p-4 text-gray-600">
                       {accountTypes[account.type]}
                     </td>
-                    <td className="p-4 text-right">
+                    <td className="p-3 text-right">
                       {money(account.debit)}
                     </td>
-                    <td className="p-4 text-right">
+                    <td className="p-3 text-right">
                       {money(account.credit)}
                     </td>
-                    <td className="p-4 text-right font-semibold">
+                    <td className="p-3 text-right font-semibold">
                       {money(account.balance)}
                     </td>
                   </tr>
@@ -1045,15 +1062,15 @@ export default async function AccountingPage() {
             </table>
 
             {accounts.length === 0 && (
-              <p className="p-8 text-center text-sm text-gray-500">
+              <p className="p-8 text-center text-sm text-gray-600">
                 Başlamak için muhasebe hesap planını oluşturun.
               </p>
             )}
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <div className="border-b border-gray-100 p-5">
+        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 p-4">
             <div className="flex items-center gap-2">
               <BookOpen size={20} />
               <h2 className="font-semibold">
@@ -1061,7 +1078,7 @@ export default async function AccountingPage() {
               </h2>
             </div>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-600">
               {entryCount} kesinleşmiş fiş · Son 20 kayıt
             </p>
           </div>
@@ -1075,7 +1092,7 @@ export default async function AccountingPage() {
               <p className="mt-3 font-medium">
                 Henüz muhasebe kaydı bulunmuyor
               </p>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-600">
                 Muhasebeleştirilen işlemler burada gösterilecek.
               </p>
             </div>
@@ -1087,20 +1104,20 @@ export default async function AccountingPage() {
                     <span className="font-semibold">
                       #{entry.entryNumber} · {entry.description}
                     </span>
-                    <span className="ml-3 text-xs text-gray-500">
+                    <span className="ml-3 text-xs text-gray-600">
                       {entry.entryDate.toLocaleDateString("tr-TR", {
                         timeZone: "UTC",
                       })}
                     </span>
                   </summary>
 
-                  <div className="mt-4 overflow-x-auto">
-                    <table className="w-full whitespace-nowrap text-sm">
-                      <thead className="text-gray-500">
+                  <div role="region" aria-label="Yevmiye satırları" tabIndex={0} className="mt-4 overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
+                    <table className="[&_.text-right]:whitespace-nowrap w-full whitespace-nowrap text-sm">
+                      <thead className="text-gray-600">
                         <tr>
-                          <th className="p-2 text-left">Hesap</th>
-                          <th className="p-2 text-right">Borç</th>
-                          <th className="p-2 text-right">Alacak</th>
+                          <th scope="col" className="p-2 text-left">Hesap</th>
+                          <th scope="col" className="p-2 text-right">Borç</th>
+                          <th scope="col" className="p-2 text-right">Alacak</th>
                         </tr>
                       </thead>
                       <tbody>

@@ -60,6 +60,11 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
     const url = new URL(route.request().url());
     if (url.pathname === "/api/pos-health") {
       await route.fulfill({ status: 204, headers: { "X-Pos-Health": "ready" } });
+    } else if (url.pathname === "/api/sales/campaign-offer") {
+      await route.fulfill({ json: { token: "simulated-signed-offer", expiresAt: Date.now() + 60_000,
+        subtotal: "25.00", discountTotal: "5.00", total: "20.00",
+        lines: [{ productId: "product-a", lineTotal: "20.00" }],
+        applied: [{ productId: "product-a", discount: "5.00" }] } });
     } else if (url.pathname === "/api/customers/search") {
       await route.fulfill({ json: { customers: [{id:"customer-a", name:"Örnek Müşteri", balance:"1250.00"}] } });
     } else if (url.pathname === "/api/offline/catalog") {
@@ -171,16 +176,20 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await expect(page.getByRole("tab")).toHaveCount(2);
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveValue("1");
   await expect(page.getByLabel("Alınan nakit")).toHaveValue("20");
-  await context.setOffline(true);
-  await expect(card).toBeDisabled();
-  await expect(mixed).toBeDisabled();
   await page.getByRole("button", {name:"Son eklemeyi geri al",exact:true}).click();
   await scan.fill("PACK002"); await scan.press("Enter");
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveValue("2");
+  await page.getByRole("button", { name: "Kampanya hesapla", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Kampanyayı kaldır", exact: true })).toBeVisible();
+  await expect(page.getByText("İndirim sonrası ara toplam (KDV hariç)", { exact: true }).locator("..")).toContainText("16,67");
+  await context.setOffline(true);
+  await expect(card).toBeDisabled();
+  await expect(mixed).toBeDisabled();
   await page.getByLabel("Alınan nakit").fill("30");
   await page.getByRole("button", { name: "Satışı tamamla", exact: true }).dblclick();
   await expect.poll(() => page.evaluate(() => window.SinglePosTest.operations())).toMatchObject([
-    { payload: { paymentMethod: "CASH", items: [{ productId: "product-a", quantity: 2 }] }, status: "PENDING" },
+    { payload: { paymentMethod: "CASH", items: [{ productId: "product-a", quantity: 2 }],
+      financialSnapshot: { discountTotal: "5.00", total: "20.00", campaign: { token: "simulated-signed-offer" } } }, status: "PENDING" },
   ]);
   await expect(page.getByRole("tab")).toHaveCount(1);
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveValue("7");

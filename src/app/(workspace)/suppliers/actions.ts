@@ -264,6 +264,10 @@ export async function recordSupplierPayment(formData: FormData) {
         select: { id: true },
       });
 
+      await tx.auditEvent.create({ data: {
+        storeId: user.storeId, actorUserId: user.id, action: "SUPPLIER_PAYMENT",
+        details: JSON.stringify({ entryId: entry.id, supplierId, channel, amount: amount.toFixed(2) }),
+      } });
       if (channel === "CASH") {
         await createCashMovement(tx, {
           storeId: user.storeId,

@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import CashCloseForm from "./close-form";
 import {
   archiveExpenseCategory,
-  closeCashSession,
   createExpenseCategory,
   openCashSession,
   recordCashAdjustment,
@@ -103,6 +103,8 @@ export default async function CashPage({ searchParams }: Props) {
     validation: "Girilen bilgileri kontrol edin.",
     "already-open": "Bu mağazada zaten açık bir kasa oturumu var.",
     "not-open": "Kasa oturumu artık açık değil.",
+    "difference-role": "Kasa farkı olan oturumu yalnızca yetkili yönetici kapatabilir.",
+    "difference-note": "Kasa farkı için açıklama girin.",
     "session-required": "Önce kasa oturumu açın.",
     "duplicate-category": "Bu gider kategorisi zaten mevcut.",
     category: "Gider kategorisi bulunamadı veya arşivlenmiş.",
@@ -110,11 +112,11 @@ export default async function CashPage({ searchParams }: Props) {
   };
 
   return (
-    <main className="mx-auto min-h-screen max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto min-h-screen max-w-7xl space-y-4 px-4 py-5 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-emerald-700">Kasa</p>
-          <h1 className="mt-1 text-3xl font-bold text-gray-950">Kasa ve giderler</h1>
+          <h1 className="mt-1 text-2xl font-bold text-gray-900">Kasa ve giderler</h1>
           <p className="mt-2 text-sm text-gray-600">
             Vardiya açılış/kapanışını, kasa hareketlerini ve giderleri yönetin.
           </p>
@@ -146,42 +148,27 @@ export default async function CashPage({ searchParams }: Props) {
       )}
 
       {activeSession ? (
-        <section className="grid gap-5 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm md:grid-cols-3">
+        <section className="grid gap-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-[1fr_1fr_2fr]">
           <div>
-            <p className="text-sm text-gray-500">Açık kasa</p>
-            <p className="mt-1 font-semibold text-gray-950">
+            <p className="inline-flex rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">Açık kasa</p>
+            <p className="mt-1 font-semibold text-gray-900">
               {activeSession.openedAt.toLocaleString("tr-TR")} · {activeSession.openedBy.name}
             </p>
           </div>
           <div>
-            <p className="text-sm text-gray-500">Beklenen nakit</p>
+            <p className="text-sm text-gray-600">Beklenen nakit</p>
             <p className="mt-1 text-xl font-bold text-emerald-800">
               {money(expectedCash)}
             </p>
-            <p className="text-xs text-gray-500">Açılış tutarı ve nakit hareketleri</p>
+            <p className="text-xs text-gray-600">Açılış tutarı ve nakit hareketleri</p>
           </div>
-          <form action={closeCashSession} className="flex items-end gap-2">
-            <input type="hidden" name="sessionId" value={activeSession.id} />
-            <label className="flex-1 text-sm font-medium">
-              Sayılan nakit
-              <input
-                name="countedAmount"
-                required
-                inputMode="decimal"
-                placeholder="0,00"
-                className="mt-1 w-full rounded-lg border px-3 py-2.5"
-              />
-            </label>
-            <button className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white">
-              Kasayı kapat
-            </button>
-          </form>
+          <CashCloseForm sessionId={activeSession.id} storeId={user.storeId} canApproveDifference={isManager} />
         </section>
       ) : (
-        <form action={openCashSession} className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-5">
+        <form action={openCashSession} className="flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-4">
           <div className="mr-auto">
             <h2 className="font-semibold">Yeni kasa oturumu</h2>
-            <p className="mt-1 text-sm text-gray-500">Açılışta kasada bulunan nakit tutarını girin.</p>
+            <p className="mt-1 text-sm text-gray-600">Açılışta kasada bulunan nakit tutarını girin.</p>
           </div>
           <label className="text-sm font-medium">
             Açılış nakdi
@@ -200,8 +187,8 @@ export default async function CashPage({ searchParams }: Props) {
       )}
 
       {isManager && (
-        <section className="grid gap-5 lg:grid-cols-3">
-          <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+        <section className="grid gap-3 xl:grid-cols-3">
+          <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
             <h2 className="font-semibold">Gider kategorisi</h2>
             <form action={createExpenseCategory} className="flex gap-2">
               <input
@@ -209,16 +196,16 @@ export default async function CashPage({ searchParams }: Props) {
                 required
                 minLength={2}
                 maxLength={80}
-                placeholder="Örn. Kira"
+                aria-label="Yeni gider kategorisi" placeholder="Örn. Kira"
                 className="min-w-0 flex-1 rounded-lg border px-3 py-2.5"
               />
               <button className="rounded-lg border border-emerald-700 px-4 py-2.5 text-sm font-semibold text-emerald-800">
                 Ekle
               </button>
             </form>
-            <ul className="space-y-2 border-t pt-3">
+            <ul className="space-y-2 border-t pt-3 empty:hidden">
               {categories.map((category) => (
-                <li key={category.id} className="grid gap-2 text-sm sm:grid-cols-[1fr_auto]">
+                <li key={category.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 text-sm">
                   <form action={updateExpenseCategory} className="flex gap-2">
                     <input type="hidden" name="categoryId" value={category.id} />
                     <input
@@ -226,23 +213,24 @@ export default async function CashPage({ searchParams }: Props) {
                       required
                       minLength={2}
                       maxLength={80}
-                      defaultValue={category.name}
+                      aria-label={`Kategori adı: ${category.name}`} defaultValue={category.name}
                       className="min-w-0 flex-1 rounded-lg border px-2 py-1.5"
                     />
-                    <button className="text-xs font-medium text-emerald-700 hover:underline">Kaydet</button>
+                    <button className="min-h-10 px-2 text-sm font-medium text-emerald-700 hover:underline">Kaydet</button>
                   </form>
                   <form action={archiveExpenseCategory}>
                     <input type="hidden" name="categoryId" value={category.id} />
-                    <button className="text-xs text-red-700 hover:underline">Arşivle</button>
+                    <button className="min-h-10 px-2 text-sm text-red-700 hover:underline">Arşivle</button>
                   </form>
                 </li>
               ))}
             </ul>
           </div>
 
-          <form action={recordExpense} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+          <form action={recordExpense} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
 <input type="hidden" name="idempotencyKey" value={randomUUID()} />
             <h2 className="font-semibold">Gider kaydı</h2>
+            <Link href="/cash/plan" className="block text-sm underline">Aylık bütçe, hedefler ve gider geçmişi</Link>
             <label className="block text-sm">
               Kategori
               <select name="categoryId" required className="mt-1 w-full rounded-lg border px-3 py-2.5">
@@ -265,13 +253,14 @@ export default async function CashPage({ searchParams }: Props) {
                 <option value="CREDIT_CARD">Kredi kartı</option>
               </select>
             </label>
-            <input name="note" maxLength={300} placeholder="Açıklama" className="w-full rounded-lg border px-3 py-2.5" />
-            <button disabled={categories.length === 0} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-gray-300">
+            <input name="note" maxLength={300} aria-label="Gider açıklaması (isteğe bağlı)" placeholder="Açıklama" className="w-full rounded-lg border px-3 py-2.5" />
+            {categories.length === 0 && <p className="text-sm text-gray-600">Gider kaydetmek için önce bir kategori ekleyin.</p>}
+            <button disabled={categories.length === 0} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-600 enabled:hover:brightness-90">
               Gideri kaydet
             </button>
           </form>
 
-          <form action={recordCashAdjustment} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+          <form action={recordCashAdjustment} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
 <input type="hidden" name="idempotencyKey" value={randomUUID()} />
             <h2 className="font-semibold">Nakit hareketi</h2>
             <label className="block text-sm">
@@ -294,7 +283,8 @@ export default async function CashPage({ searchParams }: Props) {
               Açıklama
               <input name="note" required minLength={3} maxLength={300} className="mt-1 w-full rounded-lg border px-3 py-2.5" />
             </label>
-            <button disabled={!activeSession} className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-gray-300">
+            {!activeSession && <p className="text-sm text-gray-600">Nakit hareketi kaydetmek için önce kasayı açın.</p>}
+            <button disabled={!activeSession} className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-600 enabled:hover:brightness-90">
               Hareketi kaydet
             </button>
           </form>
@@ -302,16 +292,16 @@ export default async function CashPage({ searchParams }: Props) {
       )}
 
       {isManager && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-5">
+        <section className="rounded-xl border border-gray-200 bg-white p-4">
           <div className="border-b border-gray-100 pb-4">
             <h2 className="font-semibold">Arşivlenen gider kategorileri</h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-600">
               Arşivleme kategoriyi yeni giderlerde gizler; eski gider ve kasa kayıtları değişmez.
               İstediğinizde tekrar kullanıma açabilirsiniz.
             </p>
           </div>
           {archivedCategories.length === 0 ? (
-            <p className="pt-4 text-sm text-gray-500">Arşivlenmiş kategori yok.</p>
+            <p className="pt-4 text-sm text-gray-600">Arşivlenmiş kategori yok.</p>
           ) : (
             <ul className="divide-y divide-gray-100">
               {archivedCategories.map((category) => (
@@ -333,24 +323,24 @@ export default async function CashPage({ searchParams }: Props) {
         </section>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-        <div className="border-b border-gray-100 p-5">
+      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <div className="border-b border-gray-100 p-4">
           <h2 className="font-semibold">Kasa hareket geçmişi</h2>
-          <p className="mt-1 text-sm text-gray-500">Finansal kayıtlar saklanır; silinemez.</p>
+          <p className="mt-1 text-sm text-gray-600">Finansal kayıtlar saklanır; silinemez.</p>
         </div>
         {movements.length === 0 ? (
-          <p className="p-8 text-center text-sm text-gray-500">Henüz hareket yok.</p>
+          <p className="p-8 text-center text-sm text-gray-600">Henüz hareket yok.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[750px] text-left text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+          <div role="region" aria-label="Kasa hareket geçmişi" tabIndex={0} className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
+            <table className="[&_.text-right]:whitespace-nowrap w-full min-w-[750px] text-left text-sm">
+              <thead className="bg-gray-50 text-gray-600">
                 <tr>
-                  <th className="px-5 py-3">Tarih</th>
-                  <th className="px-5 py-3">İşlem</th>
-                  <th className="px-5 py-3">Açıklama</th>
-                  <th className="px-5 py-3">Yöntem</th>
-                  <th className="px-5 py-3">Kullanıcı</th>
-                  <th className="px-5 py-3 text-right">Tutar</th>
+                  <th scope="col" className="px-3 py-2.5">Tarih</th>
+                  <th scope="col" className="px-3 py-2.5">İşlem</th>
+                  <th scope="col" className="px-3 py-2.5">Açıklama</th>
+                  <th scope="col" className="px-3 py-2.5">Yöntem</th>
+                  <th scope="col" className="px-3 py-2.5">Kullanıcı</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Tutar</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -377,18 +367,18 @@ export default async function CashPage({ searchParams }: Props) {
       </section>
 
       {isManager && recentSessions.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <div className="border-b border-gray-100 p-5"><h2 className="font-semibold">Kapanan kasa oturumları</h2></div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 p-4"><h2 className="font-semibold">Kapanan kasa oturumları</h2></div>
+          <div role="region" aria-label="Kapanan kasa oturumları" tabIndex={0} className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
+            <table className="[&_.text-right]:whitespace-nowrap w-full min-w-[700px] text-left text-sm">
+              <thead className="bg-gray-50 text-gray-600">
                 <tr>
-                  <th className="px-5 py-3">Açıldı</th>
-                  <th className="px-5 py-3">Kapandı</th>
-                  <th className="px-5 py-3">Açan</th>
-                  <th className="px-5 py-3 text-right">Beklenen</th>
-                  <th className="px-5 py-3 text-right">Sayılan</th>
-                  <th className="px-5 py-3 text-right">Fark</th>
+                  <th scope="col" className="px-3 py-2.5">Açıldı</th>
+                  <th scope="col" className="px-3 py-2.5">Kapandı</th>
+                  <th scope="col" className="px-3 py-2.5">Açan</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Beklenen</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Sayılan</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Fark</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

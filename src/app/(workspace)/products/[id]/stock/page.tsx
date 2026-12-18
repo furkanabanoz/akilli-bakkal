@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { randomUUID } from "node:crypto";
+import { wasteDetails } from "@/lib/waste-reasons";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -129,7 +131,7 @@ export default async function StockPage({ params, searchParams }: Props) {
     : null;
 
   const inputClass =
-    "w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
+    "min-w-0 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base tabular-nums sm:text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600";
 
   const movementDate = (date: Date) =>
     new Intl.DateTimeFormat("tr-TR", {
@@ -153,14 +155,14 @@ export default async function StockPage({ params, searchParams }: Props) {
 
           <div>
             <h1 className="text-lg font-bold">Stok yönetimi</h1>
-            <p className="text-xs text-gray-500">{product.name}</p>
+            <p className="text-xs text-gray-600">{product.name}</p>
           </div>
         </div>
 
         <LogoutButton />
       </header>
 
-      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8">
+      <div className="mx-auto max-w-7xl space-y-4 p-3 sm:p-5">
         {/* SUCCESS MESSAGE */}
         {query.success && query.before && query.after && (
           <div
@@ -221,11 +223,18 @@ export default async function StockPage({ params, searchParams }: Props) {
         )}
 
         {/* STOCK SUMMARY */}
+        <nav aria-label="Stok kısayolları" className="grid grid-cols-2 gap-2 text-center text-sm font-semibold sm:grid-cols-4 [&_a]:rounded-lg [&_a]:border [&_a]:bg-card [&_a]:py-3 [&_a:hover]:underline">
+          <a href="#stock-in">Stok ekle</a>
+          <a href="#stock-out">Stok çıkar</a>
+          <a href="#stock-count">Fiziksel sayım</a>
+          <a href="#stock-history">Hareket geçmişi</a>
+        </nav>
+
         <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold">Stok özeti</h2>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-600">
                 Ürünün güncel stok durumu ve maliyet bilgileri.
               </p>
             </div>
@@ -253,11 +262,11 @@ export default async function StockPage({ params, searchParams }: Props) {
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
             {/* CURRENT STOCK */}
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-600">
                   Mevcut stok
                 </p>
                 <span className="rounded-xl bg-blue-50 p-2 text-blue-700">
@@ -265,19 +274,19 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </span>
               </div>
 
-              <p className="mt-4 text-3xl font-bold tabular-nums">
+              <p className="mt-2 text-xl [overflow-wrap:anywhere] sm:text-2xl font-bold tabular-nums">
                 {formatQty(stock, product.unit)}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 Sistemde kayıtlı güncel miktar
               </p>
             </div>
 
             {/* MINIMUM STOCK */}
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-600">
                   Minimum stok
                 </p>
                 <span className="rounded-xl bg-amber-50 p-2 text-amber-700">
@@ -285,11 +294,11 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </span>
               </div>
 
-              <p className="mt-4 text-3xl font-bold tabular-nums">
+              <p className="mt-2 text-xl [overflow-wrap:anywhere] sm:text-2xl font-bold tabular-nums">
                 {formatQty(minimum, product.unit)}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 {minimum > 0
                   ? isCritical
                     ? `Minimum seviyeye ulaşmak için ${formatQty(replenishment, product.unit)} gerekli.`
@@ -299,9 +308,9 @@ export default async function StockPage({ params, searchParams }: Props) {
             </div>
 
             {/* STOCK COST */}
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-600">
                   Tahmini stok maliyeti
                 </p>
                 <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700">
@@ -309,19 +318,19 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </span>
               </div>
 
-              <p className="mt-4 text-3xl font-bold tabular-nums">
+              <p className="mt-2 text-xl [overflow-wrap:anywhere] sm:text-2xl font-bold tabular-nums">
                 {formatMoney(stockValue)}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 Mevcut alış fiyatı × mevcut stok
               </p>
             </div>
 
             {/* REPLENISHMENT */}
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-600">
                   Stok tamamlama
                 </p>
                 <span className="rounded-xl bg-purple-50 p-2 text-purple-700">
@@ -329,11 +338,11 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </span>
               </div>
 
-              <p className="mt-4 text-3xl font-bold tabular-nums">
+              <p className="mt-2 text-xl [overflow-wrap:anywhere] sm:text-2xl font-bold tabular-nums">
                 {formatQty(replenishment, product.unit)}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 Minimum stok seviyesine ulaşmak için gereken miktar
               </p>
             </div>
@@ -341,11 +350,11 @@ export default async function StockPage({ params, searchParams }: Props) {
         </section>
 
         {/* STOCK LEVEL */}
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold">Stok seviyesi</h2>
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-gray-600">
                 Mevcut stok ile minimum stok seviyesinin karşılaştırması.
               </p>
             </div>
@@ -370,7 +379,7 @@ export default async function StockPage({ params, searchParams }: Props) {
             />
           </div>
 
-          <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-gray-500">
+          <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-gray-600">
             <span>Mevcut: {formatQty(stock, product.unit)}</span>
             <span>Minimum: {formatQty(minimum, product.unit)}</span>
           </div>
@@ -380,7 +389,7 @@ export default async function StockPage({ params, searchParams }: Props) {
         <section>
           <div className="mb-4">
             <h2 className="text-lg font-bold">Stok işlemleri</h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-600">
               Stok girişi, satış dışı stok çıkışı ve fiziksel sayım işlemleri.
             </p>
           </div>
@@ -388,8 +397,8 @@ export default async function StockPage({ params, searchParams }: Props) {
           <div className="grid gap-6 lg:grid-cols-2">
             {/* STOCK IN */}
             <form
-              action={addStockAction.bind(null, product.id)}
-              className="space-y-5 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-7"
+              id="stock-in" aria-label="Stok ekle" action={addStockAction.bind(null, product.id)}
+              className="min-w-0 scroll-mt-20 space-y-4 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm sm:p-5"
             >
               <div className="flex items-center gap-3">
                 <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
@@ -398,7 +407,7 @@ export default async function StockPage({ params, searchParams }: Props) {
 
                 <div>
                   <h3 className="font-semibold">Stok ekle</h3>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-600">
                     Yeni gelen ürünü stoğa işle.
                   </p>
                 </div>
@@ -410,24 +419,22 @@ export default async function StockPage({ params, searchParams }: Props) {
                     Finansal stok takibi aktif
                   </p>
                   <p className="text-amber-800">
-                    Stok girisleri ilgili finansal islem
-                    uzerinden kaydedilmelidir.
+                    Stok girişlerini ilgili finansal işlem üzerinden kaydedin.
                   </p>
                   <Link
                     href="/purchases"
                     className="block font-semibold text-emerald-700 underline"
                   >
-                    Tedarikci alisi olustur
+                    Tedarikçi alışı oluştur
                   </Link>
                   <Link
                     href="/sales/history"
                     className="block font-semibold text-emerald-700 underline"
                   >
-                    Musteri iadesi olustur
+                    Müşteri iadesi oluştur
                   </Link>
                   <p className="text-xs text-amber-800">
-                    Sayim fazlalari icin asagidaki fiziksel
-                    stok sayimi formunu kullanin.
+                    Sayım fazlası için fiziksel stok sayımı formunu kullanın.
                   </p>
                 </div>
               )}
@@ -438,7 +445,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </label>
 
                 <input
-                  id="in-quantity"
+                  id="in-quantity" aria-describedby="in-quantity-hint"
                   name="quantity"
                   type="text"
                   inputMode={isPiece ? "numeric" : "decimal"}
@@ -448,7 +455,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                   className={inputClass}
                 />
 
-                <p className="text-xs text-gray-500">
+                <p id="in-quantity-hint" className="text-xs text-gray-600">
                   {isPiece
                     ? "Adet ürünlerde yalnızca tam sayı girilebilir."
                     : "Ondalık için virgül veya nokta kullanabilirsin (en fazla 3 basamak)."}
@@ -483,9 +490,10 @@ export default async function StockPage({ params, searchParams }: Props) {
 
             {/* STOCK OUT */}
             <form
-              action={removeStockAction.bind(null, product.id)}
-              className="space-y-5 rounded-2xl border border-red-200 bg-white p-5 shadow-sm sm:p-7"
+              id="stock-out" aria-label="Stok çıkar" action={removeStockAction.bind(null, product.id)}
+              className="min-w-0 scroll-mt-20 space-y-4 rounded-xl border border-red-200 bg-white p-4 shadow-sm sm:p-5"
             >
+              <input type="hidden" name="operationId" value={randomUUID()} />
               <div className="flex items-center gap-3">
                 <span className="flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-700">
                   <PackageMinus size={22} />
@@ -493,7 +501,7 @@ export default async function StockPage({ params, searchParams }: Props) {
 
                 <div>
                   <h3 className="font-semibold">Stok çıkar</h3>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-600">
                     Satış dışı çıkışlar (hasar, fire, SKT vb.).
                   </p>
                 </div>
@@ -505,7 +513,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </label>
 
                 <input
-                  id="out-quantity"
+                  id="out-quantity" aria-describedby="out-quantity-hint"
                   name="quantity"
                   type="text"
                   inputMode={isPiece ? "numeric" : "decimal"}
@@ -515,7 +523,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                   className={inputClass}
                 />
 
-                <p className="text-xs text-gray-500">
+                <p id="out-quantity-hint" className="text-xs text-gray-600">
                   En fazla mevcut stok kadar çıkarılabilir:{" "}
                   {formatQty(stock, product.unit)}
                 </p>
@@ -536,6 +544,9 @@ export default async function StockPage({ params, searchParams }: Props) {
                   <option value="" disabled>
                     Neden seç...
                   </option>
+                  <optgroup label="Ayrıntılı fire / zayi">
+                    {Object.entries(wasteDetails).map(([code, detail]) => <option key={code} value={`WASTE:${code}`}>{detail.label}</option>)}
+                  </optgroup>
 
                   {removeReasons.map((reason) => (
                     <option key={reason} value={reason}>
@@ -551,14 +562,15 @@ export default async function StockPage({ params, searchParams }: Props) {
                 </label>
 
                 <input
-                  id="out-note"
+                  id="out-note" aria-describedby="out-note-help"
                   name="note"
                   type="text"
                   maxLength={300}
                   autoComplete="off"
-                  placeholder="“Diğer” seçersen açıklama zorunlu"
+                  placeholder="Örn. Hasarlı ambalaj"
                   className={inputClass}
                 />
+                <p id="out-note-help" className="text-xs text-gray-600">“Diğer” seçildiğinde açıklama zorunludur.</p>
               </div>
 
               <button
@@ -576,8 +588,8 @@ export default async function StockPage({ params, searchParams }: Props) {
         {/* STOCK COUNT */}
         <section>
           <form
-            action={setStockCountAction.bind(null, product.id)}
-            className="space-y-5 rounded-2xl border border-blue-200 bg-white p-5 shadow-sm sm:p-7"
+            id="stock-count" aria-label="Fiziksel stok sayımı" action={setStockCountAction.bind(null, product.id)}
+            className="min-w-0 scroll-mt-20 space-y-4 rounded-xl border border-blue-200 bg-white p-4 shadow-sm sm:p-5"
           >
             <div className="flex items-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
@@ -586,7 +598,7 @@ export default async function StockPage({ params, searchParams }: Props) {
 
               <div>
                 <h2 className="font-semibold">Fiziksel stok sayımı</h2>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-gray-600">
                   Raf ve depodaki gerçek miktarı sisteme eşitle.
                 </p>
               </div>
@@ -602,7 +614,7 @@ export default async function StockPage({ params, searchParams }: Props) {
               <div className="space-y-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-600">
                       Ortalama birim maliyet
                     </p>
                     <p className="font-semibold">
@@ -610,7 +622,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-600">
                       Finansal stok değeri
                     </p>
                     <p className="font-semibold">
@@ -628,7 +640,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                   </label>
 
                   <input
-                    id="count-unit-cost"
+                    id="count-unit-cost" aria-describedby="count-unit-cost-hint"
                     name="confirmedUnitCost"
                     type="text"
                     inputMode="decimal"
@@ -638,7 +650,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                     className={inputClass}
                   />
 
-                  <p className="text-xs text-gray-600">
+                  <p id="count-unit-cost-hint" className="text-xs text-gray-600">
                     Yalnızca sayım fazlasında doldurulması zorunludur.
                     Sayım eksiğinde mevcut ortalama maliyet kullanılır.
                   </p>
@@ -646,14 +658,14 @@ export default async function StockPage({ params, searchParams }: Props) {
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+            <div className="grid gap-4 lg:grid-cols-[1fr_2fr_auto] lg:items-end">
               <div className="space-y-2">
                 <label htmlFor="count-quantity" className="text-sm font-medium">
                   Sayılan miktar ({short}) *
                 </label>
 
                 <input
-                  id="count-quantity"
+                  id="count-quantity" aria-describedby="count-help"
                   name="quantity"
                   type="text"
                   inputMode={isPiece ? "numeric" : "decimal"}
@@ -689,7 +701,7 @@ export default async function StockPage({ params, searchParams }: Props) {
               </button>
             </div>
 
-            <p className="text-xs leading-5 text-gray-500">
+            <p id="count-help" className="text-xs leading-5 text-gray-600">
               Sayım sırasında stok değişirse işlem güvenlik için reddedilir.
               Sayım, mevcut miktarı yeni sayılan miktarla değiştirir.
             </p>
@@ -697,7 +709,7 @@ export default async function StockPage({ params, searchParams }: Props) {
         </section>
 
         {/* MOVEMENT HISTORY */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <section id="stock-history" className="scroll-mt-20 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="rounded-xl bg-gray-100 p-2.5 text-gray-700">
@@ -706,7 +718,7 @@ export default async function StockPage({ params, searchParams }: Props) {
 
               <div>
                 <h2 className="font-bold">Stok hareket geçmişi</h2>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-gray-600">
                   Bu ürüne ait son 20 stok hareketi.
                 </p>
               </div>
@@ -725,7 +737,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                 Henüz stok hareketi yok
               </h3>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-600">
                 Bu ürünle ilgili stok işlemleri burada görünecek.
               </p>
             </div>
@@ -734,7 +746,7 @@ export default async function StockPage({ params, searchParams }: Props) {
               {/* DESKTOP TABLE */}
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
                       <th className="px-5 py-4 font-semibold">Tarih</th>
                       <th className="px-5 py-4 font-semibold">İşlem</th>
@@ -802,10 +814,11 @@ export default async function StockPage({ params, searchParams }: Props) {
                                 : "—"}
                             </p>
                             {movement.note && (
-                              <p className="mt-1 break-words text-xs text-gray-500">
+                              <p className="mt-1 break-words text-xs text-gray-600">
                                 {movement.note}
                               </p>
                             )}
+                            {movement.type === "MANUAL_OUT" && <p className="mt-1 text-xs text-gray-600">Maliyet etkisi: {movement.valueChange === null ? "Değerleme bilinmiyor" : formatMoney(movement.valueChange)}{movement.unitCost !== null && ` · Birim: ${formatMoney(movement.unitCost)}`}</p>}
                           </td>
 
                           <td className="whitespace-nowrap px-5 py-4 text-gray-600">
@@ -833,7 +846,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                             {movementTypeLabels[movement.type] ??
                               movement.type}
                           </p>
-                          <p className="mt-1 text-xs text-gray-500">
+                          <p className="mt-1 text-xs text-gray-600">
                             {movementDate(movement.createdAt)}
                           </p>
                         </div>
@@ -853,7 +866,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 p-3 text-xs">
-                        <span className="text-gray-500">
+                        <span className="text-gray-600">
                           Önceki → Sonraki stok
                         </span>
 
@@ -866,7 +879,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                       </div>
 
                       <div className="flex flex-wrap justify-between gap-2 text-xs">
-                        <span className="text-gray-500">
+                        <span className="text-gray-600">
                           {movement.reason
                             ? reasonLabels[movement.reason]
                             : "Neden belirtilmemiş"}
@@ -882,6 +895,7 @@ export default async function StockPage({ params, searchParams }: Props) {
                           {movement.note}
                         </p>
                       )}
+                      {movement.type === "MANUAL_OUT" && <p className="text-xs text-gray-600">Maliyet etkisi: {movement.valueChange === null ? "Değerleme bilinmiyor" : formatMoney(movement.valueChange)}{movement.unitCost !== null && ` · Birim: ${formatMoney(movement.unitCost)}`}</p>}
                     </div>
                   );
                 })}
@@ -891,7 +905,7 @@ export default async function StockPage({ params, searchParams }: Props) {
         </section>
 
         {/* INFORMATION */}
-        <div className="rounded-xl border border-gray-200 bg-white p-4 text-xs leading-6 text-gray-500">
+        <div className="rounded-xl border border-gray-200 bg-white p-4 text-xs leading-6 text-gray-600">
           <p>
             <strong className="text-gray-700">Stok güvenliği:</strong>{" "}
             Her hareket kullanıcı, önceki stok ve sonraki stok bilgileriyle

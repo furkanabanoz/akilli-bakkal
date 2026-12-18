@@ -314,6 +314,7 @@ export type PurchaseWhereInput = {
   requestFingerprint?: Prisma.StringNullableFilter<"Purchase"> | string | null
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   supplier?: Prisma.XOR<Prisma.SupplierScalarRelationFilter, Prisma.SupplierWhereInput>
+  procurementReceipt?: Prisma.XOR<Prisma.ProcurementReceiptNullableScalarRelationFilter, Prisma.ProcurementReceiptWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   items?: Prisma.PurchaseItemListRelationFilter
   stockMovements?: Prisma.StockMovementListRelationFilter
@@ -338,6 +339,7 @@ export type PurchaseOrderByWithRelationInput = {
   requestFingerprint?: Prisma.SortOrderInput | Prisma.SortOrder
   store?: Prisma.StoreOrderByWithRelationInput
   supplier?: Prisma.SupplierOrderByWithRelationInput
+  procurementReceipt?: Prisma.ProcurementReceiptOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
   items?: Prisma.PurchaseItemOrderByRelationAggregateInput
   stockMovements?: Prisma.StockMovementOrderByRelationAggregateInput
@@ -366,6 +368,7 @@ export type PurchaseWhereUniqueInput = Prisma.AtLeast<{
   requestFingerprint?: Prisma.StringNullableFilter<"Purchase"> | string | null
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   supplier?: Prisma.XOR<Prisma.SupplierScalarRelationFilter, Prisma.SupplierWhereInput>
+  procurementReceipt?: Prisma.XOR<Prisma.ProcurementReceiptNullableScalarRelationFilter, Prisma.ProcurementReceiptWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   items?: Prisma.PurchaseItemListRelationFilter
   stockMovements?: Prisma.StockMovementListRelationFilter
@@ -431,6 +434,7 @@ export type PurchaseCreateInput = {
   requestFingerprint?: string | null
   store: Prisma.StoreCreateNestedOneWithoutPurchasesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutPurchasesInput
+  procurementReceipt?: Prisma.ProcurementReceiptCreateNestedOneWithoutPurchaseInput
   user: Prisma.UserCreateNestedOneWithoutPurchasesInput
   items?: Prisma.PurchaseItemCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutPurchaseInput
@@ -453,6 +457,7 @@ export type PurchaseUncheckedCreateInput = {
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: string | null
   requestFingerprint?: string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedCreateNestedOneWithoutPurchaseInput
   items?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutPurchaseInput
@@ -473,6 +478,7 @@ export type PurchaseUpdateInput = {
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   store?: Prisma.StoreUpdateOneRequiredWithoutPurchasesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutPurchasesNestedInput
+  procurementReceipt?: Prisma.ProcurementReceiptUpdateOneWithoutPurchaseNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutPurchasesNestedInput
   items?: Prisma.PurchaseItemUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutPurchaseNestedInput
@@ -495,6 +501,7 @@ export type PurchaseUncheckedUpdateInput = {
   discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedUpdateOneWithoutPurchaseNestedInput
   items?: Prisma.PurchaseItemUncheckedUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseNestedInput
@@ -564,6 +571,11 @@ export type PurchaseOrderByRelationAggregateInput = {
 export type PurchaseNullableScalarRelationFilter = {
   is?: Prisma.PurchaseWhereInput | null
   isNot?: Prisma.PurchaseWhereInput | null
+}
+
+export type PurchaseScalarRelationFilter = {
+  is?: Prisma.PurchaseWhereInput
+  isNot?: Prisma.PurchaseWhereInput
 }
 
 export type PurchaseStoreIdIdempotencyKeyCompoundUniqueInput = {
@@ -639,11 +651,6 @@ export type PurchaseSumOrderByAggregateInput = {
   netAmount?: Prisma.SortOrder
   vatAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
-}
-
-export type PurchaseScalarRelationFilter = {
-  is?: Prisma.PurchaseWhereInput
-  isNot?: Prisma.PurchaseWhereInput
 }
 
 export type PurchaseCreateNestedManyWithoutStoreInput = {
@@ -788,6 +795,20 @@ export type PurchaseUncheckedUpdateManyWithoutSupplierNestedInput = {
   deleteMany?: Prisma.PurchaseScalarWhereInput | Prisma.PurchaseScalarWhereInput[]
 }
 
+export type PurchaseCreateNestedOneWithoutProcurementReceiptInput = {
+  create?: Prisma.XOR<Prisma.PurchaseCreateWithoutProcurementReceiptInput, Prisma.PurchaseUncheckedCreateWithoutProcurementReceiptInput>
+  connectOrCreate?: Prisma.PurchaseCreateOrConnectWithoutProcurementReceiptInput
+  connect?: Prisma.PurchaseWhereUniqueInput
+}
+
+export type PurchaseUpdateOneRequiredWithoutProcurementReceiptNestedInput = {
+  create?: Prisma.XOR<Prisma.PurchaseCreateWithoutProcurementReceiptInput, Prisma.PurchaseUncheckedCreateWithoutProcurementReceiptInput>
+  connectOrCreate?: Prisma.PurchaseCreateOrConnectWithoutProcurementReceiptInput
+  upsert?: Prisma.PurchaseUpsertWithoutProcurementReceiptInput
+  connect?: Prisma.PurchaseWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PurchaseUpdateToOneWithWhereWithoutProcurementReceiptInput, Prisma.PurchaseUpdateWithoutProcurementReceiptInput>, Prisma.PurchaseUncheckedUpdateWithoutProcurementReceiptInput>
+}
+
 export type PurchaseCreateNestedOneWithoutItemsInput = {
   create?: Prisma.XOR<Prisma.PurchaseCreateWithoutItemsInput, Prisma.PurchaseUncheckedCreateWithoutItemsInput>
   connectOrCreate?: Prisma.PurchaseCreateOrConnectWithoutItemsInput
@@ -832,6 +853,7 @@ export type PurchaseCreateWithoutStoreInput = {
   idempotencyKey?: string | null
   requestFingerprint?: string | null
   supplier: Prisma.SupplierCreateNestedOneWithoutPurchasesInput
+  procurementReceipt?: Prisma.ProcurementReceiptCreateNestedOneWithoutPurchaseInput
   user: Prisma.UserCreateNestedOneWithoutPurchasesInput
   items?: Prisma.PurchaseItemCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutPurchaseInput
@@ -853,6 +875,7 @@ export type PurchaseUncheckedCreateWithoutStoreInput = {
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: string | null
   requestFingerprint?: string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedCreateNestedOneWithoutPurchaseInput
   items?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutPurchaseInput
@@ -920,6 +943,7 @@ export type PurchaseCreateWithoutUserInput = {
   requestFingerprint?: string | null
   store: Prisma.StoreCreateNestedOneWithoutPurchasesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutPurchasesInput
+  procurementReceipt?: Prisma.ProcurementReceiptCreateNestedOneWithoutPurchaseInput
   items?: Prisma.PurchaseItemCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutPurchaseInput
@@ -940,6 +964,7 @@ export type PurchaseUncheckedCreateWithoutUserInput = {
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: string | null
   requestFingerprint?: string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedCreateNestedOneWithoutPurchaseInput
   items?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutPurchaseInput
@@ -986,6 +1011,7 @@ export type PurchaseCreateWithoutStockMovementsInput = {
   requestFingerprint?: string | null
   store: Prisma.StoreCreateNestedOneWithoutPurchasesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutPurchasesInput
+  procurementReceipt?: Prisma.ProcurementReceiptCreateNestedOneWithoutPurchaseInput
   user: Prisma.UserCreateNestedOneWithoutPurchasesInput
   items?: Prisma.PurchaseItemCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutPurchaseInput
@@ -1007,6 +1033,7 @@ export type PurchaseUncheckedCreateWithoutStockMovementsInput = {
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: string | null
   requestFingerprint?: string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedCreateNestedOneWithoutPurchaseInput
   items?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutPurchaseInput
 }
@@ -1042,6 +1069,7 @@ export type PurchaseUpdateWithoutStockMovementsInput = {
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   store?: Prisma.StoreUpdateOneRequiredWithoutPurchasesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutPurchasesNestedInput
+  procurementReceipt?: Prisma.ProcurementReceiptUpdateOneWithoutPurchaseNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutPurchasesNestedInput
   items?: Prisma.PurchaseItemUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutPurchaseNestedInput
@@ -1063,6 +1091,7 @@ export type PurchaseUncheckedUpdateWithoutStockMovementsInput = {
   discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedUpdateOneWithoutPurchaseNestedInput
   items?: Prisma.PurchaseItemUncheckedUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseNestedInput
 }
@@ -1081,6 +1110,7 @@ export type PurchaseCreateWithoutSupplierInput = {
   idempotencyKey?: string | null
   requestFingerprint?: string | null
   store: Prisma.StoreCreateNestedOneWithoutPurchasesInput
+  procurementReceipt?: Prisma.ProcurementReceiptCreateNestedOneWithoutPurchaseInput
   user: Prisma.UserCreateNestedOneWithoutPurchasesInput
   items?: Prisma.PurchaseItemCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutPurchaseInput
@@ -1102,6 +1132,7 @@ export type PurchaseUncheckedCreateWithoutSupplierInput = {
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: string | null
   requestFingerprint?: string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedCreateNestedOneWithoutPurchaseInput
   items?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutPurchaseInput
@@ -1133,6 +1164,106 @@ export type PurchaseUpdateManyWithWhereWithoutSupplierInput = {
   data: Prisma.XOR<Prisma.PurchaseUpdateManyMutationInput, Prisma.PurchaseUncheckedUpdateManyWithoutSupplierInput>
 }
 
+export type PurchaseCreateWithoutProcurementReceiptInput = {
+  id?: string
+  invoiceNumber?: string | null
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string
+  paidAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  createdAt?: Date | string
+  invoiceDate?: Date | string | null
+  dueDate?: Date | string | null
+  netAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vatAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
+  store: Prisma.StoreCreateNestedOneWithoutPurchasesInput
+  supplier: Prisma.SupplierCreateNestedOneWithoutPurchasesInput
+  user: Prisma.UserCreateNestedOneWithoutPurchasesInput
+  items?: Prisma.PurchaseItemCreateNestedManyWithoutPurchaseInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutPurchaseInput
+  ledgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutPurchaseInput
+}
+
+export type PurchaseUncheckedCreateWithoutProcurementReceiptInput = {
+  id?: string
+  storeId: string
+  supplierId: string
+  userId: string
+  invoiceNumber?: string | null
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string
+  paidAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  createdAt?: Date | string
+  invoiceDate?: Date | string | null
+  dueDate?: Date | string | null
+  netAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vatAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  idempotencyKey?: string | null
+  requestFingerprint?: string | null
+  items?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutPurchaseInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutPurchaseInput
+  ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutPurchaseInput
+}
+
+export type PurchaseCreateOrConnectWithoutProcurementReceiptInput = {
+  where: Prisma.PurchaseWhereUniqueInput
+  create: Prisma.XOR<Prisma.PurchaseCreateWithoutProcurementReceiptInput, Prisma.PurchaseUncheckedCreateWithoutProcurementReceiptInput>
+}
+
+export type PurchaseUpsertWithoutProcurementReceiptInput = {
+  update: Prisma.XOR<Prisma.PurchaseUpdateWithoutProcurementReceiptInput, Prisma.PurchaseUncheckedUpdateWithoutProcurementReceiptInput>
+  create: Prisma.XOR<Prisma.PurchaseCreateWithoutProcurementReceiptInput, Prisma.PurchaseUncheckedCreateWithoutProcurementReceiptInput>
+  where?: Prisma.PurchaseWhereInput
+}
+
+export type PurchaseUpdateToOneWithWhereWithoutProcurementReceiptInput = {
+  where?: Prisma.PurchaseWhereInput
+  data: Prisma.XOR<Prisma.PurchaseUpdateWithoutProcurementReceiptInput, Prisma.PurchaseUncheckedUpdateWithoutProcurementReceiptInput>
+}
+
+export type PurchaseUpdateWithoutProcurementReceiptInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  total?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  paidAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoiceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  netAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vatAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  store?: Prisma.StoreUpdateOneRequiredWithoutPurchasesNestedInput
+  supplier?: Prisma.SupplierUpdateOneRequiredWithoutPurchasesNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutPurchasesNestedInput
+  items?: Prisma.PurchaseItemUpdateManyWithoutPurchaseNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutPurchaseNestedInput
+  ledgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutPurchaseNestedInput
+}
+
+export type PurchaseUncheckedUpdateWithoutProcurementReceiptInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  supplierId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  total?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  paidAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoiceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  netAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vatAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  items?: Prisma.PurchaseItemUncheckedUpdateManyWithoutPurchaseNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutPurchaseNestedInput
+  ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseNestedInput
+}
+
 export type PurchaseCreateWithoutItemsInput = {
   id?: string
   invoiceNumber?: string | null
@@ -1148,6 +1279,7 @@ export type PurchaseCreateWithoutItemsInput = {
   requestFingerprint?: string | null
   store: Prisma.StoreCreateNestedOneWithoutPurchasesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutPurchasesInput
+  procurementReceipt?: Prisma.ProcurementReceiptCreateNestedOneWithoutPurchaseInput
   user: Prisma.UserCreateNestedOneWithoutPurchasesInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutPurchaseInput
@@ -1169,6 +1301,7 @@ export type PurchaseUncheckedCreateWithoutItemsInput = {
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: string | null
   requestFingerprint?: string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedCreateNestedOneWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutPurchaseInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutPurchaseInput
 }
@@ -1204,6 +1337,7 @@ export type PurchaseUpdateWithoutItemsInput = {
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   store?: Prisma.StoreUpdateOneRequiredWithoutPurchasesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutPurchasesNestedInput
+  procurementReceipt?: Prisma.ProcurementReceiptUpdateOneWithoutPurchaseNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutPurchasesNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutPurchaseNestedInput
@@ -1225,6 +1359,7 @@ export type PurchaseUncheckedUpdateWithoutItemsInput = {
   discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedUpdateOneWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseNestedInput
 }
@@ -1244,6 +1379,7 @@ export type PurchaseCreateWithoutLedgerEntriesInput = {
   requestFingerprint?: string | null
   store: Prisma.StoreCreateNestedOneWithoutPurchasesInput
   supplier: Prisma.SupplierCreateNestedOneWithoutPurchasesInput
+  procurementReceipt?: Prisma.ProcurementReceiptCreateNestedOneWithoutPurchaseInput
   user: Prisma.UserCreateNestedOneWithoutPurchasesInput
   items?: Prisma.PurchaseItemCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutPurchaseInput
@@ -1265,6 +1401,7 @@ export type PurchaseUncheckedCreateWithoutLedgerEntriesInput = {
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: string | null
   requestFingerprint?: string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedCreateNestedOneWithoutPurchaseInput
   items?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutPurchaseInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutPurchaseInput
 }
@@ -1300,6 +1437,7 @@ export type PurchaseUpdateWithoutLedgerEntriesInput = {
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   store?: Prisma.StoreUpdateOneRequiredWithoutPurchasesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutPurchasesNestedInput
+  procurementReceipt?: Prisma.ProcurementReceiptUpdateOneWithoutPurchaseNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutPurchasesNestedInput
   items?: Prisma.PurchaseItemUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutPurchaseNestedInput
@@ -1321,6 +1459,7 @@ export type PurchaseUncheckedUpdateWithoutLedgerEntriesInput = {
   discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedUpdateOneWithoutPurchaseNestedInput
   items?: Prisma.PurchaseItemUncheckedUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutPurchaseNestedInput
 }
@@ -1356,6 +1495,7 @@ export type PurchaseUpdateWithoutStoreInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutPurchasesNestedInput
+  procurementReceipt?: Prisma.ProcurementReceiptUpdateOneWithoutPurchaseNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutPurchasesNestedInput
   items?: Prisma.PurchaseItemUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutPurchaseNestedInput
@@ -1377,6 +1517,7 @@ export type PurchaseUncheckedUpdateWithoutStoreInput = {
   discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedUpdateOneWithoutPurchaseNestedInput
   items?: Prisma.PurchaseItemUncheckedUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseNestedInput
@@ -1431,6 +1572,7 @@ export type PurchaseUpdateWithoutUserInput = {
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   store?: Prisma.StoreUpdateOneRequiredWithoutPurchasesNestedInput
   supplier?: Prisma.SupplierUpdateOneRequiredWithoutPurchasesNestedInput
+  procurementReceipt?: Prisma.ProcurementReceiptUpdateOneWithoutPurchaseNestedInput
   items?: Prisma.PurchaseItemUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutPurchaseNestedInput
@@ -1451,6 +1593,7 @@ export type PurchaseUncheckedUpdateWithoutUserInput = {
   discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedUpdateOneWithoutPurchaseNestedInput
   items?: Prisma.PurchaseItemUncheckedUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseNestedInput
@@ -1504,6 +1647,7 @@ export type PurchaseUpdateWithoutSupplierInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   store?: Prisma.StoreUpdateOneRequiredWithoutPurchasesNestedInput
+  procurementReceipt?: Prisma.ProcurementReceiptUpdateOneWithoutPurchaseNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutPurchasesNestedInput
   items?: Prisma.PurchaseItemUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutPurchaseNestedInput
@@ -1525,6 +1669,7 @@ export type PurchaseUncheckedUpdateWithoutSupplierInput = {
   discountAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  procurementReceipt?: Prisma.ProcurementReceiptUncheckedUpdateOneWithoutPurchaseNestedInput
   items?: Prisma.PurchaseItemUncheckedUpdateManyWithoutPurchaseNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutPurchaseNestedInput
   ledgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutPurchaseNestedInput
@@ -1614,6 +1759,7 @@ export type PurchaseSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   requestFingerprint?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   supplier?: boolean | Prisma.SupplierDefaultArgs<ExtArgs>
+  procurementReceipt?: boolean | Prisma.Purchase$procurementReceiptArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   items?: boolean | Prisma.Purchase$itemsArgs<ExtArgs>
   stockMovements?: boolean | Prisma.Purchase$stockMovementsArgs<ExtArgs>
@@ -1685,6 +1831,7 @@ export type PurchaseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs =
 export type PurchaseInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   supplier?: boolean | Prisma.SupplierDefaultArgs<ExtArgs>
+  procurementReceipt?: boolean | Prisma.Purchase$procurementReceiptArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   items?: boolean | Prisma.Purchase$itemsArgs<ExtArgs>
   stockMovements?: boolean | Prisma.Purchase$stockMovementsArgs<ExtArgs>
@@ -1707,6 +1854,7 @@ export type $PurchasePayload<ExtArgs extends runtime.Types.Extensions.InternalAr
   objects: {
     store: Prisma.$StorePayload<ExtArgs>
     supplier: Prisma.$SupplierPayload<ExtArgs>
+    procurementReceipt: Prisma.$ProcurementReceiptPayload<ExtArgs> | null
     user: Prisma.$UserPayload<ExtArgs>
     items: Prisma.$PurchaseItemPayload<ExtArgs>[]
     stockMovements: Prisma.$StockMovementPayload<ExtArgs>[]
@@ -2124,6 +2272,7 @@ export interface Prisma__PurchaseClient<T, Null = never, ExtArgs extends runtime
   readonly [Symbol.toStringTag]: "PrismaPromise"
   store<T extends Prisma.StoreDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StoreDefaultArgs<ExtArgs>>): Prisma.Prisma__StoreClient<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   supplier<T extends Prisma.SupplierDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SupplierDefaultArgs<ExtArgs>>): Prisma.Prisma__SupplierClient<runtime.Types.Result.GetResult<Prisma.$SupplierPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  procurementReceipt<T extends Prisma.Purchase$procurementReceiptArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Purchase$procurementReceiptArgs<ExtArgs>>): Prisma.Prisma__ProcurementReceiptClient<runtime.Types.Result.GetResult<Prisma.$ProcurementReceiptPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   items<T extends Prisma.Purchase$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Purchase$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   stockMovements<T extends Prisma.Purchase$stockMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Purchase$stockMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2570,6 +2719,25 @@ export type PurchaseDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Limit how many Purchases to delete.
    */
   limit?: number
+}
+
+/**
+ * Purchase.procurementReceipt
+ */
+export type Purchase$procurementReceiptArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProcurementReceipt
+   */
+  select?: Prisma.ProcurementReceiptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProcurementReceipt
+   */
+  omit?: Prisma.ProcurementReceiptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProcurementReceiptInclude<ExtArgs> | null
+  where?: Prisma.ProcurementReceiptWhereInput
 }
 
 /**

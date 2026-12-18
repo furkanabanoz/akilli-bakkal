@@ -4,12 +4,19 @@ import { inventoryInsight } from "@/lib/inventory-insights";
 
 type SalesWindow = { productId: string; sold7: string; sold30: string; sold60: string; sold90: string; invalid: boolean };
 
-export async function getInventoryInsights(db: PrismaClient, storeId: string, input: { q?: string; categoryId?: string; page: number }, now = new Date()) {
+export async function getInventoryInsights(db: PrismaClient, storeId: string, input: {
+  q?: string; categoryId?: string; page: number; leadTimeDays?: number; safetyStock?: string;
+}, now = new Date()) {
   const products = await db.product.findMany({ where: { storeId, active: true,
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
     ...(input.q ? { OR: [{ name: { contains: input.q, mode: "insensitive" } }, { barcodes: { some: { storeId, barcode: input.q } } }] } : {}),
   }, include: { inventory: true, category: { select: { name: true } } }, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (input.page - 1) * 50, take: 51 });
   const visible = products.slice(0, 50);
+  const pending = visible.length ? await db.procurementOrderLine.findMany({
+    where: { productId: { in: visible.map(product => product.id) },
+      order: { storeId, status: { in: ["APPROVED", "PARTIAL"] } } },
+    select: { productId: true, unit: true, quantity: true, received: true, order: { select: { expectedAt: true } } },
+  }) : [];
   const firstSale = await db.sale.aggregate({ where: { storeId, status: { not: "VOIDED" }, createdAt: { lte: now } }, _min: { createdAt: true } });
   const stats = visible.length ? await db.$queryRaw<SalesWindow[]>`
     WITH clock AS (SELECT ${now}::timestamptz AS moment), bounds AS (
@@ -43,8 +50,15 @@ export async function getInventoryInsights(db: PrismaClient, storeId: string, in
     const since = Math.max(product.createdAt.getTime(), firstSale._min.createdAt?.getTime() ?? now.getTime());
     const historyDays = Math.max(0, Math.floor((now.getTime() - since) / 86_400_000));
     let insight: ReturnType<typeof inventoryInsight> | null = null;
-    try { if (!sales.invalid && product.inventory) insight = inventoryInsight({ ...sales, historyDays, unit: product.unit, quantity: product.inventory.quantity.toString(), minStock: product.minStock.toString(), inventoryValue: product.inventory.inventoryValue?.toString() ?? null }); }
+    const pendingLines = pending.filter(line => line.productId === product.id && line.unit === product.unit && line.quantity.gt(line.received));
+    const pendingQuantity = pendingLines.reduce((sum, line) => sum.plus(line.quantity.minus(line.received)), new Prisma.Decimal(0));
+    const today = new Date(now.getTime() + 10_800_000).toISOString().slice(0, 10);
+    const horizon = Date.parse(today + "T00:00:00Z") + (input.leadTimeDays ?? 0) * 86_400_000;
+    const inHorizon = pendingLines.reduce((sum, line) => line.order.expectedAt &&
+      line.order.expectedAt.getTime() >= Date.parse(today + "T00:00:00Z") && line.order.expectedAt.getTime() <= horizon
+      ? sum.plus(line.quantity.minus(line.received)) : sum, new Prisma.Decimal(0));
+    try { if (!sales.invalid && product.inventory) insight = inventoryInsight({ ...sales, historyDays, unit: product.unit, quantity: product.inventory.quantity.toString(), minStock: product.minStock.toString(), inventoryValue: product.inventory.inventoryValue?.toString() ?? null, leadTimeDays: input.leadTimeDays, safetyStock: input.safetyStock, pendingOrderQuantity: inHorizon.toString() }); }
     catch { /* Surface inconsistent data for review, never silently clamp return quantities. */ }
-    return { product, sales, historyDays, insight };
+    return { product, sales, historyDays, insight, pendingQuantity: pendingQuantity.toString() };
   }) };
 }

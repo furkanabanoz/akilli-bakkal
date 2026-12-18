@@ -52,12 +52,24 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Store: 'Store',
+  PosFavoriteSet: 'PosFavoriteSet',
   User: 'User',
+  PosDevice: 'PosDevice',
+  PosDeviceStaff: 'PosDeviceStaff',
+  OfflineCredential: 'OfflineCredential',
+  OfflineReceipt: 'OfflineReceipt',
   Category: 'Category',
   Product: 'Product',
+  StockCount: 'StockCount',
+  StockCountLine: 'StockCountLine',
+  Campaign: 'Campaign',
   Inventory: 'Inventory',
   ProductBarcode: 'ProductBarcode',
+  ProductPackage: 'ProductPackage',
   StockMovement: 'StockMovement',
+  ProductLotTracking: 'ProductLotTracking',
+  InventoryLot: 'InventoryLot',
+  LotAllocation: 'LotAllocation',
   Sale: 'Sale',
   SalePayment: 'SalePayment',
   SaleItem: 'SaleItem',
@@ -71,12 +83,17 @@ export const ModelName = {
   Customer: 'Customer',
   CustomerLedgerEntry: 'CustomerLedgerEntry',
   Supplier: 'Supplier',
+  ProcurementOrder: 'ProcurementOrder',
+  ProcurementOrderLine: 'ProcurementOrderLine',
+  ProcurementReceipt: 'ProcurementReceipt',
   Purchase: 'Purchase',
   PurchaseItem: 'PurchaseItem',
   SupplierLedgerEntry: 'SupplierLedgerEntry',
   CashSession: 'CashSession',
   CashMovement: 'CashMovement',
   ExpenseCategory: 'ExpenseCategory',
+  MonthlyPlan: 'MonthlyPlan',
+  ExpenseBudget: 'ExpenseBudget',
   Expense: 'Expense',
   ChartOfAccount: 'ChartOfAccount',
   JournalEntry: 'JournalEntry',
@@ -100,6 +117,7 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 
 
 export const StoreScalarFieldEnum = {
+  privacyPasswordHash: 'privacyPasswordHash',
   accountingStatus: 'accountingStatus',
   accountingActivatedAt: 'accountingActivatedAt',
   id: 'id',
@@ -109,6 +127,15 @@ export const StoreScalarFieldEnum = {
 } as const
 
 export type StoreScalarFieldEnum = (typeof StoreScalarFieldEnum)[keyof typeof StoreScalarFieldEnum]
+
+
+export const PosFavoriteSetScalarFieldEnum = {
+  storeId: 'storeId',
+  productIds: 'productIds',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PosFavoriteSetScalarFieldEnum = (typeof PosFavoriteSetScalarFieldEnum)[keyof typeof PosFavoriteSetScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {
@@ -126,6 +153,70 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const PosDeviceScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  name: 'name',
+  createdAt: 'createdAt',
+  enrolledAt: 'enrolledAt',
+  lastSeenAt: 'lastSeenAt',
+  lastOfflineAt: 'lastOfflineAt',
+  revokedAt: 'revokedAt',
+  bindingKey: 'bindingKey'
+} as const
+
+export type PosDeviceScalarFieldEnum = (typeof PosDeviceScalarFieldEnum)[keyof typeof PosDeviceScalarFieldEnum]
+
+
+export const PosDeviceStaffScalarFieldEnum = {
+  storeId: 'storeId',
+  deviceId: 'deviceId',
+  userId: 'userId',
+  grantedAt: 'grantedAt',
+  revokedAt: 'revokedAt'
+} as const
+
+export type PosDeviceStaffScalarFieldEnum = (typeof PosDeviceStaffScalarFieldEnum)[keyof typeof PosDeviceStaffScalarFieldEnum]
+
+
+export const OfflineCredentialScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  deviceId: 'deviceId',
+  userId: 'userId',
+  credentialId: 'credentialId',
+  publicKey: 'publicKey',
+  signingKey: 'signingKey',
+  authVersion: 'authVersion',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  revokedAt: 'revokedAt'
+} as const
+
+export type OfflineCredentialScalarFieldEnum = (typeof OfflineCredentialScalarFieldEnum)[keyof typeof OfflineCredentialScalarFieldEnum]
+
+
+export const OfflineReceiptScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  deviceId: 'deviceId',
+  userId: 'userId',
+  credentialId: 'credentialId',
+  fingerprint: 'fingerprint',
+  envelope: 'envelope',
+  createdAt: 'createdAt',
+  receivedAt: 'receivedAt',
+  state: 'state',
+  saleId: 'saleId',
+  reason: 'reason',
+  reviewedAt: 'reviewedAt',
+  reviewedBy: 'reviewedBy',
+  decisionNote: 'decisionNote'
+} as const
+
+export type OfflineReceiptScalarFieldEnum = (typeof OfflineReceiptScalarFieldEnum)[keyof typeof OfflineReceiptScalarFieldEnum]
 
 
 export const CategoryScalarFieldEnum = {
@@ -157,6 +248,60 @@ export const ProductScalarFieldEnum = {
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
 
 
+export const StockCountScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  createdById: 'createdById',
+  approvedById: 'approvedById',
+  title: 'title',
+  status: 'status',
+  version: 'version',
+  note: 'note',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  approvedAt: 'approvedAt'
+} as const
+
+export type StockCountScalarFieldEnum = (typeof StockCountScalarFieldEnum)[keyof typeof StockCountScalarFieldEnum]
+
+
+export const StockCountLineScalarFieldEnum = {
+  id: 'id',
+  stockCountId: 'stockCountId',
+  productId: 'productId',
+  productNameSnapshot: 'productNameSnapshot',
+  unitSnapshot: 'unitSnapshot',
+  expectedQuantity: 'expectedQuantity',
+  countedQuantity: 'countedQuantity',
+  confirmedUnitCost: 'confirmedUnitCost',
+  movementId: 'movementId',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StockCountLineScalarFieldEnum = (typeof StockCountLineScalarFieldEnum)[keyof typeof StockCountLineScalarFieldEnum]
+
+
+export const CampaignScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  name: 'name',
+  productId: 'productId',
+  categoryId: 'categoryId',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  priority: 'priority',
+  minimumQuantity: 'minimumQuantity',
+  maximumDiscount: 'maximumDiscount',
+  kind: 'kind',
+  value: 'value',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CampaignScalarFieldEnum = (typeof CampaignScalarFieldEnum)[keyof typeof CampaignScalarFieldEnum]
+
+
 export const InventoryScalarFieldEnum = {
   id: 'id',
   productId: 'productId',
@@ -182,6 +327,22 @@ export const ProductBarcodeScalarFieldEnum = {
 export type ProductBarcodeScalarFieldEnum = (typeof ProductBarcodeScalarFieldEnum)[keyof typeof ProductBarcodeScalarFieldEnum]
 
 
+export const ProductPackageScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  productId: 'productId',
+  name: 'name',
+  baseQuantity: 'baseQuantity',
+  baseUnitSnapshot: 'baseUnitSnapshot',
+  barcodeId: 'barcodeId',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductPackageScalarFieldEnum = (typeof ProductPackageScalarFieldEnum)[keyof typeof ProductPackageScalarFieldEnum]
+
+
 export const StockMovementScalarFieldEnum = {
   id: 'id',
   productId: 'productId',
@@ -204,6 +365,54 @@ export const StockMovementScalarFieldEnum = {
 } as const
 
 export type StockMovementScalarFieldEnum = (typeof StockMovementScalarFieldEnum)[keyof typeof StockMovementScalarFieldEnum]
+
+
+export const ProductLotTrackingScalarFieldEnum = {
+  productId: 'productId',
+  storeId: 'storeId',
+  enabled: 'enabled',
+  requiresExpiry: 'requiresExpiry',
+  unitSnapshot: 'unitSnapshot',
+  version: 'version',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductLotTrackingScalarFieldEnum = (typeof ProductLotTrackingScalarFieldEnum)[keyof typeof ProductLotTrackingScalarFieldEnum]
+
+
+export const InventoryLotScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  productId: 'productId',
+  code: 'code',
+  state: 'state',
+  receivedQuantity: 'receivedQuantity',
+  remainingQuantity: 'remainingQuantity',
+  receiptUnitCost: 'receiptUnitCost',
+  costBasis: 'costBasis',
+  receivedAt: 'receivedAt',
+  expiresOn: 'expiresOn',
+  sourceMovementId: 'sourceMovementId',
+  sourceLotId: 'sourceLotId',
+  createdAt: 'createdAt'
+} as const
+
+export type InventoryLotScalarFieldEnum = (typeof InventoryLotScalarFieldEnum)[keyof typeof InventoryLotScalarFieldEnum]
+
+
+export const LotAllocationScalarFieldEnum = {
+  id: 'id',
+  stockMovementId: 'stockMovementId',
+  lotId: 'lotId',
+  quantityChange: 'quantityChange',
+  codeSnapshot: 'codeSnapshot',
+  stateSnapshot: 'stateSnapshot',
+  expirySnapshot: 'expirySnapshot',
+  createdAt: 'createdAt'
+} as const
+
+export type LotAllocationScalarFieldEnum = (typeof LotAllocationScalarFieldEnum)[keyof typeof LotAllocationScalarFieldEnum]
 
 
 export const SaleScalarFieldEnum = {
@@ -342,6 +551,11 @@ export type AuditEventScalarFieldEnum = (typeof AuditEventScalarFieldEnum)[keyof
 
 
 export const CustomerScalarFieldEnum = {
+  creditLimit: 'creditLimit',
+  creditPolicy: 'creditPolicy',
+  paymentTermDays: 'paymentTermDays',
+  creditNote: 'creditNote',
+  customerGroup: 'customerGroup',
   id: 'id',
   storeId: 'storeId',
   name: 'name',
@@ -357,6 +571,7 @@ export type CustomerScalarFieldEnum = (typeof CustomerScalarFieldEnum)[keyof typ
 
 
 export const CustomerLedgerEntryScalarFieldEnum = {
+  dueOn: 'dueOn',
   id: 'id',
   storeId: 'storeId',
   customerId: 'customerId',
@@ -391,6 +606,39 @@ export const SupplierScalarFieldEnum = {
 export type SupplierScalarFieldEnum = (typeof SupplierScalarFieldEnum)[keyof typeof SupplierScalarFieldEnum]
 
 
+export const ProcurementOrderScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  supplierId: 'supplierId',
+  status: 'status',
+  reference: 'reference',
+  expectedAt: 'expectedAt',
+  approvedAt: 'approvedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ProcurementOrderScalarFieldEnum = (typeof ProcurementOrderScalarFieldEnum)[keyof typeof ProcurementOrderScalarFieldEnum]
+
+
+export const ProcurementOrderLineScalarFieldEnum = {
+  orderId: 'orderId',
+  productId: 'productId',
+  unit: 'unit',
+  quantity: 'quantity',
+  received: 'received'
+} as const
+
+export type ProcurementOrderLineScalarFieldEnum = (typeof ProcurementOrderLineScalarFieldEnum)[keyof typeof ProcurementOrderLineScalarFieldEnum]
+
+
+export const ProcurementReceiptScalarFieldEnum = {
+  purchaseId: 'purchaseId',
+  orderId: 'orderId'
+} as const
+
+export type ProcurementReceiptScalarFieldEnum = (typeof ProcurementReceiptScalarFieldEnum)[keyof typeof ProcurementReceiptScalarFieldEnum]
+
+
 export const PurchaseScalarFieldEnum = {
   id: 'id',
   storeId: 'storeId',
@@ -413,6 +661,11 @@ export type PurchaseScalarFieldEnum = (typeof PurchaseScalarFieldEnum)[keyof typ
 
 
 export const PurchaseItemScalarFieldEnum = {
+  packageId: 'packageId',
+  packageName: 'packageName',
+  packageQuantity: 'packageQuantity',
+  packageUnitCost: 'packageUnitCost',
+  packageFactor: 'packageFactor',
   id: 'id',
   purchaseId: 'purchaseId',
   productId: 'productId',
@@ -432,6 +685,11 @@ export type PurchaseItemScalarFieldEnum = (typeof PurchaseItemScalarFieldEnum)[k
 
 
 export const SupplierLedgerEntryScalarFieldEnum = {
+  returnItemId: 'returnItemId',
+  returnReference: 'returnReference',
+  returnQuantity: 'returnQuantity',
+  returnVat: 'returnVat',
+  returnMovementId: 'returnMovementId',
   id: 'id',
   storeId: 'storeId',
   supplierId: 'supplierId',
@@ -498,6 +756,29 @@ export const ExpenseCategoryScalarFieldEnum = {
 } as const
 
 export type ExpenseCategoryScalarFieldEnum = (typeof ExpenseCategoryScalarFieldEnum)[keyof typeof ExpenseCategoryScalarFieldEnum]
+
+
+export const MonthlyPlanScalarFieldEnum = {
+  storeId: 'storeId',
+  month: 'month',
+  dailyGoal: 'dailyGoal',
+  monthlyGoal: 'monthlyGoal',
+  contributionPct: 'contributionPct'
+} as const
+
+export type MonthlyPlanScalarFieldEnum = (typeof MonthlyPlanScalarFieldEnum)[keyof typeof MonthlyPlanScalarFieldEnum]
+
+
+export const ExpenseBudgetScalarFieldEnum = {
+  storeId: 'storeId',
+  month: 'month',
+  categoryId: 'categoryId',
+  amount: 'amount',
+  fixed: 'fixed',
+  recurring: 'recurring'
+} as const
+
+export type ExpenseBudgetScalarFieldEnum = (typeof ExpenseBudgetScalarFieldEnum)[keyof typeof ExpenseBudgetScalarFieldEnum]
 
 
 export const ExpenseScalarFieldEnum = {

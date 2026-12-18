@@ -1,3 +1,4 @@
+
 import { requireOperationalAccounting } from "@/lib/accounting/status";
 import {
   recordValuedManualStockOut,
@@ -13,6 +14,8 @@ import type {
 export const MAX_STOCK = new Prisma.Decimal("999999999.999");
 
 export type StockErrorCode =
+  | "INVALID_OPERATION"
+  | "OPERATION_CHANGED"
   | "INVALID_QUANTITY"
   | "INVALID_COUNT"
   | "INVALID_UNIT_QUANTITY"
@@ -37,6 +40,8 @@ export class StockError extends Error {
 }
 
 export const stockErrorMessages: Record<StockErrorCode, string> = {
+  INVALID_OPERATION: "İşlem anahtarı geçersiz. Formu yenileyerek yeniden deneyin.",
+  OPERATION_CHANGED: "Bu işlem anahtarı daha önce farklı bilgilerle kullanıldı. Önce stok hareketi geçmişini kontrol edin.",
   INVALID_QUANTITY:
     "Miktar geçersiz. Sıfırdan büyük, en fazla 3 ondalıklı bir sayı gir.",
   INVALID_COUNT:
@@ -240,6 +245,14 @@ export async function removeStock(
   db: PrismaClient,
   input: RemoveStockInput,
 ): Promise<StockResult> {
+  return db.$transaction(tx => removeStockInTransaction(tx, input));
+}
+
+/** Shared financial core for idempotent, audited waste recording. */
+export async function removeStockInTransaction(
+  tx: Prisma.TransactionClient,
+  input: RemoveStockInput,
+): Promise<StockResult> {
   if (!removeReasons.includes(input.reason)) {
     throw new StockError("REASON_REQUIRED");
   }
@@ -250,7 +263,6 @@ export async function removeStock(
     throw new StockError("NOTE_REQUIRED");
   }
 
-  return db.$transaction(async (tx) => {
     await requireOperationalAccounting(tx, input.storeId);
 
     const product = await tx.product.findFirst({
@@ -359,7 +371,6 @@ export async function removeStock(
       stockBefore: stockBefore.toString(),
       stockAfter: stockAfter.toString(),
     };
-  });
 }
 
 /** Reconcile inventory to a counted quantity without overwriting concurrent sales. */
@@ -367,9 +378,16 @@ export async function setStockCount(
   db: PrismaClient,
   input: StockCountInput,
 ): Promise<StockResult> {
+  return db.$transaction((tx) => setStockCountInTransaction(tx, input));
+}
+
+/** Reuse the same valuation/conditional-stock logic in an atomic approved count document. */
+export async function setStockCountInTransaction(
+  tx: Prisma.TransactionClient,
+  input: StockCountInput,
+): Promise<StockResult> {
   const note = cleanNote(input.note) ?? "Stok sayımı düzeltmesi";
 
-  return db.$transaction(async (tx) => {
     await requireOperationalAccounting(tx, input.storeId);
 
     const product = await tx.product.findFirst({
@@ -512,5 +530,4 @@ export async function setStockCount(
       stockBefore: stockBefore.toString(),
       stockAfter: countedQuantity.toString(),
     };
-  });
 }

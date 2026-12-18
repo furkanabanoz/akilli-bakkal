@@ -3,14 +3,11 @@ import { notFound } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowDownRight,
-  ArrowUpRight,
   Barcode,
   Boxes,
   CheckCircle2,
   Clock3,
   Package,
-  PackageMinus,
   PackagePlus,
   Pencil,
   TrendingUp,
@@ -123,21 +120,21 @@ export default async function ProductProfilePage({
     }).format(date);
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa] text-[#202923]">
+    <main className="[&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-[#f7f8fa] text-[#202923]">
       {/* HEADER */}
-      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
+      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-2.5 sm:px-5">
         <div className="flex items-center gap-3">
           <Link
             href="/products"
             aria-label="Ürün listesine dön"
-            className="rounded-xl border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50"
+            className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50"
           >
             <ArrowLeft size={19} />
           </Link>
 
           <div>
             <h1 className="text-lg font-bold">Ürün profili</h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600">
               Ürün bilgileri ve performans özeti
             </p>
           </div>
@@ -146,12 +143,12 @@ export default async function ProductProfilePage({
         <LogoutButton />
       </header>
 
-      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8">
+      <div className="mx-auto max-w-7xl space-y-4 p-3 sm:p-5">
         {/* CREATED MESSAGE */}
         {created === "1" && (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+            className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
           >
             <CheckCircle2 size={20} className="mt-0.5 shrink-0" />
             <div>
@@ -164,10 +161,10 @@ export default async function ProductProfilePage({
         )}
 
         {/* PRODUCT HEADER */}
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+        <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
           <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
             <div className="flex min-w-0 items-start gap-4">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 sm:size-16">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:size-16">
                 <Package size={30} />
               </span>
 
@@ -188,7 +185,7 @@ export default async function ProductProfilePage({
                   </span>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-500">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600">
                   <span className="inline-flex items-center gap-1.5">
                     <Tags size={15} />
                     {product.category?.name ?? "Kategorisiz"}
@@ -210,15 +207,17 @@ export default async function ProductProfilePage({
             <div className="flex flex-wrap gap-2">
               <Link
                 href={`/products/${product.id}/stock`}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
               >
                 <PackagePlus size={17} />
                 Stok yönetimi
               </Link>
+              <Link href={`/products/${product.id}/packages`} className="inline-flex items-center rounded-lg border px-4 py-2.5 text-sm font-semibold">Koli / paket</Link>
+              <Link href={`/products/${product.id}/supplier-prices`} className="inline-flex items-center rounded-lg border px-4 py-2.5 text-sm font-semibold">Tedarikçi fiyatları</Link>
 
               <Link
                 href={`/products/${product.id}/edit`}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
               >
                 <Pencil size={17} />
                 Ürünü düzenle
@@ -228,11 +227,18 @@ export default async function ProductProfilePage({
         </section>
 
         {/* STOCK STATUS */}
-        <section>
+        <nav aria-label="Ürün profili bölümleri" className="flex flex-wrap gap-1 rounded-lg border border-gray-200 bg-white p-1 text-sm font-semibold text-emerald-800 [&_a]:rounded-lg [&_a]:px-3 [&_a]:py-2 [&_a:hover]:bg-emerald-50">
+          <a href="#stok">Stok</a>
+          <a href="#fiyat">Fiyat ve kârlılık</a>
+          <a href="#barkod">Barkodlar</a>
+          <a href="#hareketler">Stok hareketleri</a>
+        </nav>
+
+        <section id="stok" className="scroll-mt-20">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-lg font-bold">Stok durumu</h3>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-600">
                 Ürünün mevcut stok seviyesi ve ihtiyaç bilgisi.
               </p>
             </div>
@@ -260,41 +266,41 @@ export default async function ProductProfilePage({
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="grid gap-2 min-[440px]:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-600">
                   Mevcut stok
                 </p>
-                <span className="rounded-xl bg-blue-50 p-2 text-blue-700">
+                <span className="rounded-lg bg-blue-50 p-2 text-blue-700">
                   <Boxes size={20} />
                 </span>
               </div>
 
-              <p className="mt-4 text-3xl font-bold tabular-nums">
+              <p className="mt-1 text-xl font-bold tabular-nums">
                 {formatQty(stock, product.unit)}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 Sistemdeki güncel miktar
               </p>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-600">
                   Minimum stok
                 </p>
-                <span className="rounded-xl bg-amber-50 p-2 text-amber-700">
+                <span className="rounded-lg bg-amber-50 p-2 text-amber-700">
                   <AlertTriangle size={20} />
                 </span>
               </div>
 
-              <p className="mt-4 text-3xl font-bold tabular-nums">
+              <p className="mt-1 text-xl font-bold tabular-nums">
                 {formatQty(minimum, product.unit)}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 {minimum > 0
                   ? isCritical
                     ? `Tamamlama ihtiyacı: ${formatQty(replenishment, product.unit)}`
@@ -303,40 +309,40 @@ export default async function ProductProfilePage({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-600">
                   Stok maliyeti
                 </p>
-                <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700">
+                <span className="rounded-lg bg-emerald-50 p-2 text-emerald-700">
                   <Wallet size={20} />
                 </span>
               </div>
 
-              <p className="mt-4 text-3xl font-bold tabular-nums">
+              <p className="mt-1 text-xl font-bold tabular-nums">
                 {formatMoney(stockCost)}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 Mevcut alış fiyatı üzerinden
               </p>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-600">
                   Potansiyel satış değeri
                 </p>
-                <span className="rounded-xl bg-purple-50 p-2 text-purple-700">
+                <span className="rounded-lg bg-purple-50 p-2 text-purple-700">
                   <ShoppingBag size={20} />
                 </span>
               </div>
 
-              <p className="mt-4 text-3xl font-bold tabular-nums">
+              <p className="mt-1 text-xl font-bold tabular-nums">
                 {formatMoney(potentialRevenue)}
               </p>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-600">
                 Mevcut stok × satış fiyatı
               </p>
             </div>
@@ -344,11 +350,11 @@ export default async function ProductProfilePage({
         </section>
 
         {/* STOCK PROGRESS */}
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold">Stok seviyesi göstergesi</h3>
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-gray-600">
                 Mevcut stok ile minimum stok seviyesinin karşılaştırması.
               </p>
             </div>
@@ -373,44 +379,44 @@ export default async function ProductProfilePage({
             />
           </div>
 
-          <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-gray-500">
+          <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-gray-600">
             <span>Mevcut: {formatQty(stock, product.unit)}</span>
             <span>Minimum: {formatQty(minimum, product.unit)}</span>
           </div>
         </section>
 
         {/* FINANCIAL SUMMARY */}
-        <section>
+        <section id="fiyat" className="scroll-mt-20">
           <div className="mb-4">
             <h3 className="text-lg font-bold">Fiyat ve kârlılık</h3>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-600">
               Ürünün alış, satış ve tahmini kâr bilgileri.
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <p className="text-sm text-gray-500">Alış fiyatı</p>
+          <div className="grid gap-2 min-[440px]:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+              <p className="text-sm text-gray-600">Alış fiyatı</p>
               <p className="mt-3 text-2xl font-bold tabular-nums">
                 {formatMoney(purchase)}
               </p>
-              <p className="mt-2 text-xs text-gray-400">
+              <p className="mt-2 text-xs text-gray-600">
                 Ürün başına maliyet
               </p>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <p className="text-sm text-gray-500">Satış fiyatı</p>
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+              <p className="text-sm text-gray-600">Satış fiyatı</p>
               <p className="mt-3 text-2xl font-bold tabular-nums">
                 {formatMoney(sale)}
               </p>
-              <p className="mt-2 text-xs text-gray-400">
+              <p className="mt-2 text-xs text-gray-600">
                 KDV oranı: %{vat}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <p className="text-sm text-gray-500">Birim kâr</p>
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+              <p className="text-sm text-gray-600">Birim kâr</p>
               <p
                 className={`mt-3 text-2xl font-bold tabular-nums ${
                   profit < 0 ? "text-red-700" : "text-emerald-700"
@@ -418,13 +424,13 @@ export default async function ProductProfilePage({
               >
                 {formatMoney(profit)}
               </p>
-              <p className="mt-2 text-xs text-gray-400">
+              <p className="mt-2 text-xs text-gray-600">
                 Satış fiyatı − alış fiyatı
               </p>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <p className="text-sm text-gray-500">Kâr marjı</p>
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+              <p className="text-sm text-gray-600">Kâr marjı</p>
               <p
                 className={`mt-3 text-2xl font-bold tabular-nums ${
                   margin < 0 ? "text-red-700" : "text-emerald-700"
@@ -434,7 +440,7 @@ export default async function ProductProfilePage({
                   maximumFractionDigits: 2,
                 })}
               </p>
-              <p className="mt-2 text-xs text-gray-400">
+              <p className="mt-2 text-xs text-gray-600">
                 Alış fiyatına göre kâr artışı: %{markup.toLocaleString("tr-TR", {
                   maximumFractionDigits: 2,
                 })}
@@ -442,15 +448,15 @@ export default async function ProductProfilePage({
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mt-4 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
             <div className="flex items-center gap-3">
-              <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700">
+              <span className="rounded-lg bg-emerald-50 p-2.5 text-emerald-700">
                 <TrendingUp size={21} />
               </span>
 
               <div>
                 <h4 className="font-semibold">Tahmini stok kârı</h4>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-gray-600">
                   Mevcut stokun tamamı mevcut satış fiyatından satılırsa
                   oluşabilecek brüt fiyat farkı.
                 </p>
@@ -458,14 +464,14 @@ export default async function ProductProfilePage({
             </div>
 
             <p
-              className={`mt-4 text-3xl font-bold tabular-nums ${
+              className={`mt-1 text-xl font-bold tabular-nums ${
                 potentialProfit < 0 ? "text-red-700" : "text-emerald-700"
               }`}
             >
               {formatMoney(potentialProfit)}
             </p>
 
-            <p className="mt-2 text-xs leading-5 text-gray-400">
+            <p className="mt-2 text-xs leading-5 text-gray-600">
               Bu tutar tahminidir. Vergiler, işletme giderleri, indirimler ve
               diğer maliyetler hesaba katılmamıştır.
             </p>
@@ -473,16 +479,16 @@ export default async function ProductProfilePage({
         </section>
 
         {/* BARCODES */}
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+        <section id="barkod" className="scroll-mt-20 rounded-lg border border-gray-200 bg-white p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="rounded-xl bg-gray-100 p-2.5 text-gray-700">
+              <span className="rounded-lg bg-gray-100 p-2.5 text-gray-700">
                 <Barcode size={21} />
               </span>
 
               <div>
                 <h3 className="font-semibold">Ürün barkodları</h3>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-gray-600">
                   Bu ürüne tanımlanmış barkod numaraları.
                 </p>
               </div>
@@ -494,12 +500,12 @@ export default async function ProductProfilePage({
           </div>
 
           {product.barcodes.length === 0 ? (
-            <div className="mt-5 rounded-xl border border-dashed border-gray-200 p-6 text-center">
+            <div className="mt-5 rounded-lg border border-dashed border-gray-200 p-6 text-center">
               <Barcode size={27} className="mx-auto text-gray-300" />
               <p className="mt-2 text-sm font-medium text-gray-600">
                 Henüz barkod tanımlanmamış.
               </p>
-              <p className="mt-1 text-xs text-gray-400">
+              <p className="mt-1 text-xs text-gray-600">
                 Ürünü düzenleyerek barkod ekleyebilirsin.
               </p>
             </div>
@@ -508,9 +514,9 @@ export default async function ProductProfilePage({
               {product.barcodes.map((item, index) => (
                 <div
                   key={item.barcode}
-                  className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4"
+                  className="flex items-center gap-3 rounded-lg border border-gray-100 bg-gray-50 p-4"
                 >
-                  <span className="rounded-lg bg-white p-2 text-gray-500">
+                  <span className="rounded-lg bg-white p-2 text-gray-600">
                     <Barcode size={19} />
                   </span>
 
@@ -518,7 +524,7 @@ export default async function ProductProfilePage({
                     <p className="font-mono text-sm font-semibold text-gray-800">
                       {item.barcode}
                     </p>
-                    <p className="mt-1 text-xs text-gray-400">
+                    <p className="mt-1 text-xs text-gray-600">
                       {index === 0 ? "Birincil barkod" : `Ek barkod ${index}`}
                     </p>
                   </div>
@@ -529,16 +535,16 @@ export default async function ProductProfilePage({
         </section>
 
         {/* RECENT MOVEMENTS */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-5 sm:p-6">
+        <section id="hareketler" className="scroll-mt-20 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-3 sm:p-4">
             <div className="flex items-center gap-3">
-              <span className="rounded-xl bg-gray-100 p-2.5 text-gray-700">
+              <span className="rounded-lg bg-gray-100 p-2.5 text-gray-700">
                 <History size={21} />
               </span>
 
               <div>
                 <h3 className="font-semibold">Son stok hareketleri</h3>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-gray-600">
                   Ürüne ait en son 10 stok işlemi.
                 </p>
               </div>
@@ -546,7 +552,7 @@ export default async function ProductProfilePage({
 
             <Link
               href={`/products/${product.id}/stock`}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
             >
               <Clock3 size={15} />
               Tüm stok geçmişi
@@ -559,7 +565,7 @@ export default async function ProductProfilePage({
               <p className="mt-3 font-semibold text-gray-700">
                 Henüz stok hareketi yok.
               </p>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-600">
                 Stok işlemleri burada görüntülenecek.
               </p>
             </div>
@@ -567,18 +573,18 @@ export default async function ProductProfilePage({
             <>
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
-                      <th className="px-5 py-4 font-semibold">Tarih</th>
-                      <th className="px-5 py-4 font-semibold">İşlem</th>
-                      <th className="px-5 py-4 text-right font-semibold">
+                      <th className="px-3 py-2 font-semibold">Tarih</th>
+                      <th className="px-3 py-2 font-semibold">İşlem</th>
+                      <th className="px-3 py-2 text-right font-semibold">
                         Değişim
                       </th>
-                      <th className="px-5 py-4 text-right font-semibold">
+                      <th className="px-3 py-2 text-right font-semibold">
                         Önce → Sonra
                       </th>
-                      <th className="px-5 py-4 font-semibold">Açıklama</th>
-                      <th className="px-5 py-4 font-semibold">Kullanıcı</th>
+                      <th className="px-3 py-2 font-semibold">Açıklama</th>
+                      <th className="px-3 py-2 font-semibold">Kullanıcı</th>
                     </tr>
                   </thead>
 
@@ -593,11 +599,11 @@ export default async function ProductProfilePage({
                           key={movement.id}
                           className="transition hover:bg-gray-50"
                         >
-                          <td className="whitespace-nowrap px-5 py-4 text-gray-600">
+                          <td className="whitespace-nowrap px-3 py-2 text-gray-600">
                             {dateFormat(movement.createdAt)}
                           </td>
 
-                          <td className="px-5 py-4">
+                          <td className="px-3 py-2">
                             <span
                               className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
                                 positive
@@ -613,7 +619,7 @@ export default async function ProductProfilePage({
                           </td>
 
                           <td
-                            className={`whitespace-nowrap px-5 py-4 text-right font-semibold tabular-nums ${
+                            className={`whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums ${
                               positive
                                 ? "text-emerald-700"
                                 : negative
@@ -625,14 +631,14 @@ export default async function ProductProfilePage({
                             {formatQty(change, product.unit)}
                           </td>
 
-                          <td className="whitespace-nowrap px-5 py-4 text-right text-gray-600 tabular-nums">
+                          <td className="whitespace-nowrap px-3 py-2 text-right text-gray-600 tabular-nums">
                             {movement.stockBefore !== null &&
                             movement.stockAfter !== null
                               ? `${formatQty(movement.stockBefore, product.unit)} → ${formatQty(movement.stockAfter, product.unit)}`
                               : "—"}
                           </td>
 
-                          <td className="max-w-xs px-5 py-4 text-gray-600">
+                          <td className="max-w-xs px-3 py-2 text-gray-600">
                             {movement.reason && (
                               <span className="font-medium">
                                 {reasonLabels[movement.reason]}
@@ -645,7 +651,7 @@ export default async function ProductProfilePage({
                               (!movement.reason ? "—" : "")}
                           </td>
 
-                          <td className="whitespace-nowrap px-5 py-4 text-gray-600">
+                          <td className="whitespace-nowrap px-3 py-2 text-gray-600">
                             {movement.user?.name ?? "Sistem"}
                           </td>
                         </tr>
@@ -670,7 +676,7 @@ export default async function ProductProfilePage({
                             {movementTypeLabels[movement.type] ??
                               movement.type}
                           </p>
-                          <p className="mt-1 text-xs text-gray-500">
+                          <p className="mt-1 text-xs text-gray-600">
                             {dateFormat(movement.createdAt)}
                           </p>
                         </div>
@@ -689,8 +695,8 @@ export default async function ProductProfilePage({
                         </span>
                       </div>
 
-                      <div className="rounded-xl bg-gray-50 p-3">
-                        <p className="text-xs text-gray-500">
+                      <div className="rounded-lg bg-gray-50 p-3">
+                        <p className="text-xs text-gray-600">
                           Önceki → Sonraki stok
                         </p>
                         <p className="mt-1 text-sm font-semibold tabular-nums">
@@ -701,7 +707,7 @@ export default async function ProductProfilePage({
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap justify-between gap-2 text-xs text-gray-500">
+                      <div className="flex flex-wrap justify-between gap-2 text-xs text-gray-600">
                         <span>
                           {movement.reason
                             ? reasonLabels[movement.reason]
@@ -724,7 +730,7 @@ export default async function ProductProfilePage({
         </section>
 
         {/* FOOTER INFORMATION */}
-        <div className="rounded-xl border border-gray-200 bg-white p-4 text-xs leading-6 text-gray-500">
+        <div className="rounded-lg border border-gray-200 bg-white p-4 text-xs leading-6 text-gray-600">
           <p>
             <strong className="text-gray-700">Bilgilendirme:</strong>{" "}
             Stok maliyeti mevcut alış fiyatına göre tahmin edilir. Potansiyel

@@ -205,6 +205,7 @@ export async function activateAccounting(formData: FormData) {
     if (
       result.missingInventoryCount !== 0 ||
       result.invalidInventoryCount !== 0 ||
+      result.invalidJournalCount !== 0 ||
       !result.journalDifference.isZero() ||
       result.unvaluedStockCount !== 0 ||
       result.openCashSessions !== 0 ||

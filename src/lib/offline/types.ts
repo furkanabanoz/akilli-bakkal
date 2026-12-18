@@ -43,6 +43,7 @@ export interface OfflineOperation extends OfflineScope {
   lastAttemptAt: string | null;
   nextRetryAt: string | null;
   syncedAt: string | null;
+  catalogReconciledAt?: string | null;
   serverId: string | null;
   errorCode: string | null;
   errorMessage: string | null;

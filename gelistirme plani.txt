@@ -1,0 +1,339 @@
+# MASTER PROMPT — AKILLI BAKKAL OFFLINE-FIRST SİSTEMİ
+
+## PROJENİN AMACI
+
+Mevcut Akıllı Bakkal uygulamasına profesyonel bir Offline-First (çevrimdışı öncelikli) altyapısı geliştir.
+
+Uygulama internet bağlantısı kesildiğinde kapanmamalı. Kullanıcı internet olmadan da mümkün olduğunca normal şekilde çalışabilmeli. İnternet geri geldiğinde cihazda bekleyen işlemler otomatik olarak sunucuyla senkronize edilmeli.
+
+Bu sistem özellikle internet kesintilerinin sık yaşandığı küçük marketler ve bakkallar için tasarlanmalıdır.
+
+**TEMEL HEDEF: İnternet bağlantısı uygulamanın çalışması için zorunlu olmamalıdır.**
+
+---
+
+## 1. ÖNCE MEVCUT PROJEYİ ANALİZ ET
+
+Herhangi bir dosyayı değiştirmeden önce:
+
+- Mevcut Next.js mimarisini incele.
+- Prisma modellerini ve ilişkilerini incele.
+- Satış, satış iadesi, stok, ürün, müşteri, tedarikçi, alış, kasa, gider ve rapor modüllerini incele.
+- Mevcut authentication ve yetkilendirme sistemini incele.
+- Mevcut idempotency altyapısını incele.
+- Verilerin hangi işlemlerle birbirine bağlı olduğunu tespit et.
+- Mevcut veritabanı işlemlerinin transaction yapılarını incele.
+- Offline çalışmaya engel olan server-side bağımlılıkları tespit et.
+
+Önce bir analiz raporu oluştur.
+
+**Analiz tamamlanmadan kod değiştirme.**
+
+---
+
+## 2. PWA ALTYAPISI
+
+Uygulamayı Progressive Web App (PWA) haline getir.
+
+İstenen özellikler:
+
+- Uygulama bilgisayara, tablete ve telefona yüklenebilmeli.
+- Ana ekrandan veya masaüstünden açılabilmeli.
+- Service Worker kullanılmalı.
+- Uygulamanın gerekli statik dosyaları cihazda saklanmalı.
+- İnternet kesildiğinde uygulama arayüzü açılabilmeli.
+- Offline fallback sayfası bulunmalı.
+- Uygulama güncellemeleri kontrollü şekilde yapılmalı.
+- Eski ve yeni uygulama sürümlerinin uyumsuz çalışması engellenmeli.
+
+Next.js 16 mimarisiyle uyumlu bir çözüm kullan.
+
+---
+
+## 3. YEREL VERİTABANI
+
+Cihaz üzerinde IndexedDB tabanlı bir yerel veritabanı oluştur.
+
+Tercihen Dexie.js kullan.
+
+Yerel veritabanında gerekli verileri sakla:
+
+- Ürünler
+- Barkodlar
+- Satış fiyatları
+- Alış fiyatları
+- KDV oranları
+- Stok bilgileri
+- Müşteriler
+- Tedarikçiler
+- Gerekli kullanıcı ve mağaza bilgileri
+- Bekleyen işlemler
+- Senkronizasyon kayıtları
+
+Yerel veriler mağaza ve kullanıcı bazında izole edilmeli.
+
+Her cihazın kendi yerel veritabanı bulunmalı.
+
+Hassas bilgiler gereksiz yere cihazda tutulmamalı. Yerel veritabanı güvenliği ve cihaz kaybı senaryoları dikkate alınmalı.
+
+---
+
+## 4. OFFLINE SATIŞ SİSTEMİ
+
+En önemli modül satış ekranıdır.
+
+İnternet bağlantısı olmadığında:
+
+- Barkod okutulabilmeli.
+- Ürün aranabilmeli.
+- Sepete ürün eklenebilmeli.
+- Miktar değiştirilebilmeli.
+- İndirim uygulanabilmeli.
+- Nakit satış yapılabilmeli.
+- Kartla ödeme kaydı alınabilmeli.
+- Müşterili veresiye satış yapılabilmeli.
+- Satış fişi oluşturulabilmeli.
+- Satış cihazın yerel veritabanına kaydedilmeli.
+
+Her offline satışa UUID formatında benzersiz bir işlem kimliği oluştur.
+
+Satışın bütün bilgileri tek bir yerel işlem olarak saklanmalı.
+
+Satış kaydı oluşturulmadan başarılı mesajı gösterilmemeli.
+
+İnternet kesildiğinde satış işlemi sunucuya bağımlı olmamalı.
+
+Ödeme sağlayıcısı üzerinden gerçek kart tahsilatı gerekiyorsa bağlantısız kart tahsilatı varmış gibi davranma. Kart ödemesi yalnızca gerçekten gerçekleştiği ölçüde kayıt altına alınmalı.
+
+---
+
+## 5. SENKRONİZASYON MOTORU
+
+Profesyonel bir Sync Engine geliştir.
+
+Her işlem için:
+
+- UUID
+- İşlem türü
+- Mağaza ID
+- Cihaz ID
+- Kullanıcı ID
+- Oluşturulma zamanı
+- İşlem verisi
+- Senkronizasyon durumu
+- Deneme sayısı
+- Son hata bilgisi
+
+tutulmalı.
+
+İşlem durumları:
+
+- PENDING
+- SYNCING
+- SYNCED
+- FAILED
+- CONFLICT
+
+İnternet geri geldiğinde:
+
+1. Bağlantıyı algıla.
+2. Bekleyen işlemleri sıraya al.
+3. İşlemleri güvenli şekilde sunucuya gönder.
+4. Sunucu tarafında benzersiz işlem kimliğini kontrol et.
+5. İşlem daha önce kaydedilmişse ikinci kez uygulama.
+6. Başarılı işlemi SYNCED olarak işaretle.
+7. Başarısız işlemi hata bilgisiyle sakla.
+8. Yeniden denemeyi otomatik gerçekleştir.
+
+İşlem sırası korunmalı.
+
+Örneğin bir satışın önce kendisi, sonra ona bağlı diğer hareketleri ayrı ayrı ve kontrolsüz biçimde işlenmemeli.
+
+Satış, stok hareketi, kasa hareketi, müşteri cari hareketi ve ödeme kayıtları sunucuda tek bir Prisma transaction içerisinde tutarlı biçimde işlenmeli.
+
+Aynı işlem tekrar gönderildiğinde ikinci satış veya ikinci finansal hareket oluşmamalı.
+
+---
+
+## 6. STOK VE VERİ ÇAKIŞMALARI
+
+Birden fazla cihaz aynı anda offline çalışabilir.
+
+Bu nedenle:
+
+- Cihazların stok bilgileri geçici olarak farklılaşabilir.
+- Offline satışlar kaydedilirken stok rezervasyonu yapılmış gibi davranılmamalı.
+- Sunucuya senkronizasyon sırasında stok tutarlılığı kontrol edilmeli.
+- Negatif stok politikası mevcut sistemle uyumlu olmalı.
+- Çakışmalar otomatik olarak sessizce silinmemeli.
+- Gerekirse yöneticiye inceleme bildirimi gösterilmeli.
+- Her stok hareketi denetlenebilir olmalı.
+
+Aynı satışın tekrar işlenmesi kesinlikle engellenmeli.
+
+Sunucu tarafında idempotency kontrolü zorunlu olmalı.
+
+---
+
+## 7. DİĞER MODÜLLERDE OFFLINE DESTEĞİ
+
+Altyapı yalnızca satış ekranıyla sınırlı kalmamalı.
+
+Aşamalı olarak şu modüllere de offline desteği ekle:
+
+- Ürün oluşturma ve düzenleme
+- Stok giriş ve çıkışları
+- Müşteri oluşturma ve düzenleme
+- Müşteri tahsilatları
+- Veresiye işlemleri
+- Tedarikçi işlemleri
+- Alış faturaları
+- Tedarikçi ödemeleri
+- Kasa işlemleri
+- Gider kayıtları
+- Satış iadeleri
+
+Her modül için hangi işlemlerin güvenli biçimde offline yapılabileceğini ayrıca belirle.
+
+Özellikle finansal işlemlerde aynı hareketin iki kere kaydedilmesini engelle.
+
+Offline işlemler için sunucu tarafındaki mevcut yetkilendirme kuralları korunmalı. Yetkisiz işlemler senkronizasyon sırasında kabul edilmemeli.
+
+---
+
+## 8. OFFLINE DURUM GÖSTERGESİ
+
+Uygulamanın üst bölümünde bağlantı durumunu gösteren profesyonel bir alan oluştur.
+
+Durumlar:
+
+- Online
+- Offline
+- Senkronizasyon yapılıyor
+- Bekleyen işlemler var
+- Senkronizasyon hatası
+- Senkronizasyon tamamlandı
+
+Örnek:
+
+🟢 İnternet bağlantısı aktif
+
+🔴 Çevrimdışı çalışıyorsunuz
+
+🟠 12 işlem senkronizasyon bekliyor
+
+🔄 Veriler sunucuya aktarılıyor
+
+🟢 Senkronizasyon tamamlandı
+
+Kullanıcı bekleyen işlem sayısını görebilmeli.
+
+Hatalı işlemlerin ayrıntılarını inceleyebilmeli.
+
+---
+
+## 9. YEDEKLEME VE VERİ GÜVENLİĞİ
+
+- Offline işlemler cihazda kalıcı olarak saklanmalı.
+- Sayfa yenilendiğinde veriler kaybolmamalı.
+- Tarayıcı kapatıldığında bekleyen işlemler korunmalı.
+- Senkronizasyon başarısı doğrulanmadan yerel işlem silinmemeli.
+- Veri aktarımında HTTPS kullanılmalı.
+- Kullanıcı oturumu sona ermişse güvenli yeniden kimlik doğrulama süreci uygulanmalı.
+- Cihaz değişikliği ve cihaz kaybı senaryoları dikkate alınmalı.
+
+---
+
+## 10. TEST SENARYOLARI
+
+Aşağıdaki testleri oluştur ve çalıştır:
+
+1. İnternet varken normal satış.
+2. Satış sırasında internetin kesilmesi.
+3. İnternet yokken sayfanın yenilenmesi.
+4. Tarayıcının kapatılıp yeniden açılması.
+5. İnternet yokken 20 satış yapılması.
+6. İnternetin geri gelmesi ve otomatik senkronizasyon.
+7. Senkronizasyon sırasında internetin yeniden kesilmesi.
+8. Aynı satışın iki kere gönderilmesi.
+9. İki cihazın aynı ürünü offline satması.
+10. Müşterili veresiye satışın senkronizasyonu.
+11. Offline satış iadesi.
+12. Kullanıcı oturumunun sona ermesi.
+13. Cihazın yeniden başlatılması.
+14. Uygulamanın yeni sürümüne geçilmesi.
+
+Her testte veri kaybı, çift kayıt ve finansal tutarsızlık kontrolü yap.
+
+---
+
+## 11. GELİŞTİRME KURALLARI
+
+Çok önemli:
+
+- Mevcut çalışan sistemi bozma.
+- Mevcut UI tasarımını gereksiz yere değiştirme.
+- Mevcut Prisma modellerini analiz etmeden değiştirme.
+- Mevcut satış ve finansal işlem mantığını atlama.
+- Mevcut idempotency sistemini yeniden kullan.
+- Gereksiz paket yükleme.
+- Gereksiz dosya oluşturma.
+- TypeScript tip güvenliğini koru.
+- Her değişiklikten sonra `npx tsc --noEmit` çalıştır.
+- İlgili testleri çalıştır.
+- Her önemli değişiklik öncesinde yedek oluştur.
+- Veritabanını resetleme.
+- `prisma migrate reset` kullanma.
+- Üretim verilerini silme.
+- Kontrolsüz `prisma db push` kullanma.
+- Mevcut veritabanı migration geçmişini incelemeden migration uygulama.
+
+Her aşamada mevcut dosya yapısına uygun ilerle.
+
+---
+
+## 12. ÇALIŞMA ŞEKLİ
+
+Bu projeyi tek seferde değiştirme.
+
+Aşağıdaki aşamalara böl:
+
+FAZ 1: Mevcut mimari analizi ve teknik plan.
+
+FAZ 2: PWA ve Service Worker.
+
+FAZ 3: IndexedDB ve yerel veri altyapısı.
+
+FAZ 4: Offline ürün ve barkod verileri.
+
+FAZ 5: Offline POS ve satış kaydı.
+
+FAZ 6: Güvenli senkronizasyon motoru.
+
+FAZ 7: Stok, kasa ve cari hesap senkronizasyonu.
+
+FAZ 8: Diğer modüllerin offline desteği.
+
+FAZ 9: Bağlantı göstergeleri ve yönetim ekranları.
+
+FAZ 10: Kapsamlı testler ve hata düzeltmeleri.
+
+**İLK GÖREVİN SADECE FAZ 1 OLSUN.**
+
+Önce projeyi analiz et ve bana:
+
+1. Mevcut mimariyi.
+2. Offline desteğe uygun olan modülleri.
+3. Değiştirilmesi gereken dosyaları.
+4. Yeni oluşturulması gereken dosyaları.
+5. Riskleri.
+6. Önerdiğin teknik mimariyi.
+7. Aşamalı geliştirme planını.
+
+raporla.
+
+Ben onay vermeden kod değişikliğine başlama.
+
+Sonraki aşamalarda her seferinde yalnızca bir küçük geliştirme yap. Hangi dosyanın değişeceğini söyle, gerekli kodu uygula ve test sonucunu bildir.
+
+**BAŞARI KRİTERİ: İnternet tamamen kesildiğinde Akıllı Bakkal açık kalmalı, cihazda saklanan ürünlerle satış yapılabilmeli, işlemler güvenli şekilde yerel veritabanına yazılmalı ve internet geri geldiğinde hiçbir satış veya finansal hareket kaybolmadan, iki kez işlenmeden sunucuyla senkronize edilmelidir.**

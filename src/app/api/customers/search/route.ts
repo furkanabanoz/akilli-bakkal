@@ -24,6 +24,7 @@ export async function GET(request: Request) {
     !user ||
     !user.active ||
     !user.emailVerified ||
+    user.storeId !== session.user.storeId ||
     user.authVersion !== session.user.authVersion
   ) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -49,7 +50,8 @@ export async function GET(request: Request) {
   }
 
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
-  if (query.length < 2 || query.length > 100) {
+  const customerId = new URL(request.url).searchParams.get("id")?.trim();
+  if (customerId ? customerId.length > 200 : query.length < 2 || query.length > 100) {
     return NextResponse.json({ customers: [] });
   }
 
@@ -57,15 +59,15 @@ export async function GET(request: Request) {
     where: {
       storeId: user.storeId,
       active: true,
-      name: { contains: query, mode: "insensitive" },
+      ...(customerId ? { id: customerId } : { name: { contains: query, mode: "insensitive" as const } }),
     },
-    select: { id: true, name: true },
+    select: { id: true, name: true, balance: true, creditLimit: true },
     orderBy: { name: "asc" },
     take: 20,
   });
 
   return NextResponse.json(
-    { customers },
+    { customers: customers.map((customer) => ({ ...customer, balance: customer.balance.toFixed(2), creditLimit: customer.creditLimit?.toFixed(2) ?? null })) },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

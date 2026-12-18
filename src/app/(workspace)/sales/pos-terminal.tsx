@@ -6,12 +6,14 @@ import {
   useState,
   useRef,
   useEffect,
+  useSyncExternalStore,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { liveQuery } from "dexie";
 
 import {
   Barcode,
@@ -31,6 +33,27 @@ import {
 } from "lucide-react";
 
 import { completeSale } from "./actions";
+import { useOfflineCatalog } from "@/lib/offline/use-offline-catalog";
+import { useOfflineSync } from "@/lib/offline/use-offline-sync";
+import Decimal from "decimal.js";
+import { packageBaseQuantity } from "@/lib/packaging";
+import { recordLocalSale } from "@/lib/offline/local-sales";
+import { calculateSaleTotals } from "@/lib/sale-calculator";
+import { distributeMixedPayment, normalizeMixedInput, type MixedSplitMode } from "@/lib/mixed-payment";
+import { cashSuggestions, cashDifference } from "@/lib/pos-cash";
+import PosFavoritesPanel from "./pos-favorites-panel";
+import PosCustomerDebt from "./pos-customer-debt";
+import PosCollection from "./pos-collection";
+import { assertPreparedPosSession, isCurrentPosUser, subscribePosSession } from "@/lib/offline/recovery-session";
+import { retryOfflineSale } from "@/lib/offline/queue";
+import type { OfflineSalePayload } from "@/lib/offline/sale-types";
+import { useSaleDrafts } from "@/lib/offline/use-sale-drafts";
+import { isEmptyDraft, type DraftContent, type SaleDraft } from "@/lib/offline/sale-drafts";
+import {
+  claimOnlineCheckout,
+  readOnlineCheckout,
+  updateOnlineCheckout,
+} from "@/lib/offline/online-checkout";
 
 type ProductUnit =
   | "PIECE"
@@ -40,6 +63,8 @@ type ProductUnit =
   | "METER";
 
 type Product = {
+  allBarcodes?: string[];
+  packageBarcodes?: import("@/lib/product-barcodes").PackageBarcode[];
   id: string;
   name: string;
   price: number;
@@ -60,6 +85,11 @@ type CustomerOption = {
   name: string;
 };
 
+type BarkodOkuItem = {
+  barcode: string;
+  text?: string;
+  prices?: unknown[];
+};
 
 type NekacaSearchItem = {
   id: number;
@@ -112,15 +142,310 @@ function parseMoneyCents(value: string) {
   return Number.isSafeInteger(cents) ? cents : null;
 }
 
-export default function PosTerminal({
-  products,
-}: {
-  products: Product[];
-}) {
+function subscribeToBrowserConnection(callback: () => void) {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
+const EMPTY_FAVORITES: string[] = [];
+type PosProps = { products: Product[]; storeId: string; userId: string;
+  favoriteIds?: string[]; favoritesAvailable?: boolean; canManageFavorites?: boolean; canCollect?: boolean;
+  onFavoritesSaved?: (ids: string[]) => void;
+  offlineShell?: boolean; onReturnOnline?: () => void };
+
+export default function PosTerminal(props: PosProps) {
+  const drafts = useSaleDrafts(props.storeId, props.userId);
+  const flushDrafts = drafts.flush;
+  const canNavigate = drafts.canNavigate;
+  const onlineTransition = props.onReturnOnline;
+  const [sessionLocked, setSessionLocked] = useState(false);
+  const returningOnline = useRef(false);
+  useEffect(() => subscribePosSession(() => {
+    void isCurrentPosUser(props.storeId, props.userId).then((valid) => {
+      if (!valid) setSessionLocked(true);
+    }).catch(() => setSessionLocked(true));
+  }), [props.storeId, props.userId]);
+  const returnOnline = useMemo(() => async () => {
+    if (returningOnline.current || !onlineTransition) return;
+    try { await flushDrafts(); if (!canNavigate()) return; returningOnline.current = true; onlineTransition(); }
+    catch { /* Never navigate away before the current drafts are durable. */ }
+  }, [flushDrafts, onlineTransition, canNavigate]);
+  const [favoriteOverride, setFavoriteOverride] = useState<{ source: string; ids: string[] } | null>(null);
+  const favoriteSource = props.storeId + JSON.stringify(props.favoriteIds ?? []);
+  const workspace = drafts.workspace?.storeId === props.storeId && drafts.workspace.userId === props.userId
+    ? drafts.workspace : null;
+  const [lastCompleted, setLastCompleted] = useState<{ saleId?: string; text: string } | null>(null);
+  const [checkoutCooldown, setCheckoutCooldown] = useState(false);
+  useEffect(() => {
+    if (!lastCompleted) return;
+    const timer = window.setTimeout(() => setCheckoutCooldown(false), 400);
+    return () => window.clearTimeout(timer);
+  }, [lastCompleted]);
+  const removeDraft = drafts.remove;
+  const completed = useMemo(() => async (id: string, saleId?: string) => {
+    setCheckoutCooldown(true);
+    await removeDraft(id, true);
+    setLastCompleted({ saleId, text: saleId ? `Satış tamamlandı · No: ${saleId}` : "Offline satış kalıcı kuyruğa kaydedildi. Aktarılmayı bekliyor." });
+  }, [removeDraft]);
+  const active = workspace?.drafts.find((draft) => draft.id === workspace.activeId);
+  const { add, select } = drafts;
+  useEffect(() => {
+    function shortcuts(event: globalThis.KeyboardEvent) {
+      if (!event.ctrlKey || !event.altKey || event.metaKey || event.shiftKey || !workspace) return;
+      if (event.code === "KeyN" || event.code === "KeyH") {
+        event.preventDefault(); add(event.code === "KeyH");
+      } else if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
+        event.preventDefault();
+        const index = workspace.drafts.findIndex((draft) => draft.id === workspace.activeId);
+        const offset = event.code === "ArrowRight" ? 1 : -1;
+        select(workspace.drafts[(index + offset + workspace.drafts.length) % workspace.drafts.length].id);
+      }
+    }
+    window.addEventListener("keydown", shortcuts);
+    return () => window.removeEventListener("keydown", shortcuts);
+  }, [workspace, add, select]);
+  if (sessionLocked) return <p role="alert" className="rounded border p-4">Oturum değişti veya çıkış yapıldı. Sepetler ve bekleyen satışlar korundu. <Link href="/sales">Güncel kullanıcıyla satış ekranını aç</Link></p>;
+  if (!workspace || !active) return <p role="status">{drafts.error || "Sepetler yükleniyor…"}</p>;
+  const locked = workspace.drafts.some((draft) => draft.status === "SUBMITTING");
+  const reservations: Record<string, string> = {};
+  for (const draft of workspace.drafts) {
+    if (draft.id === active.id) continue;
+    for (const item of draft.items) reservations[item.productId] =
+      new Decimal(reservations[item.productId] ?? 0).add(item.quantity).toString();
+  }
+  function summary(draft: SaleDraft) {
+    try {
+      const totals = calculateSaleTotals(draft.items.map((item) => ({ ...item,
+        unitPrice: String(draft.prices[item.productId]?.price ?? props.products.find((p) => p.id === item.productId)?.price ?? 0),
+      })), draft.discountInput.trim().replace(",", "."));
+      return currency(Number(totals.total));
+    } catch { return draft.items.length ? "—" : currency(0); }
+  }
+  return <>
+    {lastCompleted && <p role="status" className="mb-2 rounded-lg bg-emerald-50 p-2 text-sm text-emerald-900">
+      {lastCompleted.text} {lastCompleted.saleId && <Link className="underline" href={`/sales/history/${lastCompleted.saleId}`}>Satış fişini aç</Link>}
+    </p>}
+    <section aria-label="Satış sepetleri" className="mb-2 space-y-2 rounded-xl border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-gray-900">
+      <div className="flex items-center gap-2">
+        <div role="tablist" aria-label="Açık satışlar" className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+          {workspace.drafts.map((draft) => <div key={draft.id} className="flex shrink-0 items-center rounded-lg border border-gray-200 dark:border-gray-700">
+            <button type="button" role="tab" aria-selected={draft.id === active.id} disabled={locked || !!drafts.error}
+              onClick={() => drafts.select(draft.id)}
+              className={`min-h-11 min-w-28 max-w-56 rounded-lg [overflow-wrap:anywhere] px-2 py-1 text-left text-xs ${draft.id === active.id ? "ring-2 ring-inset ring-emerald-600 bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100" : "text-gray-700 dark:text-gray-200"}`}>
+              <span className="block font-semibold">{draft.name} · {summary(draft)}</span>
+              <span>{draft.items.reduce((sum, item) => new Decimal(sum).add(item.quantity).toNumber(), 0)} adet · {draft.status === "UNCERTAIN" ? "Doğrulama bekliyor" : draft.id === active.id ? "Aktif" : "Bekliyor"}</span>
+              {draft.customer && <span className="block max-w-48 truncate">{draft.customer.name}</span>}
+            </button>
+            <button type="button" aria-label={`${draft.name} sepetini kapat`} className="min-h-11 min-w-11 rounded-lg text-gray-600 hover:bg-red-50 hover:text-red-700 dark:text-gray-300" disabled={locked || draft.status === "UNCERTAIN" || !!drafts.error}
+              onClick={() => { if (isEmptyDraft(draft) || window.confirm(`${draft.name} sepetini kapatıp içeriğini silmek istiyor musunuz?`)) void drafts.remove(draft.id).catch(() => undefined); }}>×</button>
+          </div>)}
+        </div>
+        <button type="button" aria-label="Yeni satış sekmesi" title="Ctrl+Alt+N" disabled={locked || !!drafts.error || (workspace.drafts.length >= 10 && !workspace.drafts.some(isEmptyDraft))}
+          className="min-h-11 min-w-11 rounded-lg border border-gray-200 text-lg dark:text-white" onClick={() => drafts.add()}>+</button>
+        <button type="button" disabled={locked || !!drafts.error || !active.items.length || active.status === "UNCERTAIN" || (workspace.drafts.length >= 10 && !workspace.drafts.some(isEmptyDraft))}
+          title="Ctrl+Alt+H" className="min-h-11 shrink-0 rounded-lg disabled:opacity-50 border border-gray-200 px-3 text-xs dark:text-white" onClick={() => drafts.add(true)}>Satışı beklet</button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-300">
+        <span>{workspace.drafts.filter((draft) => draft.id !== active.id && draft.items.length).length} bekleyen · {workspace.drafts.length}/10</span>
+        <input aria-label="Satış adı" maxLength={60} value={active.name} disabled={locked || active.status === "UNCERTAIN" || !!drafts.error}
+          onChange={(event) => drafts.annotate(active.id, { name: event.target.value })} className="min-h-10 min-w-32 flex-1 rounded-lg border border-gray-200 bg-transparent px-2 py-1 sm:max-w-48" />
+        <input aria-label="Satış notu" placeholder="Yerel sepet notu" maxLength={500} value={active.note} disabled={locked || active.status === "UNCERTAIN" || !!drafts.error}
+          onChange={(event) => drafts.annotate(active.id, { note: event.target.value })} className="min-h-10 min-w-36 flex-auto rounded-lg border border-gray-200 bg-transparent px-2 py-1" />
+      </div>
+      {drafts.error && <p role="alert" className="text-sm text-red-600">{drafts.error}</p>}
+    </section>
+    <fieldset disabled={!!drafts.error} className="min-w-0 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-[-3px] [&_button:focus-visible]:outline-current">
+      <PosTerminalView key={active.id} {...props} favoriteIds={favoriteOverride?.source === favoriteSource ? favoriteOverride.ids : props.favoriteIds}
+        onFavoritesSaved={(ids) => setFavoriteOverride({ source: favoriteSource, ids })}
+        initialDraft={active} drafts={drafts} reservations={reservations} onCompleted={completed} checkoutCooldown={checkoutCooldown} onReturnOnline={returnOnline} />
+    </fieldset>
+  </>;
+}
+
+function PosTerminalView({
+  products: serverProducts,
+  storeId,
+  userId,
+  initialDraft,
+  drafts,
+  reservations,
+  onCompleted,
+  checkoutCooldown,
+  favoriteIds = EMPTY_FAVORITES,
+  favoritesAvailable = false,
+  canManageFavorites = false,
+  canCollect = false,
+  onFavoritesSaved,
+  offlineShell = false,
+  onReturnOnline,
+}: PosProps & { initialDraft: SaleDraft; drafts: ReturnType<typeof useSaleDrafts>; reservations: Record<string, string>; onCompleted: (id: string, saleId?: string) => Promise<void>; checkoutCooldown: boolean }) {
   const router = useRouter();
+  const [barcodelessOnly, setBarcodelessOnly] = useState(false);
+  const [cartSearch, setCartSearch] = useState("");
+  const highlightedRowRef = useRef<HTMLDivElement>(null);
+  const [lastAddition, setLastAddition] = useState(initialDraft.undoBeforeLastAdd ?? null);
+  const [highlightedProduct, setHighlightedProduct] = useState<string | null>(null);
+  const [quantityProduct, setQuantityProduct] = useState<Product | null>(null);
+  const [quickQuantity, setQuickQuantity] = useState("1");
+  const [toolsModalOpen, setToolsModalOpen] = useState(false);
+  const [balanceVersion, setBalanceVersion] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const [storageState, setStorageState] = useState("unknown");
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(async () => !navigator.storage?.persisted ? "unsupported"
+      : await navigator.storage.persisted() ? "persisted" : "available")
+      .then((state) => { if (active) setStorageState(state); }).catch(() => { if (active) setStorageState("unsupported"); });
+    return () => { active = false; };
+  }, []);
+  const quantityInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (quantityProduct) { quantityInputRef.current?.focus(); quantityInputRef.current?.select(); } }, [quantityProduct]);
+  useEffect(() => {
+    if (!highlightedProduct) return;
+    // Yalnızca sepeti kaydır; barkod alanını ekrandan uzaklaştırma.
+    const row = highlightedRowRef.current;
+    const list = row?.parentElement;
+    if (row && list) {
+      const bounds = list.getBoundingClientRect();
+      const item = row.getBoundingClientRect();
+      if (item.top < bounds.top || item.height > bounds.height) {
+        list.scrollTop += item.top - bounds.top;
+      } else if (item.bottom > bounds.bottom) {
+        list.scrollTop += item.bottom - bounds.bottom;
+      }
+    }
+    const timer = setTimeout(() => setHighlightedProduct(null), 650);
+    return () => clearTimeout(timer);
+  }, [highlightedProduct]);
+  useEffect(() => () => { void audio.current?.close().catch(() => undefined); }, []);
+  function feedback(successful: boolean) {
+    if (!soundEnabled) return;
+    try {
+      audio.current ??= new AudioContext();
+      void audio.current.resume().catch(() => undefined);
+      const tone = audio.current.createOscillator(); const volume = audio.current.createGain();
+      tone.frequency.value = successful ? 880 : 180; volume.gain.value = 0.035;
+      tone.connect(volume); volume.connect(audio.current.destination);
+      tone.start(); tone.stop(audio.current.currentTime + 0.08);
+    } catch { /* Optional sound must never block a sale. */ }
+  }
+  const [priceSnapshots, setPriceSnapshots] = useState(initialDraft.prices);
+  const browserOffline = useSyncExternalStore(
+    subscribeToBrowserConnection,
+    () => !navigator.onLine,
+    () => false,
+  );
+  const [serverUnavailable, setServerUnavailable] = useState(false);
+  const isOffline = offlineShell || browserOffline || serverUnavailable;
+  const onlineHandoff = useRef<(() => Promise<void>) | null>(null);
+
+  useEffect(() => {
+    if (browserOffline) return;
+    let active = true;
+    let probing = false;
+    const cleanup = new AbortController();
+
+    async function checkServer() {
+      if (probing) return;
+      probing = true;
+      try {
+        const response = await fetch("/api/pos-health", {
+          cache: "no-store",
+          redirect: "manual",
+          signal: AbortSignal.any([cleanup.signal, AbortSignal.timeout(3000)]),
+        });
+        if (active) {
+          // Auth responses are reachable; never unlock offline checkout for them.
+          const authResponse = response.status === 401 || response.status === 403 ||
+            response.type === "opaqueredirect";
+          setServerUnavailable(!authResponse &&
+            (response.status !== 204 || response.headers.get("X-Pos-Health") !== "ready"));
+          if (offlineShell && (authResponse || (response.status === 204 && response.headers.get("X-Pos-Health") === "ready"))) void onlineHandoff.current?.();
+        }
+      } catch {
+        if (active) setServerUnavailable(true);
+      } finally {
+        probing = false;
+      }
+    }
+
+    void checkServer();
+    window.addEventListener("focus", checkServer);
+    const interval = window.setInterval(checkServer, 5000);
+    return () => {
+      active = false;
+      cleanup.abort();
+      window.removeEventListener("focus", checkServer);
+      window.clearInterval(interval);
+    };
+  }, [browserOffline, offlineShell, onReturnOnline]);
+
+  const offlineCatalog = useOfflineCatalog(storeId, userId, !offlineShell);
+  const offlineSync = useOfflineSync(
+    offlineCatalog.scope,
+    offlineCatalog.refreshCatalog,
+  );
+  const synchronizePending = offlineSync.synchronize;
+  useEffect(() => {
+    onlineHandoff.current = async () => { await synchronizePending(); onReturnOnline?.(); };
+    return () => { onlineHandoff.current = null; };
+  }, [synchronizePending, onReturnOnline]);
+  const refreshedSyncAt = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOffline && offlineSync.lastSyncAt &&
+      refreshedSyncAt.current !== offlineSync.lastSyncAt) {
+      refreshedSyncAt.current = offlineSync.lastSyncAt;
+      router.refresh();
+    }
+  }, [isOffline, offlineSync.lastSyncAt, router]);
+
+  const products = useMemo<Product[]>(() => {
+    if (!isOffline) {
+      return serverProducts.map((product) => ({ ...product,
+        stock: Decimal.max(0, offlineSync.operations.reduce((available, operation) => {
+          if (operation.type !== "SALE" || operation.status === "SYNCED") return available;
+          const payload = operation.payload as OfflineSalePayload;
+          if (!Array.isArray(payload?.items)) return available;
+          return payload.items.reduce((stock, item) => item.productId === product.id
+            ? stock.sub(item.quantity) : stock, available);
+        }, new Decimal(product.stock).sub(reservations[product.id] ?? 0))).toNumber(),
+      }));
+    }
+
+    return offlineCatalog.products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      price: Number(product.salePrice),
+      stock: Decimal.max(0, offlineSync.operations.reduce((available, operation) => {
+        if (operation.type !== "SALE" ||
+          (operation.status === "SYNCED" && operation.catalogReconciledAt)) return available;
+        const payload = operation.payload as OfflineSalePayload;
+        if (!Array.isArray(payload?.items)) return available;
+        return payload.items.reduce((stock, item) => item.productId === product.id
+          ? stock.sub(item.quantity) : stock, available);
+      }, new Decimal(product.quantity).sub(reservations[product.id] ?? 0))).toNumber(),
+      barcode: product.barcodes[0] ?? "",
+      allBarcodes: product.barcodes,
+      packageBarcodes: product.packageBarcodes ?? [],
+      category: product.categoryName ?? "Kategorisiz",
+      unit: product.unit as ProductUnit,
+      vatRate: Number(product.vatRate),
+    }));
+  }, [
+    isOffline,
+    offlineCatalog.products,
+    offlineSync.operations,
+    serverProducts,
+    reservations,
+  ]);
 
   const [barkodOkuBarcode, setBarkodOkuBarcode] = useState("");
-  const [barkodOkuItems, setBarkodOkuItems] = useState<any[]>([]);
+  const [barkodOkuItems, setBarkodOkuItems] = useState<BarkodOkuItem[]>([]);
   const [barkodOkuLoading, setBarkodOkuLoading] = useState(false);
   const [barkodOkuError, setBarkodOkuError] = useState("");
 
@@ -136,7 +461,7 @@ export default function PosTerminal({
   const checkoutAttemptRef = useRef<{
     fingerprint: string;
     idempotencyKey: string;
-  } | null>(null);
+  } | null>(initialDraft.attempt);
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Tümü");
@@ -146,32 +471,68 @@ export default function PosTerminal({
   const [nekacaQueriedQuery, setNekacaQueriedQuery] = useState("");
   const [nekacaError, setNekacaError] = useState("");
 
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<CartItem[]>(initialDraft.items);
 
   const [quantityInputs, setQuantityInputs] = useState<
     Record<string, string>
-  >({});
+  >(initialDraft.quantityInputs);
 
   const [paymentMethod, setPaymentMethod] =
-    useState<"CASH" | "CARD" | "CREDIT" | "MIXED">("CASH");
-  const [cashSplitInput, setCashSplitInput] = useState("0");
-  const [cardSplitInput, setCardSplitInput] = useState("0");
-  const [creditSplitInput, setCreditSplitInput] = useState("0");
-  const [customerQuery, setCustomerQuery] = useState("");
+    useState<"CASH" | "CARD" | "CREDIT" | "MIXED">(initialDraft.paymentMethod);
+  const [cashSplitInput, setCashSplitInput] = useState(initialDraft.cashSplitInput);
+  const [cardSplitInput, setCardSplitInput] = useState(initialDraft.cardSplitInput);
+  const [creditSplitInput, setCreditSplitInput] = useState(initialDraft.creditSplitInput);
+  const [mixedSplitMode, setMixedSplitMode] = useState<MixedSplitMode>(initialDraft.mixedSplitMode ?? "CARD");
+  const [customerQuery, setCustomerQuery] = useState(initialDraft.customer?.name ?? "");
   const [customerResults, setCustomerResults] = useState<CustomerOption[]>([]);
   const [selectedCustomer, setSelectedCustomer] =
-    useState<CustomerOption | null>(null);
+    useState<CustomerOption | null>(initialDraft.customer);
   const [customerSearchError, setCustomerSearchError] = useState("");
-  const [discountInput, setDiscountInput] = useState("0");
-  const [cashReceivedInput, setCashReceivedInput] = useState("");
+  const [discountInput, setDiscountInput] = useState(initialDraft.discountInput);
+  const [campaignQuote, setCampaignQuote] = useState<DraftContent["campaignQuote"]>(initialDraft.campaignQuote ?? null);
+  const [cashReceivedInput, setCashReceivedInput] = useState(initialDraft.cashReceivedInput);
   const [receiptSaleId, setReceiptSaleId] = useState("");
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const [busy, setBusy] = useState(false);
+  const [requestBusy, setBusy] = useState(false);
+  const busy = requestBusy || initialDraft.status === "UNCERTAIN" || toolsModalOpen;
+  const checkoutInFlight = useRef(false);
+  const [unconfirmedSale, setUnconfirmedSale] =
+    useState<Parameters<typeof completeSale> | null>(null);
   const [scannerFocused, setScannerFocused] = useState(false);
   const [showPos, setShowPos] = useState(false);
+  const [foreignCheckout, setForeignCheckout] = useState(false);
+  const { updateContent, stage, settle } = drafts;
+  const content = useMemo<DraftContent>(() => ({ items: cart, prices: priceSnapshots,
+    quantityInputs, paymentMethod, cashSplitInput, cardSplitInput, creditSplitInput, mixedSplitMode,
+    customer: selectedCustomer, discountInput, cashReceivedInput, undoBeforeLastAdd: lastAddition, campaignQuote,
+  }), [cart, priceSnapshots, quantityInputs, paymentMethod, cashSplitInput, cardSplitInput,
+    creditSplitInput, mixedSplitMode, selectedCustomer, discountInput, cashReceivedInput, lastAddition, campaignQuote]);
+  useEffect(() => { updateContent(initialDraft.id, content); }, [initialDraft.id, content, updateContent]);
+
+  useEffect(() => {
+    const subscription = liveQuery(() => readOnlineCheckout([storeId, userId])).subscribe({
+      next: (checkout) => {
+        const owned = checkout?.args[0] === (checkoutAttemptRef.current?.idempotencyKey ?? initialDraft.operationId);
+        setUnconfirmedSale(owned ? checkout!.args : null);
+        setForeignCheckout(!!checkout && !owned);
+      },
+      error: () => setError("Bekleyen satış kaydı okunamadı. Yerel depolamayı kontrol edin."),
+    });
+    return () => subscription.unsubscribe();
+  }, [storeId, userId, initialDraft.operationId]);
+
+  useEffect(() => {
+    if (!unconfirmedSale) return;
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [unconfirmedSale]);
 
   // Kategorileri otomatik oluştur.
   const categories = useMemo(
@@ -196,17 +557,20 @@ export default function PosTerminal({
     const q = query.trim().toLocaleLowerCase("tr-TR");
 
     return products.filter((product) => {
+      if (barcodelessOnly && (product.barcode.trim() || product.allBarcodes?.length || product.packageBarcodes?.length)) return false;
       const matchesCategory =
         category === "Tümü" || product.category === category;
 
       const matchesSearch =
         !q ||
         product.name.toLocaleLowerCase("tr-TR").includes(q) ||
-        product.barcode.toLocaleLowerCase("tr-TR").includes(q);
+        product.barcode.toLocaleLowerCase("tr-TR").includes(q) ||
+        product.allBarcodes?.some(code => code.toLocaleLowerCase("tr-TR").includes(q)) ||
+        product.packageBarcodes?.some(pack => pack.barcode.toLocaleLowerCase("tr-TR").includes(q));
 
       return matchesCategory && matchesSearch;
     });
-  }, [products, query, category]);
+  }, [products, query, category, barcodelessOnly]);
 
   // Sepet ürünlerinin detayları.
   const cartDetails = useMemo(
@@ -217,19 +581,24 @@ export default function PosTerminal({
         );
 
         return product
-          ? [{ ...product, quantity: item.quantity }]
+          ? [{ ...product, ...priceSnapshots[item.productId], quantity: item.quantity }]
           : [];
       }),
-    [cart, products],
+    [cart, products, priceSnapshots],
   );
 
   // Toplam hesaplamaları.
+  const cartFilter = cartSearch.trim().toLocaleLowerCase("tr-TR");
+  const visibleCart = cartFilter
+    ? cartDetails.filter((item) => item.name.toLocaleLowerCase("tr-TR").includes(cartFilter))
+    : cartDetails;
+
   const total = cartDetails.reduce(
     (sum, item) => sum + Math.round(item.price * item.quantity * 100),
     0,
   ) / 100;
 
-  const totalVat = cartDetails.reduce(
+  const grossVat = cartDetails.reduce(
     (sum, item) =>
       sum +
       calculateVatIncluded(
@@ -239,18 +608,31 @@ export default function PosTerminal({
     0,
   );
 
-  const subtotal = total - totalVat;
   const discountValue = Number(discountInput.replace(",", "."));
+  const campaignKey = JSON.stringify([initialDraft.id, cartDetails.map(item => [
+    item.id, item.quantity, item.price, item.vatRate,
+  ]), discountInput]);
+  const currentCampaign = campaignQuote?.key === campaignKey ? campaignQuote : null;
   const displayedDiscount =
+    currentCampaign ? Number(currentCampaign.discountTotal) :
     Number.isFinite(discountValue) && discountValue > 0
       ? Math.min(discountValue, total)
       : 0;
   const payableTotal =
-    Math.round(Math.max(0, total - displayedDiscount) * 100) / 100;
-  const receivedValue = Number(cashReceivedInput.replace(",", "."));
-  const mixedCashCents = parseMoneyCents(cashSplitInput);
-  const mixedCardCents = parseMoneyCents(cardSplitInput);
-  const mixedCreditCents = parseMoneyCents(creditSplitInput);
+    currentCampaign ? Number(currentCampaign.total) : Math.round(Math.max(0, total - displayedDiscount) * 100) / 100;
+  const campaignVat = currentCampaign?.lines?.reduce((sum, line) => {
+    const item = cartDetails.find(product => product.id === line.productId);
+    if (!item) return sum;
+    const rate = new Decimal(item.vatRate);
+    return sum.plus(new Decimal(line.lineTotal).mul(rate).div(rate.plus(100)));
+  }, new Decimal(0)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const totalVat = campaignVat?.toNumber() ?? grossVat;
+  const subtotal = campaignVat ? new Decimal(payableTotal).minus(campaignVat).toNumber() : total - grossVat;
+  const mixedAllocation = distributeMixedPayment(payableTotal.toFixed(2), cashSplitInput,
+    cardSplitInput, creditSplitInput, mixedSplitMode);
+  const mixedCashCents = parseMoneyCents(mixedAllocation.cash);
+  const mixedCardCents = parseMoneyCents(mixedAllocation.card);
+  const mixedCreditCents = parseMoneyCents(mixedAllocation.credit);
   const mixedTotalCents =
     mixedCashCents === null || mixedCardCents === null || mixedCreditCents === null
       ? null
@@ -272,6 +654,8 @@ export default function PosTerminal({
     (paymentMethod === "MIXED" &&
       mixedCashCents !== null &&
       mixedCashCents > 0);
+  const cashDue = new Decimal(cashTenderCents ?? 0).div(100).toFixed(2);
+  const cashStatus = cashDifference(cashDue, cashReceivedInput);
 
   const totalQuantity = cart.reduce(
     (sum, item) => sum + item.quantity,
@@ -286,6 +670,7 @@ export default function PosTerminal({
   // POS klavye kısayolları: F2 ürün arama, Escape aramayı temizle.
   useEffect(() => {
     function handleGlobalShortcuts(event: globalThis.KeyboardEvent) {
+      if (toolsModalOpen || quantityProduct) return;
       if (event.key === "F2" && !showPos) {
         event.preventDefault();
         searchRef.current?.focus();
@@ -306,27 +691,65 @@ export default function PosTerminal({
 
     window.addEventListener("keydown", handleGlobalShortcuts);
     return () => window.removeEventListener("keydown", handleGlobalShortcuts);
-  }, [showPos]);
+  }, [showPos, toolsModalOpen, quantityProduct]);
 
 
 
   useEffect(() => {
     const q = customerQuery.trim();
-    if (!needsCreditCustomer || q.length < 2 || selectedCustomer) return;
+
+    if (!needsCreditCustomer || q.length < 2 || selectedCustomer) {
+      return;
+    }
+
+    const normalizedQuery = q.toLocaleLowerCase("tr-TR");
+
+    function searchLocalCustomers() {
+      const matches = offlineCatalog.customers
+        .filter((customer) =>
+          customer.name
+            .toLocaleLowerCase("tr-TR")
+            .includes(normalizedQuery),
+        )
+        .slice(0, 20)
+        .map((customer) => ({
+          id: customer.id,
+          name: customer.name,
+        }));
+
+      setCustomerResults(matches);
+      setCustomerSearchError("");
+    }
+
+    if (isOffline) {
+      searchLocalCustomers();
+      return;
+    }
 
     const controller = new AbortController();
+
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(
           `/api/customers/search?q=${encodeURIComponent(q)}`,
-          { signal: controller.signal },
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          },
         );
-        if (!response.ok) throw new Error("customer search failed");
+
+        if (!response.ok) {
+          throw new Error("customer search failed");
+        }
+
         const data = (await response.json()) as {
           customers: CustomerOption[];
         };
-        setCustomerResults(data.customers);
-        setCustomerSearchError("");
+
+        if (!controller.signal.aborted) {
+          setCustomerResults(data.customers);
+          setCustomerSearchError("");
+        }
       } catch {
         if (!controller.signal.aborted) {
           setCustomerResults([]);
@@ -339,7 +762,13 @@ export default function PosTerminal({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [customerQuery, needsCreditCustomer, selectedCustomer]);
+  }, [
+    customerQuery,
+    needsCreditCustomer,
+    selectedCustomer,
+    offlineCatalog.customers,
+    isOffline,
+  ]);
 
 
   // Nekaça sorgusu yalnızca kullanıcı butona bastığında çalışır.
@@ -445,8 +874,14 @@ if (items.length === 0) {
   }
 
   // Ürünü sepete ekle.
-  function addProduct(product: Product) {
+  function chooseProduct(product: Product) {
     if (busy) return;
+    if (product.unit === "PIECE") addProduct(product);
+    else { setQuantityProduct(product); setQuickQuantity("1"); }
+  }
+
+  function addProduct(product: Product, amount = getQuantityStep(product.unit)) {
+    if (busy || unconfirmedSale || initialDraft.status === "UNCERTAIN") return false;
 
     setError("");
     setSuccess("");
@@ -454,23 +889,32 @@ if (items.length === 0) {
 
     if (product.stock <= 0) {
       setError(`${product.name}: Stokta ürün yok.`);
-      return;
+      feedback(false); return false;
     }
 
     const existing = cart.find(
       (item) => item.productId === product.id,
     );
 
-    const step = getQuantityStep(product.unit);
+    const step = amount;
+    if (!Number.isFinite(step) || step <= 0 || step > 10000 || new Decimal(step).decimalPlaces() > 3 ||
+      (product.unit === "PIECE" && !Number.isInteger(step))) { setError("Geçerli bir ürün miktarı girin."); feedback(false); return false; }
 
     const nextQuantity =
-      (existing?.quantity ?? 0) + step;
+      new Decimal(existing?.quantity ?? 0).add(step).toNumber();
 
     if (nextQuantity > product.stock) {
+      feedback(false);
       setError(`${product.name}: Stok miktarı yetersiz.`);
-      return;
+      return false;
     }
 
+    setLastAddition({ items: structuredClone(cart), prices: structuredClone(priceSnapshots), quantityInputs: structuredClone(quantityInputs), productId: product.id, addedQuantity: step });
+    setCartSearch("");
+    setHighlightedProduct(product.id); feedback(true);
+    setPriceSnapshots((current) => ({ ...current, [product.id]: current[product.id] ?? {
+      price: product.price, vatRate: product.vatRate, name: product.name,
+    } }));
     setCart((current) => {
       const found = current.some(
         (item) => item.productId === product.id,
@@ -502,13 +946,14 @@ if (items.length === 0) {
     setQuery("");
 
     searchRef.current?.focus();
+    return true;
   }
 
   // Barkod okutma işlemi.
   function processBarcode(code: string) {
     const barcode = code.trim();
 
-    if (!barcode || busy) return;
+    if (!barcode || busy || quantityProduct) return;
 
     if (barcodeProcessingRef.current) return;
 
@@ -522,10 +967,11 @@ if (items.length === 0) {
     setSuccess("");
 
     const product = products.find(
-      (item) => item.barcode.trim() === barcode,
+      (item) => item.barcode.trim() === barcode || item.allBarcodes?.includes(barcode) || item.packageBarcodes?.some(pack => pack.barcode === barcode),
     );
 
     if (!product) {
+      feedback(false);
       setError(`Barkod bulunamadı: ${barcode}`);
       barcodeProcessingRef.current = false;
       searchRef.current?.focus();
@@ -539,7 +985,14 @@ if (items.length === 0) {
       return;
     }
 
-    addProduct(product);
+    const pack = product.packageBarcodes?.find(pack => pack.barcode === barcode);
+    if (pack) {
+      if (pack.baseUnitSnapshot !== product.unit) { setError("Ambalaj birimi değişmiş; kataloğu yenileyin."); feedback(false); }
+      else {
+        try { addProduct(product, packageBaseQuantity("1", pack.baseQuantity, product.unit).toNumber()); }
+        catch { setError("Ambalaj miktarı geçersiz; kataloğu yenileyin."); feedback(false); }
+      }
+    } else chooseProduct(product);
 
     barcodeProcessingRef.current = false;
 
@@ -615,7 +1068,7 @@ if (items.length === 0) {
 
       const exactBarcode = products.find(
         (product) =>
-          product.barcode.trim() === scannedCode,
+          product.barcode.trim() === scannedCode || product.allBarcodes?.includes(scannedCode) || product.packageBarcodes?.some(pack => pack.barcode === scannedCode),
       );
 
       if (exactBarcode) {
@@ -626,7 +1079,7 @@ if (items.length === 0) {
       // Manuel arama sonucu tek ürünse ekle.
       if (filteredProducts.length === 1) {
         resetBarcodeBuffer();
-        addProduct(filteredProducts[0]);
+        chooseProduct(filteredProducts[0]);
         return;
       }
 
@@ -824,16 +1277,24 @@ if (items.length === 0) {
 
   // Sepeti temizle.
   function clearCart() {
-    if (busy) return;
+    if (busy || unconfirmedSale) return;
+    if (cart.length && !window.confirm("Dolu sepet temizlensin mi? Bu işlem yalnızca aktif sepeti etkiler.")) return;
 
     setCart([]);
+    setLastAddition(null);
+    setPriceSnapshots({});
     setQuantityInputs({});
-    checkoutAttemptRef.current = null;
     setError("");
     setSuccess("");
   }
 
   function getPaymentValidationError() {
+    if (currentCampaign && currentCampaign.expiresAt <= Date.now()) {
+      return "Kampanya artık doğrulanamıyor. Tekrar hesaplayın veya kampanyayı kaldırın.";
+    }
+    if (isOffline && paymentMethod !== "CASH" && paymentMethod !== "CREDIT") {
+      return "Çevrimdışı satışta yalnızca Nakit veya Veresiye kullanılabilir.";
+    }
     if (needsCreditCustomer && !selectedCustomer) {
       return "Veresiye satış için önce müşteri seçin.";
     }
@@ -860,9 +1321,42 @@ if (items.length === 0) {
     return null;
   }
 
+  async function fetchCampaignQuote() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/sales/campaign-offer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: cart.map(item => ({ productId: item.productId, quantity: String(item.quantity) })),
+          discount: discountInput.trim().replace(",", ".") || "0",
+        }),
+      });
+      if (!response.ok) throw new Error();
+      const quote = await response.json();
+      if (!quote.applied?.length) {
+        setCampaignQuote(null);
+        setError("Sepete uygun kampanya bulunamadı.");
+        return;
+      }
+      setCampaignQuote({ ...quote, key: campaignKey });
+      setError("");
+    } catch {
+      setError("Kampanya hesaplanamadı.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // Satışı tamamla.
   async function finalizeSale() {
-    if (busy) return;
+    if (busy || checkoutCooldown || checkoutInFlight.current) return;
+    if (foreignCheckout) { setError("Başka sepetteki belirsiz online satışı önce doğrulayın."); return; }
+
+    if (unconfirmedSale) {
+      await submitOnlineSale(unconfirmedSale);
+      return;
+    }
 
     setError("");
     setSuccess("");
@@ -874,6 +1368,13 @@ if (items.length === 0) {
     const paymentError = getPaymentValidationError();
     if (paymentError) {
       setError(paymentError);
+      return;
+    }
+    if (cart.some((item) => {
+      const product = products.find((product) => product.id === item.productId);
+      return !product || new Decimal(item.quantity).gt(product.stock);
+    })) {
+      setError("Diğer sepetlerin rezervasyonları dahil kullanılabilir stok yetersiz.");
       return;
     }
 
@@ -889,12 +1390,13 @@ if (items.length === 0) {
         paymentMethod,
         customerId: needsCreditCustomer ? selectedCustomer?.id ?? null : null,
         discount: discountInput.trim().replace(",", "."),
+        campaignToken: currentCampaign?.token,
         payments:
           paymentMethod === "MIXED"
             ? {
-                cash: cashSplitInput.trim().replace(",", "."),
-                card: cardSplitInput.trim().replace(",", "."),
-                credit: creditSplitInput.trim().replace(",", "."),
+                cash: mixedAllocation.cash,
+                card: mixedAllocation.card,
+                credit: mixedAllocation.credit,
               }
             : null,
         cashReceived:
@@ -906,12 +1408,60 @@ if (items.length === 0) {
       if (checkoutAttempt?.fingerprint !== requestFingerprint) {
         checkoutAttempt = {
           fingerprint: requestFingerprint,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: checkoutAttempt ? crypto.randomUUID() : initialDraft.operationId,
         };
         checkoutAttemptRef.current = checkoutAttempt;
       }
 
-      const result = await completeSale(
+      if (isOffline) {
+        const scope = offlineCatalog.scope;
+        const cashSession = offlineCatalog.cashSession;
+        if (!scope || !offlineCatalog.isCatalogLoaded || !cashSession) {
+          setError("Offline satış için bu oturumun ürün, müşteri ve açık kasa verileri önceden hazırlanmış olmalı.");
+          return;
+        }
+        await assertPreparedPosSession(scope);
+        const prices = cart.map((item) => {
+          const product = offlineCatalog.products.find((product) => product.id === item.productId);
+          if (!product) throw new Error("Ürün yerel katalogda bulunamadı.");
+          const saved = priceSnapshots[product.id];
+          return { productId: product.id, unitPrice: saved ? String(saved.price) : product.salePrice,
+            vatRate: saved ? String(saved.vatRate) : product.vatRate };
+        });
+        const normalizedDiscount = discountInput.trim().replace(",", ".");
+        const totals = calculateSaleTotals(cart.map((item, index) => ({
+          ...item, unitPrice: prices[index].unitPrice,
+          campaignDiscount: currentCampaign?.applied.find(discount => discount.productId === item.productId)?.discount,
+        })), normalizedDiscount);
+        updateContent(initialDraft.id, content);
+        await stage(initialDraft.id, checkoutAttempt, "OFFLINE");
+        const operation = await recordLocalSale(scope, {
+          items: cart.map(({ productId, quantity }) => ({ productId, quantity })),
+          paymentMethod,
+          customerId: needsCreditCustomer ? selectedCustomer?.id : undefined,
+          discountInput: normalizedDiscount,
+          cashReceivedInput: needsCashReceived ? cashReceivedInput.trim().replace(",", ".") : "",
+          financialSnapshot: { products: prices, subtotal: totals.subtotal,
+            discountTotal: totals.discountTotal, total: totals.total,
+            ...(currentCampaign ? { campaign: { token: currentCampaign.token,
+              expiresAt: currentCampaign.expiresAt, discounts: currentCampaign.applied.map(({ productId, discount }) => ({ productId, discount })) } } : {}) },
+        }, cashSession.id, checkoutAttempt.idempotencyKey);
+        await onCompleted(initialDraft.id);
+        setCart([]);
+        setQuantityInputs({});
+        checkoutAttemptRef.current = null;
+        setDiscountInput("0");
+        setCashReceivedInput("");
+        setShowPos(false);
+        setSuccess(`Offline satış güvenle kaydedildi. Aktarılmayı bekliyor · No: ${operation.id}`);
+        await offlineSync.refresh();
+        return;
+      }
+
+      const draftTotals = currentCampaign ?? calculateSaleTotals(cartDetails.map((item) => ({
+        productId: item.id, quantity: item.quantity, unitPrice: String(item.price),
+      })), discountInput.trim().replace(",", "."));
+      await submitOnlineSale([
         checkoutAttempt.idempotencyKey,
         cart,
         paymentMethod,
@@ -922,18 +1472,92 @@ if (items.length === 0) {
           : "",
         paymentMethod === "MIXED"
           ? [
-              { method: "CASH" as const, amount: cashSplitInput },
-              { method: "CARD" as const, amount: cardSplitInput },
-              { method: "CREDIT" as const, amount: creditSplitInput },
+              { method: "CASH" as const, amount: mixedAllocation.cash },
+              { method: "CARD" as const, amount: mixedAllocation.card },
+              { method: "CREDIT" as const, amount: mixedAllocation.credit },
             ]
           : undefined,
-      );
+        undefined,
+        { products: cartDetails.map((item) => ({ productId: item.id,
+            unitPrice: String(item.price), vatRate: String(item.vatRate) })),
+          subtotal: draftTotals.subtotal, discountTotal: draftTotals.discountTotal, total: draftTotals.total },
+        undefined,
+        creditApproval.current === checkoutAttempt.fingerprint ? true : undefined,
+        currentCampaign?.token,
+        campaignLossApproval.current === checkoutAttempt.fingerprint ? true : undefined,
+      ]);
+    } catch (error) {
+      settle(initialDraft.id, false);
+      setError(error instanceof Error ? error.message : "Satış kaydedilemedi. Sepetiniz korundu.");
+    } finally {
+      setBusy(false);
+      searchRef.current?.focus();
+    }
+  }
 
-      if (!result.success) {
-        setError(result.error);
+  const creditApproval = useRef<string | null>(null);
+  const campaignLossApproval = useRef<string | null>(null);
+
+  async function submitOnlineSale(args: Parameters<typeof completeSale>) {
+    if (checkoutInFlight.current) return;
+    if (isOffline) {
+      setError("Satış sonucunu doğrulamak için bağlantının geri gelmesini bekleyin.");
+      return;
+    }
+
+    checkoutInFlight.current = true;
+    setBusy(true);
+    setError("");
+    const scope: [string, string] = [storeId, userId];
+    const owner = crypto.randomUUID();
+    let claimed = false;
+    let heartbeat: number | undefined;
+    try {
+      updateContent(initialDraft.id, content);
+      await stage(initialDraft.id, checkoutAttemptRef.current ?? {
+        fingerprint: "RECOVERY", idempotencyKey: args[0],
+      }, "ONLINE", args);
+      const savedArgs = await claimOnlineCheckout(scope, args, owner);
+      if (!savedArgs) {
+        settle(initialDraft.id, true);
+        setError("Bekleyen bir online satış var. Diğer sekmedeki işlem bittikten sonra sonucu doğrulayın.");
         return;
       }
 
+      claimed = true;
+      setUnconfirmedSale(savedArgs);
+      heartbeat = window.setInterval(() => {
+        void updateOnlineCheckout(scope, owner, "renew").catch(() => {
+          setError("Satış kaydı yenilenemedi. Sonuç gelene kadar yeni satış başlatmayın.");
+        });
+      }, 15_000);
+      const result = await completeSale(...savedArgs);
+      if (!result.success) {
+        if (result.code !== "SALE_SAVE_FAILED") {
+          await updateOnlineCheckout(scope, owner, "finish");
+          setUnconfirmedSale(null);
+          settle(initialDraft.id, false);
+        } else {
+          settle(initialDraft.id, true);
+        }
+        setError(result.error);
+        if (result.code === "CUSTOMER_CREDIT_APPROVAL_REQUIRED" && canManageFavorites &&
+          window.confirm("Bu satışın veresiye limitini aşmasını onaylıyor musunuz? Onaydan sonra satışı tekrar tamamlayın.")) {
+          creditApproval.current = checkoutAttemptRef.current?.fingerprint ?? null;
+        }
+        if (result.code === "SALE_PRICE_CHANGED") router.refresh();
+        if (result.code === "CAMPAIGN_LOSS_APPROVAL_REQUIRED" && canManageFavorites &&
+          window.confirm("Kampanyalı satış maliyetin altında. Onaylıyor musunuz? Onaydan sonra satışı tekrar tamamlayın.")) {
+          campaignLossApproval.current = checkoutAttemptRef.current?.fingerprint ?? null;
+        }
+        if (result.code?.startsWith("CAMPAIGN_OFFER_")) setCampaignQuote(null);
+        return;
+      }
+
+      await updateOnlineCheckout(scope, owner, "finish");
+      setUnconfirmedSale(null);
+      creditApproval.current = null;
+      await onCompleted(initialDraft.id, result.saleId);
       setShowPos(false);
 
       setCart([]);
@@ -948,16 +1572,24 @@ if (items.length === 0) {
       setSuccess(
         `Satış tamamlandı. Tutar: ${currency(
           Number(result.total),
-        )} · No: ${result.saleId}`,
+        )} · No: ${result.saleId}${result.creditLimitWarning ? " · Veresiye limiti aşıldı." : ""}${result.profitabilityWarning ? " · Bazı ürünlerde maliyet bilinmiyor veya kârlılık düşük." : ""}`,
       );
       setReceiptSaleId(result.saleId);
 
       router.refresh();
     } catch {
-      setError(
-        "Bağlantı hatası oluştu. Satış durumunu kontrol edin.",
-      );
+      settle(initialDraft.id, claimed);
+      setError(claimed
+        ? "Satışın sonucu alınamadı. Yeni satış açmadan aynı işlemi doğrulayın."
+        : "Satış güvenli biçimde kaydedilemedi; sunucuya gönderilmedi.");
     } finally {
+      window.clearInterval(heartbeat);
+      if (claimed) {
+        await updateOnlineCheckout(scope, owner, "release").catch(() => {
+          setError("Satış kaydı kilidi bırakılamadı. Yeniden denemeden önce bekleyin.");
+        });
+      }
+      checkoutInFlight.current = false;
       setBusy(false);
       searchRef.current?.focus();
     }
@@ -970,6 +1602,10 @@ if (items.length === 0) {
     event.preventDefault();
 
     if (busy) return;
+    if (unconfirmedSale) {
+      await submitOnlineSale(unconfirmedSale);
+      return;
+    }
 
     setError("");
     setSuccess("");
@@ -1001,6 +1637,7 @@ if (items.length === 0) {
     setPaymentMethod(method);
     setError("");
     if (method === "MIXED") {
+      setMixedSplitMode("CASH");
       setCashSplitInput(payableTotal.toFixed(2));
       setCardSplitInput("0");
       setCreditSplitInput("0");
@@ -1011,13 +1648,27 @@ if (items.length === 0) {
     }
   }
 
+  function editMixedSplit(method: MixedSplitMode, value: string) {
+    const maximum = method === "CASH" ? payableTotal.toFixed(2)
+      : new Decimal(payableTotal.toFixed(2)).sub(mixedAllocation.cash).toFixed(2);
+    const normalized = normalizeMixedInput(value, maximum);
+    if (normalized === null) return;
+    setMixedSplitMode(method);
+    if (method === "CASH") {
+      setCashSplitInput(normalized);
+      setCardSplitInput("0");
+      setCreditSplitInput("0");
+    } else if (method === "CARD") setCardSplitInput(normalized);
+    else setCreditSplitInput(normalized);
+  }
+
   return (
     <>
       {/* SANAL POS EKRANI */}
 
-      {showPos && (
+      {showPos && !unconfirmedSale && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
+          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-white shadow-2xl">
 
             <div className="bg-gray-900 px-6 py-5 text-white">
               <div className="flex items-center justify-between">
@@ -1122,23 +1773,35 @@ if (items.length === 0) {
       )}
 
       {/* ANA POS EKRANI */}
+      {quantityProduct && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3">
+        <form role="dialog" aria-modal="true" aria-label="Hızlı ürün miktarı" className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 dark:bg-gray-900 dark:text-white"
+          onSubmit={(event) => { event.preventDefault(); const amount = Number(quickQuantity.replace(",", "."));
+            if (!Number.isFinite(amount) || amount <= 0 || amount > quantityProduct.stock || new Decimal(amount).decimalPlaces() > 3) { setError("Miktarı ve kullanılabilir stoğu kontrol edin."); return; }
+            if (addProduct(quantityProduct, amount)) setQuantityProduct(null);
+          }}>
+          <h3 className="font-bold">{quantityProduct.name} · {quantityProduct.unit}</h3>
+          <p className="text-xs">Kullanılabilir stok: {quantityProduct.stock}</p>
+          <label className="block">Miktar<input ref={quantityInputRef} aria-label="Hızlı miktar" inputMode="decimal" value={quickQuantity} onChange={(event) => setQuickQuantity(event.target.value)} className="mt-1 w-full rounded border bg-transparent p-3" /></label>
+          <div className="flex gap-2">{(quantityProduct.unit === "GRAM" ? [100, 250, 500] : [0.25, 0.5, 1]).map((value) => <button key={value} type="button" className="rounded border p-2" onClick={() => setQuickQuantity(String(value))}>{value}</button>)}</div>
+          <div className="flex justify-between"><button type="button" onClick={() => setQuantityProduct(null)}>Vazgeç</button><button type="submit" className="rounded bg-emerald-700 px-4 py-2 text-white">Sepete ekle</button></div>
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+        </form>
+      </div>}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1.25fr_0.85fr]">
+      <div className="grid items-start gap-3 tabular-nums lg:grid-cols-[minmax(0,1fr)_minmax(22rem,42%)]">
 
         {/* ÜRÜN SEÇİM ALANI */}
 
         <section className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
-          <div className="border-b border-gray-100 p-5 sm:p-6">
+          <div className="border-b border-gray-100 p-3 sm:p-4">
+            <a href="#pos-cart" className="mb-2 flex min-h-11 items-center justify-between rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white lg:hidden"><span>Sepete git · {cart.length} ürün</span><span>{currency(payableTotal)}</span></a>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-lg font-bold text-gray-900">
                   Ürün seçimi
                 </h3>
 
-                <p className="mt-1 text-sm text-gray-500">
-                  Kategori seçebilir, ürün arayabilir veya barkod okutabilirsin.
-                </p>
               </div>
 
               <span className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
@@ -1148,7 +1811,7 @@ if (items.length === 0) {
 
             {/* BARKOD VE ÜRÜN ARAMA */}
 
-            <div className="mt-5">
+            <div className="my-2">
               <div
                 className={`relative rounded-2xl border-2 transition ${
                   scannerFocused
@@ -1162,7 +1825,7 @@ if (items.length === 0) {
                 />
 
                 <input
-                  ref={searchRef}
+                  aria-label="Ürün adı veya barkod" aria-keyshortcuts="F2" ref={searchRef}
                   type="text"
                   autoComplete="off"
                   autoCorrect="off"
@@ -1177,7 +1840,7 @@ if (items.length === 0) {
                   }}
                   onKeyDown={handleSearchKeyDown}
                   placeholder="Ürün adı yaz veya barkod okut..."
-                  className="w-full rounded-2xl bg-transparent py-4 pl-12 pr-12 text-base outline-none placeholder:text-gray-400"
+                  className="w-full rounded-2xl bg-transparent py-3 pl-12 pr-12 text-base outline-none placeholder:text-gray-400"
                 />
 
                 {query && (
@@ -1186,7 +1849,7 @@ if (items.length === 0) {
                     onClick={handleClearSearch}
                     disabled={busy}
                     aria-label="Aramayı temizle"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                    className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
                   >
                     <X size={19} />
                   </button>
@@ -1197,7 +1860,8 @@ if (items.length === 0) {
                 <p className="flex items-center gap-1.5 text-xs text-gray-500">
                   <Barcode size={15} />
 
-                  Barkod okuyucular USB veya kablosuz klavye gibi çalışabilir.
+                  Barkod okutun veya ürün adı girin.
+                  <kbd className="hidden rounded border px-1.5 py-0.5 lg:inline">F2</kbd>
                 </p>
 
                 <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
@@ -1209,11 +1873,102 @@ if (items.length === 0) {
                 </span>
               </div>
             </div>
+            <PosFavoritesPanel storeId={storeId} products={products} initialIds={favoriteIds} available={favoritesAvailable}
+              onSaved={onFavoritesSaved}
+              canManage={canManageFavorites} offline={isOffline} onSelect={(item) => { const product = products.find((p) => p.id === item.id); if (product) chooseProduct(product); }} />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <label className="flex min-h-9 items-center gap-1"><input type="checkbox" checked={barcodelessOnly} onChange={(event) => setBarcodelessOnly(event.target.checked)} />Barkodsuz ürünler</label>
+              <label className="flex min-h-9 items-center gap-1"><input type="checkbox" checked={soundEnabled} onChange={(event) => setSoundEnabled(event.target.checked)} />Okutma sesi</label>
+              {canCollect && <PosCollection storeId={storeId} userId={userId} offline={isOffline} disabled={busy || !!unconfirmedSale}
+                onOpen={setToolsModalOpen} onCollected={() => { setBalanceVersion((value) => value + 1); router.refresh(); void offlineCatalog.refreshCatalog(); }} />}
+            </div>
+            {/* OFFLINE SENKRONIZASYON DURUMU */}
+
+            <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 ${
+              isOffline
+                ? "border-amber-200 bg-amber-50"
+                : offlineSync.isSyncing
+                  ? "border-blue-200 bg-blue-50"
+                  : "border-emerald-200 bg-emerald-50"
+            }`}>
+              <div className="flex items-center gap-2">
+                <span className={`size-2.5 rounded-full ${
+                  isOffline
+                    ? "bg-amber-500"
+                    : offlineSync.isSyncing
+                      ? "bg-blue-500 animate-pulse"
+                      : "bg-emerald-500"
+                }`} />
+
+                <div role="status" aria-atomic="true">
+                  <p className="text-sm font-semibold text-gray-800">
+                    {isOffline
+                      ? "Çevrimdışı · Yerel kayıt"
+                      : offlineSync.isSyncing
+                        ? "Satışlar senkronize ediliyor"
+                        : "Çevrimiçi"}
+                  </p>
+
+                  <p className="text-xs text-gray-600">
+                    {offlineSync.unsyncedCount} bekleyen işlem
+                    {" · "}{offlineSync.counts.synced} aktarıldı
+                    {offlineSync.counts.failed > 0 ? ` · ${offlineSync.counts.failed} yeniden denenecek` : ""}
+                    {offlineSync.counts.conflicts > 0
+                      ? ` · ${offlineSync.counts.conflicts} inceleme gerekli`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void offlineSync.synchronize()}
+                disabled={isOffline || offlineSync.isSyncing}
+                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {offlineSync.isSyncing
+                  ? "Senkronize ediliyor..."
+                  : "Şimdi senkronize et"}
+              </button>
+            </div>
+
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+              <span>Son başarılı aktarım: {offlineSync.lastSyncAt ? new Date(offlineSync.lastSyncAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "Henüz yok"}</span>
+              {storageState === "persisted" ? <span>Kalıcı depolama izni var</span>
+                : storageState === "unsupported" ? <span>Kalıcı depolama izni desteklenmiyor</span>
+                  : <button type="button" className="rounded border px-2 py-1" onClick={() => {
+                    void navigator.storage.persist().then((allowed) => setStorageState(allowed ? "persisted" : "denied")).catch(() => setStorageState("unsupported"));
+                  }}>Yerel depolamayı koru{storageState === "denied" ? " (izin verilmedi)" : ""}</button>}
+            </div>
+
+            {offlineSync.review.length > 0 && (
+              <details className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                <summary className="cursor-pointer font-semibold">Yönetici incelemesi gereken satışlar</summary>
+                <ul className="mt-2 space-y-2 break-all">
+                  {offlineSync.review.map((operation) => (
+                    <li key={operation.id}>
+                      {new Date(operation.createdAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })} · {operation.id}
+                      {" · "}{operation.errorCode ?? "Nedeni belirlenemedi"}
+                      {" · "}{operation.errorMessage}
+                      {canManageFavorites && <button type="button" disabled={isOffline || offlineSync.isSyncing}
+                        className="ml-2 rounded border border-amber-400 px-2 py-1 text-xs disabled:opacity-40"
+                        onClick={() => {
+                          const scope = offlineCatalog.scope;
+                          if (!scope || !window.confirm("Aynı satış, aynı tutar ve aynı işlem kimliğiyle tekrar doğrulansın mı? Sunucu kontrolleri atlanmayacak.")) return;
+                          void retryOfflineSale(scope, operation.id, operation.attempts)
+                            .then(() => offlineSync.synchronize()).catch(() => setError("İşlem yeniden denenemedi; kayıt korundu."));
+                        }}>Tekrar doğrula</button>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
           </div>
 
           {/* KATEGORİLER */}
 
-          <div className="border-b border-gray-100 px-5 py-4 sm:px-6">
+          <div className="border-b border-gray-100 px-3 py-2 sm:px-4">
             <div className="mb-3 flex items-center gap-2">
               <LayoutGrid
                 size={17}
@@ -1236,7 +1991,7 @@ if (items.length === 0) {
 
                 return (
                   <button
-                    key={item}
+                    key={item} aria-pressed={category === item}
                     type="button"
                     disabled={busy}
                     onClick={() => {
@@ -1267,6 +2022,142 @@ if (items.length === 0) {
           </div>
 
 
+
+          {/* ÜRÜN LİSTESİ */}
+
+          <div className="p-3 sm:p-4">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h4 className="font-semibold text-gray-900">
+                  {category === "Tümü"
+                    ? "Bütün ürünler"
+                    : category}
+                </h4>
+
+                <p className="mt-1 text-xs text-gray-500">
+                  {filteredProducts.length} ürün listeleniyor
+                </p>
+              </div>
+
+              <Package
+                size={21}
+                className="text-gray-400"
+              />
+            </div>
+
+            {filteredProducts.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-gray-300 py-14 text-center">
+                <Package
+                  size={36}
+                  className="mx-auto text-gray-300"
+                />
+
+                <p className="mt-3 font-medium text-gray-700">
+                  Ürün bulunamadı
+                </p>
+
+                <p className="mt-1 text-sm text-gray-500">
+                  Arama kelimesini veya kategoriyi değiştirebilirsin.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setCategory("Tümü");
+                    setError("");
+                    searchRef.current?.focus();
+                  }}
+                  className="mt-4 text-sm font-semibold text-emerald-700 hover:underline"
+                >
+                  Filtreleri temizle
+                </button>
+              </div>
+            ) : (
+              <div role="region" aria-label="Ürün listesi" tabIndex={0} className="grid max-h-[55dvh] grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-2 overflow-y-auto p-1 lg:max-h-[65dvh]">
+                {filteredProducts.map((product) => {
+                  const inCart = cart.find(
+                    (item) => item.productId === product.id,
+                  );
+
+                  const outOfStock = product.stock <= 0;
+
+                  return (
+                    <button
+                      key={product.id}
+                      type="button"
+                      disabled={busy || outOfStock}
+                      onClick={() => chooseProduct(product)}
+                      className="group relative min-w-0 rounded-xl border border-gray-200 p-3 text-left transition hover:border-emerald-400 hover:bg-emerald-50/50 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="line-clamp-2 min-h-10 break-words text-sm font-semibold text-gray-900">
+                            {product.name}
+                          </p>
+
+                          <p className="mt-1 text-xs break-words text-gray-500">
+                            {product.category}
+                          </p>
+                        </div>
+
+                        <span className="flex min-h-8 min-w-8 px-1 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">
+                          {inCart ? (
+                            <span className="text-sm font-bold">
+                              {formatQuantity(inCart.quantity)}
+                            </span>
+                          ) : (
+                            <Plus size={19} />
+                          )}
+                        </span>
+                      </div>
+
+                      <p className="mt-2 text-lg font-bold text-emerald-800">
+                        {currency(product.price)}
+
+                        <span className="ml-1 text-xs font-normal text-gray-500">
+                          / {unitLabels[product.unit]}
+                        </span>
+                      </p>
+
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`text-xs font-medium ${
+                            outOfStock
+                              ? "text-red-600"
+                              : product.stock <= 5
+                                ? "text-orange-600"
+                                : "text-gray-500"
+                          }`}
+                        >
+                          Stok: {formatQuantity(product.stock)}{" "}
+                          {unitLabels[product.unit]}
+                        </span>
+
+                        <span className="text-xs text-blue-700">
+                          KDV %{product.vatRate}
+                        </span>
+                      </div>
+
+                      {product.barcode && (
+                        <div className="mt-2 flex items-center gap-1.5 break-all border-t border-gray-100 pt-1 text-xs text-gray-500">
+                          <Barcode size={14} />
+
+                          {product.barcode}
+                        </div>
+                      )}
+
+                      {outOfStock && (
+                        <span className="mt-2 block text-xs font-semibold text-red-600">
+                          Stokta yok
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           {/* BAĞIMSIZ BARKOD SORGULAMA */}
           <div className="mx-5 my-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:mx-6">
             <div className="flex items-start gap-3">
@@ -1295,7 +2186,7 @@ if (items.length === 0) {
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={14}
-                value={barkodOkuBarcode}
+                aria-label="BarkodOku sorgu barkodu" value={barkodOkuBarcode}
                 onChange={(event) => {
                   setBarkodOkuBarcode(event.target.value.replace(/\D/g, "").slice(0, 14));
                   setBarkodOkuError("");
@@ -1364,7 +2255,7 @@ if (items.length === 0) {
                       ? "Sorgulandı"
                       : "Nekaça'da fiyat sorgula"}
                 </button>
-               
+
               </div>
 
               {nekacaError && (
@@ -1404,7 +2295,7 @@ if (items.length === 0) {
                     rel="noopener noreferrer"
                     className="mt-2 inline-block text-sm font-semibold text-blue-700 hover:underline"
                   >
-                    Nekaça'da incele →
+                    Nekaça&apos;da incele →
                   </a>
                 </div>
               ))}
@@ -1429,147 +2320,11 @@ if (items.length === 0) {
               )}
             </div>
           )}
-
-          {/* ÜRÜN LİSTESİ */}
-
-          <div className="p-5 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h4 className="font-semibold text-gray-900">
-                  {category === "Tümü"
-                    ? "Bütün ürünler"
-                    : category}
-                </h4>
-
-                <p className="mt-1 text-xs text-gray-500">
-                  {filteredProducts.length} ürün listeleniyor
-                </p>
-              </div>
-
-              <Package
-                size={21}
-                className="text-gray-400"
-              />
-            </div>
-
-            {filteredProducts.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-gray-300 py-14 text-center">
-                <Package
-                  size={36}
-                  className="mx-auto text-gray-300"
-                />
-
-                <p className="mt-3 font-medium text-gray-700">
-                  Ürün bulunamadı
-                </p>
-
-                <p className="mt-1 text-sm text-gray-500">
-                  Arama kelimesini veya kategoriyi değiştirebilirsin.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    setCategory("Tümü");
-                    setError("");
-                    searchRef.current?.focus();
-                  }}
-                  className="mt-4 text-sm font-semibold text-emerald-700 hover:underline"
-                >
-                  Filtreleri temizle
-                </button>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-2">
-                {filteredProducts.map((product) => {
-                  const inCart = cart.find(
-                    (item) => item.productId === product.id,
-                  );
-
-                  const outOfStock = product.stock <= 0;
-
-                  return (
-                    <button
-                      key={product.id}
-                      type="button"
-                      disabled={busy || outOfStock}
-                      onClick={() => addProduct(product)}
-                      className="group relative rounded-2xl border border-gray-200 p-4 text-left transition hover:border-emerald-400 hover:bg-emerald-50/50 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="line-clamp-2 min-h-10 font-semibold text-gray-900">
-                            {product.name}
-                          </p>
-
-                          <p className="mt-1 text-xs text-gray-400">
-                            {product.category}
-                          </p>
-                        </div>
-
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">
-                          {inCart ? (
-                            <span className="text-sm font-bold">
-                              {formatQuantity(inCart.quantity)}
-                            </span>
-                          ) : (
-                            <Plus size={19} />
-                          )}
-                        </span>
-                      </div>
-
-                      <p className="mt-4 text-lg font-bold text-emerald-800">
-                        {currency(product.price)}
-
-                        <span className="ml-1 text-xs font-normal text-gray-500">
-                          / {unitLabels[product.unit]}
-                        </span>
-                      </p>
-
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <span
-                          className={`text-xs font-medium ${
-                            outOfStock
-                              ? "text-red-600"
-                              : product.stock <= 5
-                                ? "text-orange-600"
-                                : "text-gray-500"
-                          }`}
-                        >
-                          Stok: {formatQuantity(product.stock)}{" "}
-                          {unitLabels[product.unit]}
-                        </span>
-
-                        <span className="text-xs text-blue-700">
-                          KDV %{product.vatRate}
-                        </span>
-                      </div>
-
-                      {product.barcode && (
-                        <div className="mt-3 flex items-center gap-1.5 border-t border-gray-100 pt-3 text-xs text-gray-400">
-                          <Barcode size={14} />
-
-                          {product.barcode}
-                        </div>
-                      )}
-
-                      {outOfStock && (
-                        <span className="mt-2 block text-xs font-semibold text-red-600">
-                          Stokta yok
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         </section>
 
         {/* SEPET ALANI */}
 
-        <section className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm xl:sticky xl:top-4 sm:p-6">
+        <section id="pos-cart" aria-label="Satış sepeti" tabIndex={-1} className="min-w-0 rounded-2xl border border-gray-200 bg-white scroll-mt-24 p-3 shadow-sm sm:p-4 lg:sticky lg:top-16">
 
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -1577,21 +2332,46 @@ if (items.length === 0) {
                 Satış sepeti
               </h3>
 
-              <p className="mt-1 text-xs text-gray-500">
-                Eklenen ürünleri buradan yönetebilirsin.
-              </p>
+              <button type="button" disabled={busy} onClick={() => searchRef.current?.focus()}
+                className="min-h-11 text-sm font-medium text-emerald-700 lg:hidden dark:text-emerald-300">
+                ← Ürün aramaya dön
+              </button>
             </div>
 
             <span className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
               <ShoppingCart size={16} />
-              {cart.length}
+              {cart.length} ürün
             </span>
           </div>
 
           {/* SEPET ÜRÜNLERİ */}
 
+          {cart.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                aria-label="Sepette ürün ara"
+                value={cartSearch}
+                onChange={(event) => setCartSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.stopPropagation();
+                    setCartSearch("");
+                  }
+                }}
+                placeholder="Sepette ara"
+                className="min-h-11 min-w-32 flex-1 rounded-lg border border-gray-200 bg-transparent px-3 text-sm focus:border-emerald-600 dark:border-gray-700"
+              />
+              {cartFilter && (
+                <span role="status" className="text-xs text-gray-600 dark:text-gray-300">
+                  {visibleCart.length} / {cartDetails.length} ürün · Ödeme tüm sepeti kapsar
+                </span>
+              )}
+            </div>
+          )}
+
           {cartDetails.length === 0 ? (
-            <div className="py-14 text-center">
+            <div className="py-5 text-center">
               <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-gray-50">
                 <ShoppingCart
                   size={30}
@@ -1608,8 +2388,16 @@ if (items.length === 0) {
               </p>
             </div>
           ) : (
-            <div className="mt-5 divide-y divide-gray-100">
-              {cartDetails.map((item) => {
+            <div role="region" aria-label="Sepetteki ürünler" tabIndex={0} className="mt-2 max-h-[clamp(12rem,40dvh,32rem)] divide-y divide-gray-100 overflow-y-auto rounded-lg px-1 tabular-nums dark:divide-gray-700">
+              {!visibleCart.length && (
+                <div className="py-3 text-center text-sm">
+                  Sepette eşleşen ürün yok.
+                  <button type="button" onClick={() => setCartSearch("")} className="min-h-11 px-2 font-semibold underline">
+                    Tümünü göster
+                  </button>
+                </div>
+              )}
+              {visibleCart.map((item) => {
                 const gross = item.price * item.quantity;
 
                 const vat = calculateVatIncluded(
@@ -1618,21 +2406,18 @@ if (items.length === 0) {
                 );
 
                 return (
-                  <div key={item.id} className="py-4">
+                  <div key={item.id} ref={highlightedProduct === item.id ? highlightedRowRef : null}
+                    className={`p-2 ${highlightedProduct === item.id ? "rounded-lg bg-emerald-50 dark:bg-emerald-950" : ""}`}>
 
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-semibold text-gray-900">
+                        <p className="break-words text-sm font-semibold text-gray-900">
                           {item.name}
                         </p>
 
                         <p className="mt-1 text-xs text-gray-500">
                           {currency(item.price)} /{" "}
-                          {unitLabels[item.unit]}
-                        </p>
-
-                        <p className="mt-1 text-xs text-blue-700">
-                          KDV dahil · %{item.vatRate}
+                          {unitLabels[item.unit]} · KDV %{item.vatRate} dahil ({currency(vat)})
                         </p>
                       </div>
 
@@ -1643,7 +2428,7 @@ if (items.length === 0) {
 
                     {/* MİKTAR KONTROLÜ */}
 
-                    <div className="mt-3 flex items-center justify-between gap-2">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
 
                         <button
@@ -1656,7 +2441,7 @@ if (items.length === 0) {
                             )
                           }
                           aria-label="Miktarı azalt"
-                          className="flex size-9 items-center justify-center rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50"
+                          className="flex size-11 touch-manipulation items-center justify-center rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50"
                         >
                           <Minus size={16} />
                         </button>
@@ -1679,7 +2464,7 @@ if (items.length === 0) {
                             finalizeQuantityInput(item.id)
                           }
                           aria-label={`${item.name} miktarı`}
-                          className="w-20 rounded-lg border border-gray-200 px-2 py-2 text-center text-sm font-semibold outline-none focus:border-emerald-600"
+                          className="min-h-11 w-20 rounded-lg border border-gray-200 px-2 py-2 text-center text-sm font-semibold outline-none focus:border-emerald-600"
                         />
 
                         <button
@@ -1697,7 +2482,7 @@ if (items.length === 0) {
                             )
                           }
                           aria-label="Miktarı artır"
-                          className="flex size-9 items-center justify-center rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50"
+                          className="flex size-11 touch-manipulation items-center justify-center rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50"
                         >
                           <Plus size={16} />
                         </button>
@@ -1712,15 +2497,12 @@ if (items.length === 0) {
                         disabled={busy}
                         onClick={() => removeProduct(item.id)}
                         aria-label={`${item.name} ürününü sil`}
-                        className="rounded-lg p-2 text-red-500 transition hover:bg-red-50"
+                        className="grid size-11 place-items-center rounded-lg text-red-600 transition hover:bg-red-50 dark:text-red-400"
                       >
                         <Trash2 size={17} />
                       </button>
                     </div>
 
-                    <p className="mt-2 text-right text-xs text-gray-400">
-                      KDV: {currency(vat)}
-                    </p>
 
                   </div>
                 );
@@ -1729,13 +2511,26 @@ if (items.length === 0) {
           )}
 
           {/* SEPETİ TEMİZLE */}
+          {cart.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <span>{totalQuantity} toplam miktar · {cart.length} farklı ürün</span>
+            <button type="button" disabled={busy || !!unconfirmedSale || !lastAddition} onClick={() => {
+              if (!lastAddition) return;
+              if (lastAddition.productId && lastAddition.addedQuantity) {
+                const id = lastAddition.productId; const amount = lastAddition.addedQuantity;
+                setCart((items) => items.flatMap((item) => item.productId !== id ? [item]
+                  : new Decimal(item.quantity).lte(amount) ? [] : [{ ...item, quantity: new Decimal(item.quantity).sub(amount).toNumber() }]));
+                setQuantityInputs((values) => { const next = { ...values }; delete next[id]; return next; });
+              } else { setCart(lastAddition.items); setPriceSnapshots(lastAddition.prices); setQuantityInputs(lastAddition.quantityInputs); }
+              setLastAddition(null);
+            }} className="ml-auto min-h-11 rounded-lg border px-3 font-medium disabled:opacity-40">Son eklemeyi geri al</button>
+          </div>}
 
           {cart.length > 0 && (
             <button
               type="button"
               disabled={busy}
               onClick={clearCart}
-              className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
+              className="mt-1 flex min-h-11 items-center gap-1.5 text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
             >
               <Trash2 size={14} />
               Sepeti temizle
@@ -1744,10 +2539,21 @@ if (items.length === 0) {
 
           {/* ÖDEME FORMU */}
 
+          {cartDetails.some((item) => {
+            const product = products.find((product) => product.id === item.id);
+            return product && (product.price !== item.price || product.vatRate !== item.vatRate);
+          }) && <button type="button" disabled={busy} className="my-2 rounded border border-amber-400 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
+            onClick={() => setPriceSnapshots((current) => ({ ...current,
+              ...Object.fromEntries(cart.flatMap((item) => {
+                const product = products.find((product) => product.id === item.productId);
+                return product ? [[product.id, { price: product.price, vatRate: product.vatRate, name: product.name }]] : [];
+              })),
+            }))}>Güncel fiyatları uygula</button>}
+
           <form
             ref={checkoutFormRef}
             onSubmit={handleSubmit}
-            className="mt-5 space-y-5 border-t border-gray-100 pt-5"
+            className="mt-3 space-y-3 border-t border-gray-100 pt-3"
           >
 
             {/* ÖDEME YÖNTEMİ */}
@@ -1757,13 +2563,15 @@ if (items.length === 0) {
                 Ödeme yöntemi
               </p>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {isOffline && <p className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-950">Kart ve çoklu ödeme için bağlantı gerekir. Nakit ve veresiye satışlar bu cihazda saklanır ve bağlantı kurulunca sunucuya aktarılır.</p>}
+              <div role="group" aria-label="Ödeme yöntemi" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
 
                 <button
                   type="button"
                   disabled={busy}
+                  aria-pressed={paymentMethod === "CASH"}
                   onClick={() => choosePaymentMethod("CASH")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
+                  className={`flex items-center justify-center min-h-11 gap-1 rounded-lg border px-2 py-2 disabled:opacity-50 text-sm font-semibold transition ${
                     paymentMethod === "CASH"
                       ? "border-emerald-600 bg-emerald-50 text-emerald-800"
                       : "border-gray-200 text-gray-600 hover:bg-gray-50"
@@ -1775,9 +2583,10 @@ if (items.length === 0) {
 
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || isOffline}
+                  aria-pressed={paymentMethod === "CARD"}
                   onClick={() => choosePaymentMethod("CARD")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
+                  className={`flex items-center justify-center min-h-11 gap-1 rounded-lg border px-2 py-2 disabled:opacity-50 text-sm font-semibold transition ${
                     paymentMethod === "CARD"
                       ? "border-emerald-600 bg-emerald-50 text-emerald-800"
                       : "border-gray-200 text-gray-600 hover:bg-gray-50"
@@ -1790,8 +2599,9 @@ if (items.length === 0) {
                 <button
                   type="button"
                   disabled={busy}
+                  aria-pressed={paymentMethod === "CREDIT"}
                   onClick={() => choosePaymentMethod("CREDIT")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-semibold transition sm:text-sm ${
+                  className={`flex items-center justify-center min-h-11 gap-1 rounded-lg border px-2 py-2 disabled:opacity-50 text-xs font-semibold transition sm:text-sm ${
                     paymentMethod === "CREDIT"
                       ? "border-amber-600 bg-amber-50 text-amber-800"
                       : "border-gray-200 text-gray-600 hover:bg-gray-50"
@@ -1803,9 +2613,10 @@ if (items.length === 0) {
 
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || isOffline}
+                  aria-pressed={paymentMethod === "MIXED"}
                   onClick={() => choosePaymentMethod("MIXED")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-semibold transition sm:text-sm ${
+                  className={`flex items-center justify-center min-h-11 gap-1 rounded-lg border px-2 py-2 disabled:opacity-50 text-xs font-semibold transition sm:text-sm ${
                     paymentMethod === "MIXED"
                       ? "border-blue-600 bg-blue-50 text-blue-800"
                       : "border-gray-200 text-gray-600 hover:bg-gray-50"
@@ -1822,17 +2633,17 @@ if (items.length === 0) {
                   Ödeme dağılımı
                 </p>
                 {([
-                  ["Nakit", cashSplitInput, setCashSplitInput],
-                  ["Kart", cardSplitInput, setCardSplitInput],
-                  ["Veresiye", creditSplitInput, setCreditSplitInput],
-                ] as const).map(([label, value, setValue]) => (
+                  ["Nakit", mixedAllocation.display.cash, "CASH"],
+                  ["Kart", mixedAllocation.display.card, "CARD"],
+                  ["Veresiye", mixedAllocation.display.credit, "CREDIT"],
+                ] as const).map(([label, value, method]) => (
                   <label key={label} className="flex items-center justify-between gap-3 text-sm">
                     <span className="font-medium text-gray-700">{label}</span>
                     <input
                       type="text"
                       inputMode="decimal"
                       value={value}
-                      onChange={(event) => setValue(event.target.value)}
+                      onChange={(event) => editMixedSplit(method, event.target.value)}
                       disabled={busy}
                       aria-label={`${label} ödeme tutarı`}
                       className="w-32 rounded-lg border border-gray-200 bg-white px-3 py-2 text-right"
@@ -1854,6 +2665,10 @@ if (items.length === 0) {
                 <label htmlFor="credit-customer" className="text-sm font-semibold text-gray-800">
                   Veresiye müşterisi
                 </label>
+                {selectedCustomer && <PosCustomerDebt key={selectedCustomer.id} id={selectedCustomer.id}
+                  credit={paymentMethod === "CREDIT" ? payableTotal.toFixed(2) : mixedAllocation.credit}
+                  offline={isOffline} customers={offlineCatalog.customers} operations={offlineSync.operations}
+                  refreshKey={`${offlineSync.lastSyncAt ?? ""}:${balanceVersion}`} />}
                 {selectedCustomer ? (
                   <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
                     <span className="text-sm font-medium text-amber-950">
@@ -1879,6 +2694,7 @@ if (items.length === 0) {
                       value={customerQuery}
                       onChange={(event) => {
                         setCustomerQuery(event.target.value);
+                        setCustomerResults([]);
                         setCustomerResults([]);
                         setCustomerSearchError("");
                       }}
@@ -1932,7 +2748,7 @@ if (items.length === 0) {
               </div>
 
               <div className="flex justify-between text-sm text-gray-500">
-                <span>Ara toplam (KDV hariç)</span>
+                <span>{campaignVat ? "İndirim sonrası ara toplam (KDV hariç)" : "Ara toplam (KDV hariç)"}</span>
                 <span>{currency(subtotal)}</span>
               </div>
 
@@ -1953,8 +2769,22 @@ if (items.length === 0) {
                 />
               </label>
 
-              <div className="rounded-2xl bg-emerald-50 p-4">
-                <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                {!isOffline && <button type="button" disabled={busy || !cart.length || Boolean(unconfirmedSale)}
+                  onClick={() => void fetchCampaignQuote()} className="rounded-lg border px-3 py-2">
+                  Kampanya hesapla
+                </button>}
+                {currentCampaign && <button type="button" disabled={busy || Boolean(unconfirmedSale)}
+                  onClick={() => setCampaignQuote(null)} className="underline">Kampanyayı kaldır</button>}
+              </div>
+              {currentCampaign && <p className="text-sm text-gray-600">
+                Kampanya indirimi: {currency(currentCampaign.applied.reduce((sum, item) => sum.plus(item.discount), new Decimal(0)).toNumber())}
+                {" · Son geçerlilik: "}{new Intl.DateTimeFormat("tr-TR", {
+                  timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", second: "2-digit",
+                }).format(currentCampaign.expiresAt)}
+              </p>}
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
 
                   <div>
                     <p className="text-sm font-medium text-emerald-800">
@@ -1966,7 +2796,7 @@ if (items.length === 0) {
                     </p>
                   </div>
 
-                  <p className="text-2xl font-bold text-emerald-900">
+                  <p className="break-all text-3xl font-extrabold tracking-tight text-emerald-900">
                     {currency(payableTotal)}
                   </p>
 
@@ -1978,6 +2808,8 @@ if (items.length === 0) {
                 mixedCashCents !== null &&
                 mixedCashCents > 0) ? (
                 <div className="space-y-2 rounded-xl border border-gray-200 p-3">
+                  <div className="flex flex-wrap gap-2">{cashSuggestions(cashDue).map((value, index) => <button key={value} type="button" disabled={busy}
+                    onClick={() => setCashReceivedInput(value)} className="min-h-11 rounded-lg border border-emerald-200 px-3 text-sm font-medium hover:bg-emerald-50 dark:hover:bg-emerald-950 text-emerald-800 dark:text-emerald-200">{index === 0 ? "Tam tutar: " : ""}{currency(Number(value))}</button>)}</div>
                   <label className="flex items-center justify-between gap-3 text-sm">
                     <span className="font-medium text-gray-700">Alınan nakit</span>
                     <input
@@ -1993,13 +2825,10 @@ if (items.length === 0) {
                   <div className="flex justify-between text-sm text-gray-600">
                     <span>Para üstü</span>
                     <span className="font-semibold">
-                      {currency(
-                        Number.isFinite(receivedValue)
-                            ? Math.max(0, receivedValue - (cashTenderCents ?? 0) / 100)
-                          : 0,
-                      )}
+                      {currency(Number(cashStatus.change))}
                     </span>
                   </div>
+                  {cashReceivedInput && (!cashStatus.valid || new Decimal(cashStatus.shortage).gt(0)) && <p role="alert" className="text-xs font-semibold text-red-600">{cashStatus.valid ? `Eksik nakit: ${currency(Number(cashStatus.shortage))}` : "Geçerli bir nakit tutarı girin."}</p>}
                 </div>
               ) : null}
             </div>
@@ -2021,6 +2850,16 @@ if (items.length === 0) {
             )}
 
             {/* BAŞARI MESAJI */}
+
+            {unconfirmedSale && !requestBusy && (
+              <button
+                type="button"
+                onClick={() => void submitOnlineSale(unconfirmedSale)}
+                className="w-full rounded-xl border border-amber-300 bg-amber-50 p-3 font-semibold text-amber-900"
+              >
+                Önceki satışın sonucunu doğrula
+              </button>
+            )}
 
             {success && (
               <div
@@ -2048,10 +2887,11 @@ if (items.length === 0) {
 
             <button
               type="submit"
-              disabled={busy || cart.length === 0}
+              aria-keyshortcuts="F8"
+              disabled={busy || checkoutCooldown || cart.length === 0}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-4 text-base font-bold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busy ? (
+              {requestBusy ? (
                 <>
                   <span className="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
 
@@ -2062,6 +2902,7 @@ if (items.length === 0) {
                   <CheckCircle2 size={20} />
 
                   Satışı tamamla
+                  <kbd aria-hidden="true" className="hidden rounded border border-white/50 px-1.5 text-xs lg:inline">F8</kbd>
                 </>
               )}
             </button>

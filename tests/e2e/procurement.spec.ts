@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { appendFileSync } from "node:fs";
+import axe from "axe-core";
 import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
@@ -16,6 +18,7 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
         await expect(page.locator("main").first()).toBeVisible();
         await expect(page.getByText("İçerik yükleniyor…")).toHaveCount(0);
         await expect(page.getByText("Sayfa görüntülenemedi")).toHaveCount(0);
+        if (process.env.UI_AXE) await page.addScriptTag({ content: axe.source });
         if (route === "") await expect(page.locator(".flex").first()).toHaveCSS("display", "flex");
         if (route === "") {
           await page.keyboard.press("Control+k");
@@ -34,6 +37,17 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
               return document.documentElement.scrollWidth - innerWidth;
             },dark);
             expect.soft(overflow, route+" "+width+" "+dark).toBeLessThanOrEqual(0);
+            if (process.env.UI_AXE && (width === 390 || width === 1440)) {
+              const violations = await page.evaluate(async () => {
+                const engine = (window as Window & {axe: typeof axe}).axe;
+                const result = await engine.run(document, {
+                  runOnly: {type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]},
+                  resultTypes:["violations"]
+                });
+                return result.violations.map(v=>({rule:v.id,nodes:v.nodes.map(n=>[n.target.join(" "),n.html.slice(0,160),n.failureSummary])}));
+              });
+              appendFileSync("test-results/accessibility.jsonl", JSON.stringify({route,width,dark,violations})+"\n");
+            }
             if(width===390 || width===1440)
               await page.screenshot({path:"test-results/ui/"+(route.replaceAll("/","-")||"dashboard")+"-"+width+"-"+(dark?"dark":"light")+".png", animations:"disabled", caret:"initial"});
           }

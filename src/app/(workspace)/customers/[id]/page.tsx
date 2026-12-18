@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
-import { archiveCustomer, recordCustomerPayment, updateCustomer } from "../actions";
+import { archiveCustomer, recordCustomerPayment, updateCustomer, saveCreditTerms } from "../actions";
+import PaymentReminder from "./payment-reminder";
+import { ageCustomerDebt } from "@/lib/customer-credit";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +33,7 @@ export default async function CustomerAccountPage({
 }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [customer, ledgerTotals] = await Promise.all([
+  const [customer, ledgerTotals, purchaseSummary] = await Promise.all([
     prisma.customer.findFirst({
       where: { id, storeId: user.storeId },
       select: {
@@ -41,6 +43,11 @@ export default async function CustomerAccountPage({
         email: true,
         active: true,
         balance: true,
+        creditLimit: true,
+        creditPolicy: true,
+        paymentTermDays: true,
+        creditNote: true,
+        customerGroup: true,
         ledgerEntries: {
           where: { storeId: user.storeId },
           orderBy: { createdAt: "desc" },
@@ -62,9 +69,31 @@ export default async function CustomerAccountPage({
       by: ["type"],
       where: { customerId: id, storeId: user.storeId },
       _sum: { amount: true },
+      _max: { createdAt: true },
+    }),
+    prisma.sale.aggregate({
+      where: { customerId: id, storeId: user.storeId, status: { not: "VOIDED" } },
+      _sum: { total: true },
+      _max: { createdAt: true },
     }),
   ]);
   if (!customer) notFound();
+  const phone = customer.phone?.replace(/[\s()-]/g, "") ?? "";
+  const whatsappPhone = /^\+[1-9]\d{7,14}$/.test(phone) ? phone.slice(1)
+    : /^0?5\d{9}$/.test(phone) ? `90${phone.slice(-10)}` : null;
+  const lastPayment = ledgerTotals.find(entry => entry.type === "PAYMENT")?._max.createdAt;
+  const businessDate = (date: Date | null | undefined) => date?.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) ?? "—";
+  const ageing = await prisma.$transaction(async tx => {
+    const account = await tx.customer.findFirst({ where: { id, storeId: user.storeId }, select: { balance: true } });
+    const entries = await tx.customerLedgerEntry.findMany({
+      where: { customerId: id, storeId: user.storeId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { amount: true, saleId: true, type: true, dueOn: true },
+      take: 10001,
+    });
+    return account && entries.length <= 10000
+      ? ageCustomerDebt(entries.map(entry => ({ ...entry, amount: entry.amount.toString() })), account.balance.toString(), new Date()) : null;
+  }, { isolationLevel: "RepeatableRead" });
   const totalCredit = Number(
     ledgerTotals.find((entry) => entry.type === "CREDIT_SALE")?._sum.amount ?? 0,
   );
@@ -86,25 +115,65 @@ export default async function CustomerAccountPage({
           : "";
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 px-3 py-5 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/customers" className="text-sm font-medium text-emerald-700 hover:underline">
+          <Link href="/customers" className="inline-flex min-h-9 items-center text-sm font-medium text-emerald-700 hover:underline">
             ← Müşteri listesi
           </Link>
-          <h1 className="mt-3 text-3xl font-bold text-gray-950">{customer.name}</h1>
+          <h1 className="mt-3 text-2xl font-bold text-gray-950">{customer.name}</h1>
           <p className="mt-1 text-sm text-gray-600">
-            {customer.phone || "Telefon yok"} · {customer.email || "E-posta yok"}
+            {customer.phone && <a className="inline-block py-1 underline underline-offset-4" href={`tel:${customer.phone}`}>{customer.phone}</a>}
+            {customer.phone && customer.email && " · "}
+            {customer.email && <a className="inline-block py-1 underline underline-offset-4" href={`mailto:${customer.email}`}>{customer.email}</a>}
+            {!customer.phone && !customer.email && "İletişim bilgisi eklenmedi"}
             {!customer.active && " · Arşivlendi"}
           </p>
         </div>
-        <section className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3">
+        <section className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
           <p className="text-xs font-medium text-emerald-800">Güncel borç bakiyesi</p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-950">
             {money(customer.balance)}
           </p>
         </section>
       </header>
+      <nav aria-label="Cari hesap işlemleri" className="flex flex-wrap gap-2 text-sm font-semibold">
+        {customer.balance.gt(0) && <a href="#odeme" className="rounded-lg bg-emerald-700 px-4 py-2.5 text-white hover:bg-emerald-800">Tahsilat yap</a>}
+        <a href="#bilgiler" className="rounded-lg border px-3 py-2.5 hover:underline">Bilgileri düzenle</a>
+        <a href="#ekstre" className="rounded-lg border px-4 py-2.5 hover:underline">Hesap ekstresi</a>
+        
+      </nav>
+      {customer.active && <details className="rounded-xl border p-4">
+        <summary className="cursor-pointer font-semibold">Veresiye ayarları</summary>
+        <form action={saveCreditTerms.bind(null, customer.id)} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label>Limit (TL) <input name="creditLimit" inputMode="decimal" defaultValue={customer.creditLimit?.toString()} placeholder="Limitsiz" className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+          <label>Varsayılan vade (gün) <input name="paymentTermDays" type="number" min={0} max={365} defaultValue={customer.paymentTermDays ?? ""} className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+          <label>Limit aşımı <select name="creditPolicy" defaultValue={customer.creditPolicy} className="mt-1 block min-h-10 w-full rounded-lg border px-2">
+            <option value="BLOCK">Engelle</option><option value="APPROVAL">Yetkili onayı</option><option value="WARN">Uyar</option>
+          </select></label>
+          <label>Müşteri grubu <input name="customerGroup" maxLength={80} defaultValue={customer.customerGroup ?? ""} className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+          <label>Not <textarea name="creditNote" maxLength={500} defaultValue={customer.creditNote ?? ""} className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+          <button type="submit" className="min-h-10 rounded-lg border px-3 py-2">Veresiye ayarlarını kaydet</button>
+        </form>
+      </details>}
+      {query.error === "creditTerms" && <p role="alert">Veresiye limiti, vade veya politika geçersiz.</p>}
+      <section className="rounded-xl border p-4">
+        <h2 className="font-semibold">Borç yaşlandırması</h2>
+        {ageing ? <dl className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3 [&_dt]:text-xs [&_dt]:text-gray-600">
+          {["Vadesi gelmemiş", "1–30 gün", "31–60 gün", "61–90 gün", "90 günden fazla", "Vadesi bilinmiyor"].map((label, index) => (
+            <div key={label}><dt>{label}</dt><dd className="font-semibold">{money(ageing[index])}</dd></div>
+          ))}
+        </dl> : <p className="text-sm">Hareket sayısı yaşlandırma sınırını aşıyor; ekstreyi kullanın.</p>}
+        <p className="mt-2 text-sm">İadeler bağlı satışa, tahsilatlar en eski açık borca mahsup edilir. Eski kayıtlara vade atanmaz.</p>
+      </section>
+      <dl className="grid grid-cols-2 gap-3 rounded-xl border p-4 text-sm sm:grid-cols-3 max-sm:[&>div:last-child]:col-span-2">
+        <div><dt>Son kayıtlı alışveriş</dt><dd className="font-semibold">{businessDate(purchaseSummary._max.createdAt)}</dd></div>
+        <div><dt>Son tahsilat</dt><dd className="font-semibold">{businessDate(lastPayment)}</dd></div>
+        <div><dt>Kayıtlı alışveriş toplamı (iadeler düşülmeden)</dt><dd className="font-semibold">{money(purchaseSummary._sum.total ?? 0)}</dd></div>
+      </dl>
+      {customer.active && customer.balance.gt(0) && whatsappPhone && (
+        <PaymentReminder phone={whatsappPhone} initialMessage={`Merhaba ${customer.name}, açık hesap bakiyeniz ${money(customer.balance)}. Ödeme hakkında bizimle iletişime geçebilirsiniz.`} />
+      )}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-xl border border-gray-200 bg-white p-4">
@@ -135,12 +204,21 @@ export default async function CustomerAccountPage({
       )}
 
       <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="font-semibold text-gray-900">Müşteri bilgileri</h2>
+        <h2 id="bilgiler" tabIndex={-1} className="scroll-mt-24 font-semibold text-gray-900">Müşteri bilgileri</h2>
         <form action={updateCustomer} className="mt-4 grid gap-3 sm:grid-cols-3">
           <input type="hidden" name="customerId" value={customer.id} />
-          <input name="name" required minLength={2} maxLength={100} defaultValue={customer.name} aria-label="Ad soyad" className="rounded-lg border px-3 py-2.5 text-sm" />
-          <input name="phone" maxLength={30} defaultValue={customer.phone ?? ""} aria-label="Telefon" className="rounded-lg border px-3 py-2.5 text-sm" />
-          <input name="email" type="email" maxLength={254} defaultValue={customer.email ?? ""} aria-label="E-posta" className="rounded-lg border px-3 py-2.5 text-sm" />
+          <label className="block min-w-0 text-sm font-medium">
+            Ad soyad
+            <input name="name" required minLength={2} maxLength={100} defaultValue={customer.name} aria-label="Ad soyad" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
+          </label>
+          <label className="block min-w-0 text-sm font-medium">
+            Telefon <span className="text-xs font-normal text-gray-500">(isteğe bağlı)</span>
+            <input name="phone" type="tel" maxLength={30} defaultValue={customer.phone ?? ""} aria-label="Telefon" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
+          </label>
+          <label className="block min-w-0 text-sm font-medium">
+            E-posta <span className="text-xs font-normal text-gray-500">(isteğe bağlı)</span>
+            <input name="email" type="email" maxLength={254} defaultValue={customer.email ?? ""} aria-label="E-posta" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
+          </label>
           <button className="rounded-lg border px-4 py-2 text-sm font-semibold sm:col-span-3 sm:justify-self-start">
             Bilgileri güncelle
           </button>
@@ -149,16 +227,24 @@ export default async function CustomerAccountPage({
 
       {customer.balance.greaterThan(0) && (
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-gray-900">Borç tahsilatı</h2>
-          <form action={recordCustomerPayment} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_2fr_auto]">
+          <h2 tabIndex={-1} id="odeme" className="scroll-mt-24 font-semibold text-gray-900">Borç tahsilatı</h2>
+          <form action={recordCustomerPayment} className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto]">
             <input type="hidden" name="customerId" value={customer.id} />
             <input type="hidden" name="idempotencyKey" value={randomUUID()} />
-            <input name="amount" type="number" required min="0.01" step="0.01" max={Number(customer.balance)} placeholder="Tutar (₺)" aria-label="Tahsilat tutarı" className="rounded-lg border px-3 py-2.5 text-sm" />
-            <select name="method" defaultValue="CASH" className="rounded-lg border bg-white px-3 py-2.5 text-sm">
+            <label className="block min-w-0 text-sm font-medium">
+              Tahsilat tutarı (₺)
+              <input name="amount" inputMode="decimal" type="number" required min="0.01" step="0.01" max={Number(customer.balance)} placeholder="Tutar (₺)" aria-label="Tahsilat tutarı" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
+            </label>
+            <label className="block text-sm font-medium">Tahsilat yöntemi
+              <select aria-label="Tahsilat yöntemi" name="method" defaultValue="CASH" className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm">
               <option value="CASH">Nakit</option>
               <option value="CARD">Kart</option>
             </select>
-            <input name="note" maxLength={300} placeholder="Açıklama (isteğe bağlı)" className="rounded-lg border px-3 py-2.5 text-sm" />
+            </label>
+            <label className="block min-w-0 text-sm font-medium">
+              Açıklama <span className="text-xs font-normal text-gray-500">(isteğe bağlı)</span>
+              <input name="note" maxLength={300} aria-label="İşlem açıklaması" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
+            </label>
             <button className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">
               Tahsil et
             </button>
@@ -176,38 +262,44 @@ export default async function CustomerAccountPage({
       )}
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="border-b border-gray-100 px-5 py-4">
-          <h2 className="font-semibold text-gray-900">Hesap ekstresi</h2>
+        <div className="border-b border-gray-100 px-3 py-3">
+          <h2 tabIndex={-1} id="ekstre" className="scroll-mt-24 font-semibold text-gray-900">Hesap ekstresi</h2>
+          <form action={`/customers/${customer.id}/statement`} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
+            <label>Başlangıç <input name="from" type="date" min="2017-01-01" required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+            <label>Bitiş <input name="to" type="date" min="2017-01-01" required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+            <button type="submit" className="min-h-10 rounded-lg border px-3 py-2">CSV ekstresi indir</button>
+            <button type="submit" name="format" value="print" formTarget="_blank" className="min-h-10 rounded-lg border px-3 py-2">Yazdır / PDF</button>
+          </form>
           <p className="mt-1 text-xs text-gray-500">Son {customer.ledgerEntries.length} hareket</p>
         </div>
         {customer.ledgerEntries.length === 0 ? (
           <p className="p-10 text-center text-sm text-gray-500">Hesap hareketi bulunmuyor.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Hesap ekstresi" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+              <thead className="bg-gray-50 text-xs uppercase text-gray-700">
                 <tr>
-                  <th className="px-5 py-3">Tarih</th>
-                  <th className="px-5 py-3">İşlem</th>
-                  <th className="px-5 py-3">Açıklama</th>
-                  <th className="px-5 py-3 text-right">Tutar</th>
-                  <th className="px-5 py-3 text-right">Bakiye</th>
-                  <th className="px-5 py-3">İşlemi yapan</th>
+                  <th scope="col" className="px-3 py-3">Tarih</th>
+                  <th scope="col" className="px-3 py-3">İşlem</th>
+                  <th scope="col" className="px-3 py-3">Açıklama</th>
+                  <th scope="col" className="px-3 py-3 text-right">Tutar</th>
+                  <th scope="col" className="px-3 py-3 text-right">Bakiye</th>
+                  <th scope="col" className="px-3 py-3">İşlemi yapan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {customer.ledgerEntries.map((entry) => (
                   <tr key={entry.id}>
-                    <td className="px-5 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
-                    <td className="px-5 py-3">
+                    <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
+                    <td className="px-3 py-3">
                       {entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `Tahsilat (${entry.method ?? "—"})` : "İade"}
                     </td>
-                    <td className="px-5 py-3 text-gray-600">{entry.note || "—"}</td>
-                    <td className={`px-5 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>
+                    <td className="px-3 py-3 text-gray-600">{entry.note || "—"}</td>
+                    <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>
                       {money(entry.amount)}
                     </td>
-                    <td className="px-5 py-3 text-right font-medium tabular-nums">{money(entry.balanceAfter)}</td>
-                    <td className="px-5 py-3">{entry.user?.name ?? "Sistem"}</td>
+                    <td className="px-3 py-3 text-right font-medium tabular-nums">{money(entry.balanceAfter)}</td>
+                    <td className="px-3 py-3">{entry.user?.name ?? "Sistem"}</td>
                   </tr>
                 ))}
               </tbody>

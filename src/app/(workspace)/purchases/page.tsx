@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 
 type Props = {
-  searchParams: Promise<{ page?: string | string[]; error?: string | string[]; created?: string | string[] }>;
+  searchParams: Promise<{ page?: string | string[]; error?: string | string[]; created?: string | string[]; order?: string }>;
 };
 
 function first(value: string | string[] | undefined) {
@@ -30,11 +30,22 @@ function invoiceDateLabel(value: Date | null) {
 export default async function PurchasesPage({ searchParams }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/purchases");
   const params = await searchParams;
+  const order = typeof params.order === "string" && params.order ? await prisma.procurementOrder.findFirst({ where: {
+    id: params.order, storeId: user.storeId, status: { in: ["APPROVED", "PARTIAL"] }, supplier: { active: true },
+  }, select: { id: true, supplierId: true, reference: true,
+    lines: { include: { product: { select: {
+      id: true, name: true, unit: true, purchasePrice: true, active: true,
+      packages: { where: { storeId: user.storeId, active: true }, select: {
+        id: true, name: true, baseQuantity: true,
+      } },
+    } } } } } }) : null;
+  const openLines = order?.lines.filter(line => line.quantity.gt(line.received)) ?? [];
+  const deliverable = openLines.filter(line => line.product.active && line.product.unit === line.unit);
   const requestedPage = Number.parseInt(first(params.page), 10);
   const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
   const [suppliers, purchases, count] = await Promise.all([
     prisma.supplier.findMany({
-      where: { storeId: user.storeId, active: true },
+      where: { storeId: user.storeId, active: true, id: order?.supplierId },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
       take: 500,
@@ -54,6 +65,8 @@ export default async function PurchasesPage({ searchParams }: Props) {
   ]);
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const errorMessages: Record<string, string> = {
+    orderInvoice: "Bu fatura numarası aynı sipariş için daha önce kaydedildi. Teslim kayıtlarını kontrol edin.",
+    packageQuantity: "Ambalaj adedi sıfırdan büyük tam sayı olmalıdır; temel birim miktarını doğrudan da girebilirsiniz.",
     openingValuation: "Ürünün stok açılış değerlemesi tamamlanmadan alış faturası kaydedilemez.",
     validation: "Fatura bilgilerini kontrol edin.",
     accountingTransition: "Muhasebe geçişi devam ediyor. Alış faturası kaydı geçici olarak durduruldu. Mağaza yöneticinize başvurun.",
@@ -62,6 +75,8 @@ export default async function PurchasesPage({ searchParams }: Props) {
     duplicate: "Bu işlem anahtarı farklı bir fatura için kullanılmış.",
 
     supplier: "Tedarikçi bulunamadı veya arşivlenmiş.",
+    order: "Sipariş bulunamadı veya teslim almaya açık değil.",
+    orderQuantity: "Ürün siparişte yok veya miktar açık teslim miktarını aşıyor.",
     products: "Ürünlerden biri bulunamadı veya satış dışı.",
     quantity: "Adet ürünlerde küsuratlı miktar kullanılamaz.",
     total: "Fatura toplamı geçersiz veya izin verilen sınırı aşıyor.",
@@ -72,16 +87,17 @@ export default async function PurchasesPage({ searchParams }: Props) {
   };
 
   return (
-    <main className="mx-auto min-h-screen max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-7xl min-w-0 space-y-4 px-3 py-5 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-emerald-700">Alış</p>
-          <h1 className="mt-1 text-3xl font-bold text-gray-950">Alış faturaları</h1>
+          <h1 className="mt-1 text-2xl font-bold text-gray-950">Alış faturaları</h1>
           <p className="mt-2 text-sm text-gray-600">
             Fatura kaydı stokları artırır, maliyetleri günceller ve tedarikçi ekstresine işler.
           </p>
         </div>
-        <Link href="/suppliers" className="text-sm font-semibold text-emerald-700 hover:underline">
+        <Link href="/purchases/orders" className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 hover:underline">Satın alma siparişleri</Link>
+        <Link href="/suppliers" className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 hover:underline">
           Tedarikçi hesapları
         </Link>
       </header>
@@ -102,7 +118,38 @@ export default async function PurchasesPage({ searchParams }: Props) {
           <Link href="/suppliers" className="font-semibold underline">tedarikçi ekleyin</Link>.
         </section>
       ) : (
-        <PurchaseForm suppliers={suppliers} />
+        params.order && !order ? <p role="alert">Sipariş teslim almaya açık değil.</p> : <>
+          {order && <section className="rounded border p-3">
+            <h2 className="font-semibold">Teslim al: {order.reference}</h2>
+            <p>Kısmi teslim için miktarı azaltın veya gelmeyen kalemi formdan kaldırın.</p>
+            {deliverable.length !== openLines.length && <p role="alert">Pasif veya birimi değişmiş ürünler faturaya eklenmedi.</p>}
+            <ul>{openLines.map(line => <li key={line.productId}>
+              {line.product.name}: {line.quantity.minus(line.received).toString()} temel birim bekliyor
+            </li>)}</ul>
+          </section>}
+          <PurchaseForm
+            key={order?.id ?? "standalone"}
+            suppliers={suppliers}
+            order={order ? {
+              id: order.id,
+              supplierId: order.supplierId,
+              lines: deliverable.map(line => ({
+                product: {
+                  id: line.product.id,
+                  name: line.product.name,
+                  unit: line.product.unit,
+                  purchasePrice: line.product.purchasePrice.toNumber(),
+                  packages: line.product.packages.map(pack => ({
+                    id: pack.id,
+                    name: pack.name,
+                    factor: pack.baseQuantity.toString(),
+                  })),
+                },
+                remaining: line.quantity.minus(line.received).toString(),
+              })),
+            } : undefined}
+          />
+        </>
       )}
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
@@ -116,37 +163,37 @@ export default async function PurchasesPage({ searchParams }: Props) {
         {purchases.length === 0 ? (
           <p className="p-8 text-center text-sm text-gray-500">Henüz alış faturası yok.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Son alış faturaları" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700">
             <table className="w-full min-w-[1200px] text-left text-sm">
               <thead className="bg-gray-50 text-gray-500">
                 <tr>
-                  <th className="px-5 py-3">Fatura tarihi</th>
-                  <th className="px-5 py-3">Vade tarihi</th>
-                  <th className="px-5 py-3">Fatura</th>
-                  <th className="px-5 py-3">Tedarikçi</th>
-                  <th className="px-5 py-3">Ürün</th>
-                  <th className="px-5 py-3 text-right">Net bedel</th>
-                  <th className="px-5 py-3 text-right">KDV</th>
-                  <th className="px-5 py-3 text-right">Toplam</th>
-                  <th className="px-5 py-3 text-right">İlk ödeme</th>
-                  <th className="px-5 py-3 text-right">İlk kalan borç</th>
-                  <th className="px-5 py-3">İlk ödeme durumu</th>
-                  <th className="px-5 py-3">Kaydeden</th>
+                  <th scope="col" className="px-3 py-3">Fatura tarihi</th>
+                  <th scope="col" className="px-3 py-3">Vade tarihi</th>
+                  <th scope="col" className="px-3 py-3">Fatura</th>
+                  <th scope="col" className="px-3 py-3">Tedarikçi</th>
+                  <th scope="col" className="px-3 py-3">Ürün</th>
+                  <th scope="col" className="px-3 py-3 text-right">Net bedel</th>
+                  <th scope="col" className="px-3 py-3 text-right">KDV</th>
+                  <th scope="col" className="px-3 py-3 text-right">Toplam</th>
+                  <th scope="col" className="px-3 py-3 text-right">İlk ödeme</th>
+                  <th scope="col" className="px-3 py-3 text-right">İlk kalan borç</th>
+                  <th scope="col" className="px-3 py-3">İlk ödeme durumu</th>
+                  <th scope="col" className="px-3 py-3">Kaydeden</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {purchases.map((purchase) => (
                   <tr key={purchase.id}>
-                    <td className="whitespace-nowrap px-5 py-4">
+                    <td className="whitespace-nowrap px-3 py-3">
                       {invoiceDateLabel(purchase.invoiceDate)}
                       <p className="mt-1 text-xs text-gray-500">
                         Kayıt: {invoiceDateLabel(purchase.createdAt)}
                       </p>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-4">
+                    <td className="whitespace-nowrap px-3 py-3">
                       {invoiceDateLabel(purchase.dueDate)}
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-3">
                       {purchase.invoiceNumber || "—"}
                       {purchase.netAmount === null && (
                         <p className="mt-1 text-xs text-amber-700">
@@ -154,20 +201,20 @@ export default async function PurchasesPage({ searchParams }: Props) {
                         </p>
                       )}
                     </td>
-                    <td className="px-5 py-4">{purchase.supplier.name}</td>
-                    <td className="px-5 py-4">{purchase.items.length} kalem</td>
-                    <td className="px-5 py-4 text-right tabular-nums">
+                    <td className="px-3 py-3">{purchase.supplier.name}</td>
+                    <td className="px-3 py-3">{purchase.items.length} kalem</td>
+                    <td className="px-3 py-3 text-right tabular-nums">
                       {purchase.netAmount !== null ? money(purchase.netAmount) : "—"}
                     </td>
-                    <td className="px-5 py-4 text-right tabular-nums">
+                    <td className="px-3 py-3 text-right tabular-nums">
                       {purchase.vatAmount !== null ? money(purchase.vatAmount) : "—"}
                     </td>
-                    <td className="px-5 py-4 text-right tabular-nums">{money(purchase.total)}</td>
-                    <td className="px-5 py-4 text-right tabular-nums">{money(purchase.paidAmount)}</td>
-                    <td className="px-5 py-4 text-right font-medium tabular-nums">
+                    <td className="px-3 py-3 text-right tabular-nums">{money(purchase.total)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{money(purchase.paidAmount)}</td>
+                    <td className="px-3 py-3 text-right font-medium tabular-nums">
                       {money(purchase.total.minus(purchase.paidAmount))}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-4">
+                    <td className="whitespace-nowrap px-3 py-3">
                       <span className={
                         purchase.paidAmount.gte(purchase.total)
                           ? "rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-800"
@@ -180,17 +227,17 @@ export default async function PurchasesPage({ searchParams }: Props) {
                             : "Kısmi ödeme"}
                       </span>
                     </td>
-                    <td className="px-5 py-4">{purchase.user.name}</td>
+                    <td className="px-3 py-3">{purchase.user.name}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm">
-          <Link aria-disabled={page <= 1} className={page <= 1 ? "pointer-events-none text-gray-300" : "text-emerald-700"} href={`/purchases?page=${page - 1}`}>Önceki</Link>
+        <div className="flex items-center justify-between border-t border-gray-100 px-3 py-3 text-sm">
+          {page <= 1 ? <span aria-disabled="true" className="text-gray-500">Önceki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={`/purchases?page=${page - 1}`}>Önceki</Link>}
           <span className="text-gray-500">Sayfa {page} / {pageCount}</span>
-          <Link aria-disabled={page >= pageCount} className={page >= pageCount ? "pointer-events-none text-gray-300" : "text-emerald-700"} href={`/purchases?page=${page + 1}`}>Sonraki</Link>
+          {page >= pageCount ? <span aria-disabled="true" className="text-gray-500">Sonraki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={`/purchases?page=${page + 1}`}>Sonraki</Link>}
         </div>
       </section>
     </main>

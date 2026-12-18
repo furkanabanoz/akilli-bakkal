@@ -344,6 +344,9 @@ export type StockMovementWhereInput = {
   valueChange?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.XOR<Prisma.SupplierLedgerEntryNullableScalarRelationFilter, Prisma.SupplierLedgerEntryWhereInput> | null
+  receiptLots?: Prisma.InventoryLotListRelationFilter
+  lotAllocations?: Prisma.LotAllocationListRelationFilter
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -371,6 +374,9 @@ export type StockMovementOrderByWithRelationInput = {
   valueChange?: Prisma.SortOrderInput | Prisma.SortOrder
   valueBefore?: Prisma.SortOrderInput | Prisma.SortOrder
   valueAfter?: Prisma.SortOrderInput | Prisma.SortOrder
+  supplierReturn?: Prisma.SupplierLedgerEntryOrderByWithRelationInput
+  receiptLots?: Prisma.InventoryLotOrderByRelationAggregateInput
+  lotAllocations?: Prisma.LotAllocationOrderByRelationAggregateInput
   product?: Prisma.ProductOrderByWithRelationInput
   store?: Prisma.StoreOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
@@ -401,6 +407,9 @@ export type StockMovementWhereUniqueInput = Prisma.AtLeast<{
   valueChange?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.DecimalNullableFilter<"StockMovement"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.XOR<Prisma.SupplierLedgerEntryNullableScalarRelationFilter, Prisma.SupplierLedgerEntryWhereInput> | null
+  receiptLots?: Prisma.InventoryLotListRelationFilter
+  lotAllocations?: Prisma.LotAllocationListRelationFilter
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -472,6 +481,9 @@ export type StockMovementCreateInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
@@ -499,6 +511,9 @@ export type StockMovementUncheckedCreateInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
 }
 
 export type StockMovementUpdateInput = {
@@ -514,6 +529,9 @@ export type StockMovementUpdateInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
@@ -541,6 +559,9 @@ export type StockMovementUncheckedUpdateInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
 }
 
 export type StockMovementCreateManyInput = {
@@ -693,6 +714,16 @@ export type StockMovementSumOrderByAggregateInput = {
   valueAfter?: Prisma.SortOrder
 }
 
+export type StockMovementNullableScalarRelationFilter = {
+  is?: Prisma.StockMovementWhereInput | null
+  isNot?: Prisma.StockMovementWhereInput | null
+}
+
+export type StockMovementScalarRelationFilter = {
+  is?: Prisma.StockMovementWhereInput
+  isNot?: Prisma.StockMovementWhereInput
+}
+
 export type StockMovementCreateNestedManyWithoutStoreInput = {
   create?: Prisma.XOR<Prisma.StockMovementCreateWithoutStoreInput, Prisma.StockMovementUncheckedCreateWithoutStoreInput> | Prisma.StockMovementCreateWithoutStoreInput[] | Prisma.StockMovementUncheckedCreateWithoutStoreInput[]
   connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutStoreInput | Prisma.StockMovementCreateOrConnectWithoutStoreInput[]
@@ -827,6 +858,36 @@ export type NullableEnumStockMovementReasonFieldUpdateOperationsInput = {
   set?: $Enums.StockMovementReason | null
 }
 
+export type StockMovementCreateNestedOneWithoutReceiptLotsInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutReceiptLotsInput, Prisma.StockMovementUncheckedCreateWithoutReceiptLotsInput>
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutReceiptLotsInput
+  connect?: Prisma.StockMovementWhereUniqueInput
+}
+
+export type StockMovementUpdateOneWithoutReceiptLotsNestedInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutReceiptLotsInput, Prisma.StockMovementUncheckedCreateWithoutReceiptLotsInput>
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutReceiptLotsInput
+  upsert?: Prisma.StockMovementUpsertWithoutReceiptLotsInput
+  disconnect?: Prisma.StockMovementWhereInput | boolean
+  delete?: Prisma.StockMovementWhereInput | boolean
+  connect?: Prisma.StockMovementWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StockMovementUpdateToOneWithWhereWithoutReceiptLotsInput, Prisma.StockMovementUpdateWithoutReceiptLotsInput>, Prisma.StockMovementUncheckedUpdateWithoutReceiptLotsInput>
+}
+
+export type StockMovementCreateNestedOneWithoutLotAllocationsInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutLotAllocationsInput, Prisma.StockMovementUncheckedCreateWithoutLotAllocationsInput>
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutLotAllocationsInput
+  connect?: Prisma.StockMovementWhereUniqueInput
+}
+
+export type StockMovementUpdateOneRequiredWithoutLotAllocationsNestedInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutLotAllocationsInput, Prisma.StockMovementUncheckedCreateWithoutLotAllocationsInput>
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutLotAllocationsInput
+  upsert?: Prisma.StockMovementUpsertWithoutLotAllocationsInput
+  connect?: Prisma.StockMovementWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StockMovementUpdateToOneWithWhereWithoutLotAllocationsInput, Prisma.StockMovementUpdateWithoutLotAllocationsInput>, Prisma.StockMovementUncheckedUpdateWithoutLotAllocationsInput>
+}
+
 export type StockMovementCreateNestedManyWithoutSaleInput = {
   create?: Prisma.XOR<Prisma.StockMovementCreateWithoutSaleInput, Prisma.StockMovementUncheckedCreateWithoutSaleInput> | Prisma.StockMovementCreateWithoutSaleInput[] | Prisma.StockMovementUncheckedCreateWithoutSaleInput[]
   connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutSaleInput | Prisma.StockMovementCreateOrConnectWithoutSaleInput[]
@@ -953,6 +1014,22 @@ export type StockMovementUncheckedUpdateManyWithoutPurchaseNestedInput = {
   deleteMany?: Prisma.StockMovementScalarWhereInput | Prisma.StockMovementScalarWhereInput[]
 }
 
+export type StockMovementCreateNestedOneWithoutSupplierReturnInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutSupplierReturnInput, Prisma.StockMovementUncheckedCreateWithoutSupplierReturnInput>
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutSupplierReturnInput
+  connect?: Prisma.StockMovementWhereUniqueInput
+}
+
+export type StockMovementUpdateOneWithoutSupplierReturnNestedInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutSupplierReturnInput, Prisma.StockMovementUncheckedCreateWithoutSupplierReturnInput>
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutSupplierReturnInput
+  upsert?: Prisma.StockMovementUpsertWithoutSupplierReturnInput
+  disconnect?: Prisma.StockMovementWhereInput | boolean
+  delete?: Prisma.StockMovementWhereInput | boolean
+  connect?: Prisma.StockMovementWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StockMovementUpdateToOneWithWhereWithoutSupplierReturnInput, Prisma.StockMovementUpdateWithoutSupplierReturnInput>, Prisma.StockMovementUncheckedUpdateWithoutSupplierReturnInput>
+}
+
 export type StockMovementCreateWithoutStoreInput = {
   id?: string
   type: $Enums.StockMovementType
@@ -966,6 +1043,9 @@ export type StockMovementCreateWithoutStoreInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
   sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
@@ -991,6 +1071,9 @@ export type StockMovementUncheckedCreateWithoutStoreInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
 }
 
 export type StockMovementCreateOrConnectWithoutStoreInput = {
@@ -1056,6 +1139,9 @@ export type StockMovementCreateWithoutUserInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
@@ -1081,6 +1167,9 @@ export type StockMovementUncheckedCreateWithoutUserInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
 }
 
 export type StockMovementCreateOrConnectWithoutUserInput = {
@@ -1122,6 +1211,9 @@ export type StockMovementCreateWithoutProductInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
   sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
@@ -1147,6 +1239,9 @@ export type StockMovementUncheckedCreateWithoutProductInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
 }
 
 export type StockMovementCreateOrConnectWithoutProductInput = {
@@ -1175,6 +1270,222 @@ export type StockMovementUpdateManyWithWhereWithoutProductInput = {
   data: Prisma.XOR<Prisma.StockMovementUpdateManyMutationInput, Prisma.StockMovementUncheckedUpdateManyWithoutProductInput>
 }
 
+export type StockMovementCreateWithoutReceiptLotsInput = {
+  id?: string
+  type: $Enums.StockMovementType
+  reason?: $Enums.StockMovementReason | null
+  quantityChange: runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: string | null
+  createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
+  product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
+  store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
+  user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
+  purchase?: Prisma.PurchaseCreateNestedOneWithoutStockMovementsInput
+  saleReturn?: Prisma.SaleReturnCreateNestedOneWithoutStockMovementsInput
+}
+
+export type StockMovementUncheckedCreateWithoutReceiptLotsInput = {
+  id?: string
+  productId: string
+  storeId: string
+  userId?: string | null
+  saleId?: string | null
+  saleReturnId?: string | null
+  purchaseId?: string | null
+  type: $Enums.StockMovementType
+  reason?: $Enums.StockMovementReason | null
+  quantityChange: runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: string | null
+  createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
+}
+
+export type StockMovementCreateOrConnectWithoutReceiptLotsInput = {
+  where: Prisma.StockMovementWhereUniqueInput
+  create: Prisma.XOR<Prisma.StockMovementCreateWithoutReceiptLotsInput, Prisma.StockMovementUncheckedCreateWithoutReceiptLotsInput>
+}
+
+export type StockMovementUpsertWithoutReceiptLotsInput = {
+  update: Prisma.XOR<Prisma.StockMovementUpdateWithoutReceiptLotsInput, Prisma.StockMovementUncheckedUpdateWithoutReceiptLotsInput>
+  create: Prisma.XOR<Prisma.StockMovementCreateWithoutReceiptLotsInput, Prisma.StockMovementUncheckedCreateWithoutReceiptLotsInput>
+  where?: Prisma.StockMovementWhereInput
+}
+
+export type StockMovementUpdateToOneWithWhereWithoutReceiptLotsInput = {
+  where?: Prisma.StockMovementWhereInput
+  data: Prisma.XOR<Prisma.StockMovementUpdateWithoutReceiptLotsInput, Prisma.StockMovementUncheckedUpdateWithoutReceiptLotsInput>
+}
+
+export type StockMovementUpdateWithoutReceiptLotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumStockMovementTypeFieldUpdateOperationsInput | $Enums.StockMovementType
+  reason?: Prisma.NullableEnumStockMovementReasonFieldUpdateOperationsInput | $Enums.StockMovementReason | null
+  quantityChange?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
+  product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
+  store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
+  user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
+  purchase?: Prisma.PurchaseUpdateOneWithoutStockMovementsNestedInput
+  saleReturn?: Prisma.SaleReturnUpdateOneWithoutStockMovementsNestedInput
+}
+
+export type StockMovementUncheckedUpdateWithoutReceiptLotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleReturnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumStockMovementTypeFieldUpdateOperationsInput | $Enums.StockMovementType
+  reason?: Prisma.NullableEnumStockMovementReasonFieldUpdateOperationsInput | $Enums.StockMovementReason | null
+  quantityChange?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
+}
+
+export type StockMovementCreateWithoutLotAllocationsInput = {
+  id?: string
+  type: $Enums.StockMovementType
+  reason?: $Enums.StockMovementReason | null
+  quantityChange: runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: string | null
+  createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
+  store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
+  user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
+  purchase?: Prisma.PurchaseCreateNestedOneWithoutStockMovementsInput
+  saleReturn?: Prisma.SaleReturnCreateNestedOneWithoutStockMovementsInput
+}
+
+export type StockMovementUncheckedCreateWithoutLotAllocationsInput = {
+  id?: string
+  productId: string
+  storeId: string
+  userId?: string | null
+  saleId?: string | null
+  saleReturnId?: string | null
+  purchaseId?: string | null
+  type: $Enums.StockMovementType
+  reason?: $Enums.StockMovementReason | null
+  quantityChange: runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: string | null
+  createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+}
+
+export type StockMovementCreateOrConnectWithoutLotAllocationsInput = {
+  where: Prisma.StockMovementWhereUniqueInput
+  create: Prisma.XOR<Prisma.StockMovementCreateWithoutLotAllocationsInput, Prisma.StockMovementUncheckedCreateWithoutLotAllocationsInput>
+}
+
+export type StockMovementUpsertWithoutLotAllocationsInput = {
+  update: Prisma.XOR<Prisma.StockMovementUpdateWithoutLotAllocationsInput, Prisma.StockMovementUncheckedUpdateWithoutLotAllocationsInput>
+  create: Prisma.XOR<Prisma.StockMovementCreateWithoutLotAllocationsInput, Prisma.StockMovementUncheckedCreateWithoutLotAllocationsInput>
+  where?: Prisma.StockMovementWhereInput
+}
+
+export type StockMovementUpdateToOneWithWhereWithoutLotAllocationsInput = {
+  where?: Prisma.StockMovementWhereInput
+  data: Prisma.XOR<Prisma.StockMovementUpdateWithoutLotAllocationsInput, Prisma.StockMovementUncheckedUpdateWithoutLotAllocationsInput>
+}
+
+export type StockMovementUpdateWithoutLotAllocationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumStockMovementTypeFieldUpdateOperationsInput | $Enums.StockMovementType
+  reason?: Prisma.NullableEnumStockMovementReasonFieldUpdateOperationsInput | $Enums.StockMovementReason | null
+  quantityChange?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
+  store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
+  user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
+  purchase?: Prisma.PurchaseUpdateOneWithoutStockMovementsNestedInput
+  saleReturn?: Prisma.SaleReturnUpdateOneWithoutStockMovementsNestedInput
+}
+
+export type StockMovementUncheckedUpdateWithoutLotAllocationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleReturnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumStockMovementTypeFieldUpdateOperationsInput | $Enums.StockMovementType
+  reason?: Prisma.NullableEnumStockMovementReasonFieldUpdateOperationsInput | $Enums.StockMovementReason | null
+  quantityChange?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+}
+
 export type StockMovementCreateWithoutSaleInput = {
   id?: string
   type: $Enums.StockMovementType
@@ -1188,6 +1499,9 @@ export type StockMovementCreateWithoutSaleInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
@@ -1213,6 +1527,9 @@ export type StockMovementUncheckedCreateWithoutSaleInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
 }
 
 export type StockMovementCreateOrConnectWithoutSaleInput = {
@@ -1254,6 +1571,9 @@ export type StockMovementCreateWithoutSaleReturnInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
@@ -1279,6 +1599,9 @@ export type StockMovementUncheckedCreateWithoutSaleReturnInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
 }
 
 export type StockMovementCreateOrConnectWithoutSaleReturnInput = {
@@ -1320,6 +1643,9 @@ export type StockMovementCreateWithoutPurchaseInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
   product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
   store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
   user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
@@ -1345,6 +1671,9 @@ export type StockMovementUncheckedCreateWithoutPurchaseInput = {
   valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedCreateNestedOneWithoutReturnMovementInput
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
 }
 
 export type StockMovementCreateOrConnectWithoutPurchaseInput = {
@@ -1371,6 +1700,114 @@ export type StockMovementUpdateWithWhereUniqueWithoutPurchaseInput = {
 export type StockMovementUpdateManyWithWhereWithoutPurchaseInput = {
   where: Prisma.StockMovementScalarWhereInput
   data: Prisma.XOR<Prisma.StockMovementUpdateManyMutationInput, Prisma.StockMovementUncheckedUpdateManyWithoutPurchaseInput>
+}
+
+export type StockMovementCreateWithoutSupplierReturnInput = {
+  id?: string
+  type: $Enums.StockMovementType
+  reason?: $Enums.StockMovementReason | null
+  quantityChange: runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: string | null
+  createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  receiptLots?: Prisma.InventoryLotCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationCreateNestedManyWithoutStockMovementInput
+  product: Prisma.ProductCreateNestedOneWithoutStockMovementsInput
+  store: Prisma.StoreCreateNestedOneWithoutStockMovementsInput
+  user?: Prisma.UserCreateNestedOneWithoutStockMovementsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutStockMovementsInput
+  purchase?: Prisma.PurchaseCreateNestedOneWithoutStockMovementsInput
+  saleReturn?: Prisma.SaleReturnCreateNestedOneWithoutStockMovementsInput
+}
+
+export type StockMovementUncheckedCreateWithoutSupplierReturnInput = {
+  id?: string
+  productId: string
+  storeId: string
+  userId?: string | null
+  saleId?: string | null
+  saleReturnId?: string | null
+  purchaseId?: string | null
+  type: $Enums.StockMovementType
+  reason?: $Enums.StockMovementReason | null
+  quantityChange: runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: string | null
+  createdAt?: Date | string
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  receiptLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutSourceMovementInput
+  lotAllocations?: Prisma.LotAllocationUncheckedCreateNestedManyWithoutStockMovementInput
+}
+
+export type StockMovementCreateOrConnectWithoutSupplierReturnInput = {
+  where: Prisma.StockMovementWhereUniqueInput
+  create: Prisma.XOR<Prisma.StockMovementCreateWithoutSupplierReturnInput, Prisma.StockMovementUncheckedCreateWithoutSupplierReturnInput>
+}
+
+export type StockMovementUpsertWithoutSupplierReturnInput = {
+  update: Prisma.XOR<Prisma.StockMovementUpdateWithoutSupplierReturnInput, Prisma.StockMovementUncheckedUpdateWithoutSupplierReturnInput>
+  create: Prisma.XOR<Prisma.StockMovementCreateWithoutSupplierReturnInput, Prisma.StockMovementUncheckedCreateWithoutSupplierReturnInput>
+  where?: Prisma.StockMovementWhereInput
+}
+
+export type StockMovementUpdateToOneWithWhereWithoutSupplierReturnInput = {
+  where?: Prisma.StockMovementWhereInput
+  data: Prisma.XOR<Prisma.StockMovementUpdateWithoutSupplierReturnInput, Prisma.StockMovementUncheckedUpdateWithoutSupplierReturnInput>
+}
+
+export type StockMovementUpdateWithoutSupplierReturnInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumStockMovementTypeFieldUpdateOperationsInput | $Enums.StockMovementType
+  reason?: Prisma.NullableEnumStockMovementReasonFieldUpdateOperationsInput | $Enums.StockMovementReason | null
+  quantityChange?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
+  product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
+  store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
+  user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
+  purchase?: Prisma.PurchaseUpdateOneWithoutStockMovementsNestedInput
+  saleReturn?: Prisma.SaleReturnUpdateOneWithoutStockMovementsNestedInput
+}
+
+export type StockMovementUncheckedUpdateWithoutSupplierReturnInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleReturnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumStockMovementTypeFieldUpdateOperationsInput | $Enums.StockMovementType
+  reason?: Prisma.NullableEnumStockMovementReasonFieldUpdateOperationsInput | $Enums.StockMovementReason | null
+  quantityChange?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  stockBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  stockAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
 }
 
 export type StockMovementCreateManyStoreInput = {
@@ -1406,6 +1843,9 @@ export type StockMovementUpdateWithoutStoreInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
   sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
@@ -1431,6 +1871,9 @@ export type StockMovementUncheckedUpdateWithoutStoreInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
 }
 
 export type StockMovementUncheckedUpdateManyWithoutStoreInput = {
@@ -1486,6 +1929,9 @@ export type StockMovementUpdateWithoutUserInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
@@ -1511,6 +1957,9 @@ export type StockMovementUncheckedUpdateWithoutUserInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
 }
 
 export type StockMovementUncheckedUpdateManyWithoutUserInput = {
@@ -1566,6 +2015,9 @@ export type StockMovementUpdateWithoutProductInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
   sale?: Prisma.SaleUpdateOneWithoutStockMovementsNestedInput
@@ -1591,6 +2043,9 @@ export type StockMovementUncheckedUpdateWithoutProductInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
 }
 
 export type StockMovementUncheckedUpdateManyWithoutProductInput = {
@@ -1646,6 +2101,9 @@ export type StockMovementUpdateWithoutSaleInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
@@ -1671,6 +2129,9 @@ export type StockMovementUncheckedUpdateWithoutSaleInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
 }
 
 export type StockMovementUncheckedUpdateManyWithoutSaleInput = {
@@ -1726,6 +2187,9 @@ export type StockMovementUpdateWithoutSaleReturnInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
@@ -1751,6 +2215,9 @@ export type StockMovementUncheckedUpdateWithoutSaleReturnInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
 }
 
 export type StockMovementUncheckedUpdateManyWithoutSaleReturnInput = {
@@ -1806,6 +2273,9 @@ export type StockMovementUpdateWithoutPurchaseInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUpdateManyWithoutStockMovementNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutStockMovementsNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutStockMovementsNestedInput
   user?: Prisma.UserUpdateOneWithoutStockMovementsNestedInput
@@ -1831,6 +2301,9 @@ export type StockMovementUncheckedUpdateWithoutPurchaseInput = {
   valueChange?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueBefore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valueAfter?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierReturn?: Prisma.SupplierLedgerEntryUncheckedUpdateOneWithoutReturnMovementNestedInput
+  receiptLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutSourceMovementNestedInput
+  lotAllocations?: Prisma.LotAllocationUncheckedUpdateManyWithoutStockMovementNestedInput
 }
 
 export type StockMovementUncheckedUpdateManyWithoutPurchaseInput = {
@@ -1854,6 +2327,44 @@ export type StockMovementUncheckedUpdateManyWithoutPurchaseInput = {
 }
 
 
+/**
+ * Count Type StockMovementCountOutputType
+ */
+
+export type StockMovementCountOutputType = {
+  receiptLots: number
+  lotAllocations: number
+}
+
+export type StockMovementCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  receiptLots?: boolean | StockMovementCountOutputTypeCountReceiptLotsArgs
+  lotAllocations?: boolean | StockMovementCountOutputTypeCountLotAllocationsArgs
+}
+
+/**
+ * StockMovementCountOutputType without action
+ */
+export type StockMovementCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StockMovementCountOutputType
+   */
+  select?: Prisma.StockMovementCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * StockMovementCountOutputType without action
+ */
+export type StockMovementCountOutputTypeCountReceiptLotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.InventoryLotWhereInput
+}
+
+/**
+ * StockMovementCountOutputType without action
+ */
+export type StockMovementCountOutputTypeCountLotAllocationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LotAllocationWhereInput
+}
+
 
 export type StockMovementSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1874,12 +2385,16 @@ export type StockMovementSelect<ExtArgs extends runtime.Types.Extensions.Interna
   valueChange?: boolean
   valueBefore?: boolean
   valueAfter?: boolean
+  supplierReturn?: boolean | Prisma.StockMovement$supplierReturnArgs<ExtArgs>
+  receiptLots?: boolean | Prisma.StockMovement$receiptLotsArgs<ExtArgs>
+  lotAllocations?: boolean | Prisma.StockMovement$lotAllocationsArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   user?: boolean | Prisma.StockMovement$userArgs<ExtArgs>
   sale?: boolean | Prisma.StockMovement$saleArgs<ExtArgs>
   purchase?: boolean | Prisma.StockMovement$purchaseArgs<ExtArgs>
   saleReturn?: boolean | Prisma.StockMovement$saleReturnArgs<ExtArgs>
+  _count?: boolean | Prisma.StockMovementCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["stockMovement"]>
 
 export type StockMovementSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1959,12 +2474,16 @@ export type StockMovementSelectScalar = {
 
 export type StockMovementOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productId" | "storeId" | "userId" | "saleId" | "saleReturnId" | "purchaseId" | "type" | "reason" | "quantityChange" | "stockBefore" | "stockAfter" | "note" | "createdAt" | "unitCost" | "valueChange" | "valueBefore" | "valueAfter", ExtArgs["result"]["stockMovement"]>
 export type StockMovementInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  supplierReturn?: boolean | Prisma.StockMovement$supplierReturnArgs<ExtArgs>
+  receiptLots?: boolean | Prisma.StockMovement$receiptLotsArgs<ExtArgs>
+  lotAllocations?: boolean | Prisma.StockMovement$lotAllocationsArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   user?: boolean | Prisma.StockMovement$userArgs<ExtArgs>
   sale?: boolean | Prisma.StockMovement$saleArgs<ExtArgs>
   purchase?: boolean | Prisma.StockMovement$purchaseArgs<ExtArgs>
   saleReturn?: boolean | Prisma.StockMovement$saleReturnArgs<ExtArgs>
+  _count?: boolean | Prisma.StockMovementCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StockMovementIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
@@ -1986,6 +2505,9 @@ export type StockMovementIncludeUpdateManyAndReturn<ExtArgs extends runtime.Type
 export type $StockMovementPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "StockMovement"
   objects: {
+    supplierReturn: Prisma.$SupplierLedgerEntryPayload<ExtArgs> | null
+    receiptLots: Prisma.$InventoryLotPayload<ExtArgs>[]
+    lotAllocations: Prisma.$LotAllocationPayload<ExtArgs>[]
     product: Prisma.$ProductPayload<ExtArgs>
     store: Prisma.$StorePayload<ExtArgs>
     user: Prisma.$UserPayload<ExtArgs> | null
@@ -2406,6 +2928,9 @@ readonly fields: StockMovementFieldRefs;
  */
 export interface Prisma__StockMovementClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  supplierReturn<T extends Prisma.StockMovement$supplierReturnArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StockMovement$supplierReturnArgs<ExtArgs>>): Prisma.Prisma__SupplierLedgerEntryClient<runtime.Types.Result.GetResult<Prisma.$SupplierLedgerEntryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  receiptLots<T extends Prisma.StockMovement$receiptLotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StockMovement$receiptLotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InventoryLotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  lotAllocations<T extends Prisma.StockMovement$lotAllocationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StockMovement$lotAllocationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LotAllocationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   product<T extends Prisma.ProductDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductClient<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   store<T extends Prisma.StoreDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StoreDefaultArgs<ExtArgs>>): Prisma.Prisma__StoreClient<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.StockMovement$userArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StockMovement$userArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -2857,6 +3382,73 @@ export type StockMovementDeleteManyArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many StockMovements to delete.
    */
   limit?: number
+}
+
+/**
+ * StockMovement.supplierReturn
+ */
+export type StockMovement$supplierReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SupplierLedgerEntry
+   */
+  select?: Prisma.SupplierLedgerEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SupplierLedgerEntry
+   */
+  omit?: Prisma.SupplierLedgerEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SupplierLedgerEntryInclude<ExtArgs> | null
+  where?: Prisma.SupplierLedgerEntryWhereInput
+}
+
+/**
+ * StockMovement.receiptLots
+ */
+export type StockMovement$receiptLotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InventoryLot
+   */
+  select?: Prisma.InventoryLotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InventoryLot
+   */
+  omit?: Prisma.InventoryLotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InventoryLotInclude<ExtArgs> | null
+  where?: Prisma.InventoryLotWhereInput
+  orderBy?: Prisma.InventoryLotOrderByWithRelationInput | Prisma.InventoryLotOrderByWithRelationInput[]
+  cursor?: Prisma.InventoryLotWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.InventoryLotScalarFieldEnum | Prisma.InventoryLotScalarFieldEnum[]
+}
+
+/**
+ * StockMovement.lotAllocations
+ */
+export type StockMovement$lotAllocationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LotAllocation
+   */
+  select?: Prisma.LotAllocationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LotAllocation
+   */
+  omit?: Prisma.LotAllocationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LotAllocationInclude<ExtArgs> | null
+  where?: Prisma.LotAllocationWhereInput
+  orderBy?: Prisma.LotAllocationOrderByWithRelationInput | Prisma.LotAllocationOrderByWithRelationInput[]
+  cursor?: Prisma.LotAllocationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LotAllocationScalarFieldEnum | Prisma.LotAllocationScalarFieldEnum[]
 }
 
 /**

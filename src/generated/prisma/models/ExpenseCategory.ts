@@ -190,6 +190,7 @@ export type ExpenseCategoryWhereInput = {
   active?: Prisma.BoolFilter<"ExpenseCategory"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ExpenseCategory"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ExpenseCategory"> | Date | string
+  budgetLines?: Prisma.ExpenseBudgetListRelationFilter
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   expenses?: Prisma.ExpenseListRelationFilter
 }
@@ -201,6 +202,7 @@ export type ExpenseCategoryOrderByWithRelationInput = {
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  budgetLines?: Prisma.ExpenseBudgetOrderByRelationAggregateInput
   store?: Prisma.StoreOrderByWithRelationInput
   expenses?: Prisma.ExpenseOrderByRelationAggregateInput
 }
@@ -216,6 +218,7 @@ export type ExpenseCategoryWhereUniqueInput = Prisma.AtLeast<{
   active?: Prisma.BoolFilter<"ExpenseCategory"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ExpenseCategory"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ExpenseCategory"> | Date | string
+  budgetLines?: Prisma.ExpenseBudgetListRelationFilter
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   expenses?: Prisma.ExpenseListRelationFilter
 }, "id" | "storeId_name">
@@ -250,6 +253,7 @@ export type ExpenseCategoryCreateInput = {
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetLines?: Prisma.ExpenseBudgetCreateNestedManyWithoutCategoryInput
   store: Prisma.StoreCreateNestedOneWithoutExpenseCategoriesInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCategoryInput
 }
@@ -261,6 +265,7 @@ export type ExpenseCategoryUncheckedCreateInput = {
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetLines?: Prisma.ExpenseBudgetUncheckedCreateNestedManyWithoutCategoryInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCategoryInput
 }
 
@@ -270,6 +275,7 @@ export type ExpenseCategoryUpdateInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetLines?: Prisma.ExpenseBudgetUpdateManyWithoutCategoryNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutExpenseCategoriesNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutCategoryNestedInput
 }
@@ -281,6 +287,7 @@ export type ExpenseCategoryUncheckedUpdateInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetLines?: Prisma.ExpenseBudgetUncheckedUpdateManyWithoutCategoryNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCategoryNestedInput
 }
 
@@ -399,6 +406,20 @@ export type ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput = {
   deleteMany?: Prisma.ExpenseCategoryScalarWhereInput | Prisma.ExpenseCategoryScalarWhereInput[]
 }
 
+export type ExpenseCategoryCreateNestedOneWithoutBudgetLinesInput = {
+  create?: Prisma.XOR<Prisma.ExpenseCategoryCreateWithoutBudgetLinesInput, Prisma.ExpenseCategoryUncheckedCreateWithoutBudgetLinesInput>
+  connectOrCreate?: Prisma.ExpenseCategoryCreateOrConnectWithoutBudgetLinesInput
+  connect?: Prisma.ExpenseCategoryWhereUniqueInput
+}
+
+export type ExpenseCategoryUpdateOneRequiredWithoutBudgetLinesNestedInput = {
+  create?: Prisma.XOR<Prisma.ExpenseCategoryCreateWithoutBudgetLinesInput, Prisma.ExpenseCategoryUncheckedCreateWithoutBudgetLinesInput>
+  connectOrCreate?: Prisma.ExpenseCategoryCreateOrConnectWithoutBudgetLinesInput
+  upsert?: Prisma.ExpenseCategoryUpsertWithoutBudgetLinesInput
+  connect?: Prisma.ExpenseCategoryWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ExpenseCategoryUpdateToOneWithWhereWithoutBudgetLinesInput, Prisma.ExpenseCategoryUpdateWithoutBudgetLinesInput>, Prisma.ExpenseCategoryUncheckedUpdateWithoutBudgetLinesInput>
+}
+
 export type ExpenseCategoryCreateNestedOneWithoutExpensesInput = {
   create?: Prisma.XOR<Prisma.ExpenseCategoryCreateWithoutExpensesInput, Prisma.ExpenseCategoryUncheckedCreateWithoutExpensesInput>
   connectOrCreate?: Prisma.ExpenseCategoryCreateOrConnectWithoutExpensesInput
@@ -419,6 +440,7 @@ export type ExpenseCategoryCreateWithoutStoreInput = {
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetLines?: Prisma.ExpenseBudgetCreateNestedManyWithoutCategoryInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCategoryInput
 }
 
@@ -428,6 +450,7 @@ export type ExpenseCategoryUncheckedCreateWithoutStoreInput = {
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetLines?: Prisma.ExpenseBudgetUncheckedCreateNestedManyWithoutCategoryInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCategoryInput
 }
 
@@ -469,12 +492,69 @@ export type ExpenseCategoryScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"ExpenseCategory"> | Date | string
 }
 
+export type ExpenseCategoryCreateWithoutBudgetLinesInput = {
+  id?: string
+  name: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  store: Prisma.StoreCreateNestedOneWithoutExpenseCategoriesInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCategoryInput
+}
+
+export type ExpenseCategoryUncheckedCreateWithoutBudgetLinesInput = {
+  id?: string
+  storeId: string
+  name: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCategoryInput
+}
+
+export type ExpenseCategoryCreateOrConnectWithoutBudgetLinesInput = {
+  where: Prisma.ExpenseCategoryWhereUniqueInput
+  create: Prisma.XOR<Prisma.ExpenseCategoryCreateWithoutBudgetLinesInput, Prisma.ExpenseCategoryUncheckedCreateWithoutBudgetLinesInput>
+}
+
+export type ExpenseCategoryUpsertWithoutBudgetLinesInput = {
+  update: Prisma.XOR<Prisma.ExpenseCategoryUpdateWithoutBudgetLinesInput, Prisma.ExpenseCategoryUncheckedUpdateWithoutBudgetLinesInput>
+  create: Prisma.XOR<Prisma.ExpenseCategoryCreateWithoutBudgetLinesInput, Prisma.ExpenseCategoryUncheckedCreateWithoutBudgetLinesInput>
+  where?: Prisma.ExpenseCategoryWhereInput
+}
+
+export type ExpenseCategoryUpdateToOneWithWhereWithoutBudgetLinesInput = {
+  where?: Prisma.ExpenseCategoryWhereInput
+  data: Prisma.XOR<Prisma.ExpenseCategoryUpdateWithoutBudgetLinesInput, Prisma.ExpenseCategoryUncheckedUpdateWithoutBudgetLinesInput>
+}
+
+export type ExpenseCategoryUpdateWithoutBudgetLinesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  store?: Prisma.StoreUpdateOneRequiredWithoutExpenseCategoriesNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCategoryNestedInput
+}
+
+export type ExpenseCategoryUncheckedUpdateWithoutBudgetLinesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCategoryNestedInput
+}
+
 export type ExpenseCategoryCreateWithoutExpensesInput = {
   id?: string
   name: string
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetLines?: Prisma.ExpenseBudgetCreateNestedManyWithoutCategoryInput
   store: Prisma.StoreCreateNestedOneWithoutExpenseCategoriesInput
 }
 
@@ -485,6 +565,7 @@ export type ExpenseCategoryUncheckedCreateWithoutExpensesInput = {
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetLines?: Prisma.ExpenseBudgetUncheckedCreateNestedManyWithoutCategoryInput
 }
 
 export type ExpenseCategoryCreateOrConnectWithoutExpensesInput = {
@@ -509,6 +590,7 @@ export type ExpenseCategoryUpdateWithoutExpensesInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetLines?: Prisma.ExpenseBudgetUpdateManyWithoutCategoryNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutExpenseCategoriesNestedInput
 }
 
@@ -519,6 +601,7 @@ export type ExpenseCategoryUncheckedUpdateWithoutExpensesInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetLines?: Prisma.ExpenseBudgetUncheckedUpdateManyWithoutCategoryNestedInput
 }
 
 export type ExpenseCategoryCreateManyStoreInput = {
@@ -535,6 +618,7 @@ export type ExpenseCategoryUpdateWithoutStoreInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetLines?: Prisma.ExpenseBudgetUpdateManyWithoutCategoryNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutCategoryNestedInput
 }
 
@@ -544,6 +628,7 @@ export type ExpenseCategoryUncheckedUpdateWithoutStoreInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetLines?: Prisma.ExpenseBudgetUncheckedUpdateManyWithoutCategoryNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCategoryNestedInput
 }
 
@@ -561,10 +646,12 @@ export type ExpenseCategoryUncheckedUpdateManyWithoutStoreInput = {
  */
 
 export type ExpenseCategoryCountOutputType = {
+  budgetLines: number
   expenses: number
 }
 
 export type ExpenseCategoryCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  budgetLines?: boolean | ExpenseCategoryCountOutputTypeCountBudgetLinesArgs
   expenses?: boolean | ExpenseCategoryCountOutputTypeCountExpensesArgs
 }
 
@@ -576,6 +663,13 @@ export type ExpenseCategoryCountOutputTypeDefaultArgs<ExtArgs extends runtime.Ty
    * Select specific fields to fetch from the ExpenseCategoryCountOutputType
    */
   select?: Prisma.ExpenseCategoryCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * ExpenseCategoryCountOutputType without action
+ */
+export type ExpenseCategoryCountOutputTypeCountBudgetLinesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExpenseBudgetWhereInput
 }
 
 /**
@@ -593,6 +687,7 @@ export type ExpenseCategorySelect<ExtArgs extends runtime.Types.Extensions.Inter
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  budgetLines?: boolean | Prisma.ExpenseCategory$budgetLinesArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   expenses?: boolean | Prisma.ExpenseCategory$expensesArgs<ExtArgs>
   _count?: boolean | Prisma.ExpenseCategoryCountOutputTypeDefaultArgs<ExtArgs>
@@ -629,6 +724,7 @@ export type ExpenseCategorySelectScalar = {
 
 export type ExpenseCategoryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storeId" | "name" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["expenseCategory"]>
 export type ExpenseCategoryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  budgetLines?: boolean | Prisma.ExpenseCategory$budgetLinesArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   expenses?: boolean | Prisma.ExpenseCategory$expensesArgs<ExtArgs>
   _count?: boolean | Prisma.ExpenseCategoryCountOutputTypeDefaultArgs<ExtArgs>
@@ -643,6 +739,7 @@ export type ExpenseCategoryIncludeUpdateManyAndReturn<ExtArgs extends runtime.Ty
 export type $ExpenseCategoryPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "ExpenseCategory"
   objects: {
+    budgetLines: Prisma.$ExpenseBudgetPayload<ExtArgs>[]
     store: Prisma.$StorePayload<ExtArgs>
     expenses: Prisma.$ExpensePayload<ExtArgs>[]
   }
@@ -1047,6 +1144,7 @@ readonly fields: ExpenseCategoryFieldRefs;
  */
 export interface Prisma__ExpenseCategoryClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  budgetLines<T extends Prisma.ExpenseCategory$budgetLinesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ExpenseCategory$budgetLinesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpenseBudgetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   store<T extends Prisma.StoreDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StoreDefaultArgs<ExtArgs>>): Prisma.Prisma__StoreClient<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   expenses<T extends Prisma.ExpenseCategory$expensesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ExpenseCategory$expensesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpensePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -1482,6 +1580,30 @@ export type ExpenseCategoryDeleteManyArgs<ExtArgs extends runtime.Types.Extensio
    * Limit how many ExpenseCategories to delete.
    */
   limit?: number
+}
+
+/**
+ * ExpenseCategory.budgetLines
+ */
+export type ExpenseCategory$budgetLinesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExpenseBudget
+   */
+  select?: Prisma.ExpenseBudgetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExpenseBudget
+   */
+  omit?: Prisma.ExpenseBudgetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExpenseBudgetInclude<ExtArgs> | null
+  where?: Prisma.ExpenseBudgetWhereInput
+  orderBy?: Prisma.ExpenseBudgetOrderByWithRelationInput | Prisma.ExpenseBudgetOrderByWithRelationInput[]
+  cursor?: Prisma.ExpenseBudgetWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExpenseBudgetScalarFieldEnum | Prisma.ExpenseBudgetScalarFieldEnum[]
 }
 
 /**

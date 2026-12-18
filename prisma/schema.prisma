@@ -14,6 +14,7 @@ enum UserRole {
 }
 
 enum StockMovementType {
+  PURCHASE_RETURN
   INITIAL
   SALE
   PURCHASE
@@ -45,6 +46,7 @@ enum CustomerLedgerType {
 }
 
 enum SupplierLedgerType {
+  PURCHASE_RETURN
   PURCHASE
   PAYMENT
 }
@@ -87,6 +89,14 @@ enum AccountingStatus {
 }
 
 model Store {
+  monthlyPlans MonthlyPlan[]
+  campaigns Campaign[]
+  lotTracking           ProductLotTracking[]
+  inventoryLots         InventoryLot[]
+  productPackages       ProductPackage[]
+  stockCounts           StockCount[]
+  posFavorites          PosFavoriteSet?
+  privacyPasswordHash   String?
   accountingStatus      AccountingStatus @default(LEGACY)
   accountingActivatedAt DateTime?
 
@@ -107,6 +117,7 @@ model Store {
   customerLedgerEntries CustomerLedgerEntry[]
   suppliers             Supplier[]
   purchases             Purchase[]
+  procurementOrders     ProcurementOrder[]
   supplierLedgerEntries SupplierLedgerEntry[]
   cashSessions          CashSession[]
   cashMovements         CashMovement[]
@@ -117,9 +128,20 @@ model Store {
   saleReturnPayments    SaleReturnPayment[]
   accounts              ChartOfAccount[]
   journalEntries        JournalEntry[]
+  posDevices            PosDevice[]
+  offlineReceipts       OfflineReceipt[]
+}
+
+model PosFavoriteSet {
+  storeId    String   @id
+  productIds String[] @default([])
+  updatedAt  DateTime @updatedAt
+  store      Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
 }
 
 model User {
+  stockCountsCreated      StockCount[] @relation("StockCountCreator")
+  stockCountsApproved     StockCount[] @relation("StockCountApprover")
   id                      String                   @id @default(cuid())
   name                    String
   email                   String                   @unique
@@ -145,14 +167,97 @@ model User {
   expenses                Expense[]
   saleReturns             SaleReturn[]
 
-  store                 Store          @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  store                 Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
   sales                 Sale[]
-  journalEntriesCreated JournalEntry[] @relation("JournalEntryCreatedBy")
+  journalEntriesCreated JournalEntry[]      @relation("JournalEntryCreatedBy")
+  posDeviceStaff        PosDeviceStaff[]
+  offlineCredentials    OfflineCredential[]
+  offlineReceipts       OfflineReceipt[]
 
+  @@unique([storeId, id])
   @@index([storeId])
 }
 
+model PosDevice {
+  id            String    @id @default(uuid()) @db.Uuid
+  storeId       String
+  name          String
+  createdAt     DateTime  @default(now())
+  enrolledAt    DateTime?
+  lastSeenAt    DateTime?
+  lastOfflineAt DateTime?
+  revokedAt     DateTime?
+  bindingKey    String?
+
+  store       Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  staff       PosDeviceStaff[]
+  credentials OfflineCredential[]
+  receipts    OfflineReceipt[]
+
+  @@unique([storeId, id])
+  @@index([storeId, createdAt])
+}
+
+model PosDeviceStaff {
+  storeId   String
+  deviceId  String    @db.Uuid
+  userId    String
+  grantedAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  device PosDevice @relation(fields: [storeId, deviceId], references: [storeId, id], onDelete: Restrict)
+  user   User      @relation(fields: [storeId, userId], references: [storeId, id], onDelete: Restrict)
+
+  @@id([storeId, deviceId, userId])
+  @@index([storeId, userId])
+}
+
+model OfflineCredential {
+  id           String    @id @default(uuid()) @db.Uuid
+  storeId      String
+  deviceId     String    @db.Uuid
+  userId       String
+  credentialId String    @unique
+  publicKey    Bytes
+  signingKey   String
+  authVersion  Int
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+  revokedAt    DateTime?
+
+  device PosDevice @relation(fields: [storeId, deviceId], references: [storeId, id], onDelete: Restrict)
+  user   User      @relation(fields: [storeId, userId], references: [storeId, id], onDelete: Restrict)
+
+  @@index([storeId, deviceId, userId])
+}
+
+model OfflineReceipt {
+  id           String    @id @db.Uuid
+  storeId      String
+  deviceId     String    @db.Uuid
+  userId       String
+  credentialId String    @db.Uuid
+  fingerprint  String
+  envelope     String
+  createdAt    DateTime
+  receivedAt   DateTime  @default(now())
+  state        String    @default("RECEIVED")
+  saleId       String?
+  reason       String?
+  reviewedAt   DateTime?
+  reviewedBy   String?
+  decisionNote String?
+
+  store  Store     @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  device PosDevice @relation(fields: [storeId, deviceId], references: [storeId, id], onDelete: Restrict)
+  user   User      @relation(fields: [storeId, userId], references: [storeId, id], onDelete: Restrict)
+
+  @@index([storeId, receivedAt])
+  @@index([storeId, state])
+}
+
 model Category {
+  campaigns Campaign[]
   id        String   @id @default(cuid())
   name      String
   storeId   String
@@ -167,6 +272,10 @@ model Category {
 }
 
 model Product {
+  campaigns Campaign[]
+  lotTracking ProductLotTracking?
+  packages ProductPackage[]
+  stockCountLines StockCountLine[]
   id            String      @id @default(cuid())
   name          String
   purchasePrice Decimal     @default(0) @db.Decimal(12, 2)
@@ -187,9 +296,69 @@ model Product {
   stockMovements StockMovement[]
   saleItems      SaleItem[]
   purchaseItems  PurchaseItem[]
+  procurementLines ProcurementOrderLine[]
 
   @@index([storeId, name])
   @@index([categoryId])
+}
+
+model StockCount {
+  id           String    @id @default(cuid())
+  storeId      String
+  createdById  String
+  approvedById String?
+  title        String
+  status       String    @default("DRAFT")
+  version      Int       @default(0)
+  note         String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  approvedAt   DateTime?
+  store        Store     @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  createdBy    User      @relation("StockCountCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy   User?     @relation("StockCountApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  lines        StockCountLine[]
+
+  @@index([storeId, createdAt])
+}
+
+model StockCountLine {
+  id                String   @id @default(cuid())
+  stockCountId      String
+  productId         String
+  productNameSnapshot String?
+  unitSnapshot      ProductUnit?
+  expectedQuantity  Decimal  @db.Decimal(12, 3)
+  countedQuantity   Decimal? @db.Decimal(12, 3)
+  confirmedUnitCost Decimal? @db.Decimal(20, 6)
+  movementId        String?  @unique
+  updatedAt         DateTime @updatedAt
+  stockCount        StockCount @relation(fields: [stockCountId], references: [id], onDelete: Restrict)
+  product           Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([stockCountId, productId])
+}
+
+model Campaign {
+  id              String   @id @default(cuid())
+  storeId         String
+  name            String
+  productId       String?
+  categoryId      String?
+  startsAt        DateTime
+  endsAt          DateTime
+  priority        Int      @default(0)
+  minimumQuantity Decimal  @db.Decimal(12, 3)
+  maximumDiscount Decimal? @db.Decimal(12, 2)
+  kind            String
+  value           Decimal  @db.Decimal(12, 2)
+  active          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  store           Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  product         Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
+  category        Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  @@index([storeId, active, startsAt, endsAt])
 }
 
 model Inventory {
@@ -211,6 +380,7 @@ model Inventory {
 }
 
 model ProductBarcode {
+  package ProductPackage?
   id        String   @id @default(cuid())
   barcode   String
   productId String
@@ -224,7 +394,30 @@ model ProductBarcode {
   @@index([productId])
 }
 
+model ProductPackage {
+  id               String      @id @default(cuid())
+  storeId          String
+  productId        String
+  name             String
+  baseQuantity     Decimal     @db.Decimal(12, 3)
+  baseUnitSnapshot ProductUnit
+  barcodeId        String?     @unique
+  active           Boolean     @default(true)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  store            Store       @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  product          Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  barcode          ProductBarcode? @relation(fields: [barcodeId], references: [id], onDelete: Restrict)
+  purchaseItems    PurchaseItem[]
+
+  @@unique([productId, name])
+  @@index([storeId, productId])
+}
+
 model StockMovement {
+  supplierReturn SupplierLedgerEntry?
+  receiptLots InventoryLot[] @relation("LotReceipt")
+  lotAllocations LotAllocation[]
   id           String  @id @default(cuid())
   productId    String
   storeId      String
@@ -262,6 +455,65 @@ model StockMovement {
   @@index([purchaseId])
   @@index([saleReturnId])
   @@index([type, createdAt])
+}
+
+model ProductLotTracking {
+  productId      String   @id
+  storeId        String
+  enabled        Boolean  @default(true)
+  requiresExpiry Boolean  @default(false)
+  unitSnapshot   ProductUnit
+  version        String   @default(cuid())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  store          Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  lots           InventoryLot[]
+
+  @@index([storeId, enabled])
+}
+
+model InventoryLot {
+  id                String   @id @default(cuid())
+  storeId           String
+  productId         String
+  code              String
+  state             String   @default("AVAILABLE")
+  receivedQuantity  Decimal  @db.Decimal(12, 3)
+  remainingQuantity Decimal  @db.Decimal(12, 3)
+  receiptUnitCost   Decimal? @db.Decimal(20, 6)
+  costBasis         String   @default("UNKNOWN")
+  receivedAt        DateTime @default(now())
+  expiresOn         DateTime? @db.Date
+  sourceMovementId  String?
+  sourceLotId       String?
+  createdAt         DateTime @default(now())
+  tracking          ProductLotTracking @relation(fields: [productId], references: [productId], onDelete: Restrict)
+  store             Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  sourceMovement    StockMovement? @relation("LotReceipt", fields: [sourceMovementId], references: [id], onDelete: Restrict)
+  sourceLot         InventoryLot? @relation("LotClassification", fields: [sourceLotId], references: [id], onDelete: Restrict)
+  classifiedLots    InventoryLot[] @relation("LotClassification")
+  allocations       LotAllocation[]
+
+  @@index([storeId, productId, expiresOn])
+  @@index([sourceMovementId])
+  @@index([sourceLotId])
+}
+
+model LotAllocation {
+  id              String   @id @default(cuid())
+  stockMovementId String
+  lotId           String
+  quantityChange  Decimal  @db.Decimal(12, 3)
+  codeSnapshot    String
+  stateSnapshot   String
+  expirySnapshot DateTime? @db.Date
+  createdAt       DateTime @default(now())
+  stockMovement   StockMovement @relation(fields: [stockMovementId], references: [id], onDelete: Restrict)
+  lot             InventoryLot @relation(fields: [lotId], references: [id], onDelete: Restrict)
+
+  @@unique([stockMovementId, lotId])
+  @@index([lotId, createdAt])
 }
 
 model Sale {
@@ -446,6 +698,11 @@ model AuditEvent {
 }
 
 model Customer {
+  creditLimit Decimal? @db.Decimal(12, 2)
+  creditPolicy String @default("BLOCK")
+  paymentTermDays Int?
+  creditNote String?
+  customerGroup String?
   id        String   @id @default(cuid())
   storeId   String
   name      String
@@ -465,6 +722,7 @@ model Customer {
 }
 
 model CustomerLedgerEntry {
+  dueOn DateTime? @db.Date
   id                 String             @id @default(cuid())
   storeId            String
   customerId         String
@@ -506,10 +764,60 @@ model Supplier {
 
   store         Store                 @relation(fields: [storeId], references: [id], onDelete: Restrict)
   purchases     Purchase[]
+  procurementOrders ProcurementOrder[]
   ledgerEntries SupplierLedgerEntry[]
 
   @@index([storeId, name])
   @@index([storeId, active])
+}
+
+enum ProcurementStatus {
+  DRAFT
+  APPROVED
+  PARTIAL
+  RECEIVED
+  CANCELLED
+}
+
+model ProcurementOrder {
+  id           String @id @default(cuid())
+  storeId      String
+  supplierId   String
+  status       ProcurementStatus @default(DRAFT)
+  reference    String
+  expectedAt   DateTime?
+  approvedAt   DateTime?
+  createdAt    DateTime @default(now())
+  store        Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  supplier     Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  lines        ProcurementOrderLine[]
+  receipts     ProcurementReceipt[]
+
+  @@unique([storeId, reference])
+  @@index([storeId, status, createdAt])
+  @@index([supplierId, createdAt])
+}
+
+model ProcurementOrderLine {
+  orderId     String
+  productId   String
+  unit        ProductUnit
+  quantity    Decimal @db.Decimal(12, 3)
+  received    Decimal @default(0) @db.Decimal(12, 3)
+  order       ProcurementOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([orderId, productId])
+  @@index([productId])
+}
+
+model ProcurementReceipt {
+  purchaseId String @id
+  orderId    String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  order      ProcurementOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
 }
 
 model Purchase {
@@ -524,6 +832,7 @@ model Purchase {
 
   store          Store                 @relation(fields: [storeId], references: [id], onDelete: Restrict)
   supplier       Supplier              @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  procurementReceipt ProcurementReceipt?
   user           User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
   items          PurchaseItem[]
   stockMovements StockMovement[]
@@ -545,13 +854,20 @@ model Purchase {
 }
 
 model PurchaseItem {
+  supplierReturns SupplierLedgerEntry[]
+  packageId       String?
+  packageName     String?
+  packageQuantity Decimal? @db.Decimal(12, 3)
+  packageUnitCost Decimal? @db.Decimal(12, 2)
+  packageFactor   Decimal? @db.Decimal(12, 3)
+  package         ProductPackage? @relation(fields: [packageId], references: [id], onDelete: Restrict)
   id          String      @id @default(cuid())
   purchaseId  String
   productId   String
   productName String
   unit        ProductUnit
   quantity    Decimal     @db.Decimal(12, 3)
-  unitCost    Decimal     @db.Decimal(12, 2)
+  unitCost    Decimal     @db.Decimal(20, 6)
   lineTotal   Decimal     @db.Decimal(12, 2)
 
   purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
@@ -568,6 +884,14 @@ model PurchaseItem {
 }
 
 model SupplierLedgerEntry {
+  returnItemId String?
+  returnItem PurchaseItem? @relation(fields: [returnItemId], references: [id], onDelete: Restrict)
+  returnReference String?
+  returnQuantity Decimal? @db.Decimal(12,3)
+  returnVat Decimal? @db.Decimal(12,2)
+  returnMovementId String? @unique
+  returnMovement StockMovement? @relation(fields: [returnMovementId], references: [id], onDelete: Restrict)
+  @@unique([returnItemId, returnReference])
   id                 String             @id @default(cuid())
   storeId            String
   supplierId         String
@@ -648,6 +972,7 @@ model CashMovement {
 }
 
 model ExpenseCategory {
+  budgetLines ExpenseBudget[]
   id        String   @id @default(cuid())
   storeId   String
   name      String
@@ -662,16 +987,39 @@ model ExpenseCategory {
   @@index([storeId, active])
 }
 
-model Expense {
-  id         String        @id @default(cuid())
-  storeId    String
+model MonthlyPlan {
+  storeId String
+  month String
+  dailyGoal Decimal? @db.Decimal(12,2)
+  monthlyGoal Decimal? @db.Decimal(12,2)
+  contributionPct Decimal? @db.Decimal(5,2)
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  lines ExpenseBudget[]
+  @@id([storeId, month])
+}
+
+model ExpenseBudget {
+  storeId String
+  month String
   categoryId String
-  userId     String
-  amount     Decimal       @db.Decimal(12, 2)
+  amount Decimal @db.Decimal(12,2)
+  fixed Boolean
+  recurring Boolean
+  plan MonthlyPlan @relation(fields: [storeId, month], references: [storeId, month], onDelete: Restrict)
+  category ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  @@id([storeId, month, categoryId])
+}
+
+model Expense {
+  id             String                  @id @default(cuid())
+  storeId        String
+  categoryId     String
+  userId         String
+  amount         Decimal                 @db.Decimal(12, 2)
   method         PaymentMethod?
   paymentChannel SupplierPaymentChannel?
-  note       String?
-  createdAt  DateTime      @default(now())
+  note           String?
+  createdAt      DateTime                @default(now())
 
   store        Store           @relation(fields: [storeId], references: [id], onDelete: Restrict)
   category     ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -698,6 +1046,7 @@ enum JournalEntryStatus {
 }
 
 enum JournalSourceType {
+  PURCHASE_RETURN
   SALE
   PURCHASE
   CUSTOMER_PAYMENT

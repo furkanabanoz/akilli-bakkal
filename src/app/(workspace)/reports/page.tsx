@@ -369,19 +369,19 @@ export default async function ReportsPage({ searchParams }: Props) {
   
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa] p-4 text-[#202923] sm:p-8">
-      <div className="mx-auto max-w-[1500px] space-y-6">
+    <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-[#f7f8fa] p-4 text-[#202923] sm:p-5">
+      <div className="mx-auto max-w-[1500px] space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="flex size-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
               <ChartNoAxesCombined size={24} />
             </span>
             <div>
-              <h1 className="text-2xl font-bold sm:text-3xl">Satış ve İşletme Raporları</h1>
-              <p className="mt-1 text-sm text-gray-500">Günlük ve aylık satış, kâr, gider, kasa ve ürün performansı</p>
+              <h1 className="text-2xl font-bold sm:text-2xl">Satış ve İşletme Raporları</h1>
+              <p className="mt-1 text-sm text-gray-600">Günlük ve aylık satış, kâr, gider, kasa ve ürün performansı</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <a href={exportUrl("activity")} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
               İşlem CSV
             </a>
@@ -400,21 +400,25 @@ export default async function ReportsPage({ searchParams }: Props) {
           </div>
         </header>
 
-        <form action="/reports" method="GET" className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+        <form action="/reports" method="GET" aria-label="Rapor dönemi" className="grid items-end gap-3 sm:grid-cols-3 print:hidden rounded-xl border border-gray-200 bg-white p-4">
           <label className="text-sm font-medium">
             Başlangıç tarihi
-            <input type="date" name="from" defaultValue={fromDate.toISOString().slice(0, 10)} className="mt-1 block rounded-lg border px-3 py-2" />
+            <input type="date" name="from" defaultValue={fromDate.toISOString().slice(0, 10)} className="mt-1 block min-w-0 w-full rounded-lg border px-3 py-2" />
           </label>
           <label className="text-sm font-medium">
             Bitiş tarihi
-            <input type="date" name="to" defaultValue={toDate.toISOString().slice(0, 10)} className="mt-1 block rounded-lg border px-3 py-2" />
+            <input type="date" name="to" defaultValue={toDate.toISOString().slice(0, 10)} className="mt-1 block min-w-0 w-full rounded-lg border px-3 py-2" />
           </label>
-          <button className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold hover:bg-gray-50">Raporu görüntüle</button>
-          <Link href={todayUrl} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold hover:bg-gray-50">Bugün</Link>
-          <Link href={monthUrl} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold hover:bg-gray-50">Bu ay</Link>
-          <p className="text-xs text-gray-500">En fazla {MAX_RANGE_DAYS} günlük aralık gösterilir.</p>
+          <button className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Raporu görüntüle</button>
+          <Link href={todayUrl} className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Bugün</Link>
+          <Link href={monthUrl} className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Bu ay</Link>
+          <p className="text-xs text-gray-600">En fazla {MAX_RANGE_DAYS} günlük aralık gösterilir.</p>
         </form>
 
+        <p className="text-sm text-gray-700">
+          Seçilen dönemde <strong>{salesCount}</strong> satış kaydı · İptaller hariç{" "}
+          <strong className="text-emerald-800">{completedSalesCount}</strong>
+        </p>
         <ReportDashboard
           sales={salesReport}
           inventory={inventoryReport}

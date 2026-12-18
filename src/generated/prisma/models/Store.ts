@@ -25,6 +25,7 @@ export type AggregateStore = {
 }
 
 export type StoreMinAggregateOutputType = {
+  privacyPasswordHash: string | null
   accountingStatus: $Enums.AccountingStatus | null
   accountingActivatedAt: Date | null
   id: string | null
@@ -34,6 +35,7 @@ export type StoreMinAggregateOutputType = {
 }
 
 export type StoreMaxAggregateOutputType = {
+  privacyPasswordHash: string | null
   accountingStatus: $Enums.AccountingStatus | null
   accountingActivatedAt: Date | null
   id: string | null
@@ -43,6 +45,7 @@ export type StoreMaxAggregateOutputType = {
 }
 
 export type StoreCountAggregateOutputType = {
+  privacyPasswordHash: number
   accountingStatus: number
   accountingActivatedAt: number
   id: number
@@ -54,6 +57,7 @@ export type StoreCountAggregateOutputType = {
 
 
 export type StoreMinAggregateInputType = {
+  privacyPasswordHash?: true
   accountingStatus?: true
   accountingActivatedAt?: true
   id?: true
@@ -63,6 +67,7 @@ export type StoreMinAggregateInputType = {
 }
 
 export type StoreMaxAggregateInputType = {
+  privacyPasswordHash?: true
   accountingStatus?: true
   accountingActivatedAt?: true
   id?: true
@@ -72,6 +77,7 @@ export type StoreMaxAggregateInputType = {
 }
 
 export type StoreCountAggregateInputType = {
+  privacyPasswordHash?: true
   accountingStatus?: true
   accountingActivatedAt?: true
   id?: true
@@ -154,6 +160,7 @@ export type StoreGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 }
 
 export type StoreGroupByOutputType = {
+  privacyPasswordHash: string | null
   accountingStatus: $Enums.AccountingStatus
   accountingActivatedAt: Date | null
   id: string
@@ -184,12 +191,20 @@ export type StoreWhereInput = {
   AND?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
   OR?: Prisma.StoreWhereInput[]
   NOT?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
+  privacyPasswordHash?: Prisma.StringNullableFilter<"Store"> | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFilter<"Store"> | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.DateTimeNullableFilter<"Store"> | Date | string | null
   id?: Prisma.StringFilter<"Store"> | string
   name?: Prisma.StringFilter<"Store"> | string
   createdAt?: Prisma.DateTimeFilter<"Store"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Store"> | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanListRelationFilter
+  campaigns?: Prisma.CampaignListRelationFilter
+  lotTracking?: Prisma.ProductLotTrackingListRelationFilter
+  inventoryLots?: Prisma.InventoryLotListRelationFilter
+  productPackages?: Prisma.ProductPackageListRelationFilter
+  stockCounts?: Prisma.StockCountListRelationFilter
+  posFavorites?: Prisma.XOR<Prisma.PosFavoriteSetNullableScalarRelationFilter, Prisma.PosFavoriteSetWhereInput> | null
   users?: Prisma.UserListRelationFilter
   categories?: Prisma.CategoryListRelationFilter
   products?: Prisma.ProductListRelationFilter
@@ -202,6 +217,7 @@ export type StoreWhereInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryListRelationFilter
   suppliers?: Prisma.SupplierListRelationFilter
   purchases?: Prisma.PurchaseListRelationFilter
+  procurementOrders?: Prisma.ProcurementOrderListRelationFilter
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryListRelationFilter
   cashSessions?: Prisma.CashSessionListRelationFilter
   cashMovements?: Prisma.CashMovementListRelationFilter
@@ -212,15 +228,25 @@ export type StoreWhereInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentListRelationFilter
   accounts?: Prisma.ChartOfAccountListRelationFilter
   journalEntries?: Prisma.JournalEntryListRelationFilter
+  posDevices?: Prisma.PosDeviceListRelationFilter
+  offlineReceipts?: Prisma.OfflineReceiptListRelationFilter
 }
 
 export type StoreOrderByWithRelationInput = {
+  privacyPasswordHash?: Prisma.SortOrderInput | Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  monthlyPlans?: Prisma.MonthlyPlanOrderByRelationAggregateInput
+  campaigns?: Prisma.CampaignOrderByRelationAggregateInput
+  lotTracking?: Prisma.ProductLotTrackingOrderByRelationAggregateInput
+  inventoryLots?: Prisma.InventoryLotOrderByRelationAggregateInput
+  productPackages?: Prisma.ProductPackageOrderByRelationAggregateInput
+  stockCounts?: Prisma.StockCountOrderByRelationAggregateInput
+  posFavorites?: Prisma.PosFavoriteSetOrderByWithRelationInput
   users?: Prisma.UserOrderByRelationAggregateInput
   categories?: Prisma.CategoryOrderByRelationAggregateInput
   products?: Prisma.ProductOrderByRelationAggregateInput
@@ -233,6 +259,7 @@ export type StoreOrderByWithRelationInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryOrderByRelationAggregateInput
   suppliers?: Prisma.SupplierOrderByRelationAggregateInput
   purchases?: Prisma.PurchaseOrderByRelationAggregateInput
+  procurementOrders?: Prisma.ProcurementOrderOrderByRelationAggregateInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryOrderByRelationAggregateInput
   cashSessions?: Prisma.CashSessionOrderByRelationAggregateInput
   cashMovements?: Prisma.CashMovementOrderByRelationAggregateInput
@@ -243,6 +270,8 @@ export type StoreOrderByWithRelationInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentOrderByRelationAggregateInput
   accounts?: Prisma.ChartOfAccountOrderByRelationAggregateInput
   journalEntries?: Prisma.JournalEntryOrderByRelationAggregateInput
+  posDevices?: Prisma.PosDeviceOrderByRelationAggregateInput
+  offlineReceipts?: Prisma.OfflineReceiptOrderByRelationAggregateInput
 }
 
 export type StoreWhereUniqueInput = Prisma.AtLeast<{
@@ -250,11 +279,19 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
   OR?: Prisma.StoreWhereInput[]
   NOT?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
+  privacyPasswordHash?: Prisma.StringNullableFilter<"Store"> | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFilter<"Store"> | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.DateTimeNullableFilter<"Store"> | Date | string | null
   name?: Prisma.StringFilter<"Store"> | string
   createdAt?: Prisma.DateTimeFilter<"Store"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Store"> | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanListRelationFilter
+  campaigns?: Prisma.CampaignListRelationFilter
+  lotTracking?: Prisma.ProductLotTrackingListRelationFilter
+  inventoryLots?: Prisma.InventoryLotListRelationFilter
+  productPackages?: Prisma.ProductPackageListRelationFilter
+  stockCounts?: Prisma.StockCountListRelationFilter
+  posFavorites?: Prisma.XOR<Prisma.PosFavoriteSetNullableScalarRelationFilter, Prisma.PosFavoriteSetWhereInput> | null
   users?: Prisma.UserListRelationFilter
   categories?: Prisma.CategoryListRelationFilter
   products?: Prisma.ProductListRelationFilter
@@ -267,6 +304,7 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   customerLedgerEntries?: Prisma.CustomerLedgerEntryListRelationFilter
   suppliers?: Prisma.SupplierListRelationFilter
   purchases?: Prisma.PurchaseListRelationFilter
+  procurementOrders?: Prisma.ProcurementOrderListRelationFilter
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryListRelationFilter
   cashSessions?: Prisma.CashSessionListRelationFilter
   cashMovements?: Prisma.CashMovementListRelationFilter
@@ -277,9 +315,12 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   saleReturnPayments?: Prisma.SaleReturnPaymentListRelationFilter
   accounts?: Prisma.ChartOfAccountListRelationFilter
   journalEntries?: Prisma.JournalEntryListRelationFilter
+  posDevices?: Prisma.PosDeviceListRelationFilter
+  offlineReceipts?: Prisma.OfflineReceiptListRelationFilter
 }, "id">
 
 export type StoreOrderByWithAggregationInput = {
+  privacyPasswordHash?: Prisma.SortOrderInput | Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -295,6 +336,7 @@ export type StoreScalarWhereWithAggregatesInput = {
   AND?: Prisma.StoreScalarWhereWithAggregatesInput | Prisma.StoreScalarWhereWithAggregatesInput[]
   OR?: Prisma.StoreScalarWhereWithAggregatesInput[]
   NOT?: Prisma.StoreScalarWhereWithAggregatesInput | Prisma.StoreScalarWhereWithAggregatesInput[]
+  privacyPasswordHash?: Prisma.StringNullableWithAggregatesFilter<"Store"> | string | null
   accountingStatus?: Prisma.EnumAccountingStatusWithAggregatesFilter<"Store"> | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Store"> | Date | string | null
   id?: Prisma.StringWithAggregatesFilter<"Store"> | string
@@ -304,12 +346,20 @@ export type StoreScalarWhereWithAggregatesInput = {
 }
 
 export type StoreCreateInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -322,6 +372,7 @@ export type StoreCreateInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -332,15 +383,25 @@ export type StoreCreateInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -353,6 +414,7 @@ export type StoreUncheckedCreateInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -363,15 +425,25 @@ export type StoreUncheckedCreateInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUpdateInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -384,6 +456,7 @@ export type StoreUpdateInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -394,15 +467,25 @@ export type StoreUpdateInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -415,6 +498,7 @@ export type StoreUncheckedUpdateInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -425,9 +509,12 @@ export type StoreUncheckedUpdateInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateManyInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
@@ -437,6 +524,7 @@ export type StoreCreateManyInput = {
 }
 
 export type StoreUpdateManyMutationInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -446,6 +534,7 @@ export type StoreUpdateManyMutationInput = {
 }
 
 export type StoreUncheckedUpdateManyInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -455,6 +544,7 @@ export type StoreUncheckedUpdateManyInput = {
 }
 
 export type StoreCountOrderByAggregateInput = {
+  privacyPasswordHash?: Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -464,6 +554,7 @@ export type StoreCountOrderByAggregateInput = {
 }
 
 export type StoreMaxOrderByAggregateInput = {
+  privacyPasswordHash?: Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -473,6 +564,7 @@ export type StoreMaxOrderByAggregateInput = {
 }
 
 export type StoreMinOrderByAggregateInput = {
+  privacyPasswordHash?: Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -484,6 +576,10 @@ export type StoreMinOrderByAggregateInput = {
 export type StoreScalarRelationFilter = {
   is?: Prisma.StoreWhereInput
   isNot?: Prisma.StoreWhereInput
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type EnumAccountingStatusFieldUpdateOperationsInput = {
@@ -502,6 +598,20 @@ export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
 }
 
+export type StoreCreateNestedOneWithoutPosFavoritesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutPosFavoritesInput, Prisma.StoreUncheckedCreateWithoutPosFavoritesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPosFavoritesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutPosFavoritesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutPosFavoritesInput, Prisma.StoreUncheckedCreateWithoutPosFavoritesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPosFavoritesInput
+  upsert?: Prisma.StoreUpsertWithoutPosFavoritesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutPosFavoritesInput, Prisma.StoreUpdateWithoutPosFavoritesInput>, Prisma.StoreUncheckedUpdateWithoutPosFavoritesInput>
+}
+
 export type StoreCreateNestedOneWithoutUsersInput = {
   create?: Prisma.XOR<Prisma.StoreCreateWithoutUsersInput, Prisma.StoreUncheckedCreateWithoutUsersInput>
   connectOrCreate?: Prisma.StoreCreateOrConnectWithoutUsersInput
@@ -514,6 +624,34 @@ export type StoreUpdateOneRequiredWithoutUsersNestedInput = {
   upsert?: Prisma.StoreUpsertWithoutUsersInput
   connect?: Prisma.StoreWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutUsersInput, Prisma.StoreUpdateWithoutUsersInput>, Prisma.StoreUncheckedUpdateWithoutUsersInput>
+}
+
+export type StoreCreateNestedOneWithoutPosDevicesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutPosDevicesInput, Prisma.StoreUncheckedCreateWithoutPosDevicesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPosDevicesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutPosDevicesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutPosDevicesInput, Prisma.StoreUncheckedCreateWithoutPosDevicesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPosDevicesInput
+  upsert?: Prisma.StoreUpsertWithoutPosDevicesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutPosDevicesInput, Prisma.StoreUpdateWithoutPosDevicesInput>, Prisma.StoreUncheckedUpdateWithoutPosDevicesInput>
+}
+
+export type StoreCreateNestedOneWithoutOfflineReceiptsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutOfflineReceiptsInput, Prisma.StoreUncheckedCreateWithoutOfflineReceiptsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutOfflineReceiptsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutOfflineReceiptsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutOfflineReceiptsInput, Prisma.StoreUncheckedCreateWithoutOfflineReceiptsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutOfflineReceiptsInput
+  upsert?: Prisma.StoreUpsertWithoutOfflineReceiptsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutOfflineReceiptsInput, Prisma.StoreUpdateWithoutOfflineReceiptsInput>, Prisma.StoreUncheckedUpdateWithoutOfflineReceiptsInput>
 }
 
 export type StoreCreateNestedOneWithoutCategoriesInput = {
@@ -544,6 +682,34 @@ export type StoreUpdateOneRequiredWithoutProductsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutProductsInput, Prisma.StoreUpdateWithoutProductsInput>, Prisma.StoreUncheckedUpdateWithoutProductsInput>
 }
 
+export type StoreCreateNestedOneWithoutStockCountsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutStockCountsInput, Prisma.StoreUncheckedCreateWithoutStockCountsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutStockCountsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutStockCountsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutStockCountsInput, Prisma.StoreUncheckedCreateWithoutStockCountsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutStockCountsInput
+  upsert?: Prisma.StoreUpsertWithoutStockCountsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutStockCountsInput, Prisma.StoreUpdateWithoutStockCountsInput>, Prisma.StoreUncheckedUpdateWithoutStockCountsInput>
+}
+
+export type StoreCreateNestedOneWithoutCampaignsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCampaignsInput, Prisma.StoreUncheckedCreateWithoutCampaignsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCampaignsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutCampaignsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutCampaignsInput, Prisma.StoreUncheckedCreateWithoutCampaignsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutCampaignsInput
+  upsert?: Prisma.StoreUpsertWithoutCampaignsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutCampaignsInput, Prisma.StoreUpdateWithoutCampaignsInput>, Prisma.StoreUncheckedUpdateWithoutCampaignsInput>
+}
+
 export type StoreCreateNestedOneWithoutInventoriesInput = {
   create?: Prisma.XOR<Prisma.StoreCreateWithoutInventoriesInput, Prisma.StoreUncheckedCreateWithoutInventoriesInput>
   connectOrCreate?: Prisma.StoreCreateOrConnectWithoutInventoriesInput
@@ -572,6 +738,20 @@ export type StoreUpdateOneRequiredWithoutProductBarcodesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutProductBarcodesInput, Prisma.StoreUpdateWithoutProductBarcodesInput>, Prisma.StoreUncheckedUpdateWithoutProductBarcodesInput>
 }
 
+export type StoreCreateNestedOneWithoutProductPackagesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutProductPackagesInput, Prisma.StoreUncheckedCreateWithoutProductPackagesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutProductPackagesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutProductPackagesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutProductPackagesInput, Prisma.StoreUncheckedCreateWithoutProductPackagesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutProductPackagesInput
+  upsert?: Prisma.StoreUpsertWithoutProductPackagesInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutProductPackagesInput, Prisma.StoreUpdateWithoutProductPackagesInput>, Prisma.StoreUncheckedUpdateWithoutProductPackagesInput>
+}
+
 export type StoreCreateNestedOneWithoutStockMovementsInput = {
   create?: Prisma.XOR<Prisma.StoreCreateWithoutStockMovementsInput, Prisma.StoreUncheckedCreateWithoutStockMovementsInput>
   connectOrCreate?: Prisma.StoreCreateOrConnectWithoutStockMovementsInput
@@ -584,6 +764,34 @@ export type StoreUpdateOneRequiredWithoutStockMovementsNestedInput = {
   upsert?: Prisma.StoreUpsertWithoutStockMovementsInput
   connect?: Prisma.StoreWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutStockMovementsInput, Prisma.StoreUpdateWithoutStockMovementsInput>, Prisma.StoreUncheckedUpdateWithoutStockMovementsInput>
+}
+
+export type StoreCreateNestedOneWithoutLotTrackingInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutLotTrackingInput, Prisma.StoreUncheckedCreateWithoutLotTrackingInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutLotTrackingInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutLotTrackingNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutLotTrackingInput, Prisma.StoreUncheckedCreateWithoutLotTrackingInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutLotTrackingInput
+  upsert?: Prisma.StoreUpsertWithoutLotTrackingInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutLotTrackingInput, Prisma.StoreUpdateWithoutLotTrackingInput>, Prisma.StoreUncheckedUpdateWithoutLotTrackingInput>
+}
+
+export type StoreCreateNestedOneWithoutInventoryLotsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutInventoryLotsInput, Prisma.StoreUncheckedCreateWithoutInventoryLotsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutInventoryLotsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutInventoryLotsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutInventoryLotsInput, Prisma.StoreUncheckedCreateWithoutInventoryLotsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutInventoryLotsInput
+  upsert?: Prisma.StoreUpsertWithoutInventoryLotsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutInventoryLotsInput, Prisma.StoreUpdateWithoutInventoryLotsInput>, Prisma.StoreUncheckedUpdateWithoutInventoryLotsInput>
 }
 
 export type StoreCreateNestedOneWithoutSalesInput = {
@@ -698,6 +906,20 @@ export type StoreUpdateOneRequiredWithoutSuppliersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutSuppliersInput, Prisma.StoreUpdateWithoutSuppliersInput>, Prisma.StoreUncheckedUpdateWithoutSuppliersInput>
 }
 
+export type StoreCreateNestedOneWithoutProcurementOrdersInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutProcurementOrdersInput, Prisma.StoreUncheckedCreateWithoutProcurementOrdersInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutProcurementOrdersInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutProcurementOrdersNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutProcurementOrdersInput, Prisma.StoreUncheckedCreateWithoutProcurementOrdersInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutProcurementOrdersInput
+  upsert?: Prisma.StoreUpsertWithoutProcurementOrdersInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutProcurementOrdersInput, Prisma.StoreUpdateWithoutProcurementOrdersInput>, Prisma.StoreUncheckedUpdateWithoutProcurementOrdersInput>
+}
+
 export type StoreCreateNestedOneWithoutPurchasesInput = {
   create?: Prisma.XOR<Prisma.StoreCreateWithoutPurchasesInput, Prisma.StoreUncheckedCreateWithoutPurchasesInput>
   connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPurchasesInput
@@ -768,6 +990,20 @@ export type StoreUpdateOneRequiredWithoutExpenseCategoriesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutExpenseCategoriesInput, Prisma.StoreUpdateWithoutExpenseCategoriesInput>, Prisma.StoreUncheckedUpdateWithoutExpenseCategoriesInput>
 }
 
+export type StoreCreateNestedOneWithoutMonthlyPlansInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutMonthlyPlansInput, Prisma.StoreUncheckedCreateWithoutMonthlyPlansInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutMonthlyPlansInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutMonthlyPlansNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutMonthlyPlansInput, Prisma.StoreUncheckedCreateWithoutMonthlyPlansInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutMonthlyPlansInput
+  upsert?: Prisma.StoreUpsertWithoutMonthlyPlansInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutMonthlyPlansInput, Prisma.StoreUpdateWithoutMonthlyPlansInput>, Prisma.StoreUncheckedUpdateWithoutMonthlyPlansInput>
+}
+
 export type StoreCreateNestedOneWithoutExpensesInput = {
   create?: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
   connectOrCreate?: Prisma.StoreCreateOrConnectWithoutExpensesInput
@@ -810,13 +1046,21 @@ export type StoreUpdateOneRequiredWithoutJournalEntriesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutJournalEntriesInput, Prisma.StoreUpdateWithoutJournalEntriesInput>, Prisma.StoreUncheckedUpdateWithoutJournalEntriesInput>
 }
 
-export type StoreCreateWithoutUsersInput = {
+export type StoreCreateWithoutPosFavoritesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
   inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
@@ -828,6 +1072,7 @@ export type StoreCreateWithoutUsersInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -838,15 +1083,25 @@ export type StoreCreateWithoutUsersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
-export type StoreUncheckedCreateWithoutUsersInput = {
+export type StoreUncheckedCreateWithoutPosFavoritesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
   inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
@@ -858,6 +1113,7 @@ export type StoreUncheckedCreateWithoutUsersInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -868,6 +1124,188 @@ export type StoreUncheckedCreateWithoutUsersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutPosFavoritesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutPosFavoritesInput, Prisma.StoreUncheckedCreateWithoutPosFavoritesInput>
+}
+
+export type StoreUpsertWithoutPosFavoritesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutPosFavoritesInput, Prisma.StoreUncheckedUpdateWithoutPosFavoritesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutPosFavoritesInput, Prisma.StoreUncheckedCreateWithoutPosFavoritesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutPosFavoritesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutPosFavoritesInput, Prisma.StoreUncheckedUpdateWithoutPosFavoritesInput>
+}
+
+export type StoreUpdateWithoutPosFavoritesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutPosFavoritesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutUsersInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutUsersInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutUsersInput = {
@@ -887,12 +1325,20 @@ export type StoreUpdateToOneWithWhereWithoutUsersInput = {
 }
 
 export type StoreUpdateWithoutUsersInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
   inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
@@ -904,6 +1350,7 @@ export type StoreUpdateWithoutUsersInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -914,15 +1361,25 @@ export type StoreUpdateWithoutUsersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutUsersInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
   inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
@@ -934,6 +1391,7 @@ export type StoreUncheckedUpdateWithoutUsersInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -944,15 +1402,385 @@ export type StoreUncheckedUpdateWithoutUsersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
-export type StoreCreateWithoutCategoriesInput = {
+export type StoreCreateWithoutPosDevicesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutPosDevicesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutPosDevicesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutPosDevicesInput, Prisma.StoreUncheckedCreateWithoutPosDevicesInput>
+}
+
+export type StoreUpsertWithoutPosDevicesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutPosDevicesInput, Prisma.StoreUncheckedUpdateWithoutPosDevicesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutPosDevicesInput, Prisma.StoreUncheckedCreateWithoutPosDevicesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutPosDevicesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutPosDevicesInput, Prisma.StoreUncheckedUpdateWithoutPosDevicesInput>
+}
+
+export type StoreUpdateWithoutPosDevicesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutPosDevicesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutOfflineReceiptsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutOfflineReceiptsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutOfflineReceiptsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutOfflineReceiptsInput, Prisma.StoreUncheckedCreateWithoutOfflineReceiptsInput>
+}
+
+export type StoreUpsertWithoutOfflineReceiptsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutOfflineReceiptsInput, Prisma.StoreUncheckedUpdateWithoutOfflineReceiptsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutOfflineReceiptsInput, Prisma.StoreUncheckedCreateWithoutOfflineReceiptsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutOfflineReceiptsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutOfflineReceiptsInput, Prisma.StoreUncheckedUpdateWithoutOfflineReceiptsInput>
+}
+
+export type StoreUpdateWithoutOfflineReceiptsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutOfflineReceiptsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutCategoriesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
   inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
@@ -964,6 +1792,7 @@ export type StoreCreateWithoutCategoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -974,15 +1803,25 @@ export type StoreCreateWithoutCategoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCategoriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
   inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
@@ -994,6 +1833,7 @@ export type StoreUncheckedCreateWithoutCategoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -1004,6 +1844,8 @@ export type StoreUncheckedCreateWithoutCategoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCategoriesInput = {
@@ -1023,12 +1865,20 @@ export type StoreUpdateToOneWithWhereWithoutCategoriesInput = {
 }
 
 export type StoreUpdateWithoutCategoriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
   inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
@@ -1040,6 +1890,7 @@ export type StoreUpdateWithoutCategoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -1050,15 +1901,25 @@ export type StoreUpdateWithoutCategoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCategoriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
   inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
@@ -1070,6 +1931,7 @@ export type StoreUncheckedUpdateWithoutCategoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -1080,15 +1942,25 @@ export type StoreUncheckedUpdateWithoutCategoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutProductsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
@@ -1100,6 +1972,7 @@ export type StoreCreateWithoutProductsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -1110,15 +1983,25 @@ export type StoreCreateWithoutProductsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutProductsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
@@ -1130,6 +2013,7 @@ export type StoreUncheckedCreateWithoutProductsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -1140,6 +2024,8 @@ export type StoreUncheckedCreateWithoutProductsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutProductsInput = {
@@ -1159,12 +2045,20 @@ export type StoreUpdateToOneWithWhereWithoutProductsInput = {
 }
 
 export type StoreUpdateWithoutProductsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
@@ -1176,6 +2070,7 @@ export type StoreUpdateWithoutProductsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -1186,15 +2081,25 @@ export type StoreUpdateWithoutProductsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutProductsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
@@ -1206,6 +2111,7 @@ export type StoreUncheckedUpdateWithoutProductsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -1216,15 +2122,385 @@ export type StoreUncheckedUpdateWithoutProductsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
-export type StoreCreateWithoutInventoriesInput = {
+export type StoreCreateWithoutStockCountsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutStockCountsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutStockCountsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutStockCountsInput, Prisma.StoreUncheckedCreateWithoutStockCountsInput>
+}
+
+export type StoreUpsertWithoutStockCountsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutStockCountsInput, Prisma.StoreUncheckedUpdateWithoutStockCountsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutStockCountsInput, Prisma.StoreUncheckedCreateWithoutStockCountsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutStockCountsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutStockCountsInput, Prisma.StoreUncheckedUpdateWithoutStockCountsInput>
+}
+
+export type StoreUpdateWithoutStockCountsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutStockCountsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutCampaignsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutCampaignsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutCampaignsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCampaignsInput, Prisma.StoreUncheckedCreateWithoutCampaignsInput>
+}
+
+export type StoreUpsertWithoutCampaignsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutCampaignsInput, Prisma.StoreUncheckedUpdateWithoutCampaignsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutCampaignsInput, Prisma.StoreUncheckedCreateWithoutCampaignsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutCampaignsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutCampaignsInput, Prisma.StoreUncheckedUpdateWithoutCampaignsInput>
+}
+
+export type StoreUpdateWithoutCampaignsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutCampaignsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutInventoriesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -1236,6 +2512,7 @@ export type StoreCreateWithoutInventoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -1246,15 +2523,25 @@ export type StoreCreateWithoutInventoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutInventoriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -1266,6 +2553,7 @@ export type StoreUncheckedCreateWithoutInventoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -1276,6 +2564,8 @@ export type StoreUncheckedCreateWithoutInventoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutInventoriesInput = {
@@ -1295,12 +2585,20 @@ export type StoreUpdateToOneWithWhereWithoutInventoriesInput = {
 }
 
 export type StoreUpdateWithoutInventoriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -1312,6 +2610,7 @@ export type StoreUpdateWithoutInventoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -1322,15 +2621,25 @@ export type StoreUpdateWithoutInventoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutInventoriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -1342,6 +2651,7 @@ export type StoreUncheckedUpdateWithoutInventoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -1352,15 +2662,25 @@ export type StoreUncheckedUpdateWithoutInventoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutProductBarcodesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -1372,6 +2692,7 @@ export type StoreCreateWithoutProductBarcodesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -1382,15 +2703,25 @@ export type StoreCreateWithoutProductBarcodesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutProductBarcodesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -1402,6 +2733,7 @@ export type StoreUncheckedCreateWithoutProductBarcodesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -1412,6 +2744,8 @@ export type StoreUncheckedCreateWithoutProductBarcodesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutProductBarcodesInput = {
@@ -1431,12 +2765,20 @@ export type StoreUpdateToOneWithWhereWithoutProductBarcodesInput = {
 }
 
 export type StoreUpdateWithoutProductBarcodesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -1448,6 +2790,7 @@ export type StoreUpdateWithoutProductBarcodesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -1458,15 +2801,25 @@ export type StoreUpdateWithoutProductBarcodesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -1478,6 +2831,7 @@ export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -1488,15 +2842,205 @@ export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
-export type StoreCreateWithoutStockMovementsInput = {
+export type StoreCreateWithoutProductPackagesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutProductPackagesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutProductPackagesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutProductPackagesInput, Prisma.StoreUncheckedCreateWithoutProductPackagesInput>
+}
+
+export type StoreUpsertWithoutProductPackagesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutProductPackagesInput, Prisma.StoreUncheckedUpdateWithoutProductPackagesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutProductPackagesInput, Prisma.StoreUncheckedCreateWithoutProductPackagesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutProductPackagesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutProductPackagesInput, Prisma.StoreUncheckedUpdateWithoutProductPackagesInput>
+}
+
+export type StoreUpdateWithoutProductPackagesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutProductPackagesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutStockMovementsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -1508,6 +3052,7 @@ export type StoreCreateWithoutStockMovementsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -1518,15 +3063,25 @@ export type StoreCreateWithoutStockMovementsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutStockMovementsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -1538,6 +3093,7 @@ export type StoreUncheckedCreateWithoutStockMovementsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -1548,6 +3104,8 @@ export type StoreUncheckedCreateWithoutStockMovementsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutStockMovementsInput = {
@@ -1567,12 +3125,20 @@ export type StoreUpdateToOneWithWhereWithoutStockMovementsInput = {
 }
 
 export type StoreUpdateWithoutStockMovementsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -1584,6 +3150,7 @@ export type StoreUpdateWithoutStockMovementsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -1594,15 +3161,25 @@ export type StoreUpdateWithoutStockMovementsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutStockMovementsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -1614,6 +3191,7 @@ export type StoreUncheckedUpdateWithoutStockMovementsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -1624,15 +3202,385 @@ export type StoreUncheckedUpdateWithoutStockMovementsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
-export type StoreCreateWithoutSalesInput = {
+export type StoreCreateWithoutLotTrackingInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutLotTrackingInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutLotTrackingInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutLotTrackingInput, Prisma.StoreUncheckedCreateWithoutLotTrackingInput>
+}
+
+export type StoreUpsertWithoutLotTrackingInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutLotTrackingInput, Prisma.StoreUncheckedUpdateWithoutLotTrackingInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutLotTrackingInput, Prisma.StoreUncheckedCreateWithoutLotTrackingInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutLotTrackingInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutLotTrackingInput, Prisma.StoreUncheckedUpdateWithoutLotTrackingInput>
+}
+
+export type StoreUpdateWithoutLotTrackingInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutLotTrackingInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutInventoryLotsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutInventoryLotsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutInventoryLotsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutInventoryLotsInput, Prisma.StoreUncheckedCreateWithoutInventoryLotsInput>
+}
+
+export type StoreUpsertWithoutInventoryLotsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutInventoryLotsInput, Prisma.StoreUncheckedUpdateWithoutInventoryLotsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutInventoryLotsInput, Prisma.StoreUncheckedCreateWithoutInventoryLotsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutInventoryLotsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutInventoryLotsInput, Prisma.StoreUncheckedUpdateWithoutInventoryLotsInput>
+}
+
+export type StoreUpdateWithoutInventoryLotsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutInventoryLotsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutSalesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -1644,6 +3592,7 @@ export type StoreCreateWithoutSalesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -1654,15 +3603,25 @@ export type StoreCreateWithoutSalesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSalesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -1674,6 +3633,7 @@ export type StoreUncheckedCreateWithoutSalesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -1684,6 +3644,8 @@ export type StoreUncheckedCreateWithoutSalesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSalesInput = {
@@ -1703,12 +3665,20 @@ export type StoreUpdateToOneWithWhereWithoutSalesInput = {
 }
 
 export type StoreUpdateWithoutSalesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -1720,6 +3690,7 @@ export type StoreUpdateWithoutSalesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -1730,15 +3701,25 @@ export type StoreUpdateWithoutSalesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSalesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -1750,6 +3731,7 @@ export type StoreUncheckedUpdateWithoutSalesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -1760,15 +3742,25 @@ export type StoreUncheckedUpdateWithoutSalesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSalePaymentsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -1781,6 +3773,7 @@ export type StoreCreateWithoutSalePaymentsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -1790,15 +3783,25 @@ export type StoreCreateWithoutSalePaymentsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSalePaymentsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -1811,6 +3814,7 @@ export type StoreUncheckedCreateWithoutSalePaymentsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -1820,6 +3824,8 @@ export type StoreUncheckedCreateWithoutSalePaymentsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSalePaymentsInput = {
@@ -1839,12 +3845,20 @@ export type StoreUpdateToOneWithWhereWithoutSalePaymentsInput = {
 }
 
 export type StoreUpdateWithoutSalePaymentsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -1857,6 +3871,7 @@ export type StoreUpdateWithoutSalePaymentsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -1866,15 +3881,25 @@ export type StoreUpdateWithoutSalePaymentsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSalePaymentsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -1887,6 +3912,7 @@ export type StoreUncheckedUpdateWithoutSalePaymentsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -1896,15 +3922,25 @@ export type StoreUncheckedUpdateWithoutSalePaymentsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSaleReturnsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -1917,6 +3953,7 @@ export type StoreCreateWithoutSaleReturnsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -1926,15 +3963,25 @@ export type StoreCreateWithoutSaleReturnsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSaleReturnsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -1947,6 +3994,7 @@ export type StoreUncheckedCreateWithoutSaleReturnsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -1956,6 +4004,8 @@ export type StoreUncheckedCreateWithoutSaleReturnsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSaleReturnsInput = {
@@ -1975,12 +4025,20 @@ export type StoreUpdateToOneWithWhereWithoutSaleReturnsInput = {
 }
 
 export type StoreUpdateWithoutSaleReturnsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -1993,6 +4051,7 @@ export type StoreUpdateWithoutSaleReturnsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -2002,15 +4061,25 @@ export type StoreUpdateWithoutSaleReturnsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSaleReturnsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -2023,6 +4092,7 @@ export type StoreUncheckedUpdateWithoutSaleReturnsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -2032,15 +4102,25 @@ export type StoreUncheckedUpdateWithoutSaleReturnsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSaleReturnPaymentsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -2053,6 +4133,7 @@ export type StoreCreateWithoutSaleReturnPaymentsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -2062,15 +4143,25 @@ export type StoreCreateWithoutSaleReturnPaymentsInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSaleReturnPaymentsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -2083,6 +4174,7 @@ export type StoreUncheckedCreateWithoutSaleReturnPaymentsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -2092,6 +4184,8 @@ export type StoreUncheckedCreateWithoutSaleReturnPaymentsInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSaleReturnPaymentsInput = {
@@ -2111,12 +4205,20 @@ export type StoreUpdateToOneWithWhereWithoutSaleReturnPaymentsInput = {
 }
 
 export type StoreUpdateWithoutSaleReturnPaymentsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -2129,6 +4231,7 @@ export type StoreUpdateWithoutSaleReturnPaymentsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -2138,15 +4241,25 @@ export type StoreUpdateWithoutSaleReturnPaymentsInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSaleReturnPaymentsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -2159,6 +4272,7 @@ export type StoreUncheckedUpdateWithoutSaleReturnPaymentsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -2168,15 +4282,25 @@ export type StoreUncheckedUpdateWithoutSaleReturnPaymentsInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutAuditEventsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -2188,6 +4312,7 @@ export type StoreCreateWithoutAuditEventsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -2198,15 +4323,25 @@ export type StoreCreateWithoutAuditEventsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutAuditEventsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -2218,6 +4353,7 @@ export type StoreUncheckedCreateWithoutAuditEventsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -2228,6 +4364,8 @@ export type StoreUncheckedCreateWithoutAuditEventsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutAuditEventsInput = {
@@ -2247,12 +4385,20 @@ export type StoreUpdateToOneWithWhereWithoutAuditEventsInput = {
 }
 
 export type StoreUpdateWithoutAuditEventsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -2264,6 +4410,7 @@ export type StoreUpdateWithoutAuditEventsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -2274,15 +4421,25 @@ export type StoreUpdateWithoutAuditEventsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutAuditEventsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -2294,6 +4451,7 @@ export type StoreUncheckedUpdateWithoutAuditEventsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -2304,15 +4462,25 @@ export type StoreUncheckedUpdateWithoutAuditEventsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCustomersInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -2324,6 +4492,7 @@ export type StoreCreateWithoutCustomersInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -2334,15 +4503,25 @@ export type StoreCreateWithoutCustomersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCustomersInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -2354,6 +4533,7 @@ export type StoreUncheckedCreateWithoutCustomersInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -2364,6 +4544,8 @@ export type StoreUncheckedCreateWithoutCustomersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCustomersInput = {
@@ -2383,12 +4565,20 @@ export type StoreUpdateToOneWithWhereWithoutCustomersInput = {
 }
 
 export type StoreUpdateWithoutCustomersInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -2400,6 +4590,7 @@ export type StoreUpdateWithoutCustomersInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -2410,15 +4601,25 @@ export type StoreUpdateWithoutCustomersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCustomersInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -2430,6 +4631,7 @@ export type StoreUncheckedUpdateWithoutCustomersInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -2440,15 +4642,25 @@ export type StoreUncheckedUpdateWithoutCustomersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCustomerLedgerEntriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -2460,6 +4672,7 @@ export type StoreCreateWithoutCustomerLedgerEntriesInput = {
   customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -2470,15 +4683,25 @@ export type StoreCreateWithoutCustomerLedgerEntriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCustomerLedgerEntriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -2490,6 +4713,7 @@ export type StoreUncheckedCreateWithoutCustomerLedgerEntriesInput = {
   customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -2500,6 +4724,8 @@ export type StoreUncheckedCreateWithoutCustomerLedgerEntriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCustomerLedgerEntriesInput = {
@@ -2519,12 +4745,20 @@ export type StoreUpdateToOneWithWhereWithoutCustomerLedgerEntriesInput = {
 }
 
 export type StoreUpdateWithoutCustomerLedgerEntriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -2536,6 +4770,7 @@ export type StoreUpdateWithoutCustomerLedgerEntriesInput = {
   customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -2546,15 +4781,25 @@ export type StoreUpdateWithoutCustomerLedgerEntriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -2566,6 +4811,7 @@ export type StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
   customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -2576,15 +4822,25 @@ export type StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSuppliersInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -2596,6 +4852,7 @@ export type StoreCreateWithoutSuppliersInput = {
   customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -2606,15 +4863,25 @@ export type StoreCreateWithoutSuppliersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSuppliersInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -2626,6 +4893,7 @@ export type StoreUncheckedCreateWithoutSuppliersInput = {
   customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -2636,6 +4904,8 @@ export type StoreUncheckedCreateWithoutSuppliersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSuppliersInput = {
@@ -2655,12 +4925,20 @@ export type StoreUpdateToOneWithWhereWithoutSuppliersInput = {
 }
 
 export type StoreUpdateWithoutSuppliersInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -2672,6 +4950,7 @@ export type StoreUpdateWithoutSuppliersInput = {
   customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -2682,15 +4961,25 @@ export type StoreUpdateWithoutSuppliersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSuppliersInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -2702,6 +4991,7 @@ export type StoreUncheckedUpdateWithoutSuppliersInput = {
   customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -2712,15 +5002,25 @@ export type StoreUncheckedUpdateWithoutSuppliersInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
-export type StoreCreateWithoutPurchasesInput = {
+export type StoreCreateWithoutProcurementOrdersInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -2732,6 +5032,7 @@ export type StoreCreateWithoutPurchasesInput = {
   customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -2742,15 +5043,25 @@ export type StoreCreateWithoutPurchasesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
-export type StoreUncheckedCreateWithoutPurchasesInput = {
+export type StoreUncheckedCreateWithoutProcurementOrdersInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -2762,6 +5073,7 @@ export type StoreUncheckedCreateWithoutPurchasesInput = {
   customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -2772,6 +5084,188 @@ export type StoreUncheckedCreateWithoutPurchasesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutProcurementOrdersInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutProcurementOrdersInput, Prisma.StoreUncheckedCreateWithoutProcurementOrdersInput>
+}
+
+export type StoreUpsertWithoutProcurementOrdersInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutProcurementOrdersInput, Prisma.StoreUncheckedUpdateWithoutProcurementOrdersInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutProcurementOrdersInput, Prisma.StoreUncheckedCreateWithoutProcurementOrdersInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutProcurementOrdersInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutProcurementOrdersInput, Prisma.StoreUncheckedUpdateWithoutProcurementOrdersInput>
+}
+
+export type StoreUpdateWithoutProcurementOrdersInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutProcurementOrdersInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutPurchasesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutPurchasesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutPurchasesInput = {
@@ -2791,12 +5285,20 @@ export type StoreUpdateToOneWithWhereWithoutPurchasesInput = {
 }
 
 export type StoreUpdateWithoutPurchasesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -2808,6 +5310,7 @@ export type StoreUpdateWithoutPurchasesInput = {
   customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -2818,15 +5321,25 @@ export type StoreUpdateWithoutPurchasesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutPurchasesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -2838,6 +5351,7 @@ export type StoreUncheckedUpdateWithoutPurchasesInput = {
   customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -2848,15 +5362,25 @@ export type StoreUncheckedUpdateWithoutPurchasesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSupplierLedgerEntriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -2869,6 +5393,7 @@ export type StoreCreateWithoutSupplierLedgerEntriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
   expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
@@ -2878,15 +5403,25 @@ export type StoreCreateWithoutSupplierLedgerEntriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSupplierLedgerEntriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -2899,6 +5434,7 @@ export type StoreUncheckedCreateWithoutSupplierLedgerEntriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
@@ -2908,6 +5444,8 @@ export type StoreUncheckedCreateWithoutSupplierLedgerEntriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSupplierLedgerEntriesInput = {
@@ -2927,12 +5465,20 @@ export type StoreUpdateToOneWithWhereWithoutSupplierLedgerEntriesInput = {
 }
 
 export type StoreUpdateWithoutSupplierLedgerEntriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -2945,6 +5491,7 @@ export type StoreUpdateWithoutSupplierLedgerEntriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
@@ -2954,15 +5501,25 @@ export type StoreUpdateWithoutSupplierLedgerEntriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -2975,6 +5532,7 @@ export type StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
@@ -2984,15 +5542,25 @@ export type StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCashSessionsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -3005,6 +5573,7 @@ export type StoreCreateWithoutCashSessionsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
   expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
@@ -3014,15 +5583,25 @@ export type StoreCreateWithoutCashSessionsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCashSessionsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -3035,6 +5614,7 @@ export type StoreUncheckedCreateWithoutCashSessionsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
@@ -3044,6 +5624,8 @@ export type StoreUncheckedCreateWithoutCashSessionsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCashSessionsInput = {
@@ -3063,12 +5645,20 @@ export type StoreUpdateToOneWithWhereWithoutCashSessionsInput = {
 }
 
 export type StoreUpdateWithoutCashSessionsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -3081,6 +5671,7 @@ export type StoreUpdateWithoutCashSessionsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
@@ -3090,15 +5681,25 @@ export type StoreUpdateWithoutCashSessionsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCashSessionsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -3111,6 +5712,7 @@ export type StoreUncheckedUpdateWithoutCashSessionsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
@@ -3120,15 +5722,25 @@ export type StoreUncheckedUpdateWithoutCashSessionsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutCashMovementsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -3141,6 +5753,7 @@ export type StoreCreateWithoutCashMovementsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
@@ -3150,15 +5763,25 @@ export type StoreCreateWithoutCashMovementsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCashMovementsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -3171,6 +5794,7 @@ export type StoreUncheckedCreateWithoutCashMovementsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
@@ -3180,6 +5804,8 @@ export type StoreUncheckedCreateWithoutCashMovementsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCashMovementsInput = {
@@ -3199,12 +5825,20 @@ export type StoreUpdateToOneWithWhereWithoutCashMovementsInput = {
 }
 
 export type StoreUpdateWithoutCashMovementsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -3217,6 +5851,7 @@ export type StoreUpdateWithoutCashMovementsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
@@ -3226,15 +5861,25 @@ export type StoreUpdateWithoutCashMovementsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCashMovementsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -3247,6 +5892,7 @@ export type StoreUncheckedUpdateWithoutCashMovementsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
@@ -3256,15 +5902,25 @@ export type StoreUncheckedUpdateWithoutCashMovementsInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutExpenseCategoriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -3277,6 +5933,7 @@ export type StoreCreateWithoutExpenseCategoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -3286,15 +5943,25 @@ export type StoreCreateWithoutExpenseCategoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutExpenseCategoriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -3307,6 +5974,7 @@ export type StoreUncheckedCreateWithoutExpenseCategoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -3316,6 +5984,8 @@ export type StoreUncheckedCreateWithoutExpenseCategoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutExpenseCategoriesInput = {
@@ -3335,12 +6005,20 @@ export type StoreUpdateToOneWithWhereWithoutExpenseCategoriesInput = {
 }
 
 export type StoreUpdateWithoutExpenseCategoriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -3353,6 +6031,7 @@ export type StoreUpdateWithoutExpenseCategoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -3362,15 +6041,25 @@ export type StoreUpdateWithoutExpenseCategoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutExpenseCategoriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -3383,6 +6072,7 @@ export type StoreUncheckedUpdateWithoutExpenseCategoriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -3392,15 +6082,24 @@ export type StoreUncheckedUpdateWithoutExpenseCategoriesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
-export type StoreCreateWithoutExpensesInput = {
+export type StoreCreateWithoutMonthlyPlansInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -3413,24 +6112,35 @@ export type StoreCreateWithoutExpensesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
   expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
   saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
-export type StoreUncheckedCreateWithoutExpensesInput = {
+export type StoreUncheckedCreateWithoutMonthlyPlansInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -3443,6 +6153,188 @@ export type StoreUncheckedCreateWithoutExpensesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutMonthlyPlansInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutMonthlyPlansInput, Prisma.StoreUncheckedCreateWithoutMonthlyPlansInput>
+}
+
+export type StoreUpsertWithoutMonthlyPlansInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutMonthlyPlansInput, Prisma.StoreUncheckedUpdateWithoutMonthlyPlansInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutMonthlyPlansInput, Prisma.StoreUncheckedCreateWithoutMonthlyPlansInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutMonthlyPlansInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutMonthlyPlansInput, Prisma.StoreUncheckedUpdateWithoutMonthlyPlansInput>
+}
+
+export type StoreUpdateWithoutMonthlyPlansInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutMonthlyPlansInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutExpensesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutExpensesInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -3452,6 +6344,8 @@ export type StoreUncheckedCreateWithoutExpensesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutExpensesInput = {
@@ -3471,12 +6365,20 @@ export type StoreUpdateToOneWithWhereWithoutExpensesInput = {
 }
 
 export type StoreUpdateWithoutExpensesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -3489,6 +6391,7 @@ export type StoreUpdateWithoutExpensesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -3498,15 +6401,25 @@ export type StoreUpdateWithoutExpensesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutExpensesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -3519,6 +6432,7 @@ export type StoreUncheckedUpdateWithoutExpensesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -3528,15 +6442,25 @@ export type StoreUncheckedUpdateWithoutExpensesInput = {
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutAccountsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -3549,6 +6473,7 @@ export type StoreCreateWithoutAccountsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -3558,15 +6483,25 @@ export type StoreCreateWithoutAccountsInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutAccountsInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -3579,6 +6514,7 @@ export type StoreUncheckedCreateWithoutAccountsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -3588,6 +6524,8 @@ export type StoreUncheckedCreateWithoutAccountsInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutAccountsInput = {
@@ -3607,12 +6545,20 @@ export type StoreUpdateToOneWithWhereWithoutAccountsInput = {
 }
 
 export type StoreUpdateWithoutAccountsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -3625,6 +6571,7 @@ export type StoreUpdateWithoutAccountsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -3634,15 +6581,25 @@ export type StoreUpdateWithoutAccountsInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutAccountsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -3655,6 +6612,7 @@ export type StoreUncheckedUpdateWithoutAccountsInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -3664,15 +6622,25 @@ export type StoreUncheckedUpdateWithoutAccountsInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutJournalEntriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
   users?: Prisma.UserCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductCreateNestedManyWithoutStoreInput
@@ -3685,6 +6653,7 @@ export type StoreCreateWithoutJournalEntriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
@@ -3694,15 +6663,25 @@ export type StoreCreateWithoutJournalEntriesInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutJournalEntriesInput = {
+  privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
   categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
@@ -3715,6 +6694,7 @@ export type StoreUncheckedCreateWithoutJournalEntriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
   cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
@@ -3724,6 +6704,8 @@ export type StoreUncheckedCreateWithoutJournalEntriesInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
   accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutJournalEntriesInput = {
@@ -3743,12 +6725,20 @@ export type StoreUpdateToOneWithWhereWithoutJournalEntriesInput = {
 }
 
 export type StoreUpdateWithoutJournalEntriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
@@ -3761,6 +6751,7 @@ export type StoreUpdateWithoutJournalEntriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
@@ -3770,15 +6761,25 @@ export type StoreUpdateWithoutJournalEntriesInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutJournalEntriesInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
   categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
@@ -3791,6 +6792,7 @@ export type StoreUncheckedUpdateWithoutJournalEntriesInput = {
   customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
   supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
   cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
@@ -3800,6 +6802,8 @@ export type StoreUncheckedUpdateWithoutJournalEntriesInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
   saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
   accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 
@@ -3808,6 +6812,12 @@ export type StoreUncheckedUpdateWithoutJournalEntriesInput = {
  */
 
 export type StoreCountOutputType = {
+  monthlyPlans: number
+  campaigns: number
+  lotTracking: number
+  inventoryLots: number
+  productPackages: number
+  stockCounts: number
   users: number
   categories: number
   products: number
@@ -3820,6 +6830,7 @@ export type StoreCountOutputType = {
   customerLedgerEntries: number
   suppliers: number
   purchases: number
+  procurementOrders: number
   supplierLedgerEntries: number
   cashSessions: number
   cashMovements: number
@@ -3830,9 +6841,17 @@ export type StoreCountOutputType = {
   saleReturnPayments: number
   accounts: number
   journalEntries: number
+  posDevices: number
+  offlineReceipts: number
 }
 
 export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  monthlyPlans?: boolean | StoreCountOutputTypeCountMonthlyPlansArgs
+  campaigns?: boolean | StoreCountOutputTypeCountCampaignsArgs
+  lotTracking?: boolean | StoreCountOutputTypeCountLotTrackingArgs
+  inventoryLots?: boolean | StoreCountOutputTypeCountInventoryLotsArgs
+  productPackages?: boolean | StoreCountOutputTypeCountProductPackagesArgs
+  stockCounts?: boolean | StoreCountOutputTypeCountStockCountsArgs
   users?: boolean | StoreCountOutputTypeCountUsersArgs
   categories?: boolean | StoreCountOutputTypeCountCategoriesArgs
   products?: boolean | StoreCountOutputTypeCountProductsArgs
@@ -3845,6 +6864,7 @@ export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   customerLedgerEntries?: boolean | StoreCountOutputTypeCountCustomerLedgerEntriesArgs
   suppliers?: boolean | StoreCountOutputTypeCountSuppliersArgs
   purchases?: boolean | StoreCountOutputTypeCountPurchasesArgs
+  procurementOrders?: boolean | StoreCountOutputTypeCountProcurementOrdersArgs
   supplierLedgerEntries?: boolean | StoreCountOutputTypeCountSupplierLedgerEntriesArgs
   cashSessions?: boolean | StoreCountOutputTypeCountCashSessionsArgs
   cashMovements?: boolean | StoreCountOutputTypeCountCashMovementsArgs
@@ -3855,6 +6875,8 @@ export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   saleReturnPayments?: boolean | StoreCountOutputTypeCountSaleReturnPaymentsArgs
   accounts?: boolean | StoreCountOutputTypeCountAccountsArgs
   journalEntries?: boolean | StoreCountOutputTypeCountJournalEntriesArgs
+  posDevices?: boolean | StoreCountOutputTypeCountPosDevicesArgs
+  offlineReceipts?: boolean | StoreCountOutputTypeCountOfflineReceiptsArgs
 }
 
 /**
@@ -3865,6 +6887,48 @@ export type StoreCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extens
    * Select specific fields to fetch from the StoreCountOutputType
    */
   select?: Prisma.StoreCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountMonthlyPlansArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MonthlyPlanWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountCampaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CampaignWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountLotTrackingArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProductLotTrackingWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountInventoryLotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.InventoryLotWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountProductPackagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProductPackageWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountStockCountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StockCountWhereInput
 }
 
 /**
@@ -3954,6 +7018,13 @@ export type StoreCountOutputTypeCountPurchasesArgs<ExtArgs extends runtime.Types
 /**
  * StoreCountOutputType without action
  */
+export type StoreCountOutputTypeCountProcurementOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProcurementOrderWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
 export type StoreCountOutputTypeCountSupplierLedgerEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.SupplierLedgerEntryWhereInput
 }
@@ -4021,14 +7092,36 @@ export type StoreCountOutputTypeCountJournalEntriesArgs<ExtArgs extends runtime.
   where?: Prisma.JournalEntryWhereInput
 }
 
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountPosDevicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PosDeviceWhereInput
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountOfflineReceiptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OfflineReceiptWhereInput
+}
+
 
 export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  privacyPasswordHash?: boolean
   accountingStatus?: boolean
   accountingActivatedAt?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  monthlyPlans?: boolean | Prisma.Store$monthlyPlansArgs<ExtArgs>
+  campaigns?: boolean | Prisma.Store$campaignsArgs<ExtArgs>
+  lotTracking?: boolean | Prisma.Store$lotTrackingArgs<ExtArgs>
+  inventoryLots?: boolean | Prisma.Store$inventoryLotsArgs<ExtArgs>
+  productPackages?: boolean | Prisma.Store$productPackagesArgs<ExtArgs>
+  stockCounts?: boolean | Prisma.Store$stockCountsArgs<ExtArgs>
+  posFavorites?: boolean | Prisma.Store$posFavoritesArgs<ExtArgs>
   users?: boolean | Prisma.Store$usersArgs<ExtArgs>
   categories?: boolean | Prisma.Store$categoriesArgs<ExtArgs>
   products?: boolean | Prisma.Store$productsArgs<ExtArgs>
@@ -4041,6 +7134,7 @@ export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   customerLedgerEntries?: boolean | Prisma.Store$customerLedgerEntriesArgs<ExtArgs>
   suppliers?: boolean | Prisma.Store$suppliersArgs<ExtArgs>
   purchases?: boolean | Prisma.Store$purchasesArgs<ExtArgs>
+  procurementOrders?: boolean | Prisma.Store$procurementOrdersArgs<ExtArgs>
   supplierLedgerEntries?: boolean | Prisma.Store$supplierLedgerEntriesArgs<ExtArgs>
   cashSessions?: boolean | Prisma.Store$cashSessionsArgs<ExtArgs>
   cashMovements?: boolean | Prisma.Store$cashMovementsArgs<ExtArgs>
@@ -4051,10 +7145,13 @@ export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   saleReturnPayments?: boolean | Prisma.Store$saleReturnPaymentsArgs<ExtArgs>
   accounts?: boolean | Prisma.Store$accountsArgs<ExtArgs>
   journalEntries?: boolean | Prisma.Store$journalEntriesArgs<ExtArgs>
+  posDevices?: boolean | Prisma.Store$posDevicesArgs<ExtArgs>
+  offlineReceipts?: boolean | Prisma.Store$offlineReceiptsArgs<ExtArgs>
   _count?: boolean | Prisma.StoreCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["store"]>
 
 export type StoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  privacyPasswordHash?: boolean
   accountingStatus?: boolean
   accountingActivatedAt?: boolean
   id?: boolean
@@ -4064,6 +7161,7 @@ export type StoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 }, ExtArgs["result"]["store"]>
 
 export type StoreSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  privacyPasswordHash?: boolean
   accountingStatus?: boolean
   accountingActivatedAt?: boolean
   id?: boolean
@@ -4073,6 +7171,7 @@ export type StoreSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 }, ExtArgs["result"]["store"]>
 
 export type StoreSelectScalar = {
+  privacyPasswordHash?: boolean
   accountingStatus?: boolean
   accountingActivatedAt?: boolean
   id?: boolean
@@ -4081,8 +7180,15 @@ export type StoreSelectScalar = {
   updatedAt?: boolean
 }
 
-export type StoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"accountingStatus" | "accountingActivatedAt" | "id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["store"]>
+export type StoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"privacyPasswordHash" | "accountingStatus" | "accountingActivatedAt" | "id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["store"]>
 export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  monthlyPlans?: boolean | Prisma.Store$monthlyPlansArgs<ExtArgs>
+  campaigns?: boolean | Prisma.Store$campaignsArgs<ExtArgs>
+  lotTracking?: boolean | Prisma.Store$lotTrackingArgs<ExtArgs>
+  inventoryLots?: boolean | Prisma.Store$inventoryLotsArgs<ExtArgs>
+  productPackages?: boolean | Prisma.Store$productPackagesArgs<ExtArgs>
+  stockCounts?: boolean | Prisma.Store$stockCountsArgs<ExtArgs>
+  posFavorites?: boolean | Prisma.Store$posFavoritesArgs<ExtArgs>
   users?: boolean | Prisma.Store$usersArgs<ExtArgs>
   categories?: boolean | Prisma.Store$categoriesArgs<ExtArgs>
   products?: boolean | Prisma.Store$productsArgs<ExtArgs>
@@ -4095,6 +7201,7 @@ export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   customerLedgerEntries?: boolean | Prisma.Store$customerLedgerEntriesArgs<ExtArgs>
   suppliers?: boolean | Prisma.Store$suppliersArgs<ExtArgs>
   purchases?: boolean | Prisma.Store$purchasesArgs<ExtArgs>
+  procurementOrders?: boolean | Prisma.Store$procurementOrdersArgs<ExtArgs>
   supplierLedgerEntries?: boolean | Prisma.Store$supplierLedgerEntriesArgs<ExtArgs>
   cashSessions?: boolean | Prisma.Store$cashSessionsArgs<ExtArgs>
   cashMovements?: boolean | Prisma.Store$cashMovementsArgs<ExtArgs>
@@ -4105,6 +7212,8 @@ export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   saleReturnPayments?: boolean | Prisma.Store$saleReturnPaymentsArgs<ExtArgs>
   accounts?: boolean | Prisma.Store$accountsArgs<ExtArgs>
   journalEntries?: boolean | Prisma.Store$journalEntriesArgs<ExtArgs>
+  posDevices?: boolean | Prisma.Store$posDevicesArgs<ExtArgs>
+  offlineReceipts?: boolean | Prisma.Store$offlineReceiptsArgs<ExtArgs>
   _count?: boolean | Prisma.StoreCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StoreIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -4113,6 +7222,13 @@ export type StoreIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
 export type $StorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Store"
   objects: {
+    monthlyPlans: Prisma.$MonthlyPlanPayload<ExtArgs>[]
+    campaigns: Prisma.$CampaignPayload<ExtArgs>[]
+    lotTracking: Prisma.$ProductLotTrackingPayload<ExtArgs>[]
+    inventoryLots: Prisma.$InventoryLotPayload<ExtArgs>[]
+    productPackages: Prisma.$ProductPackagePayload<ExtArgs>[]
+    stockCounts: Prisma.$StockCountPayload<ExtArgs>[]
+    posFavorites: Prisma.$PosFavoriteSetPayload<ExtArgs> | null
     users: Prisma.$UserPayload<ExtArgs>[]
     categories: Prisma.$CategoryPayload<ExtArgs>[]
     products: Prisma.$ProductPayload<ExtArgs>[]
@@ -4125,6 +7241,7 @@ export type $StorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     customerLedgerEntries: Prisma.$CustomerLedgerEntryPayload<ExtArgs>[]
     suppliers: Prisma.$SupplierPayload<ExtArgs>[]
     purchases: Prisma.$PurchasePayload<ExtArgs>[]
+    procurementOrders: Prisma.$ProcurementOrderPayload<ExtArgs>[]
     supplierLedgerEntries: Prisma.$SupplierLedgerEntryPayload<ExtArgs>[]
     cashSessions: Prisma.$CashSessionPayload<ExtArgs>[]
     cashMovements: Prisma.$CashMovementPayload<ExtArgs>[]
@@ -4135,8 +7252,11 @@ export type $StorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     saleReturnPayments: Prisma.$SaleReturnPaymentPayload<ExtArgs>[]
     accounts: Prisma.$ChartOfAccountPayload<ExtArgs>[]
     journalEntries: Prisma.$JournalEntryPayload<ExtArgs>[]
+    posDevices: Prisma.$PosDevicePayload<ExtArgs>[]
+    offlineReceipts: Prisma.$OfflineReceiptPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    privacyPasswordHash: string | null
     accountingStatus: $Enums.AccountingStatus
     accountingActivatedAt: Date | null
     id: string
@@ -4226,8 +7346,8 @@ export interface StoreDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    * // Get first 10 Stores
    * const stores = await prisma.store.findMany({ take: 10 })
    * 
-   * // Only select the `accountingActivatedAt`
-   * const storeWithAccountingActivatedAtOnly = await prisma.store.findMany({ select: { accountingActivatedAt: true } })
+   * // Only select the `privacyPasswordHash`
+   * const storeWithPrivacyPasswordHashOnly = await prisma.store.findMany({ select: { privacyPasswordHash: true } })
    * 
    */
   findMany<T extends StoreFindManyArgs>(args?: Prisma.SelectSubset<T, StoreFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -4271,9 +7391,9 @@ export interface StoreDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    *   ]
    * })
    * 
-   * // Create many Stores and only return the `accountingActivatedAt`
-   * const storeWithAccountingActivatedAtOnly = await prisma.store.createManyAndReturn({
-   *   select: { accountingActivatedAt: true },
+   * // Create many Stores and only return the `privacyPasswordHash`
+   * const storeWithPrivacyPasswordHashOnly = await prisma.store.createManyAndReturn({
+   *   select: { privacyPasswordHash: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -4362,9 +7482,9 @@ export interface StoreDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    *   ]
    * })
    * 
-   * // Update zero or more Stores and only return the `accountingActivatedAt`
-   * const storeWithAccountingActivatedAtOnly = await prisma.store.updateManyAndReturn({
-   *   select: { accountingActivatedAt: true },
+   * // Update zero or more Stores and only return the `privacyPasswordHash`
+   * const storeWithPrivacyPasswordHashOnly = await prisma.store.updateManyAndReturn({
+   *   select: { privacyPasswordHash: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -4537,6 +7657,13 @@ readonly fields: StoreFieldRefs;
  */
 export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  monthlyPlans<T extends Prisma.Store$monthlyPlansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$monthlyPlansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MonthlyPlanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  campaigns<T extends Prisma.Store$campaignsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$campaignsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CampaignPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  lotTracking<T extends Prisma.Store$lotTrackingArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$lotTrackingArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductLotTrackingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  inventoryLots<T extends Prisma.Store$inventoryLotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$inventoryLotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InventoryLotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  productPackages<T extends Prisma.Store$productPackagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$productPackagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductPackagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  stockCounts<T extends Prisma.Store$stockCountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$stockCountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockCountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  posFavorites<T extends Prisma.Store$posFavoritesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$posFavoritesArgs<ExtArgs>>): Prisma.Prisma__PosFavoriteSetClient<runtime.Types.Result.GetResult<Prisma.$PosFavoriteSetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   users<T extends Prisma.Store$usersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$usersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   categories<T extends Prisma.Store$categoriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$categoriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   products<T extends Prisma.Store$productsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$productsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -4549,6 +7676,7 @@ export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Ty
   customerLedgerEntries<T extends Prisma.Store$customerLedgerEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$customerLedgerEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   suppliers<T extends Prisma.Store$suppliersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$suppliersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SupplierPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   purchases<T extends Prisma.Store$purchasesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$purchasesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  procurementOrders<T extends Prisma.Store$procurementOrdersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$procurementOrdersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProcurementOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   supplierLedgerEntries<T extends Prisma.Store$supplierLedgerEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$supplierLedgerEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SupplierLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   cashSessions<T extends Prisma.Store$cashSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$cashSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   cashMovements<T extends Prisma.Store$cashMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$cashMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -4559,6 +7687,8 @@ export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Ty
   saleReturnPayments<T extends Prisma.Store$saleReturnPaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$saleReturnPaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleReturnPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   accounts<T extends Prisma.Store$accountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChartOfAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   journalEntries<T extends Prisma.Store$journalEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$journalEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  posDevices<T extends Prisma.Store$posDevicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$posDevicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PosDevicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  offlineReceipts<T extends Prisma.Store$offlineReceiptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$offlineReceiptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OfflineReceiptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4588,6 +7718,7 @@ export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Ty
  * Fields of the Store model
  */
 export interface StoreFieldRefs {
+  readonly privacyPasswordHash: Prisma.FieldRef<"Store", 'String'>
   readonly accountingStatus: Prisma.FieldRef<"Store", 'AccountingStatus'>
   readonly accountingActivatedAt: Prisma.FieldRef<"Store", 'DateTime'>
   readonly id: Prisma.FieldRef<"Store", 'String'>
@@ -4987,6 +8118,169 @@ export type StoreDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
 }
 
 /**
+ * Store.monthlyPlans
+ */
+export type Store$monthlyPlansArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MonthlyPlan
+   */
+  select?: Prisma.MonthlyPlanSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MonthlyPlan
+   */
+  omit?: Prisma.MonthlyPlanOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MonthlyPlanInclude<ExtArgs> | null
+  where?: Prisma.MonthlyPlanWhereInput
+  orderBy?: Prisma.MonthlyPlanOrderByWithRelationInput | Prisma.MonthlyPlanOrderByWithRelationInput[]
+  cursor?: Prisma.MonthlyPlanWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MonthlyPlanScalarFieldEnum | Prisma.MonthlyPlanScalarFieldEnum[]
+}
+
+/**
+ * Store.campaigns
+ */
+export type Store$campaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Campaign
+   */
+  select?: Prisma.CampaignSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Campaign
+   */
+  omit?: Prisma.CampaignOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CampaignInclude<ExtArgs> | null
+  where?: Prisma.CampaignWhereInput
+  orderBy?: Prisma.CampaignOrderByWithRelationInput | Prisma.CampaignOrderByWithRelationInput[]
+  cursor?: Prisma.CampaignWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CampaignScalarFieldEnum | Prisma.CampaignScalarFieldEnum[]
+}
+
+/**
+ * Store.lotTracking
+ */
+export type Store$lotTrackingArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProductLotTracking
+   */
+  select?: Prisma.ProductLotTrackingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProductLotTracking
+   */
+  omit?: Prisma.ProductLotTrackingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProductLotTrackingInclude<ExtArgs> | null
+  where?: Prisma.ProductLotTrackingWhereInput
+  orderBy?: Prisma.ProductLotTrackingOrderByWithRelationInput | Prisma.ProductLotTrackingOrderByWithRelationInput[]
+  cursor?: Prisma.ProductLotTrackingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProductLotTrackingScalarFieldEnum | Prisma.ProductLotTrackingScalarFieldEnum[]
+}
+
+/**
+ * Store.inventoryLots
+ */
+export type Store$inventoryLotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InventoryLot
+   */
+  select?: Prisma.InventoryLotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InventoryLot
+   */
+  omit?: Prisma.InventoryLotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InventoryLotInclude<ExtArgs> | null
+  where?: Prisma.InventoryLotWhereInput
+  orderBy?: Prisma.InventoryLotOrderByWithRelationInput | Prisma.InventoryLotOrderByWithRelationInput[]
+  cursor?: Prisma.InventoryLotWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.InventoryLotScalarFieldEnum | Prisma.InventoryLotScalarFieldEnum[]
+}
+
+/**
+ * Store.productPackages
+ */
+export type Store$productPackagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProductPackage
+   */
+  select?: Prisma.ProductPackageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProductPackage
+   */
+  omit?: Prisma.ProductPackageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProductPackageInclude<ExtArgs> | null
+  where?: Prisma.ProductPackageWhereInput
+  orderBy?: Prisma.ProductPackageOrderByWithRelationInput | Prisma.ProductPackageOrderByWithRelationInput[]
+  cursor?: Prisma.ProductPackageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProductPackageScalarFieldEnum | Prisma.ProductPackageScalarFieldEnum[]
+}
+
+/**
+ * Store.stockCounts
+ */
+export type Store$stockCountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StockCount
+   */
+  select?: Prisma.StockCountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StockCount
+   */
+  omit?: Prisma.StockCountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StockCountInclude<ExtArgs> | null
+  where?: Prisma.StockCountWhereInput
+  orderBy?: Prisma.StockCountOrderByWithRelationInput | Prisma.StockCountOrderByWithRelationInput[]
+  cursor?: Prisma.StockCountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StockCountScalarFieldEnum | Prisma.StockCountScalarFieldEnum[]
+}
+
+/**
+ * Store.posFavorites
+ */
+export type Store$posFavoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PosFavoriteSet
+   */
+  select?: Prisma.PosFavoriteSetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PosFavoriteSet
+   */
+  omit?: Prisma.PosFavoriteSetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PosFavoriteSetInclude<ExtArgs> | null
+  where?: Prisma.PosFavoriteSetWhereInput
+}
+
+/**
  * Store.users
  */
 export type Store$usersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5275,6 +8569,30 @@ export type Store$purchasesArgs<ExtArgs extends runtime.Types.Extensions.Interna
 }
 
 /**
+ * Store.procurementOrders
+ */
+export type Store$procurementOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProcurementOrder
+   */
+  select?: Prisma.ProcurementOrderSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProcurementOrder
+   */
+  omit?: Prisma.ProcurementOrderOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProcurementOrderInclude<ExtArgs> | null
+  where?: Prisma.ProcurementOrderWhereInput
+  orderBy?: Prisma.ProcurementOrderOrderByWithRelationInput | Prisma.ProcurementOrderOrderByWithRelationInput[]
+  cursor?: Prisma.ProcurementOrderWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProcurementOrderScalarFieldEnum | Prisma.ProcurementOrderScalarFieldEnum[]
+}
+
+/**
  * Store.supplierLedgerEntries
  */
 export type Store$supplierLedgerEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5512,6 +8830,54 @@ export type Store$journalEntriesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.JournalEntryScalarFieldEnum | Prisma.JournalEntryScalarFieldEnum[]
+}
+
+/**
+ * Store.posDevices
+ */
+export type Store$posDevicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PosDevice
+   */
+  select?: Prisma.PosDeviceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PosDevice
+   */
+  omit?: Prisma.PosDeviceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PosDeviceInclude<ExtArgs> | null
+  where?: Prisma.PosDeviceWhereInput
+  orderBy?: Prisma.PosDeviceOrderByWithRelationInput | Prisma.PosDeviceOrderByWithRelationInput[]
+  cursor?: Prisma.PosDeviceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PosDeviceScalarFieldEnum | Prisma.PosDeviceScalarFieldEnum[]
+}
+
+/**
+ * Store.offlineReceipts
+ */
+export type Store$offlineReceiptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OfflineReceipt
+   */
+  select?: Prisma.OfflineReceiptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OfflineReceipt
+   */
+  omit?: Prisma.OfflineReceiptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OfflineReceiptInclude<ExtArgs> | null
+  where?: Prisma.OfflineReceiptWhereInput
+  orderBy?: Prisma.OfflineReceiptOrderByWithRelationInput | Prisma.OfflineReceiptOrderByWithRelationInput[]
+  cursor?: Prisma.OfflineReceiptWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OfflineReceiptScalarFieldEnum | Prisma.OfflineReceiptScalarFieldEnum[]
 }
 
 /**

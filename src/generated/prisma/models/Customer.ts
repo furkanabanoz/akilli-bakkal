@@ -27,14 +27,23 @@ export type AggregateCustomer = {
 }
 
 export type CustomerAvgAggregateOutputType = {
+  creditLimit: runtime.Decimal | null
+  paymentTermDays: number | null
   balance: runtime.Decimal | null
 }
 
 export type CustomerSumAggregateOutputType = {
+  creditLimit: runtime.Decimal | null
+  paymentTermDays: number | null
   balance: runtime.Decimal | null
 }
 
 export type CustomerMinAggregateOutputType = {
+  creditLimit: runtime.Decimal | null
+  creditPolicy: string | null
+  paymentTermDays: number | null
+  creditNote: string | null
+  customerGroup: string | null
   id: string | null
   storeId: string | null
   name: string | null
@@ -47,6 +56,11 @@ export type CustomerMinAggregateOutputType = {
 }
 
 export type CustomerMaxAggregateOutputType = {
+  creditLimit: runtime.Decimal | null
+  creditPolicy: string | null
+  paymentTermDays: number | null
+  creditNote: string | null
+  customerGroup: string | null
   id: string | null
   storeId: string | null
   name: string | null
@@ -59,6 +73,11 @@ export type CustomerMaxAggregateOutputType = {
 }
 
 export type CustomerCountAggregateOutputType = {
+  creditLimit: number
+  creditPolicy: number
+  paymentTermDays: number
+  creditNote: number
+  customerGroup: number
   id: number
   storeId: number
   name: number
@@ -73,14 +92,23 @@ export type CustomerCountAggregateOutputType = {
 
 
 export type CustomerAvgAggregateInputType = {
+  creditLimit?: true
+  paymentTermDays?: true
   balance?: true
 }
 
 export type CustomerSumAggregateInputType = {
+  creditLimit?: true
+  paymentTermDays?: true
   balance?: true
 }
 
 export type CustomerMinAggregateInputType = {
+  creditLimit?: true
+  creditPolicy?: true
+  paymentTermDays?: true
+  creditNote?: true
+  customerGroup?: true
   id?: true
   storeId?: true
   name?: true
@@ -93,6 +121,11 @@ export type CustomerMinAggregateInputType = {
 }
 
 export type CustomerMaxAggregateInputType = {
+  creditLimit?: true
+  creditPolicy?: true
+  paymentTermDays?: true
+  creditNote?: true
+  customerGroup?: true
   id?: true
   storeId?: true
   name?: true
@@ -105,6 +138,11 @@ export type CustomerMaxAggregateInputType = {
 }
 
 export type CustomerCountAggregateInputType = {
+  creditLimit?: true
+  creditPolicy?: true
+  paymentTermDays?: true
+  creditNote?: true
+  customerGroup?: true
   id?: true
   storeId?: true
   name?: true
@@ -204,6 +242,11 @@ export type CustomerGroupByArgs<ExtArgs extends runtime.Types.Extensions.Interna
 }
 
 export type CustomerGroupByOutputType = {
+  creditLimit: runtime.Decimal | null
+  creditPolicy: string
+  paymentTermDays: number | null
+  creditNote: string | null
+  customerGroup: string | null
   id: string
   storeId: string
   name: string
@@ -239,6 +282,11 @@ export type CustomerWhereInput = {
   AND?: Prisma.CustomerWhereInput | Prisma.CustomerWhereInput[]
   OR?: Prisma.CustomerWhereInput[]
   NOT?: Prisma.CustomerWhereInput | Prisma.CustomerWhereInput[]
+  creditLimit?: Prisma.DecimalNullableFilter<"Customer"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFilter<"Customer"> | string
+  paymentTermDays?: Prisma.IntNullableFilter<"Customer"> | number | null
+  creditNote?: Prisma.StringNullableFilter<"Customer"> | string | null
+  customerGroup?: Prisma.StringNullableFilter<"Customer"> | string | null
   id?: Prisma.StringFilter<"Customer"> | string
   storeId?: Prisma.StringFilter<"Customer"> | string
   name?: Prisma.StringFilter<"Customer"> | string
@@ -254,6 +302,11 @@ export type CustomerWhereInput = {
 }
 
 export type CustomerOrderByWithRelationInput = {
+  creditLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  creditPolicy?: Prisma.SortOrder
+  paymentTermDays?: Prisma.SortOrderInput | Prisma.SortOrder
+  creditNote?: Prisma.SortOrderInput | Prisma.SortOrder
+  customerGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   name?: Prisma.SortOrder
@@ -273,6 +326,11 @@ export type CustomerWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.CustomerWhereInput | Prisma.CustomerWhereInput[]
   OR?: Prisma.CustomerWhereInput[]
   NOT?: Prisma.CustomerWhereInput | Prisma.CustomerWhereInput[]
+  creditLimit?: Prisma.DecimalNullableFilter<"Customer"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFilter<"Customer"> | string
+  paymentTermDays?: Prisma.IntNullableFilter<"Customer"> | number | null
+  creditNote?: Prisma.StringNullableFilter<"Customer"> | string | null
+  customerGroup?: Prisma.StringNullableFilter<"Customer"> | string | null
   storeId?: Prisma.StringFilter<"Customer"> | string
   name?: Prisma.StringFilter<"Customer"> | string
   phone?: Prisma.StringNullableFilter<"Customer"> | string | null
@@ -287,6 +345,11 @@ export type CustomerWhereUniqueInput = Prisma.AtLeast<{
 }, "id">
 
 export type CustomerOrderByWithAggregationInput = {
+  creditLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  creditPolicy?: Prisma.SortOrder
+  paymentTermDays?: Prisma.SortOrderInput | Prisma.SortOrder
+  creditNote?: Prisma.SortOrderInput | Prisma.SortOrder
+  customerGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   name?: Prisma.SortOrder
@@ -307,6 +370,11 @@ export type CustomerScalarWhereWithAggregatesInput = {
   AND?: Prisma.CustomerScalarWhereWithAggregatesInput | Prisma.CustomerScalarWhereWithAggregatesInput[]
   OR?: Prisma.CustomerScalarWhereWithAggregatesInput[]
   NOT?: Prisma.CustomerScalarWhereWithAggregatesInput | Prisma.CustomerScalarWhereWithAggregatesInput[]
+  creditLimit?: Prisma.DecimalNullableWithAggregatesFilter<"Customer"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringWithAggregatesFilter<"Customer"> | string
+  paymentTermDays?: Prisma.IntNullableWithAggregatesFilter<"Customer"> | number | null
+  creditNote?: Prisma.StringNullableWithAggregatesFilter<"Customer"> | string | null
+  customerGroup?: Prisma.StringNullableWithAggregatesFilter<"Customer"> | string | null
   id?: Prisma.StringWithAggregatesFilter<"Customer"> | string
   storeId?: Prisma.StringWithAggregatesFilter<"Customer"> | string
   name?: Prisma.StringWithAggregatesFilter<"Customer"> | string
@@ -319,6 +387,11 @@ export type CustomerScalarWhereWithAggregatesInput = {
 }
 
 export type CustomerCreateInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   name: string
   phone?: string | null
@@ -333,6 +406,11 @@ export type CustomerCreateInput = {
 }
 
 export type CustomerUncheckedCreateInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   storeId: string
   name: string
@@ -347,6 +425,11 @@ export type CustomerUncheckedCreateInput = {
 }
 
 export type CustomerUpdateInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -361,6 +444,11 @@ export type CustomerUpdateInput = {
 }
 
 export type CustomerUncheckedUpdateInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
@@ -375,6 +463,11 @@ export type CustomerUncheckedUpdateInput = {
 }
 
 export type CustomerCreateManyInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   storeId: string
   name: string
@@ -387,6 +480,11 @@ export type CustomerCreateManyInput = {
 }
 
 export type CustomerUpdateManyMutationInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -398,6 +496,11 @@ export type CustomerUpdateManyMutationInput = {
 }
 
 export type CustomerUncheckedUpdateManyInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
@@ -425,6 +528,11 @@ export type CustomerNullableScalarRelationFilter = {
 }
 
 export type CustomerCountOrderByAggregateInput = {
+  creditLimit?: Prisma.SortOrder
+  creditPolicy?: Prisma.SortOrder
+  paymentTermDays?: Prisma.SortOrder
+  creditNote?: Prisma.SortOrder
+  customerGroup?: Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   name?: Prisma.SortOrder
@@ -437,10 +545,17 @@ export type CustomerCountOrderByAggregateInput = {
 }
 
 export type CustomerAvgOrderByAggregateInput = {
+  creditLimit?: Prisma.SortOrder
+  paymentTermDays?: Prisma.SortOrder
   balance?: Prisma.SortOrder
 }
 
 export type CustomerMaxOrderByAggregateInput = {
+  creditLimit?: Prisma.SortOrder
+  creditPolicy?: Prisma.SortOrder
+  paymentTermDays?: Prisma.SortOrder
+  creditNote?: Prisma.SortOrder
+  customerGroup?: Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   name?: Prisma.SortOrder
@@ -453,6 +568,11 @@ export type CustomerMaxOrderByAggregateInput = {
 }
 
 export type CustomerMinOrderByAggregateInput = {
+  creditLimit?: Prisma.SortOrder
+  creditPolicy?: Prisma.SortOrder
+  paymentTermDays?: Prisma.SortOrder
+  creditNote?: Prisma.SortOrder
+  customerGroup?: Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   name?: Prisma.SortOrder
@@ -465,6 +585,8 @@ export type CustomerMinOrderByAggregateInput = {
 }
 
 export type CustomerSumOrderByAggregateInput = {
+  creditLimit?: Prisma.SortOrder
+  paymentTermDays?: Prisma.SortOrder
   balance?: Prisma.SortOrder
 }
 
@@ -531,6 +653,14 @@ export type CustomerUpdateOneWithoutSalesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CustomerUpdateToOneWithWhereWithoutSalesInput, Prisma.CustomerUpdateWithoutSalesInput>, Prisma.CustomerUncheckedUpdateWithoutSalesInput>
 }
 
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type CustomerCreateNestedOneWithoutLedgerEntriesInput = {
   create?: Prisma.XOR<Prisma.CustomerCreateWithoutLedgerEntriesInput, Prisma.CustomerUncheckedCreateWithoutLedgerEntriesInput>
   connectOrCreate?: Prisma.CustomerCreateOrConnectWithoutLedgerEntriesInput
@@ -546,6 +676,11 @@ export type CustomerUpdateOneRequiredWithoutLedgerEntriesNestedInput = {
 }
 
 export type CustomerCreateWithoutStoreInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   name: string
   phone?: string | null
@@ -559,6 +694,11 @@ export type CustomerCreateWithoutStoreInput = {
 }
 
 export type CustomerUncheckedCreateWithoutStoreInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   name: string
   phone?: string | null
@@ -601,6 +741,11 @@ export type CustomerScalarWhereInput = {
   AND?: Prisma.CustomerScalarWhereInput | Prisma.CustomerScalarWhereInput[]
   OR?: Prisma.CustomerScalarWhereInput[]
   NOT?: Prisma.CustomerScalarWhereInput | Prisma.CustomerScalarWhereInput[]
+  creditLimit?: Prisma.DecimalNullableFilter<"Customer"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFilter<"Customer"> | string
+  paymentTermDays?: Prisma.IntNullableFilter<"Customer"> | number | null
+  creditNote?: Prisma.StringNullableFilter<"Customer"> | string | null
+  customerGroup?: Prisma.StringNullableFilter<"Customer"> | string | null
   id?: Prisma.StringFilter<"Customer"> | string
   storeId?: Prisma.StringFilter<"Customer"> | string
   name?: Prisma.StringFilter<"Customer"> | string
@@ -613,6 +758,11 @@ export type CustomerScalarWhereInput = {
 }
 
 export type CustomerCreateWithoutSalesInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   name: string
   phone?: string | null
@@ -626,6 +776,11 @@ export type CustomerCreateWithoutSalesInput = {
 }
 
 export type CustomerUncheckedCreateWithoutSalesInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   storeId: string
   name: string
@@ -655,6 +810,11 @@ export type CustomerUpdateToOneWithWhereWithoutSalesInput = {
 }
 
 export type CustomerUpdateWithoutSalesInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -668,6 +828,11 @@ export type CustomerUpdateWithoutSalesInput = {
 }
 
 export type CustomerUncheckedUpdateWithoutSalesInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
@@ -681,6 +846,11 @@ export type CustomerUncheckedUpdateWithoutSalesInput = {
 }
 
 export type CustomerCreateWithoutLedgerEntriesInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   name: string
   phone?: string | null
@@ -694,6 +864,11 @@ export type CustomerCreateWithoutLedgerEntriesInput = {
 }
 
 export type CustomerUncheckedCreateWithoutLedgerEntriesInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   storeId: string
   name: string
@@ -723,6 +898,11 @@ export type CustomerUpdateToOneWithWhereWithoutLedgerEntriesInput = {
 }
 
 export type CustomerUpdateWithoutLedgerEntriesInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -736,6 +916,11 @@ export type CustomerUpdateWithoutLedgerEntriesInput = {
 }
 
 export type CustomerUncheckedUpdateWithoutLedgerEntriesInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
@@ -749,6 +934,11 @@ export type CustomerUncheckedUpdateWithoutLedgerEntriesInput = {
 }
 
 export type CustomerCreateManyStoreInput = {
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: string
+  paymentTermDays?: number | null
+  creditNote?: string | null
+  customerGroup?: string | null
   id?: string
   name: string
   phone?: string | null
@@ -760,6 +950,11 @@ export type CustomerCreateManyStoreInput = {
 }
 
 export type CustomerUpdateWithoutStoreInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -773,6 +968,11 @@ export type CustomerUpdateWithoutStoreInput = {
 }
 
 export type CustomerUncheckedUpdateWithoutStoreInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -786,6 +986,11 @@ export type CustomerUncheckedUpdateWithoutStoreInput = {
 }
 
 export type CustomerUncheckedUpdateManyWithoutStoreInput = {
+  creditLimit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  creditPolicy?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentTermDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creditNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -837,6 +1042,11 @@ export type CustomerCountOutputTypeCountLedgerEntriesArgs<ExtArgs extends runtim
 
 
 export type CustomerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  creditLimit?: boolean
+  creditPolicy?: boolean
+  paymentTermDays?: boolean
+  creditNote?: boolean
+  customerGroup?: boolean
   id?: boolean
   storeId?: boolean
   name?: boolean
@@ -853,6 +1063,11 @@ export type CustomerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
 }, ExtArgs["result"]["customer"]>
 
 export type CustomerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  creditLimit?: boolean
+  creditPolicy?: boolean
+  paymentTermDays?: boolean
+  creditNote?: boolean
+  customerGroup?: boolean
   id?: boolean
   storeId?: boolean
   name?: boolean
@@ -866,6 +1081,11 @@ export type CustomerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
 }, ExtArgs["result"]["customer"]>
 
 export type CustomerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  creditLimit?: boolean
+  creditPolicy?: boolean
+  paymentTermDays?: boolean
+  creditNote?: boolean
+  customerGroup?: boolean
   id?: boolean
   storeId?: boolean
   name?: boolean
@@ -879,6 +1099,11 @@ export type CustomerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
 }, ExtArgs["result"]["customer"]>
 
 export type CustomerSelectScalar = {
+  creditLimit?: boolean
+  creditPolicy?: boolean
+  paymentTermDays?: boolean
+  creditNote?: boolean
+  customerGroup?: boolean
   id?: boolean
   storeId?: boolean
   name?: boolean
@@ -890,7 +1115,7 @@ export type CustomerSelectScalar = {
   updatedAt?: boolean
 }
 
-export type CustomerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storeId" | "name" | "phone" | "email" | "active" | "balance" | "createdAt" | "updatedAt", ExtArgs["result"]["customer"]>
+export type CustomerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"creditLimit" | "creditPolicy" | "paymentTermDays" | "creditNote" | "customerGroup" | "id" | "storeId" | "name" | "phone" | "email" | "active" | "balance" | "createdAt" | "updatedAt", ExtArgs["result"]["customer"]>
 export type CustomerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   sales?: boolean | Prisma.Customer$salesArgs<ExtArgs>
@@ -912,6 +1137,11 @@ export type $CustomerPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     ledgerEntries: Prisma.$CustomerLedgerEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    creditLimit: runtime.Decimal | null
+    creditPolicy: string
+    paymentTermDays: number | null
+    creditNote: string | null
+    customerGroup: string | null
     id: string
     storeId: string
     name: string
@@ -1004,8 +1234,8 @@ export interface CustomerDelegate<ExtArgs extends runtime.Types.Extensions.Inter
    * // Get first 10 Customers
    * const customers = await prisma.customer.findMany({ take: 10 })
    * 
-   * // Only select the `id`
-   * const customerWithIdOnly = await prisma.customer.findMany({ select: { id: true } })
+   * // Only select the `creditLimit`
+   * const customerWithCreditLimitOnly = await prisma.customer.findMany({ select: { creditLimit: true } })
    * 
    */
   findMany<T extends CustomerFindManyArgs>(args?: Prisma.SelectSubset<T, CustomerFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -1049,9 +1279,9 @@ export interface CustomerDelegate<ExtArgs extends runtime.Types.Extensions.Inter
    *   ]
    * })
    * 
-   * // Create many Customers and only return the `id`
-   * const customerWithIdOnly = await prisma.customer.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many Customers and only return the `creditLimit`
+   * const customerWithCreditLimitOnly = await prisma.customer.createManyAndReturn({
+   *   select: { creditLimit: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1140,9 +1370,9 @@ export interface CustomerDelegate<ExtArgs extends runtime.Types.Extensions.Inter
    *   ]
    * })
    * 
-   * // Update zero or more Customers and only return the `id`
-   * const customerWithIdOnly = await prisma.customer.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more Customers and only return the `creditLimit`
+   * const customerWithCreditLimitOnly = await prisma.customer.updateManyAndReturn({
+   *   select: { creditLimit: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -1347,6 +1577,11 @@ export interface Prisma__CustomerClient<T, Null = never, ExtArgs extends runtime
  * Fields of the Customer model
  */
 export interface CustomerFieldRefs {
+  readonly creditLimit: Prisma.FieldRef<"Customer", 'Decimal'>
+  readonly creditPolicy: Prisma.FieldRef<"Customer", 'String'>
+  readonly paymentTermDays: Prisma.FieldRef<"Customer", 'Int'>
+  readonly creditNote: Prisma.FieldRef<"Customer", 'String'>
+  readonly customerGroup: Prisma.FieldRef<"Customer", 'String'>
   readonly id: Prisma.FieldRef<"Customer", 'String'>
   readonly storeId: Prisma.FieldRef<"Customer", 'String'>
   readonly name: Prisma.FieldRef<"Customer", 'String'>

@@ -120,6 +120,20 @@ export async function getAccountingReconciliation(
       .minus(row._sum.credit ?? zero),
     zero,
   );
+  const [journalIntegrity] = await tx.$queryRaw<{ invalidCount: bigint }[]>`
+    SELECT COUNT(*) AS "invalidCount"
+    FROM (
+      SELECT entry.id
+      FROM "JournalEntry" entry
+      LEFT JOIN "JournalLine" line ON line."journalEntryId" = entry.id
+      LEFT JOIN "ChartOfAccount" account ON account.id = line."accountId"
+      WHERE entry."storeId" = ${storeId} AND entry.status = 'POSTED'
+      GROUP BY entry.id
+      HAVING COUNT(line.id) < 2
+        OR COALESCE(SUM(line.debit - line.credit), 0) <> 0
+        OR BOOL_OR(account."storeId" IS DISTINCT FROM entry."storeId")
+    ) invalid
+  `;
 
   const balances = new Map<string, Prisma.Decimal>();
 
@@ -150,6 +164,7 @@ export async function getAccountingReconciliation(
     missingInventoryCount,
     invalidInventoryCount,
     journalDifference,
+    invalidJournalCount: Number(journalIntegrity?.invalidCount ?? 0),
     unvaluedStockCount,
     openCashSessions,
 

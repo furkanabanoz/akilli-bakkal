@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { createPurchase } from "./actions";
+import { withinDeliveryLimit } from "@/lib/delivery-limit";
 import Decimal from "decimal.js";
+import { calculatePackagePurchase, packageBaseQuantity } from "@/lib/packaging";
 import {
   calculatePurchaseLine,
   calculatePurchaseTotals,
@@ -13,17 +15,24 @@ import {
 
 type SupplierOption = { id: string; name: string };
 type ProductOption = {
+  packages?: { id: string; name: string; factor: string }[];
   id: string;
   name: string;
   unit: string;
   purchasePrice: number;
 };
 type PurchaseLine = ProductOption & {
+  packageId?: string;
   quantity: string;
   unitCost: string;
   vatRate: string;
   priceIncludesVat: boolean;
   discountAmount: string;
+};
+
+type DeliveryLine = {
+  product: ProductOption;
+  remaining: string;
 };
 
 const money = (value: number) =>
@@ -49,10 +58,12 @@ function PurchaseSubmitButton({
 
 export default function PurchaseForm({
   suppliers,
+  order,
 }: {
   suppliers: SupplierOption[];
+  order?: { id: string; supplierId: string; lines: DeliveryLine[] };
 }) {
-  const [supplierId, setSupplierId] = useState("");
+  const [supplierId, setSupplierId] = useState(order?.supplierId ?? "");
   const [paidAmount, setPaidAmount] = useState("0");
   const [paymentChannel, setPaymentChannel] = useState("CASH");
 
@@ -61,19 +72,31 @@ export default function PurchaseForm({
   const [dueDate, setDueDate] = useState("");
 
   useEffect(() => {
-    setIdempotencyKey(crypto.randomUUID());
-
-    const now = new Date();
-    const localDate = new Date(
-      now.getTime() - now.getTimezoneOffset() * 60000
-    ).toISOString().slice(0, 10);
-
-    setInvoiceDate(localDate);
+    let active = true;
+    const key = crypto.randomUUID();
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const part = (name: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === name)?.value || "";
+    queueMicrotask(() => {
+      if (!active) return;
+      setIdempotencyKey(key);
+      setInvoiceDate(`${part("year")}-${part("month")}-${part("day")}`);
+    });
+    return () => { active = false; };
   }, []);
 
   const [query, setQuery] = useState("");
   const [products, setProducts] = useState<ProductOption[]>([]);
-  const [lines, setLines] = useState<PurchaseLine[]>([]);
+  const [lines, setLines] = useState<PurchaseLine[]>(() =>
+    order?.lines.map(({ product, remaining }) => ({
+      ...product,
+      quantity: remaining,
+      unitCost: product.purchasePrice.toFixed(2),
+      vatRate: "",
+      priceIncludesVat: false,
+      discountAmount: "0",
+    })) ?? []
+  );
+  const [searchComplete, setSearchComplete] = useState(false);
   const [searchError, setSearchError] = useState("");
 
   useEffect(() => {
@@ -88,7 +111,9 @@ export default function PurchaseForm({
         );
         if (!response.ok) throw new Error("product search failed");
         const data = (await response.json()) as { products: ProductOption[] };
+        if (controller.signal.aborted) return;
         setProducts(data.products);
+        setSearchComplete(true);
         setSearchError("");
       } catch {
         if (!controller.signal.aborted) {
@@ -103,13 +128,13 @@ export default function PurchaseForm({
     };
   }, [query]);
 
-  function addProduct(product: ProductOption) {
+  function addProduct(product: ProductOption, quantity = "1") {
     if (lines.some((line) => line.id === product.id)) return;
     setLines((current) => [
       ...current,
       {
         ...product,
-        quantity: product.unit === "PIECE" ? "1" : "1",
+        quantity,
         unitCost: product.purchasePrice.toFixed(2),
         vatRate: "",
         priceIncludesVat: false,
@@ -137,6 +162,11 @@ export default function PurchaseForm({
     const unitCost = line.unitCost.trim().replace(",", ".");
     const vatRate = line.vatRate.trim().replace(",", ".");
     const discountAmount = line.discountAmount.trim().replace(",", ".");
+    if (line.packageId) {
+      const pack = line.packages?.find(pack => pack.id === line.packageId);
+      if (!pack) throw new Error("INVALID_LINE");
+      packageBaseQuantity(quantity, pack.factor, line.unit);
+    }
 
     if (
       !/^\d{1,9}(\.\d{1,3})?$/.test(quantity) ||
@@ -160,6 +190,9 @@ export default function PurchaseForm({
 
   function calculateLine(line: PurchaseLine) {
     try {
+      const pack = line.packages?.find(pack => pack.id === line.packageId);
+      if (pack) return calculatePackagePurchase({ count: line.quantity, factor: pack.factor, baseUnit: line.unit,
+        packageUnitCost: line.unitCost, vatRate: line.vatRate, priceIncludesVat: line.priceIncludesVat, discountAmount: line.discountAmount });
       return calculatePurchaseLine(calculationInput(line));
     } catch {
       return null;
@@ -175,6 +208,12 @@ export default function PurchaseForm({
   })();
 
 
+  const exceedsOrder = order && lines.some(line => {
+    const allowed = order.lines.find(item => item.product.id === line.id);
+    const pack = allowed?.product.packages?.find(item => item.id === line.packageId);
+    return !allowed || (line.packageId && !pack) ||
+      !withinDeliveryLimit(line.quantity, allowed.product.unit, allowed.remaining, pack?.factor);
+  });
   const normalizedPaid = paidAmount.trim().replace(",", ".");
 
   const paid = /^(0|[1-9]\d{0,9})(\.\d{1,2})?$/.test(normalizedPaid)
@@ -192,18 +231,21 @@ export default function PurchaseForm({
     : null;
 
   return (
-    <form action={createPurchase} className="space-y-6">
+    <form action={createPurchase} className="space-y-4 [&_label]:min-w-0 [&_select]:max-w-full">
+      {order && <input type="hidden" name="orderId" value={order.id} />}
+      {order && <input type="hidden" name="supplierId" value={order.supplierId} />}
       <input
         type="hidden"
         name="idempotencyKey"
         value={idempotencyKey}
       />
 
-      <section className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 md:grid-cols-3">
+      <section className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-2 md:grid-cols-3">
         <label className="text-sm font-medium text-gray-700">
-          Tedarikçi
+          Tedarikçi <span aria-hidden="true">*</span>
           <select
-            name="supplierId"
+            name={order ? undefined : "supplierId"}
+            disabled={Boolean(order)}
             required
             value={supplierId}
             onChange={(event) => setSupplierId(event.target.value)}
@@ -218,15 +260,16 @@ export default function PurchaseForm({
           </select>
         </label>
         <label className="text-sm font-medium text-gray-700">
-          Fatura numarası
+          Fatura numarası {order && <span aria-hidden="true">*</span>}
           <input
             name="invoiceNumber"
+            required={Boolean(order)}
             maxLength={100}
             className="mt-1 w-full rounded-lg border px-3 py-2.5"
           />
         </label>
         <label className="text-sm font-medium text-gray-700">
-          Fatura tarihi
+          Fatura tarihi <span aria-hidden="true">*</span>
           <input
             type="date"
             name="invoiceDate"
@@ -256,19 +299,35 @@ export default function PurchaseForm({
           </span>
         </label>
 
-        <div className="text-sm font-medium text-gray-700">
-          Ürün ara
+        {order ? <div className="space-y-2 sm:col-span-2">
+          {order.lines.filter(({ product }) => !lines.some(line => line.id === product.id))
+            .map(({ product, remaining }) => <button key={product.id} type="button"
+              className="block min-h-10 rounded-lg border px-3 text-left text-sm underline" onClick={() => addProduct(product, remaining)}>
+              {product.name} · {remaining} {product.unit} geri ekle
+            </button>)}
+        </div> : <div className="min-w-0 text-sm font-medium text-gray-700 sm:col-span-2">
+          <label htmlFor="purchase-search">Ürün ara</label>
           <input
+            id="purchase-search"
+            type="search"
+            aria-describedby="purchase-search-status"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.preventDefault();
+            }}
             value={query}
             onChange={(event) => {
+              setSearchComplete(false);
               setQuery(event.target.value);
               setProducts([]);
               setSearchError("");
             }}
-            placeholder="Ürün adı veya barkod"
+            aria-label="Ürün adı veya barkod ile ara" placeholder="Ürün adı veya barkod"
             autoComplete="off"
             className="mt-1 w-full rounded-lg border px-3 py-2.5"
           />
+          <p id="purchase-search-status" role="status" className="mt-1 text-xs text-gray-600">
+            {query.trim().length < 2 ? "En az 2 karakter girin." : searchError ? null : !searchComplete ? "Aranıyor…" : products.length ? `${products.length} ürün bulundu.` : "Ürün bulunamadı."}
+          </p>
           {searchError && <p role="alert" className="mt-1 text-xs text-red-700">{searchError}</p>}
           {products.length > 0 && (
             <ul className="mt-1 max-h-52 overflow-y-auto rounded-lg border bg-white shadow-sm">
@@ -277,7 +336,7 @@ export default function PurchaseForm({
                   <button
                     type="button"
                     onClick={() => addProduct(product)}
-                    className="flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-emerald-50"
+                    className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-emerald-50"
                   >
                     <span>{product.name}</span>
                     <span className="text-gray-500">{product.unit}</span>
@@ -286,7 +345,7 @@ export default function PurchaseForm({
               ))}
             </ul>
           )}
-        </div>
+        </div>}
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
@@ -295,30 +354,36 @@ export default function PurchaseForm({
         </div>
         {lines.length === 0 ? (
           <p className="p-8 text-center text-sm text-gray-500">
-            Faturaya ürün eklemek için ürün ara.
+            {order ? "Teslim edilecek kalem seçilmedi." : "Faturaya ürün eklemek için ürün ara."}
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1150px] text-left text-sm">
+            <table className="w-full max-xl:block max-xl:[&_thead]:sr-only max-xl:[&_tbody]:block max-xl:[&_td]:min-w-0 max-xl:[&_td]:p-1 max-xl:[&_input]:w-full max-xl:[&_select]:w-full max-xl:[&_tfoot]:block max-xl:[&_tfoot_tr]:flex max-xl:[&_tfoot_tr]:justify-between max-xl:[&_tfoot_tr]:p-3 text-left text-sm">
               <thead className="bg-gray-50 text-gray-500">
                 <tr>
-                  <th className="px-5 py-3">Ürün</th>
-                  <th className="px-5 py-3">Miktar</th>
-                  <th className="px-5 py-3">Birim alış fiyatı</th>
-                  <th className="px-3 py-3">KDV %</th>
-                  <th className="px-3 py-3">Fiyat türü</th>
-                  <th className="px-3 py-3">İskonto (TL)</th>
-                  <th className="px-5 py-3 text-right">Satır toplamı</th>
-                  <th className="px-5 py-3"> </th>
+                  <th scope="col" className="px-5 py-3">Ürün</th>
+                  <th scope="col" className="px-5 py-3">Miktar</th>
+                  <th scope="col" className="px-5 py-3">Birim alış fiyatı</th>
+                  <th scope="col" className="px-3 py-3">KDV %</th>
+                  <th scope="col" className="px-3 py-3">Fiyat türü</th>
+                  <th scope="col" className="px-3 py-3">İskonto (TL)</th>
+                  <th scope="col" className="px-5 py-3 text-right">Satır toplamı</th>
+                  <th scope="col" className="px-5 py-3"><span className="sr-only">İşlem</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {lines.map((line) => {
                   const calculated = calculateLine(line);
                   return (
-                    <tr key={line.id}>
-                      <td className="px-5 py-4 font-medium">{line.name}</td>
-                      <td className="px-5 py-4">
+                    <tr key={line.id} className="max-xl:grid max-xl:grid-cols-2 max-xl:gap-2 max-xl:p-3 max-xl:[&>td]:p-1 max-xl:[&_input]:w-full max-xl:[&_select]:w-full sm:max-xl:grid-cols-4 max-xl:[&>td:first-child]:col-span-full">
+                      <td className="px-3 py-3 font-medium"><span className="mb-1 block text-xs font-medium text-gray-600 xl:hidden">Ürün</span>{line.name}
+                        <small className="block text-xs text-gray-600">Kayıtlı alış: {money(line.purchasePrice)} / {line.unit}</small>
+                        {(line.packages?.length ?? 0) > 0 && <select aria-label={`${line.name} alış birimi`} value={line.packageId || ""} onChange={event => updateLine(line.id, { packageId: event.target.value || undefined, quantity: "1", unitCost: event.target.value ? "" : line.purchasePrice.toFixed(2) })} className="mt-1 block max-w-56 rounded border bg-background p-1 text-xs">
+                          <option value="">Temel birim ({line.unit})</option>{line.packages!.map(pack => <option key={pack.id} value={pack.id}>{pack.name} = {pack.factor} {line.unit}</option>)}
+                        </select>}
+                        {line.packageId && calculated && <small className="block text-xs font-normal text-gray-500">Stok girişi: {calculated.quantity.toString()} {line.unit} · fiyat ambalaj başına</small>}
+                      </td>
+                      <td className="px-3 py-3"><span className="mb-1 block text-xs font-medium text-gray-600 xl:hidden">Miktar</span>
                         <input
                           aria-label={`${line.name} miktarı`}
                           inputMode="decimal"
@@ -335,7 +400,7 @@ export default function PurchaseForm({
                           className="w-28 rounded-lg border px-2 py-2"
                         />
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-3"><span className="mb-1 block text-xs font-medium text-gray-600 xl:hidden">Birim alış fiyatı</span>
                         <input
                           aria-label={`${line.name} alış fiyatı`}
                           inputMode="decimal"
@@ -352,7 +417,7 @@ export default function PurchaseForm({
                           className="w-32 rounded-lg border px-2 py-2"
                         />
                       </td>
-                      <td className="px-3 py-4">
+                      <td className="px-3 py-3"><span className="mb-1 block text-xs font-medium text-gray-600 xl:hidden">KDV %</span>
                         <input
                           aria-label={`${line.name} KDV oranı`}
                           type="number"
@@ -371,7 +436,7 @@ export default function PurchaseForm({
                         />
                       </td>
 
-                      <td className="px-3 py-4">
+                      <td className="px-3 py-3"><span className="mb-1 block text-xs font-medium text-gray-600 xl:hidden">Fiyat türü</span>
                         <select
                           aria-label={`${line.name} fiyat türü`}
                           value={line.priceIncludesVat ? "included" : "excluded"}
@@ -387,7 +452,7 @@ export default function PurchaseForm({
                         </select>
                       </td>
 
-                      <td className="px-3 py-4">
+                      <td className="px-3 py-3"><span className="mb-1 block text-xs font-medium text-gray-600 xl:hidden">İskonto (TL)</span>
                         <input
                           aria-label={`${line.name} iskonto tutarı`}
                           inputMode="decimal"
@@ -401,7 +466,7 @@ export default function PurchaseForm({
                         />
                       </td>
 
-                      <td className="px-5 py-4 text-right tabular-nums">
+                      <td className="px-3 py-3 text-right tabular-nums"><span className="mb-1 block text-xs font-medium text-gray-600 xl:hidden">Satır toplamı</span>
                         {calculated
                           ? money(calculated.lineTotal.toNumber())
                           : "—"}
@@ -411,11 +476,11 @@ export default function PurchaseForm({
                           </div>
                         )}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-3">
                         <button
                           type="button"
                           onClick={() => setLines((current) => current.filter((item) => item.id !== line.id))}
-                          className="text-xs font-medium text-red-700 hover:underline"
+                          aria-label={line.name + " kalemini kaldır"} className="min-h-10 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-700 hover:underline"
                         >
                           Kaldır
                         </button>
@@ -427,7 +492,7 @@ export default function PurchaseForm({
               <tfoot className="border-t bg-gray-50">
                 <tr>
                   <td colSpan={6} className="px-5 py-4 font-semibold">Fatura toplamı</td>
-                  <td className="px-5 py-4 text-right font-bold">{totals ? money(totals.total.toNumber()) : "—"}</td>
+                  <td className="px-3 py-3 text-right font-bold">{totals ? money(totals.total.toNumber()) : "—"}</td>
                   <td />
                 </tr>
               </tfoot>
@@ -437,7 +502,7 @@ export default function PurchaseForm({
       </section>
 
       <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h2 className="mb-4 font-semibold">Fatura özeti</h2>
+        <h2 className="mb-4 border-b pb-3 font-semibold text-emerald-900">Fatura özeti</h2>
 
         <div className="space-y-3 text-sm">
           <div className="flex justify-between">
@@ -457,6 +522,7 @@ export default function PurchaseForm({
             </strong>
           </div>
 
+          {exceedsOrder && <p role="alert">Teslim miktarı geçersiz veya siparişin kalan miktarını aşıyor.</p>}
           {lines.length > 0 && !totals && (
             <p role="alert" className="text-sm text-red-700">
               Miktar, fiyat, KDV ve iskonto bilgilerini kontrol edin.
@@ -470,6 +536,7 @@ export default function PurchaseForm({
         name="items"
         value={JSON.stringify(
           lines.map(line => ({
+            ...(line.packageId ? { packageId: line.packageId } : {}),
             productId: line.id,
             quantity: line.quantity.trim().replace(",", "."),
             unitCost: line.unitCost.trim().replace(",", "."),
@@ -530,7 +597,7 @@ export default function PurchaseForm({
           <p className="text-sm text-gray-500">
             Bu faturadan kalan tedarikçi borcu
           </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums">
+          <p aria-live="polite" className="mt-1 text-2xl font-bold tabular-nums">
             {remainingBalance
               ? money(remainingBalance.toNumber())
               : "—"}
@@ -546,6 +613,7 @@ export default function PurchaseForm({
         <div className="flex items-end">
           <PurchaseSubmitButton
             disabled={
+              Boolean(exceedsOrder) ||
               !supplierId ||
               !invoiceDate ||
               !idempotencyKey ||

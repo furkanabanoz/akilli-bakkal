@@ -1,8 +1,8 @@
 
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import Script from "next/script";
 import ServiceWorkerRegister from "@/components/service-worker-register";
+import PersonalOfflineSync from "@/components/personal-offline-sync";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,15 +34,6 @@ export const metadata: Metadata = {
   },
 };
 
-const themeInitializationScript = `
-  const savedTheme = window.localStorage.getItem("akilli-bakkal-theme");
-  const useDarkTheme =
-    savedTheme === "dark" ||
-    (savedTheme !== "light" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", useDarkTheme);
-`;
-
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -52,13 +43,12 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script id="theme-initialization" src="/theme-init.js" async />
+      </head>
       <body className="min-h-full">
-        <Script
-          id="theme-initialization"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{ __html: themeInitializationScript }}
-        />
         <ServiceWorkerRegister />
+        <PersonalOfflineSync />
         {children}
       </body>
     </html>

@@ -37,6 +37,7 @@ export type CustomerLedgerEntrySumAggregateOutputType = {
 }
 
 export type CustomerLedgerEntryMinAggregateOutputType = {
+  dueOn: Date | null
   id: string | null
   storeId: string | null
   customerId: string | null
@@ -54,6 +55,7 @@ export type CustomerLedgerEntryMinAggregateOutputType = {
 }
 
 export type CustomerLedgerEntryMaxAggregateOutputType = {
+  dueOn: Date | null
   id: string | null
   storeId: string | null
   customerId: string | null
@@ -71,6 +73,7 @@ export type CustomerLedgerEntryMaxAggregateOutputType = {
 }
 
 export type CustomerLedgerEntryCountAggregateOutputType = {
+  dueOn: number
   id: number
   storeId: number
   customerId: number
@@ -100,6 +103,7 @@ export type CustomerLedgerEntrySumAggregateInputType = {
 }
 
 export type CustomerLedgerEntryMinAggregateInputType = {
+  dueOn?: true
   id?: true
   storeId?: true
   customerId?: true
@@ -117,6 +121,7 @@ export type CustomerLedgerEntryMinAggregateInputType = {
 }
 
 export type CustomerLedgerEntryMaxAggregateInputType = {
+  dueOn?: true
   id?: true
   storeId?: true
   customerId?: true
@@ -134,6 +139,7 @@ export type CustomerLedgerEntryMaxAggregateInputType = {
 }
 
 export type CustomerLedgerEntryCountAggregateInputType = {
+  dueOn?: true
   id?: true
   storeId?: true
   customerId?: true
@@ -238,6 +244,7 @@ export type CustomerLedgerEntryGroupByArgs<ExtArgs extends runtime.Types.Extensi
 }
 
 export type CustomerLedgerEntryGroupByOutputType = {
+  dueOn: Date | null
   id: string
   storeId: string
   customerId: string
@@ -278,6 +285,7 @@ export type CustomerLedgerEntryWhereInput = {
   AND?: Prisma.CustomerLedgerEntryWhereInput | Prisma.CustomerLedgerEntryWhereInput[]
   OR?: Prisma.CustomerLedgerEntryWhereInput[]
   NOT?: Prisma.CustomerLedgerEntryWhereInput | Prisma.CustomerLedgerEntryWhereInput[]
+  dueOn?: Prisma.DateTimeNullableFilter<"CustomerLedgerEntry"> | Date | string | null
   id?: Prisma.StringFilter<"CustomerLedgerEntry"> | string
   storeId?: Prisma.StringFilter<"CustomerLedgerEntry"> | string
   customerId?: Prisma.StringFilter<"CustomerLedgerEntry"> | string
@@ -301,6 +309,7 @@ export type CustomerLedgerEntryWhereInput = {
 }
 
 export type CustomerLedgerEntryOrderByWithRelationInput = {
+  dueOn?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
@@ -329,6 +338,7 @@ export type CustomerLedgerEntryWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.CustomerLedgerEntryWhereInput | Prisma.CustomerLedgerEntryWhereInput[]
   OR?: Prisma.CustomerLedgerEntryWhereInput[]
   NOT?: Prisma.CustomerLedgerEntryWhereInput | Prisma.CustomerLedgerEntryWhereInput[]
+  dueOn?: Prisma.DateTimeNullableFilter<"CustomerLedgerEntry"> | Date | string | null
   storeId?: Prisma.StringFilter<"CustomerLedgerEntry"> | string
   customerId?: Prisma.StringFilter<"CustomerLedgerEntry"> | string
   saleId?: Prisma.StringNullableFilter<"CustomerLedgerEntry"> | string | null
@@ -351,6 +361,7 @@ export type CustomerLedgerEntryWhereUniqueInput = Prisma.AtLeast<{
 }, "id" | "storeId_idempotencyKey">
 
 export type CustomerLedgerEntryOrderByWithAggregationInput = {
+  dueOn?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
@@ -376,6 +387,7 @@ export type CustomerLedgerEntryScalarWhereWithAggregatesInput = {
   AND?: Prisma.CustomerLedgerEntryScalarWhereWithAggregatesInput | Prisma.CustomerLedgerEntryScalarWhereWithAggregatesInput[]
   OR?: Prisma.CustomerLedgerEntryScalarWhereWithAggregatesInput[]
   NOT?: Prisma.CustomerLedgerEntryScalarWhereWithAggregatesInput | Prisma.CustomerLedgerEntryScalarWhereWithAggregatesInput[]
+  dueOn?: Prisma.DateTimeNullableWithAggregatesFilter<"CustomerLedgerEntry"> | Date | string | null
   id?: Prisma.StringWithAggregatesFilter<"CustomerLedgerEntry"> | string
   storeId?: Prisma.StringWithAggregatesFilter<"CustomerLedgerEntry"> | string
   customerId?: Prisma.StringWithAggregatesFilter<"CustomerLedgerEntry"> | string
@@ -393,6 +405,7 @@ export type CustomerLedgerEntryScalarWhereWithAggregatesInput = {
 }
 
 export type CustomerLedgerEntryCreateInput = {
+  dueOn?: Date | string | null
   id?: string
   idempotencyKey?: string | null
   requestFingerprint?: string | null
@@ -411,6 +424,7 @@ export type CustomerLedgerEntryCreateInput = {
 }
 
 export type CustomerLedgerEntryUncheckedCreateInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -429,6 +443,7 @@ export type CustomerLedgerEntryUncheckedCreateInput = {
 }
 
 export type CustomerLedgerEntryUpdateInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -447,6 +462,7 @@ export type CustomerLedgerEntryUpdateInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -465,6 +481,7 @@ export type CustomerLedgerEntryUncheckedUpdateInput = {
 }
 
 export type CustomerLedgerEntryCreateManyInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -482,6 +499,7 @@ export type CustomerLedgerEntryCreateManyInput = {
 }
 
 export type CustomerLedgerEntryUpdateManyMutationInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -494,6 +512,7 @@ export type CustomerLedgerEntryUpdateManyMutationInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateManyInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -526,6 +545,7 @@ export type CustomerLedgerEntryStoreIdIdempotencyKeyCompoundUniqueInput = {
 }
 
 export type CustomerLedgerEntryCountOrderByAggregateInput = {
+  dueOn?: Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
@@ -548,6 +568,7 @@ export type CustomerLedgerEntryAvgOrderByAggregateInput = {
 }
 
 export type CustomerLedgerEntryMaxOrderByAggregateInput = {
+  dueOn?: Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
@@ -565,6 +586,7 @@ export type CustomerLedgerEntryMaxOrderByAggregateInput = {
 }
 
 export type CustomerLedgerEntryMinOrderByAggregateInput = {
+  dueOn?: Prisma.SortOrder
   id?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
@@ -826,6 +848,7 @@ export type CustomerLedgerEntryUpdateOneWithoutCashMovementNestedInput = {
 }
 
 export type CustomerLedgerEntryCreateWithoutStoreInput = {
+  dueOn?: Date | string | null
   id?: string
   idempotencyKey?: string | null
   requestFingerprint?: string | null
@@ -843,6 +866,7 @@ export type CustomerLedgerEntryCreateWithoutStoreInput = {
 }
 
 export type CustomerLedgerEntryUncheckedCreateWithoutStoreInput = {
+  dueOn?: Date | string | null
   id?: string
   customerId: string
   saleId?: string | null
@@ -889,6 +913,7 @@ export type CustomerLedgerEntryScalarWhereInput = {
   AND?: Prisma.CustomerLedgerEntryScalarWhereInput | Prisma.CustomerLedgerEntryScalarWhereInput[]
   OR?: Prisma.CustomerLedgerEntryScalarWhereInput[]
   NOT?: Prisma.CustomerLedgerEntryScalarWhereInput | Prisma.CustomerLedgerEntryScalarWhereInput[]
+  dueOn?: Prisma.DateTimeNullableFilter<"CustomerLedgerEntry"> | Date | string | null
   id?: Prisma.StringFilter<"CustomerLedgerEntry"> | string
   storeId?: Prisma.StringFilter<"CustomerLedgerEntry"> | string
   customerId?: Prisma.StringFilter<"CustomerLedgerEntry"> | string
@@ -906,6 +931,7 @@ export type CustomerLedgerEntryScalarWhereInput = {
 }
 
 export type CustomerLedgerEntryCreateWithoutUserInput = {
+  dueOn?: Date | string | null
   id?: string
   idempotencyKey?: string | null
   requestFingerprint?: string | null
@@ -923,6 +949,7 @@ export type CustomerLedgerEntryCreateWithoutUserInput = {
 }
 
 export type CustomerLedgerEntryUncheckedCreateWithoutUserInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -966,6 +993,7 @@ export type CustomerLedgerEntryUpdateManyWithWhereWithoutUserInput = {
 }
 
 export type CustomerLedgerEntryCreateWithoutSaleInput = {
+  dueOn?: Date | string | null
   id?: string
   idempotencyKey?: string | null
   requestFingerprint?: string | null
@@ -983,6 +1011,7 @@ export type CustomerLedgerEntryCreateWithoutSaleInput = {
 }
 
 export type CustomerLedgerEntryUncheckedCreateWithoutSaleInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -1026,6 +1055,7 @@ export type CustomerLedgerEntryUpdateManyWithWhereWithoutSaleInput = {
 }
 
 export type CustomerLedgerEntryCreateWithoutSaleReturnInput = {
+  dueOn?: Date | string | null
   id?: string
   idempotencyKey?: string | null
   requestFingerprint?: string | null
@@ -1043,6 +1073,7 @@ export type CustomerLedgerEntryCreateWithoutSaleReturnInput = {
 }
 
 export type CustomerLedgerEntryUncheckedCreateWithoutSaleReturnInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -1086,6 +1117,7 @@ export type CustomerLedgerEntryUpdateManyWithWhereWithoutSaleReturnInput = {
 }
 
 export type CustomerLedgerEntryCreateWithoutCustomerInput = {
+  dueOn?: Date | string | null
   id?: string
   idempotencyKey?: string | null
   requestFingerprint?: string | null
@@ -1103,6 +1135,7 @@ export type CustomerLedgerEntryCreateWithoutCustomerInput = {
 }
 
 export type CustomerLedgerEntryUncheckedCreateWithoutCustomerInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   saleId?: string | null
@@ -1146,6 +1179,7 @@ export type CustomerLedgerEntryUpdateManyWithWhereWithoutCustomerInput = {
 }
 
 export type CustomerLedgerEntryCreateWithoutCashMovementInput = {
+  dueOn?: Date | string | null
   id?: string
   idempotencyKey?: string | null
   requestFingerprint?: string | null
@@ -1163,6 +1197,7 @@ export type CustomerLedgerEntryCreateWithoutCashMovementInput = {
 }
 
 export type CustomerLedgerEntryUncheckedCreateWithoutCashMovementInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -1196,6 +1231,7 @@ export type CustomerLedgerEntryUpdateToOneWithWhereWithoutCashMovementInput = {
 }
 
 export type CustomerLedgerEntryUpdateWithoutCashMovementInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1213,6 +1249,7 @@ export type CustomerLedgerEntryUpdateWithoutCashMovementInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateWithoutCashMovementInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1230,6 +1267,7 @@ export type CustomerLedgerEntryUncheckedUpdateWithoutCashMovementInput = {
 }
 
 export type CustomerLedgerEntryCreateManyStoreInput = {
+  dueOn?: Date | string | null
   id?: string
   customerId: string
   saleId?: string | null
@@ -1246,6 +1284,7 @@ export type CustomerLedgerEntryCreateManyStoreInput = {
 }
 
 export type CustomerLedgerEntryUpdateWithoutStoreInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1263,6 +1302,7 @@ export type CustomerLedgerEntryUpdateWithoutStoreInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateWithoutStoreInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1280,6 +1320,7 @@ export type CustomerLedgerEntryUncheckedUpdateWithoutStoreInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateManyWithoutStoreInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1296,6 +1337,7 @@ export type CustomerLedgerEntryUncheckedUpdateManyWithoutStoreInput = {
 }
 
 export type CustomerLedgerEntryCreateManyUserInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -1312,6 +1354,7 @@ export type CustomerLedgerEntryCreateManyUserInput = {
 }
 
 export type CustomerLedgerEntryUpdateWithoutUserInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1329,6 +1372,7 @@ export type CustomerLedgerEntryUpdateWithoutUserInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateWithoutUserInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1346,6 +1390,7 @@ export type CustomerLedgerEntryUncheckedUpdateWithoutUserInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateManyWithoutUserInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1362,6 +1407,7 @@ export type CustomerLedgerEntryUncheckedUpdateManyWithoutUserInput = {
 }
 
 export type CustomerLedgerEntryCreateManySaleInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -1378,6 +1424,7 @@ export type CustomerLedgerEntryCreateManySaleInput = {
 }
 
 export type CustomerLedgerEntryUpdateWithoutSaleInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1395,6 +1442,7 @@ export type CustomerLedgerEntryUpdateWithoutSaleInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateWithoutSaleInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1412,6 +1460,7 @@ export type CustomerLedgerEntryUncheckedUpdateWithoutSaleInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateManyWithoutSaleInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1428,6 +1477,7 @@ export type CustomerLedgerEntryUncheckedUpdateManyWithoutSaleInput = {
 }
 
 export type CustomerLedgerEntryCreateManySaleReturnInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   customerId: string
@@ -1444,6 +1494,7 @@ export type CustomerLedgerEntryCreateManySaleReturnInput = {
 }
 
 export type CustomerLedgerEntryUpdateWithoutSaleReturnInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1461,6 +1512,7 @@ export type CustomerLedgerEntryUpdateWithoutSaleReturnInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateWithoutSaleReturnInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1478,6 +1530,7 @@ export type CustomerLedgerEntryUncheckedUpdateWithoutSaleReturnInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1494,6 +1547,7 @@ export type CustomerLedgerEntryUncheckedUpdateManyWithoutSaleReturnInput = {
 }
 
 export type CustomerLedgerEntryCreateManyCustomerInput = {
+  dueOn?: Date | string | null
   id?: string
   storeId: string
   saleId?: string | null
@@ -1510,6 +1564,7 @@ export type CustomerLedgerEntryCreateManyCustomerInput = {
 }
 
 export type CustomerLedgerEntryUpdateWithoutCustomerInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1527,6 +1582,7 @@ export type CustomerLedgerEntryUpdateWithoutCustomerInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateWithoutCustomerInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1544,6 +1600,7 @@ export type CustomerLedgerEntryUncheckedUpdateWithoutCustomerInput = {
 }
 
 export type CustomerLedgerEntryUncheckedUpdateManyWithoutCustomerInput = {
+  dueOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   storeId?: Prisma.StringFieldUpdateOperationsInput | string
   saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1562,6 +1619,7 @@ export type CustomerLedgerEntryUncheckedUpdateManyWithoutCustomerInput = {
 
 
 export type CustomerLedgerEntrySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  dueOn?: boolean
   id?: boolean
   storeId?: boolean
   customerId?: boolean
@@ -1585,6 +1643,7 @@ export type CustomerLedgerEntrySelect<ExtArgs extends runtime.Types.Extensions.I
 }, ExtArgs["result"]["customerLedgerEntry"]>
 
 export type CustomerLedgerEntrySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  dueOn?: boolean
   id?: boolean
   storeId?: boolean
   customerId?: boolean
@@ -1607,6 +1666,7 @@ export type CustomerLedgerEntrySelectCreateManyAndReturn<ExtArgs extends runtime
 }, ExtArgs["result"]["customerLedgerEntry"]>
 
 export type CustomerLedgerEntrySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  dueOn?: boolean
   id?: boolean
   storeId?: boolean
   customerId?: boolean
@@ -1629,6 +1689,7 @@ export type CustomerLedgerEntrySelectUpdateManyAndReturn<ExtArgs extends runtime
 }, ExtArgs["result"]["customerLedgerEntry"]>
 
 export type CustomerLedgerEntrySelectScalar = {
+  dueOn?: boolean
   id?: boolean
   storeId?: boolean
   customerId?: boolean
@@ -1645,7 +1706,7 @@ export type CustomerLedgerEntrySelectScalar = {
   createdAt?: boolean
 }
 
-export type CustomerLedgerEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storeId" | "customerId" | "saleId" | "saleReturnId" | "idempotencyKey" | "requestFingerprint" | "userId" | "type" | "amount" | "balanceAfter" | "method" | "note" | "createdAt", ExtArgs["result"]["customerLedgerEntry"]>
+export type CustomerLedgerEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"dueOn" | "id" | "storeId" | "customerId" | "saleId" | "saleReturnId" | "idempotencyKey" | "requestFingerprint" | "userId" | "type" | "amount" | "balanceAfter" | "method" | "note" | "createdAt", ExtArgs["result"]["customerLedgerEntry"]>
 export type CustomerLedgerEntryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   customer?: boolean | Prisma.CustomerDefaultArgs<ExtArgs>
@@ -1680,6 +1741,7 @@ export type $CustomerLedgerEntryPayload<ExtArgs extends runtime.Types.Extensions
     cashMovement: Prisma.$CashMovementPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    dueOn: Date | null
     id: string
     storeId: string
     customerId: string
@@ -1777,8 +1839,8 @@ export interface CustomerLedgerEntryDelegate<ExtArgs extends runtime.Types.Exten
    * // Get first 10 CustomerLedgerEntries
    * const customerLedgerEntries = await prisma.customerLedgerEntry.findMany({ take: 10 })
    * 
-   * // Only select the `id`
-   * const customerLedgerEntryWithIdOnly = await prisma.customerLedgerEntry.findMany({ select: { id: true } })
+   * // Only select the `dueOn`
+   * const customerLedgerEntryWithDueOnOnly = await prisma.customerLedgerEntry.findMany({ select: { dueOn: true } })
    * 
    */
   findMany<T extends CustomerLedgerEntryFindManyArgs>(args?: Prisma.SelectSubset<T, CustomerLedgerEntryFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -1822,9 +1884,9 @@ export interface CustomerLedgerEntryDelegate<ExtArgs extends runtime.Types.Exten
    *   ]
    * })
    * 
-   * // Create many CustomerLedgerEntries and only return the `id`
-   * const customerLedgerEntryWithIdOnly = await prisma.customerLedgerEntry.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many CustomerLedgerEntries and only return the `dueOn`
+   * const customerLedgerEntryWithDueOnOnly = await prisma.customerLedgerEntry.createManyAndReturn({
+   *   select: { dueOn: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1913,9 +1975,9 @@ export interface CustomerLedgerEntryDelegate<ExtArgs extends runtime.Types.Exten
    *   ]
    * })
    * 
-   * // Update zero or more CustomerLedgerEntries and only return the `id`
-   * const customerLedgerEntryWithIdOnly = await prisma.customerLedgerEntry.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more CustomerLedgerEntries and only return the `dueOn`
+   * const customerLedgerEntryWithDueOnOnly = await prisma.customerLedgerEntry.updateManyAndReturn({
+   *   select: { dueOn: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -2123,6 +2185,7 @@ export interface Prisma__CustomerLedgerEntryClient<T, Null = never, ExtArgs exte
  * Fields of the CustomerLedgerEntry model
  */
 export interface CustomerLedgerEntryFieldRefs {
+  readonly dueOn: Prisma.FieldRef<"CustomerLedgerEntry", 'DateTime'>
   readonly id: Prisma.FieldRef<"CustomerLedgerEntry", 'String'>
   readonly storeId: Prisma.FieldRef<"CustomerLedgerEntry", 'String'>
   readonly customerId: Prisma.FieldRef<"CustomerLedgerEntry", 'String'>
