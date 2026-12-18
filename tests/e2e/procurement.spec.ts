@@ -7,6 +7,44 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
   test.setTimeout(120000);
   const db = new Client({ connectionString: process.env.DATABASE_URL });
   const id = randomUUID(), email = id + "@integration.invalid", password = randomUUID() + "Aa1!";
+  const inspectScreens = async (routes: string[]) => {
+    for (const route of routes) {
+        const response = await page.goto("/"+route);
+        expect(response?.ok(), route).toBeTruthy();
+        const retired = ["pos-devices","offline-setup","pos-offline"].includes(route);
+        await expect(page).toHaveURL(url => url.pathname === (retired ? "/sales" : "/"+route));
+        await expect(page.locator("main").first()).toBeVisible();
+        await expect(page.getByText("İçerik yükleniyor…")).toHaveCount(0);
+        await expect(page.getByText("Sayfa görüntülenemedi")).toHaveCount(0);
+        if (route === "") await expect(page.locator(".flex").first()).toHaveCSS("display", "flex");
+        if (route === "") {
+          await page.keyboard.press("Control+k");
+          const search = page.getByPlaceholder("Sayfa veya işlem ara...");
+          await expect(search).toBeFocused();
+          await search.fill("ürün");
+          await search.press("ArrowDown");
+          await search.press("Escape");
+          await expect(search).toBeHidden();
+        }
+        for (const width of [360,390,768,1024,1280,1440,1920]) {
+          await page.setViewportSize({width,height:900});
+          for (const dark of [false,true]) {
+            const overflow = await page.evaluate(d => {
+              localStorage.setItem("akilli-bakkal-theme",d?"dark":"light"); document.documentElement.classList.toggle("dark",d);
+              return document.documentElement.scrollWidth - innerWidth;
+            },dark);
+            expect.soft(overflow, route+" "+width+" "+dark).toBeLessThanOrEqual(0);
+            if(width===390 || width===1440)
+              await page.screenshot({path:"test-results/ui/"+(route.replaceAll("/","-")||"dashboard")+"-"+width+"-"+(dark?"dark":"light")+".png", animations:"disabled", caret:"initial"});
+          }
+        }
+      }
+    };
+  if (process.env.UI_MATRIX) {
+    test.setTimeout(360000);
+    await inspectScreens(["login","register","forgot-password","reset-password","verify-email","offline","urun-ara"]);
+    await page.setViewportSize({width:1280,height:900});
+  }
   await db.connect();
   try {
     await db.query('INSERT INTO "Store" (id,name,"updatedAt","accountingStatus","accountingActivatedAt") VALUES ($1,$1,now(),\'ACTIVE\',now())', [id]);
@@ -37,9 +75,9 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
     await page.getByRole("button", { name: "Alış faturasını kaydet" }).click();
     await expect(page).toHaveURL(/created=/);
     await page.goto("/purchases/orders");
-    await expect(page.getByText(/PO-1.*Kısmi teslim/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /PO-1.*Kısmen teslim alındı/ })).toBeVisible();
     await page.getByText("Teslim alınmamış kısmı iptal et").click();
-    await expect(page.getByText(/PO-1.*İptal/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /PO-1.*İptal edildi/ })).toBeVisible();
     await page.goto("/suppliers/" + id);
     await page.getByText(/İade et · Kalan/).click();
     await page.getByLabel("İade belge no").fill("RET-1");
@@ -73,5 +111,13 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
     await generate.focus();
     await generate.press("Enter");
     await expect(page.locator("#barcodes")).toHaveValue(/^20\d{11}$/);
+    if (process.env.UI_MATRIX) {
+      test.setTimeout(360000);
+      // Detail fixtures are confined to the disposable acceptance database.
+      await db.query('INSERT INTO "Customer" (id,"storeId",name,"updatedAt") VALUES ($1,$1,$2,now())',[id,"Örnek müşteri"]);
+      await db.query('INSERT INTO "StockCount" (id,"storeId","createdById",title,"updatedAt") VALUES ($1,$1,$1,$2,now())',[id,"Örnek sayım"]);
+      await db.query('INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal) VALUES ($1,$1,$1,$1,$2,20,20)',[id,"CASH"]);
+      await inspectScreens(["", "customers/"+id, "products/counts/"+id, "sales/history/"+id, "pos-devices/history", "pos-devices", "offline-setup", "pos-offline", "sales", "sales/history", "products", "products/analysis", "products/counts", "products/import", "products/new", "products/"+id, "products/"+id+"/edit", "products/pricing", "products/labels", "products/campaigns", "accounting/backups", "categories", "customers", "suppliers", "suppliers/"+id, "purchases", "purchases/orders", "accounting", "cash", "cash/plan", "reports", "insights", "staff", "products/"+id+"/packages", "products/"+id+"/stock", "products/"+id+"/supplier-prices"]);
+    }
   } finally { await db.end(); }
 });

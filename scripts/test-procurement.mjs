@@ -36,7 +36,7 @@ try {
   run(pg("createdb"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", name]);
   run(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"]);
   if (process.argv.includes("--build")) {
-    run(process.execPath, ["node_modules/next/dist/bin/next", "build", app, "--webpack"]);
+    run(process.execPath, ["node_modules/next/dist/bin/next", "build", app]);
   } else {
     run(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "tests/e2e/procurement.spec.ts"]);
   }
