@@ -1,5 +1,7 @@
 # Akıllı Bakkal — arayüz denetimi
 
+**Ultimate Master Completion, 19 Aralık:** Ürün tablosunda aktif ve azalan stok seçimleri eklendi. Klavyeyle toplu seçim, tersine çevirme ve sütun tercihinin yenilemede kalıcılığı Chromium’da doğrulandı. Diğer erişilebilirlik ve filtre maddeleri açık. [Güncel üretim hazırlığı ve açık kabul listesi](FINAL_PRODUCTION_READINESS_REPORT.md).
+
 18 Aralık 2026 · Yerel çalışma ağacı · [İlerleme](UI_MASTER_PROGRESS.md)
 
 ## Önce ve sonra

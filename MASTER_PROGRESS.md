@@ -1,5 +1,7 @@
 # Akıllı Bakkal — Ultimate ERP ilerleme kaydı
 
+**Ultimate Master Completion, 19 Aralık:** Dört online ödeme, stok/kasa/yevmiye tekilliği, atomik offline alındı, gerçek PostgreSQL regresyonu ve yedek geri yükleme denemesi doğrulandı. Canlı migration uygulanmadı. [Güncel üretim hazırlığı ve açık kabul listesi](FINAL_PRODUCTION_READINESS_REPORT.md).
+
 ## Hedef ve güvenlik sınırları
 
 Kaynak: 18 Aralık 2026 tarihli kullanıcının Ultimate Master ERP talimatı. Mevcut uygulama geliştirilecek; yeniden yazılmayacak. Online nakit/kart/veresiye/çoklu ödeme korunacak; offline finansal işlemler yalnızca nakit/veresiye satış olacak. Cihaz kaydı, WebAuthn ve PIN geri getirilmeyecek. Gerçek iş verisi silinmeyecek; gerçek veritabanında test satışı/tahsilatı yapılmayacak. Güvenli migration'lar ancak güncel yedek, bütünlük ve izole doğrulama sonrasında uygulanabilir. Deployment/push yapılmayacak.
