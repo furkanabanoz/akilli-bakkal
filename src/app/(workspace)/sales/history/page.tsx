@@ -195,8 +195,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
   // İptal edilmiş satışlar net ciroya dahil edilmez.
   if (status !== "VOIDED") {
     const revenueWhere = {
-      ...where,
-      status: { not: "VOIDED" as const },
+      AND: [where, { status: { not: "VOIDED" as const } }],
     };
 
     const [salesAggregate, returnsAggregate] = await Promise.all([
@@ -216,10 +215,8 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
       }),
     ]);
 
-    totalSales = Math.max(
-      0,
-      Number(salesAggregate._sum.total ?? 0) -
-        Number(returnsAggregate._sum.total ?? 0),
+    totalSales = Number(
+      salesAggregate._sum.total?.minus(returnsAggregate._sum.total ?? 0) ?? 0,
     );
   }
   const errorMessages: Record<string, string> = {
