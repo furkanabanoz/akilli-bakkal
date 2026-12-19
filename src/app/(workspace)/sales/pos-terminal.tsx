@@ -1513,10 +1513,12 @@ if (items.length === 0) {
     let claimed = false;
     let heartbeat: number | undefined;
     try {
-      updateContent(initialDraft.id, content);
-      await stage(initialDraft.id, checkoutAttemptRef.current ?? {
-        fingerprint: "RECOVERY", idempotencyKey: args[0],
-      }, "ONLINE", args);
+      if (initialDraft.status !== "UNCERTAIN") {
+        updateContent(initialDraft.id, content);
+        await stage(initialDraft.id, checkoutAttemptRef.current ?? {
+          fingerprint: "RECOVERY", idempotencyKey: args[0],
+        }, "ONLINE", args);
+      }
       const savedArgs = await claimOnlineCheckout(scope, args, owner);
       if (!savedArgs) {
         settle(initialDraft.id, true);

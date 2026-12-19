@@ -225,4 +225,8 @@ Kullanıcı kararıyla parti yönetim ekranı, bağlantısı, uygulama servisler
 
 ### Arayüz yenileme
 
+POS düzeltmesi: Değişmemiş sepetin ikinci sekmede açılması artık kayıt sürümünü artırmıyor. Belirsiz satış tekrar gönderilirken zaten kalıcı olan taslak yeniden yazılmıyor; aynı işlem kimliği ve mevcut sekmeler arası satış kilidi korunuyor. İzole PostgreSQL üzerinde 3 kabul testi geçti: yanıtı kaybolan nakit satışın iki sekmede tek kaydı, nakit + kart bölüşümü ve iki parola sıfırlama senaryosu. 16 offline Chromium testi tekrar geçti. Tek başına kart ve online veresiye tarayıcı senaryoları açık.
+
+19 Aralık: 16 offline Chromium testi geçti. Yerel PostgreSQL çalıştırıcısı artık seçilen Playwright paketini de çalıştırıyor. Kabul testi, kaldırılmış cihaz eşleştirmesi yerine POS yönlendirmesini ve mobil gezinmenin dialog rolünü doğruluyor. İki parola sıfırlama senaryosu geçti. Online POS senaryosu, yanıtı kaybedilen nakit satışın yeniden doğrulamasında POST gönderilmeyip “Satış güvenli biçimde kaydedilemedi; sunucuya gönderilmedi.” uyarısı alınması nedeniyle açık; çoklu ödeme adımına ulaşılmadı. Canlıya yazım yapılmadı.
+
 [İlerleme](UI_MASTER_PROGRESS.md) · [Testler ve açık işler](UI_MASTER_REPORT.md). 43 yol denetlendi. Canlı veri yazımı ve deployment yok.

@@ -38,7 +38,12 @@ try {
   if (process.argv.includes("--build")) {
     run(process.execPath, ["node_modules/next/dist/bin/next", "build", app]);
   } else {
-    run(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "tests/e2e/procurement.spec.ts"]);
+    const playwrightArgs = process.argv.slice(2);
+    run(process.execPath, [
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      ...(playwrightArgs.length ? playwrightArgs : ["tests/e2e/procurement.spec.ts"]),
+    ]);
   }
 } finally {
   if (started) run(pg("pg_ctl"), ["-D", data, "-m", "fast", "-w", "stop"], "ignore");

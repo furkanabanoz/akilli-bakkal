@@ -30,6 +30,7 @@ export function useSaleDrafts(storeId: string, userId: string) {
     const scope = createOfflineScope(storeId, userId);
     return db.transaction("rw", [db.saleDrafts, db.operations, db.onlineCheckouts], async () => {
       let document = await db.saleDrafts.get(getScopeKey(scope));
+      const savedDocument = JSON.stringify(document);
       if (!document) {
         const draft = newSaleDraft();
         document = { ...scope, revision: 0, activeId: draft.id, drafts: [draft] };
@@ -65,8 +66,10 @@ export function useSaleDrafts(storeId: string, userId: string) {
       if (!restored.length) restored.push(newSaleDraft());
       document.drafts = restored;
       if (!restored.some((draft) => draft.id === document!.activeId)) document.activeId = restored[0].id;
-      document.revision += 1;
-      await db.saleDrafts.put(document);
+      if (JSON.stringify(document) !== savedDocument) {
+        document.revision += 1;
+        await db.saleDrafts.put(document);
+      }
       return document;
     });
     }).then((document) => {

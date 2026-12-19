@@ -35,13 +35,7 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     await expect(page).toHaveURL(/\/$/);
 
     await page.goto("/pos-devices");
-    await page.getByLabel("Cihaz adı").fill("Kabul testi POS");
-    await page.getByRole("button", { name: "Cihaz kaydı oluştur" }).click();
-    const device = page.getByRole("heading", { name: "Kabul testi POS" });
-    await expect(device).toBeVisible();
-    await expect(page.getByText("Cihaz doğrulaması bekliyor")).toBeVisible();
-    await page.getByRole("button", { name: "Offline cihaz kaydını iptal et" }).click();
-    await expect(page.getByText("İptal edildi", { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/sales$/);
     await page.goto("/");
 
     await page
@@ -83,15 +77,16 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     for (const width of [360, 390, 768, 1024, 1366, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       if (width < 1024) {
-        await expect(navigation).not.toBeInViewport();
+        const mobileNavigation = page.getByRole("dialog", { name: "Ana gezinme" });
+        await expect(mobileNavigation).not.toBeVisible();
         await page
           .getByRole("button", { name: "Navigasyon menüsünü aç" })
           .click();
-        await expect(navigation).toBeInViewport();
-        await navigation
+        await expect(mobileNavigation).toBeInViewport();
+        await mobileNavigation
           .getByRole("button", { name: "Menüyü kapat" })
           .click();
-        await expect(navigation).not.toBeInViewport();
+        await expect(mobileNavigation).not.toBeVisible();
       } else {
         await expect(navigation).toBeInViewport();
       }
@@ -183,17 +178,20 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     });
     await expect(confirmInSecondTab).toBeVisible();
     const heldRetry = Promise.withResolvers<void>();
-    const retryStarted = Promise.withResolvers<void>();
     await page.route("**/sales", async (route) => {
       if (route.request().method() === "POST") {
-        retryStarted.resolve();
         await heldRetry.promise;
       }
       await route.continue();
     });
     try {
-      await confirmPreviousSale.click();
-      await retryStarted.promise;
+      await Promise.all([
+        page.waitForRequest(
+          (request) => new URL(request.url()).pathname === "/sales" && request.method() === "POST",
+          { timeout: 10_000 },
+        ),
+        confirmPreviousSale.click(),
+      ]);
       await confirmInSecondTab.click();
       await expect(secondTab.getByText("Bekleyen bir online satış var.", { exact: false }))
         .toBeVisible();
@@ -201,7 +199,7 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
       heldRetry.resolve();
       await secondTab.close();
     }
-    await expect(page.getByRole("status")).toContainText("Satış tamamlandı");
+    await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible();
 
     await page.goto("/sales");
     const mixedScanner = page.getByPlaceholder("Ürün adı yaz veya barkod okut...");
@@ -213,7 +211,7 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     await page.getByLabel("Alınan nakit").fill("6.00");
     await page.getByRole("button", { name: "Satışı tamamla" }).click();
     await page.getByRole("button", { name: "Ödemeyi simüle et ve onayla" }).click();
-    await expect(page.getByRole("status")).toContainText("Satış tamamlandı");
+    await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible();
 
     const inventory = await database.query<{ quantity: string }>(
       'SELECT i."quantity"::text AS quantity FROM "Inventory" i JOIN "Product" p ON p."id" = i."productId" WHERE p."storeId" = $1 AND p."name" = $2',
