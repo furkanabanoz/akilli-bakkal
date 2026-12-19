@@ -15,9 +15,9 @@ WITH posted AS (
   JOIN "ChartOfAccount" a ON a.id = l."accountId" AND a."storeId" = p."storeId"
   GROUP BY p."storeId", a.code
 ), sources AS (
-  SELECT "storeId", 'SALE' AS kind, id FROM "Sale"
-  UNION ALL SELECT "storeId", 'SALE_RETURN', id FROM "SaleReturn"
-  UNION ALL SELECT "storeId", 'PURCHASE', id FROM "Purchase"
+  SELECT "storeId", 'SALE' AS kind, id, "createdAt" FROM "Sale"
+  UNION ALL SELECT "storeId", 'SALE_RETURN', id, "createdAt" FROM "SaleReturn"
+  UNION ALL SELECT "storeId", 'PURCHASE', id, "createdAt" FROM "Purchase"
 ), source_counts AS (
   SELECT "storeId", "sourceType"::text AS kind, "sourceId", COUNT(*) AS entries
   FROM posted WHERE "sourceId" IS NOT NULL GROUP BY 1, 2, 3
@@ -36,8 +36,9 @@ WITH posted AS (
   WHERE p."sourceType" = 'SALE' GROUP BY p."storeId", p."sourceId"
 ), coverage AS (
   SELECT s.kind, COUNT(*) FILTER (WHERE c.entries IS NULL) AS missing,
+    COUNT(*) FILTER (WHERE c.entries IS NULL AND s."createdAt" >= t."accountingActivatedAt") AS missing_after_activation,
     COUNT(*) FILTER (WHERE c.entries > 1) AS multiple
-  FROM sources s LEFT JOIN source_counts c
+  FROM sources s JOIN "Store" t ON t.id = s."storeId" LEFT JOIN source_counts c
     ON c."storeId" = s."storeId" AND c.kind = s.kind AND c."sourceId" = s.id
   GROUP BY s.kind
 ), review_documents AS (
@@ -64,6 +65,7 @@ WITH posted AS (
 )
 SELECT json_build_object(
   'stores', (SELECT COUNT(*) FROM differences),
+  'storesWithAccountingActivationDate', (SELECT COUNT(*) FROM "Store" WHERE "accountingActivatedAt" IS NOT NULL),
   'unbalancedOrInvalidJournals', (SELECT COUNT(*) FROM journal WHERE lines < 2 OR foreign_account OR difference <> 0),
   'trialBalanceVsLedgerMismatch', (SELECT COUNT(*) FROM (
     SELECT j."storeId" FROM journal j GROUP BY j."storeId"

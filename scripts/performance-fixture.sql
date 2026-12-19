@@ -1,3 +1,11 @@
+BEGIN;
+DO $$
+BEGIN
+  IF current_database() !~ '^akilli_bakkal_acceptance_test_[a-f0-9]{12}$'
+     OR inet_server_addr() IS DISTINCT FROM '127.0.0.1'::inet THEN
+    RAISE EXCEPTION 'Performance fixtures require the disposable loopback test database';
+  END IF;
+END $$;
 INSERT INTO "Store" (id, name, "updatedAt") VALUES ('perf', 'Synthetic performance store', NOW());
 INSERT INTO "User" (id, "storeId", name, email, "passwordHash", role, "updatedAt")
 VALUES ('perf-user', 'perf', 'Synthetic user', 'perf@example.invalid', 'disabled-fixture', 'OWNER', NOW());
@@ -20,4 +28,5 @@ FROM generate_series(1, 500000) n;
 INSERT INTO "StockMovement" (id, "productId", "storeId", type, "quantityChange", "createdAt")
 SELECT 'm' || n, 'p' || (1 + n % 20000), 'perf', 'ADJUSTMENT', 1, NOW() - n * INTERVAL '1 second'
 FROM generate_series(1, 1000000) n;
+COMMIT;
 ANALYZE;
