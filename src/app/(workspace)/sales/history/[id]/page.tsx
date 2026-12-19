@@ -74,7 +74,7 @@ export default async function SaleReceiptPage({ params }: Props) {
         <PrintButton />
       </header>
 
-      <article className="rounded-xl border border-gray-200 p-4 tabular-nums [overflow-wrap:anywhere] sm:p-6 print:rounded-none print:border-0 print:p-0">
+      <article id="sale-receipt" className="rounded-xl border border-gray-200 p-4 tabular-nums [overflow-wrap:anywhere] sm:p-6 print:rounded-none print:border-0 print:p-0">
         <header className="border-b border-dashed border-gray-300 pb-4 text-center">
           <h1 className="text-xl font-bold">{store?.name || "Mağaza"}</h1>
           <p className="mt-1 text-sm">Satış fişi</p>

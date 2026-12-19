@@ -298,6 +298,22 @@ test("owner completes all online payment methods and recovers a lost sale respon
       { method: "CARD", stock: 1, cash: 1, journals: 1, difference: "0.00" },
       { method: "CREDIT", stock: 1, cash: 0, journals: 1, difference: "0.00" },
     ]);
+    const receipt = await database.query<{ id: string }>(
+      'SELECT id FROM "Sale" WHERE "storeId" = $1 AND "paymentMethod" = \'CASH\'',
+      [storeId],
+    );
+    await page.goto(`/sales/history/${receipt.rows[0].id}`);
+    const width = page.getByLabel("Çıktı genişliği");
+    // Print hides controls, so switch formats in the normal view before measuring.
+    for (const [format, printableMm] of [["58", 48], ["80", 72]] as const) {
+      await page.emulateMedia({ media: "screen" });
+      await width.selectOption(format);
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(() => page.locator("#sale-receipt").evaluate(
+        (element) => Number.parseFloat(getComputedStyle(element).maxWidth),
+      )).toBeCloseTo(printableMm * 96 / 25.4, 2);
+      await expect(page.getByText("Satış fişi", { exact: true })).toBeVisible();
+    }
   } finally {
     await database.end();
   }
