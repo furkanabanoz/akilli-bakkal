@@ -2,7 +2,9 @@ param(
   [ValidateSet('manual', 'daily', 'weekly', 'monthly')][string]$Kind = 'manual',
   [ValidateSet('Backup', 'Verify')][string]$Action = 'Backup',
   [string]$BackupId,
-  [switch]$CheckMigrations
+  [switch]$CheckMigrations,
+  [switch]$RestoreAfterBackup,
+  [string]$FailureEventSource
 )
 $ErrorActionPreference = 'Stop'
 $projectDirectory = Split-Path -Parent $PSScriptRoot
@@ -39,9 +41,27 @@ try {
     if ($CheckMigrations) { & npx.cmd --no-install tsx scripts/verify-backup-restore.ts $BackupId --check-migrations }
     else { & npx.cmd --no-install tsx scripts/verify-backup-restore.ts $BackupId }
   } else {
-    & npx.cmd --no-install tsx scripts/backup-database.ts $Kind
+    $result = & npx.cmd --no-install tsx scripts/backup-database.ts $Kind
+    if ($LASTEXITCODE -ne 0) { throw 'BACKUP_COMMAND_FAILED' }
+    $result
+    if ($RestoreAfterBackup) {
+      $createdBackup = ($result -join "`n") | ConvertFrom-Json
+      if ($createdBackup.id -notmatch '^[\dTZ-]+-[a-f0-9]{12}$') { throw 'BACKUP_INVALID_ID' }
+      $restoreArgs = @('scripts/verify-backup-restore.ts', $createdBackup.id)
+      if ($CheckMigrations) { $restoreArgs += '--check-migrations' }
+      & npx.cmd --no-install tsx @restoreArgs
+    }
   }
   if ($LASTEXITCODE -ne 0) { throw 'BACKUP_COMMAND_FAILED' }
+} catch {
+  if ($FailureEventSource) {
+    try {
+      Write-EventLog -LogName Application -Source $FailureEventSource -EntryType Error -EventId 4101 -Message 'Akilli Bakkal backup or isolated restore failed.'
+    } catch {
+      Write-Warning 'BACKUP_FAILURE_EVENT_NOT_WRITTEN'
+    }
+  }
+  throw
 } finally {
   $env:BACKUP_ENCRYPTION_KEY = $previousKey
 }

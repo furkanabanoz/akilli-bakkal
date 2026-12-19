@@ -37,6 +37,10 @@ try {
   run(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"]);
   if (process.argv.includes("--build")) {
     run(process.execPath, ["node_modules/next/dist/bin/next", "build", app]);
+  } else if (process.argv.includes("--performance")) {
+    run(pg("psql"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", name,
+      "-v", "ON_ERROR_STOP=1", "-f", "scripts/performance-fixture.sql"]);
+    run(process.execPath, ["scripts/performance-measure.mjs"]);
   } else if (process.argv.includes("--backup-restore")) {
     env.DIRECT_URL = url + "?sslmode=disable";
     env.BACKUP_DIRECTORY = join(dir, "backups");
@@ -46,10 +50,9 @@ try {
     run(pg("psql"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", name,
       "-v", "ON_ERROR_STOP=1", "-c",
       `INSERT INTO "Store" (id, name, "updatedAt") VALUES ('restore-fixture', 'Restore fixture', NOW())`]);
-    run(process.execPath, ["--import", "tsx", "scripts/backup-database.ts", "daily"]);
-    const manifest = readdirSync(env.BACKUP_DIRECTORY).find((file) => file.endsWith(".json") && !file.startsWith("."));
+    run("powershell.exe", ["-NoProfile", "-File", "scripts/backup-windows.ps1", "-Kind", "daily", "-RestoreAfterBackup", "-CheckMigrations"]);
+    const manifest = readdirSync(env.BACKUP_DIRECTORY).find((file) => file.endsWith(".migration-check.json"));
     if (!manifest) throw new Error("Missing backup manifest");
-    run(process.execPath, ["--import", "tsx", "scripts/verify-backup-restore.ts", manifest.slice(0, -5), "--check-migrations"]);
   } else if (process.argv.includes("--integration")) {
     env.AKILLI_BAKKAL_TEST_RUN = "1";
     env.AKILLI_BAKKAL_TEST_SERVER = name;

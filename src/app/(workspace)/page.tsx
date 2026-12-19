@@ -23,6 +23,7 @@ import { prisma } from "@/lib/prisma";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import { monthWindow } from "@/lib/monthly-plan";
 import { Prisma } from "@/generated/prisma/client";
+import { getDashboardStock, getDashboardStockCost } from "@/lib/dashboard-stock";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,7 @@ export default async function Home() {
   const [
     totalProducts,
     activeProducts,
-    inventory,
+    stockSummary,
     recentProducts,
     recentSales,
     openCashSession,
@@ -95,33 +96,7 @@ export default async function Home() {
       },
     }),
 
-    prisma.product.findMany({
-      where: {
-        storeId,
-        active: true,
-      },
-      select: {
-        id: true,
-        name: true,
-        minStock: true,
-        category: {
-          select: { name: true },
-        },
-        inventory: {
-          select: { quantity: true },
-        },
-      },
-    }).then((products) =>
-      products.map((product) => ({
-        quantity: product.inventory?.quantity ?? 0,
-        product: {
-          id: product.id,
-          name: product.name,
-          minStock: product.minStock,
-          category: product.category,
-        },
-      })),
-    ),
+    getDashboardStock(storeId),
 
     prisma.product.findMany({
       where: { storeId },
@@ -244,28 +219,12 @@ export default async function Home() {
             },
             _sum: { debit: true, credit: true },
           }),
-          prisma.product.findMany({
-            where: { storeId, active: true },
-            select: { purchasePrice: true, inventory: { select: { quantity: true, averageCost: true, inventoryValue: true } } },
-          }),
+          getDashboardStockCost(storeId),
         ])
       : Promise.resolve(null),
   ]);
 
-  const lowStock = inventory
-    .filter(
-      (item) =>
-        Number(item.quantity) <= Number(item.product.minStock),
-    )
-    .sort(
-      (a, b) =>
-        Number(a.quantity) - Number(b.quantity),
-    );
-
-  const totalStock = inventory.reduce(
-    (sum, item) => sum + Number(item.quantity),
-    0,
-  );
+  const { lowStock, lowStockCount, totalStock } = stockSummary;
 
   const expectedCash = isManager && openCashSession
     ? openCashSession.openingAmount.plus((await prisma.cashMovement.aggregate({
@@ -274,17 +233,9 @@ export default async function Home() {
       }))._sum.amount ?? 0)
     : null;
   const zero = new Prisma.Decimal(0);
-  let stockCost = zero;
-  let estimated = 0;
-  let invalid = 0;
-  for (const { inventory: item, purchasePrice } of financialData?.[13] ?? []) {
-    if (!item || (item.averageCost == null) !== (item.inventoryValue == null)) {
-      invalid++;
-      continue;
-    }
-    if (item.inventoryValue == null && item.quantity.gt(0)) estimated++;
-    stockCost = stockCost.plus(item.inventoryValue ?? item.quantity.mul(purchasePrice));
-  }
+  const stockCost = new Prisma.Decimal(financialData?.[13].value ?? 0);
+  const estimated = financialData?.[13].estimated ?? 0;
+  const invalid = financialData?.[13].invalid ?? 0;
   const bank = financialData?.[11]._sum;
   const ledger = financialData?.[12]._sum;
   const salesCount = financialData?.[1]._count ?? 0;
@@ -398,14 +349,14 @@ export default async function Home() {
     },
     {
       label: "Toplam stok",
-      value: quantityFormat.format(totalStock),
+      value: quantityFormat.format(Number(totalStock)),
       description: "Aktif ürünlerin toplam miktarı",
       icon: Boxes,
       href: "/products",
     },
     {
       label: "Kritik stok",
-      value: `${lowStock.length} ürün`,
+      value: `${lowStockCount} ürün`,
       description: "Minimum seviyede veya altında",
       icon: CircleAlert,
       href: "/products",
@@ -878,9 +829,9 @@ export default async function Home() {
                       Kritik stoklar
                     </h2>
                     <p className="mt-1 text-sm text-gray-600">
-                      {lowStock.length === 0
+                      {lowStockCount === 0
                         ? "Minimum stok seviyesinin altına düşen ürün yok."
-                        : `${lowStock.length} ürün minimum seviyesinde veya altında${lowStock.length > 8 ? ` · İlk 8 ürün gösteriliyor` : ""}`}
+                        : `${lowStockCount} ürün minimum seviyesinde veya altında${lowStockCount > 8 ? ` · İlk 8 ürün gösteriliyor` : ""}`}
                     </p>
                   </div>
 
@@ -908,7 +859,7 @@ export default async function Home() {
                   </div>
                 ) : (
                   <div className="divide-y divide-gray-100 px-5">
-                    {lowStock.slice(0, 8).map((record) => (
+                    {lowStock.map((record) => (
                       <div
                         key={record.product.id}
                         className="flex items-center justify-between gap-3 py-4"
