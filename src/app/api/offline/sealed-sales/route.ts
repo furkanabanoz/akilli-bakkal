@@ -29,14 +29,17 @@ export async function POST(request: Request) {
   });
   if (!credential) return NextResponse.json({ error: "invalid_credential" }, { status: 403 });
 
-  const receipt = await prisma.offlineReceipt.upsert({
-    where: { id: sealed.id },
-    create: { id: sealed.id, storeId: grant.storeId, deviceId: grant.deviceId, userId: grant.userId,
+  await prisma.offlineReceipt.createMany({
+    data: { id: sealed.id, storeId: grant.storeId, deviceId: grant.deviceId, userId: grant.userId,
       credentialId: grant.id, fingerprint, envelope: JSON.stringify(sealed),
       createdAt: new Date(sale.createdAt) },
-    update: {},
+    skipDuplicates: true,
   });
-  if (receipt.fingerprint !== fingerprint) {
+  const receipt = await prisma.offlineReceipt.findFirst({
+    where: { id: sealed.id, storeId: grant.storeId, deviceId: grant.deviceId,
+      userId: grant.userId, credentialId: grant.id, fingerprint },
+  });
+  if (!receipt) {
     return NextResponse.json({ error: "operation_id_conflict" }, { status: 409 });
   }
   await prisma.posDevice.updateMany({

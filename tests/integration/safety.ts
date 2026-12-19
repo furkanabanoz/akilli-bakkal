@@ -14,15 +14,17 @@ if (
 
 const parsedUrl = new URL(databaseUrl);
 const databaseName = decodeURIComponent(parsedUrl.pathname.slice(1));
+const prismaDev = ["postgres", "template1"].includes(databaseName) &&
+  /^akilli-bakkal-test-\d+-[a-f0-9]{8}$/.test(serverName);
+const isolatedPostgres = /^akilli_bakkal_acceptance_test_[a-f0-9]{12}$/.test(databaseName) &&
+  databaseName === serverName;
 
 if (
   !["postgres:", "postgresql:"].includes(parsedUrl.protocol) ||
   !allowedHosts.has(parsedUrl.hostname.replace(/^\[|\]$/g, "")) ||
-  !["postgres", "template1"].includes(databaseName) ||
-  !/^akilli-bakkal-test-\d+-[a-f0-9]{8}$/.test(serverName) ||
-  serverName !== process.env.AKILLI_BAKKAL_TEST_SERVER
+  (!prismaDev && !isolatedPostgres)
 ) {
   throw new Error(
-    "Refusing integration tests: DATABASE_URL must target the temporary local Prisma Dev server.",
+    "Refusing integration tests: DATABASE_URL must target a temporary local test server.",
   );
 }

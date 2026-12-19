@@ -3,7 +3,7 @@ import { compare, hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
 
-test("owner signs in, creates a barcoded product, and completes a cash sale", async ({
+test("owner completes all online payment methods and recovers a lost sale response", async ({
   page,
 }) => {
   const connectionString = process.env.DATABASE_URL;
@@ -213,6 +213,33 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     await page.getByRole("button", { name: "Ödemeyi simüle et ve onayla" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible();
 
+    await page.goto("/sales");
+    await mixedScanner.fill(barcode);
+    await mixedScanner.press("Enter");
+    await cardOption.click();
+    await page.getByRole("button", { name: "Satışı tamamla" }).click();
+    await page.getByRole("button", { name: "Ödemeyi simüle et ve onayla" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible();
+
+    await database.query(
+      'INSERT INTO "Customer" ("id", "storeId", "name", "updatedAt") VALUES ($1, $2, $3, NOW())',
+      [`customer-${suffix}`, storeId, "Kabul Testi Müşterisi"],
+    );
+    await page.goto("/sales");
+    await mixedScanner.fill(barcode);
+    await mixedScanner.press("Enter");
+    await page.getByRole("button", { name: "Veresiye", exact: true }).click();
+    await page.getByPlaceholder("Müşteri adının en az 2 harfini yazın").fill("Kabul Testi");
+    await page.getByRole("button", { name: "Kabul Testi Müşterisi", exact: true }).click();
+    await page.getByRole("button", { name: "Satışı tamamla" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible();
+
+    const customer = await database.query<{ balance: string }>(
+      'SELECT "balance"::text FROM "Customer" WHERE "id" = $1 AND "storeId" = $2',
+      [`customer-${suffix}`, storeId],
+    );
+    expect(customer.rows).toEqual([{ balance: "12.50" }]);
+
     const inventory = await database.query<{ quantity: string }>(
       'SELECT i."quantity"::text AS quantity FROM "Inventory" i JOIN "Product" p ON p."id" = i."productId" WHERE p."storeId" = $1 AND p."name" = $2',
       [storeId, productName],
@@ -233,8 +260,8 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
       'SELECT sp."method"::text AS method, sp."amount"::text AS amount FROM "SalePayment" sp JOIN "Sale" s ON s."id" = sp."saleId" WHERE s."storeId" = $1 AND s."paymentMethod" = \'MIXED\' ORDER BY sp."method"',
       [storeId],
     );
-    expect(inventory.rows[0]?.quantity).toBe("3.000");
-    expect(sales.rows).toHaveLength(2);
+    expect(inventory.rows[0]?.quantity).toBe("1.000");
+    expect(sales.rows.map((sale) => sale.paymentMethod)).toEqual(["CASH", "MIXED", "CARD", "CREDIT"]);
     expect(sales.rows[0]).toMatchObject({
       total: "12.50",
       cashReceived: "20.00",
@@ -250,6 +277,26 @@ test("owner signs in, creates a barcoded product, and completes a cash sale", as
     expect(mixedPayments.rows).toEqual([
       { method: "CASH", amount: "5.00" },
       { method: "CARD", amount: "7.50" },
+    ]);
+    const reconciled = await database.query(
+      `SELECT s."paymentMethod"::text AS method,
+        (SELECT COUNT(*)::int FROM "StockMovement" m WHERE m."saleId" = s.id) AS stock,
+        (SELECT COUNT(*)::int FROM "CashMovement" m WHERE m."saleId" = s.id) AS cash,
+        (SELECT COUNT(*)::int FROM "JournalEntry" j
+          WHERE j."storeId" = s."storeId" AND j."sourceType" = 'SALE' AND j."sourceId" = s.id
+        ) AS journals,
+        (SELECT SUM(l.debit - l.credit)::text FROM "JournalLine" l
+          JOIN "JournalEntry" j ON j.id = l."journalEntryId"
+          WHERE j."storeId" = s."storeId" AND j."sourceType" = 'SALE' AND j."sourceId" = s.id
+        ) AS difference
+       FROM "Sale" s WHERE s."storeId" = $1 ORDER BY s."createdAt"`,
+      [storeId],
+    );
+    expect(reconciled.rows).toEqual([
+      { method: "CASH", stock: 1, cash: 1, journals: 1, difference: "0.00" },
+      { method: "MIXED", stock: 1, cash: 2, journals: 1, difference: "0.00" },
+      { method: "CARD", stock: 1, cash: 1, journals: 1, difference: "0.00" },
+      { method: "CREDIT", stock: 1, cash: 0, journals: 1, difference: "0.00" },
     ]);
   } finally {
     await database.end();

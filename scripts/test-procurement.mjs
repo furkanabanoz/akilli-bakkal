@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { once } from "node:events";
 
@@ -37,6 +37,23 @@ try {
   run(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"]);
   if (process.argv.includes("--build")) {
     run(process.execPath, ["node_modules/next/dist/bin/next", "build", app]);
+  } else if (process.argv.includes("--backup-restore")) {
+    env.DIRECT_URL = url + "?sslmode=disable";
+    env.BACKUP_DIRECTORY = join(dir, "backups");
+    env.BACKUP_MIRROR_DIRECTORY = "";
+    env.BACKUP_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+    env.POSTGRES_BIN_DIRECTORY = dirname(pg("pg_dump"));
+    run(pg("psql"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", name,
+      "-v", "ON_ERROR_STOP=1", "-c",
+      `INSERT INTO "Store" (id, name, "updatedAt") VALUES ('restore-fixture', 'Restore fixture', NOW())`]);
+    run(process.execPath, ["--import", "tsx", "scripts/backup-database.ts", "daily"]);
+    const manifest = readdirSync(env.BACKUP_DIRECTORY).find((file) => file.endsWith(".json") && !file.startsWith("."));
+    if (!manifest) throw new Error("Missing backup manifest");
+    run(process.execPath, ["--import", "tsx", "scripts/verify-backup-restore.ts", manifest.slice(0, -5), "--check-migrations"]);
+  } else if (process.argv.includes("--integration")) {
+    env.AKILLI_BAKKAL_TEST_RUN = "1";
+    env.AKILLI_BAKKAL_TEST_SERVER = name;
+    run(process.execPath, ["node_modules/vitest/vitest.mjs", "run", "--testNamePattern=PostgreSQL"]);
   } else {
     const playwrightArgs = process.argv.slice(2);
     run(process.execPath, [
