@@ -97,7 +97,9 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
 
   const [selection, setSelection] = useState(new Set<string>());
   const selected = products.filter(row => selection.has(row.id));
-  const all = selected.length === products.length;
+  const all = products.length > 0 && selected.length === products.length;
+  const activeProducts = products.filter(row => row.active);
+  const lowStockProducts = activeProducts.filter(row => row.stock > 0 && row.stock <= row.minStock);
   const active = selected.filter(row => row.active);
   const category = selected[0]?.categoryId;
   const shared = category && selected.every(row => row.categoryId === category);
@@ -117,6 +119,14 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
         <button className={action} data-testid="products-invert"
           onClick={() => setSelection(new Set(products.filter(row => !selection.has(row.id)).map(row => row.id)))}>
           Seçimi tersine çevir
+        </button>
+        <button type="button" className={action} disabled={!activeProducts.length}
+          onClick={() => setSelection(new Set(activeProducts.map(row => row.id)))}>
+          Aktifleri seç ({activeProducts.length})
+        </button>
+        <button type="button" className={action} disabled={!lowStockProducts.length}
+          onClick={() => setSelection(new Set(lowStockProducts.map(row => row.id)))}>
+          Azalan stokları seç ({lowStockProducts.length})
         </button>
         {selected.length > 0 && (
           <button className={action} data-testid="products-clear" onClick={() => setSelection(new Set())}>
