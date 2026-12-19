@@ -157,7 +157,7 @@ export default function ResetPasswordPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded text-slate-600 hover:text-slate-900"
                   >
                     {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                   </button>
@@ -211,7 +211,7 @@ export default function ResetPasswordPage() {
                     aria-label={
                       showConfirmPassword ? "Şifreyi gizle" : "Şifreyi göster"
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded text-slate-600 hover:text-slate-900"
                   >
                     {showConfirmPassword ? (
                       <EyeOff size={19} />
@@ -252,7 +252,7 @@ export default function ResetPasswordPage() {
           <div className="mt-7 border-t border-slate-100 pt-5">
             <Link
               href="/login"
-              className="flex items-center justify-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+              className="flex min-h-11 items-center justify-center gap-2 text-sm font-medium text-slate-700 hover:text-emerald-700"
             >
               <ArrowLeft size={16} />
               Giriş ekranına dön

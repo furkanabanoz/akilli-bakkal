@@ -124,7 +124,7 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await expect(page.getByText("Tahsilat tamamlandı.", {exact:true})).toBeVisible();
   await page.getByRole("dialog", {name:"Hızlı borç tahsilatı"}).getByRole("button", {name:"Kapat",exact:true}).click();
   await page.getByRole("button", { name: "Yeni satış sekmesi", exact: true }).click();
-  await expect(page.getByRole("tab")).toHaveCount(1);
+  await expect(page.getByRole("group", { name: "Açık satışlar" }).locator("button[aria-pressed]")).toHaveCount(1);
   const scan = page.getByPlaceholder("Ürün adı yaz veya barkod okut...");
   await scan.fill("1234567890123");
   await scan.press("Enter");
@@ -154,7 +154,7 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await page.getByLabel("Satış adı", { exact: true }).fill("Ali'nin sepeti");
   await page.getByLabel("Satış notu").fill("Müşteri alışverişe devam ediyor");
   await page.getByRole("button", { name: "Satışı beklet", exact: true }).click();
-  await expect(page.getByRole("tab")).toHaveCount(2);
+  await expect(page.getByRole("group", { name: "Açık satışlar" }).locator("button[aria-pressed]")).toHaveCount(2);
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveCount(0);
   await expect(page.getByText(/^Stok: 3 /)).toBeVisible();
   expect(await page.evaluate(() => window.SinglePosTest.operations())).toEqual([]);
@@ -173,7 +173,7 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await page.reload();
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   await page.evaluate(() => window.SinglePosTest.mount());
-  await expect(page.getByRole("tab")).toHaveCount(2);
+  await expect(page.getByRole("group", { name: "Açık satışlar" }).locator("button[aria-pressed]")).toHaveCount(2);
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveValue("1");
   await expect(page.getByLabel("Alınan nakit")).toHaveValue("20");
   await page.getByRole("button", {name:"Son eklemeyi geri al",exact:true}).click();
@@ -191,7 +191,7 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
     { payload: { paymentMethod: "CASH", items: [{ productId: "product-a", quantity: 2 }],
       financialSnapshot: { discountTotal: "5.00", total: "20.00", campaign: { token: "simulated-signed-offer" } } }, status: "PENDING" },
   ]);
-  await expect(page.getByRole("tab")).toHaveCount(1);
+  await expect(page.getByRole("group", { name: "Açık satışlar" }).locator("button[aria-pressed]")).toHaveCount(1);
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveValue("7");
   await expect(page.getByLabel("Satış adı", { exact: true })).toHaveValue("Ali'nin sepeti");
   await expect(page.getByLabel("Satış notu")).toHaveValue("Müşteri alışverişe devam ediyor");
@@ -201,7 +201,7 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await expect(page.getByText(/^Stok: 8 /)).toBeVisible();
   page.once("dialog", (dialog) => void dialog.dismiss());
   await page.getByRole("button", { name: "Ali'nin sepeti sepetini kapat", exact: true }).click();
-  await expect(page.getByRole("tab")).toHaveCount(1);
+  await expect(page.getByRole("group", { name: "Açık satışlar" }).locator("button[aria-pressed]")).toHaveCount(1);
   await expect(page).toHaveURL("http://localhost:3198/sales");
   await page.getByRole("button", { name: "Veresiye", exact: true }).click();
   await page.getByPlaceholder("Müşteri adının en az 2 harfini yazın").fill("Örnek");
@@ -232,7 +232,7 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await page.reload();
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   await page.evaluate(() => window.SinglePosTest.mount("user-b"));
-  await expect(page.getByRole("tab")).toHaveCount(1);
+  await expect(page.getByRole("group", { name: "Açık satışlar" }).locator("button[aria-pressed]")).toHaveCount(1);
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveCount(0);
   await expect(page.getByLabel("Satış notu")).toHaveValue("");
 });

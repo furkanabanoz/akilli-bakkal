@@ -28,7 +28,7 @@ export default function OfflinePage() {
         <button
           type="button"
           onClick={() => window.location.replace("/")}
-          className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700"
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white hover:bg-emerald-800"
         >
           <RefreshCw size={18} />
           Tekrar bağlan

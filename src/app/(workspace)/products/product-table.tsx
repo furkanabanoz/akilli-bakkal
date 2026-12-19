@@ -239,8 +239,8 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
               return (
                 <tr
                   key={product.id}
-                  aria-selected={selection.has(product.id)}
-                  className="aria-selected:bg-emerald-50 transition hover:bg-gray-50 focus-within:bg-emerald-50 max-lg:grid max-lg:grid-cols-2 max-lg:gap-2 max-lg:p-3 max-lg:[&>td]:min-w-0 max-lg:[&>td]:p-0"
+                  data-selected={selection.has(product.id) ? "" : undefined}
+                  className="data-selected:bg-emerald-50 transition hover:bg-gray-50 focus-within:bg-emerald-50 max-lg:grid max-lg:grid-cols-2 max-lg:gap-2 max-lg:p-3 max-lg:[&>td]:min-w-0 max-lg:[&>td]:p-0"
                 >
 
                   {/* ÜRÜN ADI */}

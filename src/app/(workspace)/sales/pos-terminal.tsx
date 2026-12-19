@@ -231,9 +231,9 @@ export default function PosTerminal(props: PosProps) {
     </p>}
     <section aria-label="Satış sepetleri" className="mb-2 space-y-2 rounded-xl border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-gray-900">
       <div className="flex items-center gap-2">
-        <div role="tablist" aria-label="Açık satışlar" className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+        <div role="group" aria-label="Açık satışlar" className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
           {workspace.drafts.map((draft) => <div key={draft.id} className="flex shrink-0 items-center rounded-lg border border-gray-200 dark:border-gray-700">
-            <button type="button" role="tab" aria-selected={draft.id === active.id} disabled={locked || !!drafts.error}
+            <button type="button" aria-pressed={draft.id === active.id} disabled={locked || !!drafts.error}
               onClick={() => drafts.select(draft.id)}
               className={`min-h-11 min-w-28 max-w-56 rounded-lg [overflow-wrap:anywhere] px-2 py-1 text-left text-xs ${draft.id === active.id ? "ring-2 ring-inset ring-emerald-600 bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100" : "text-gray-700 dark:text-gray-200"}`}>
               <span className="block font-semibold">{draft.name} · {summary(draft)}</span>
