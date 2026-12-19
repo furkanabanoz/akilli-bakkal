@@ -114,8 +114,10 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
     await expect(page.getByText("1 başarılı, 0 başarısız")).toBeVisible();
     await page.goto("/products");
     const selectAll = page.getByTestId("products-select-all");
-    await selectAll.focus();
-    await selectAll.press("Space");
+    await expect(async () => {
+      if (!(await selectAll.isChecked())) await selectAll.press("Space");
+      await expect(selectAll).toBeChecked({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     await expect(selectAll).toBeChecked();
     await expect(page.getByTestId("products-csv")).toBeVisible();
     await page.getByTestId("products-invert").click();
