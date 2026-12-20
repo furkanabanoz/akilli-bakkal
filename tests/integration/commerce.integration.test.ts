@@ -41,6 +41,7 @@ import {
   valueOpeningStock,
 } from "@/app/(workspace)/accounting/actions";
 import { createProduct } from "@/app/(workspace)/products/new/actions";
+import { submitPartyOpening } from "@/app/(workspace)/accounting/party-opening-actions";
 import { importProducts } from "@/app/(workspace)/products/import/actions";
 import { Prisma } from "@/generated/prisma/client";
 import { initializeStockValuation } from "@/lib/accounting/opening-stock";
@@ -658,9 +659,8 @@ it("PostgreSQL resets a legacy store, posts verified opening balances and record
     vatRate: "20", minStock: "1", quantity: "10", unit: "PIECE",
   })), /NEXT_REDIRECT:\/products\/[^/]+\?created=1/);
   const product = await prisma.product.findFirstOrThrow({ where: { storeId, name: "İlk gerçek ürün örneği" } });
-  // These two records represent imported opening balances, not an operator import feature.
-  await prisma.customer.create({ data: { storeId, name: "Opening receivable", balance: "15.00" } });
-  await prisma.supplier.create({ data: { storeId, name: "Opening payable", balance: "25.00" } });
+  const customer = await prisma.customer.create({ data: { storeId, name: "Opening receivable" } });
+  const supplier = await prisma.supplier.create({ data: { storeId, name: "Opening payable" } });
   await beginAccountingTransition(formData({ confirmed: "yes" }));
   const activate = formData({ confirmed: "yes", cash: "100", bank: "80", pos: "0" });
   await expect(activateAccounting(activate)).rejects.toThrow("ACCOUNTING_RECONCILIATION_INCOMPLETE");
@@ -671,10 +671,38 @@ it("PostgreSQL resets a legacy store, posts verified opening balances and record
     await valueOpeningStock(formData({ productId: inventory.productId,
       quantity: inventory.quantity.toString(), unitCost: "6", note: "Verified opening stock" }));
   }
-  for (const [accountCode, difference] of [["153", String(60 * inventories.length)], ["120", "15"], ["320", "25"]]) {
-    await reconcileOpeningBalance(formData({ accountCode, difference, offsetAccountCode: "500",
-      confirmed: "yes", note: "Verified opening worksheet" }));
+  await reconcileOpeningBalance(formData({ accountCode: "153", difference: String(60 * inventories.length),
+    offsetAccountCode: "500", confirmed: "yes", note: "Verified opening worksheet" }));
+  const csv = `type;id;balance\nCUSTOMER;${customer.id};20,00\nSUPPLIER;${supplier.id};25,00`;
+  const reason = "Verified opening worksheet";
+  const foreign = await createFixture();
+  for (const actor of [data.manager, data.cashier]) {
+    // Reset invalidates the old fixture sessions. Refresh them to exercise the role check.
+    signIn(await prisma.user.findUniqueOrThrow({ where: { id: actor.id } }));
+    await expectRedirect(submitPartyOpening({}, formData({ csv, note: reason })), "/");
   }
+  signIn(owner);
+  expect(await submitPartyOpening({}, formData({
+    csv: `CUSTOMER;${foreign.customer.id};10,00`, note: reason,
+  }))).toMatchObject({ error: "Etkin cari bu mağazada bulunamadı." });
+  const opening = formData({ csv, note: reason });
+  const preview = await submitPartyOpening({}, opening);
+  expect(preview.rows?.map(row => row.previous)).toEqual(["0.00", "0.00"]);
+  expect(preview.token).toMatch(/^[a-f0-9]{64}$/);
+  opening.set("commit", preview.token!);
+  const supplierControl = { storeId_code: { storeId, code: "320" } };
+  await prisma.chartOfAccount.update({ where: supplierControl, data: { isActive: false } });
+  expect(await submitPartyOpening({}, opening)).toHaveProperty("error");
+  expect(await prisma.customerLedgerEntry.count({ where: { customerId: customer.id } })).toBe(0);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })).balance.toFixed(2)).toBe("0.00");
+  await prisma.chartOfAccount.update({ where: supplierControl, data: { isActive: true } });
+  expect(await submitPartyOpening({}, opening)).toMatchObject({ applied: 2 });
+  expect(await submitPartyOpening({}, opening)).toMatchObject({ error: "Önizleme güncel değil. Yeniden kontrol edin." });
+  const correction = formData({ type: "CUSTOMER", partyId: customer.id, balance: "15", note: reason });
+  const correctionPreview = await submitPartyOpening({}, correction);
+  correction.set("commit", correctionPreview.token!);
+  expect(await submitPartyOpening({}, correction)).toMatchObject({ applied: 1 });
+  expect(await prisma.customerLedgerEntry.count({ where: { customerId: customer.id, type: "OPENING" } })).toBe(2);
   for (const [accountCode, balance] of [["100", "100"], ["102", "80"]]) {
     await reconcileFinancialBalance(formData({ accountCode, balance, expectedBalance: "0",
       offsetAccountCode: "500", confirmed: "yes", note: "Verified opening worksheet" }));
@@ -684,6 +712,9 @@ it("PostgreSQL resets a legacy store, posts verified opening balances and record
   expect(await prisma.store.findUnique({ where: { id: storeId } })).toMatchObject({ accountingStatus: "PREPARING" });
   await prisma.chartOfAccount.update({ where: { storeId_code: { storeId, code: "600" } }, data: { isActive: true } });
   await activateAccounting(activate);
+  expect(await submitPartyOpening({}, formData({ csv, note: reason }))).toMatchObject({
+    error: "Cari açılış yalnızca hazırlık durumunda yapılabilir.",
+  });
   const balances = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
   expect(balances.journalDifference.toFixed(2)).toBe("0.00");
   expect(balances.cash.toFixed(2)).toBe("100.00");
@@ -1356,6 +1387,8 @@ describe("PostgreSQL commerce workflows", () => {
     signIn(data.owner);
     const ownerDashboard = textContent(await HomePage());
     expect(ownerDashboard).toContain("Bugünkü net ciro");
+    expect(ownerDashboard).toContain("1 satış işlemi");
+    expect(ownerDashboard).not.toContain("[object Object]");
     expect(ownerDashboard).toContain("Brüt kâr");
     expect(ownerDashboard).toContain("25,00");
     expect(ownerDashboard).toContain("6,83");

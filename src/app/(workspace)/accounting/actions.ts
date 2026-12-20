@@ -382,6 +382,13 @@ export async function cancelAccountingTransition(formData: FormData) {
       throw new Error("ACCOUNTING_NOT_PREPARING");
     }
 
+    const partyOpeningWhere = {
+      storeId: user.storeId, balance: { not: 0 }, ledgerEntries: { some: { type: "OPENING" as const } },
+    };
+    if (await tx.customer.count({ where: partyOpeningWhere }) || await tx.supplier.count({ where: partyOpeningWhere })) {
+      throw new Error("REVERSE_PARTY_OPENING_FIRST");
+    }
+
     const entries = await tx.journalEntry.findMany({
       where: {
         storeId: user.storeId,

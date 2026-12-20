@@ -32,6 +32,7 @@ export function ageCustomerDebt(entries: Movement[], balance: Decimal.Value, now
   const bySale = new Map(accounts.filter(row => row.saleId).map(row => [row.saleId, row]));
   let credits = new Decimal(0);
   for (const entry of entries) {
+    if (entry.type === "OPENING") continue;
     let credit = new Decimal(entry.amount).negated();
     if (credit.lte(0)) continue;
     const source = entry.type === "SALE_RETURN" ? bySale.get(entry.saleId) : undefined;
@@ -45,8 +46,11 @@ export function ageCustomerDebt(entries: Movement[], balance: Decimal.Value, now
   const ledger = entries.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
   const difference = new Decimal(balance).minus(ledger);
   const totals = Array.from({ length: 6 }, () => new Decimal(0));
-  totals[5] = Decimal.max(0, difference);
-  credits = credits.plus(Decimal.max(0, difference.negated()));
+  const opening = entries.filter(row => row.type === "OPENING")
+    .reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
+  const unallocated = difference.plus(opening);
+  totals[5] = Decimal.max(0, unallocated);
+  credits = credits.plus(Decimal.max(0, unallocated.negated()));
   const openingApplied = Decimal.min(credits, totals[5]);
   totals[5] = totals[5].minus(openingApplied);
   credits = credits.minus(openingApplied);

@@ -56,7 +56,8 @@ export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
 export const CustomerLedgerType = {
   CREDIT_SALE: 'CREDIT_SALE',
   PAYMENT: 'PAYMENT',
-  SALE_RETURN: 'SALE_RETURN'
+  SALE_RETURN: 'SALE_RETURN',
+  OPENING: 'OPENING'
 } as const
 
 export type CustomerLedgerType = (typeof CustomerLedgerType)[keyof typeof CustomerLedgerType]
@@ -65,7 +66,8 @@ export type CustomerLedgerType = (typeof CustomerLedgerType)[keyof typeof Custom
 export const SupplierLedgerType = {
   PURCHASE_RETURN: 'PURCHASE_RETURN',
   PURCHASE: 'PURCHASE',
-  PAYMENT: 'PAYMENT'
+  PAYMENT: 'PAYMENT',
+  OPENING: 'OPENING'
 } as const
 
 export type SupplierLedgerType = (typeof SupplierLedgerType)[keyof typeof SupplierLedgerType]

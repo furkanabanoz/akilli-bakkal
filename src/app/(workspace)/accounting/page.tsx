@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PartyOpeningForm from "./party-opening-form";
 import {
   Calculator,
   Wallet,
@@ -351,6 +352,7 @@ export default async function AccountingPage() {
         {user.role === "OWNER" && (
           <section className="space-y-5 rounded-xl border bg-white p-4">
             <h2 className="text-xl font-bold">Muhasebe geçiş merkezi</h2>
+            {canValueStock && <PartyOpeningForm />}
 
             {store.accountingStatus === "LEGACY" && (
               <form action={beginAccountingTransition} className="space-y-3">

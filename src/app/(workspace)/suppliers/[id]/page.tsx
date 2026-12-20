@@ -388,7 +388,7 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
                       {entry.createdAt.toLocaleString("tr-TR")}
                     </td>
                     <td className="px-3 py-3">
-                      {entry.type === "PURCHASE_RETURN" ? "Alış iadesi" : entry.type === "PURCHASE" ? "Alış faturası" : "Borç ödemesi"}
+                      {entry.type === "OPENING" ? "Devir farkı" : entry.type === "PURCHASE_RETURN" ? "Alış iadesi" : entry.type === "PURCHASE" ? "Alış faturası" : "Borç ödemesi"}
                     </td>
                     <td className="px-3 py-3">
                       {entry.type === "PURCHASE_RETURN" ? entry.note : entry.purchase?.invoiceNumber || entry.note || "—"}

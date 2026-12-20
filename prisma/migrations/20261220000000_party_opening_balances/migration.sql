@@ -1,0 +1,2 @@
+ALTER TYPE "CustomerLedgerType" ADD VALUE 'OPENING';
+ALTER TYPE "SupplierLedgerType" ADD VALUE 'OPENING';

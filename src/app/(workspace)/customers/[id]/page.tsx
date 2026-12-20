@@ -292,7 +292,7 @@ export default async function CustomerAccountPage({
                   <tr key={entry.id}>
                     <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
                     <td className="px-3 py-3">
-                      {entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `Tahsilat (${entry.method ?? "—"})` : "İade"}
+                      {entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `Tahsilat (${entry.method ?? "—"})` : "İade"}
                     </td>
                     <td className="px-3 py-3 text-gray-600">{entry.note || "—"}</td>
                     <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>

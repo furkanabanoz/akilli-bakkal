@@ -154,9 +154,8 @@ export default async function Home() {
     isManager
       ? Promise.all([
           turnover(todayStart),
-          prisma.sale.aggregate({
+          prisma.sale.count({
             where: { storeId, status: { not: "VOIDED" }, createdAt: { gte: todayStart, lt: tomorrowStart } },
-            _count: true, _avg: { total: true },
           }),
           prisma.sale.count({
             where: { storeId, status: { in: ["PARTIALLY_RETURNED", "RETURNED"] }, createdAt: { gte: todayStart, lt: tomorrowStart } },
@@ -238,7 +237,7 @@ export default async function Home() {
   const invalid = financialData?.[13].invalid ?? 0;
   const bank = financialData?.[11]._sum;
   const ledger = financialData?.[12]._sum;
-  const salesCount = financialData?.[1]._count ?? 0;
+  const salesCount = financialData?.[1] ?? 0;
   const financialTotals = isManager
     ? await prisma.$transaction(
         (tx) => getFinancialSalesTotals(
@@ -292,7 +291,7 @@ export default async function Home() {
           {
             label: "Bugünkü net ciro",
             value: currency(Number(financialData[0])),
-            description: `${financialData[1]} satış işlemi · KDV dahil, iade ve iptaller düşüldü`,
+            description: `${salesCount} satış işlemi · KDV dahil, iade ve iptaller düşüldü`,
             icon: ChartNoAxesCombined,
             href: "/reports",
           },
@@ -361,31 +360,23 @@ export default async function Home() {
       icon: CircleAlert,
       href: "/products",
     },
-    {
-      label: "Satış raporu",
-      value: "Satış geçmişi",
-      description: "Gerçekleşen satışları görüntüle",
-      icon: ChartNoAxesCombined,
-      href: "/sales/history",
-    },
   ];
 
-  const userName = user.name ?? "Hoş geldin";
 
   return (
     <main className="min-h-screen min-w-0 [overflow-wrap:anywhere] [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-inset [&_a:focus-visible]:ring-blue-600 bg-[#f7f8fa] text-[#202923]">
       <section className="min-w-0">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-5">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-card px-4 py-4 text-card-foreground sm:px-5">
           <div>
-            <h1 className="text-base font-semibold">Gösterge paneli</h1>
-            <p className="text-xs text-gray-600">
+            <h1 className="text-xl font-semibold tracking-tight">Gösterge paneli</h1>
+            <p className="mt-1 text-xs text-muted-foreground">
               {user.storeName} · {dateFormat.format(todayStart)}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {isManager && (
-              <Link href="/insights" className="inline-flex min-h-10 items-center rounded-xl border border-gray-200 px-3 text-blue-700 hover:bg-blue-50 text-sm font-semibold">İşletme analizi</Link>
+              <Link href="/insights" className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">İşletme analizi</Link>
             )}
             {isManager && (
               <Link
@@ -397,7 +388,7 @@ export default async function Home() {
             )}
             <Link
               href="/sales"
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:brightness-95"
             >
               <ShoppingCart size={17} aria-hidden="true" />
               Satış başlat
@@ -406,17 +397,6 @@ export default async function Home() {
         </header>
 
         <div className="mx-auto max-w-[1500px] space-y-4 p-3 sm:p-5">
-
-            {/* KARŞILAMA */}
-            <section>
-              <h2 className="text-sm font-medium text-gray-700">
-                Merhaba, {userName}!
-              </h2>
-
-              <p className="sr-only">
-                İşletme özeti
-              </p>
-            </section>
 
             {/* İSTATİSTİKLER */}
             <section
@@ -430,7 +410,7 @@ export default async function Home() {
                   <Link
                     key={stat.label}
                     href={stat.href}
-                    className="min-w-0 rounded-xl border border-gray-200 bg-white p-3 first:border-blue-200 first:bg-blue-50 transition hover:border-blue-500 hover:shadow-sm"
+                    className="min-w-0 rounded-xl border border-border bg-card p-3 text-card-foreground transition-colors hover:border-brand-500"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-sm text-gray-600">

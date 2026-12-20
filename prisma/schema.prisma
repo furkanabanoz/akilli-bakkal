@@ -43,12 +43,14 @@ enum CustomerLedgerType {
   CREDIT_SALE
   PAYMENT
   SALE_RETURN
+  OPENING
 }
 
 enum SupplierLedgerType {
   PURCHASE_RETURN
   PURCHASE
   PAYMENT
+  OPENING
 }
 
 enum CashMovementType {
