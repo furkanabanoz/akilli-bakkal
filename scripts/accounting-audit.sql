@@ -87,6 +87,11 @@ SELECT json_build_object(
     ON s.id = p."sourceId" AND s."storeId" = p."storeId" WHERE s.unknown_cost = 0 AND s.cost <> p.cost),
   'salesWithUnknownCost', (SELECT COUNT(*) FROM sale_components WHERE unknown_cost > 0),
   'documentCoverage', (SELECT COALESCE(json_agg(coverage ORDER BY kind), '[]'::json) FROM coverage),
+  'reviewBalanceDifferences', CASE WHEN current_setting('akilli.audit_details', true) = 'on'
+    THEN (SELECT COALESCE(json_agg(json_build_object(
+      'storeId', id, 'stock153', stock::text, 'customer120', customer::text, 'supplier320', supplier::text
+    ) ORDER BY id), '[]'::json) FROM differences WHERE stock <> 0 OR customer <> 0 OR supplier <> 0)
+    ELSE NULL END,
   'reviewDocuments', CASE WHEN current_setting('akilli.audit_details', true) = 'on'
     THEN (SELECT COALESCE(json_agg(review_documents ORDER BY kind, id), '[]'::json) FROM review_documents)
     ELSE NULL END
