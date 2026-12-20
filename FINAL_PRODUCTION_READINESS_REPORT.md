@@ -1,5 +1,9 @@
 # Akıllı Bakkal — Ultimate Master Completion
 
+## Final Release v1.0 — üretim onayı yok
+
+[Ekran bazında durum ve BLOCKER–LOW sınıflandırması](FINAL_RELEASE_REPORT.md). Mevcut, ticari hareketi olmayan devrin aktivasyon sonrası fark fişiyle düzeltilmesi destekleniyor. Negatif devir/avans, genel dönem kilidi ve normal hareket görmüş cari devrinin düzeltmesi hâlâ açık. İstatistikler yerel action yüküne aittir; on bağımsız kasa kabulü veya fiziksel/bulut onayı verilmedi.
+
 ## v1.0 UI/UX ve cari devir teslimi — 20 Aralık 2026
 
 **İzole sürüm adayı doğrulandı; üretim onayı verilmedi.** Önceki turun sıfır dışı cari giriş engeli, pozitif müşteri alacağı ve tedarikçi borcu için kapanmıştır: hazırlıkta OWNER manuel veya CSV girişini önizler; düzeltme fark fişiyle yapılır. Negatif devir/avans ve aktivasyon sonrası düzeltme kapsam dışıdır. Tarihsel ticari kayıtlar test verisidir ve onarılmadı.

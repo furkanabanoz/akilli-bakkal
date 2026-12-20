@@ -1,5 +1,9 @@
 # Büyük veri performansı — 19 Aralık 2026
 
+## Final Release — tarayıcı ve eşzamanlılık
+
+20.000 ürünlü yerel büyük veri tarayıcı koşusunda üç örnekten POS hazır olma medyanı 627 ms, ürün adı arama 102 ms, barkod 233 ms, satış onayı 556 ms. Önceki `be65084` değerleri sırasıyla 628/130/297/862 ms. Gösterge paneli 469 ms, raporlar 675 ms ve muhasebe 478 ms; bunlar eski 400/560/450 ms örneklerine göre daha yavaş ölçüldü. Eşzamanlı test süreçleriyle aynı makinede çalıştırıldı; fark tek başına kod etkisi veya SLA değildir. 1/2/5/10 paralel Server Action P50/P95/P99 sonuçları [final sürüm raporunda](FINAL_RELEASE_REPORT.md).
+
 ## 20 Aralık — POS yerel stok hesabı
 
 Bekleyen satışlar artık ürün kartı başına yeniden taranmıyor; miktar bir kez ürün bazında toplanıyor. Değişmeyen ürün nesneleri korunuyor ve kart sınırı 60. Son büyük veri Chromium E2E geçti. Aşağıdaki son örnek **medyan değildir**; aynı yerel sentetik veri hacmindeki eski medyanla referans amaçlı verilmiştir. Fark üretim SLA'sı veya nedensellik kanıtı değildir.

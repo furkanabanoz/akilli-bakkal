@@ -52,3 +52,7 @@ Tüm rollerde her formun hata, yetki ve başarı durumları, ekran okuyucu ve ko
 ## Tarayıcı matrisi
 
 Chromium son tur: 43 yol (3 yönlendirme dahil) × 360, 390, 768, 1024, 1280, 1440 ve 1920 px × açık/koyu tema = 602 belge genişliği kontrolü geçti. 390 ve 1440 px için 172 ekran görüntüsü kaydedildi. Seçili görüntüler incelendi; otomatik taşma testi tüm iç kontrollerin okunabilirlik veya işlev garantisi değildir. Test kaydı db81577.
+
+## Final Release v1.0 denetimi
+
+Ekran bazında durum ve görsel paftalar [final sürüm raporunda](FINAL_RELEASE_REPORT.md). İlk görünüm incelemesi tüm modal ve form etkileşimlerinin denetlendiği anlamına gelmez.

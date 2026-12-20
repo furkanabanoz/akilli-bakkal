@@ -25,3 +25,9 @@ Gerçek olayda canlıya doğrudan geri yüklemeyin: arşivi ve anahtarı ayrı m
 - **Felaket tatbikatı:** Güncel arşivi ve harici anahtarı farklı makinede ayrı veritabanına doğrulayın. RLS ve yönetilen Supabase şemaları, dış dosyalar, cihaz kuyrukları, yeniden giriş ve ilk salt okunur raporlar ayrı kontrol edilir. Önceki sürüme dönmek veritabanı geri yüklemesi değildir.
 
 **v1.0 prova sonucu:** `--backup-restore` geçici Windows/PostgreSQL testinde şifreli yedeği açtı, 48 public tabloyu geri yükledi ve 47 iş tablosunun migration sonrası değişmediğini doğruladı. 30 günlük saklama önizlemesi dosya silmedi; açık uygulama yalnızca eski adayı kaldırdı ve son iki doğrulanmış arşivi korudu. Üretim olay kaynağı, görev hesabı ve alarm teslimi denenmedi veya etkinleştirilmedi.
+
+### Alarm teslim kabulü
+
+1. Ayrı test görevi ve test arşiv dizininde, geçici bir yanlış anahtarla geri yüklemeyi başarısız bırakın. Üretim anahtarını veya üretim yedeğini değiştirmeyin.
+2. Görev sonucu sıfır olmamalı; Application günlüğünde kaynak `AkilliBakkalBackup` ve olay `4101` görünmeli. Alarm alıcısı, olay saati ve takip numarasını kabul kaydına eklesin. Yalnızca Windows olayının oluşması teslim kanıtı değildir.
+3. Doğru test anahtarıyla yeniden çalıştırın. Doğrulanmış yeni arşiv/geri yükleme kaydını görün; alarmı kapatın ve test görevini kaldırın. Kaçırılan günlük çalışmanın ayrıca alarm ürettiğini doğrulayın.
