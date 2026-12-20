@@ -192,7 +192,7 @@ export default async function SuppliersPage({ searchParams }: Props) {
                       <td className="px-3 py-3 text-right font-semibold tabular-nums"><span className="block text-xs font-medium text-gray-600">{supplier.balance.lt(0) ? "Alacağımız" : "Borcumuz"}</span>
                       {money(supplier.balance.abs())}</td>
                       <td className="px-3 py-3">
-                        <Link href={`/suppliers/${supplier.id}`} aria-label={supplier.name + " hesap ekstresi"} className="inline-flex min-h-10 items-center rounded-lg bg-emerald-50 px-3 font-semibold text-emerald-800 hover:underline">Ekstre</Link>
+                        <Link href={`/suppliers/${supplier.id}`} aria-label={`Ekstre: ${supplier.name}`} className="inline-flex min-h-10 items-center rounded-lg bg-emerald-50 px-3 font-semibold text-emerald-800 hover:underline">Ekstre</Link>
                       </td>
                       {tab === "archived" && (
                         <td className="px-3 py-3">

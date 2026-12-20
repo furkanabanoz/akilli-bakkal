@@ -172,7 +172,7 @@ export default async function CustomersPage({ searchParams }: Props) {
                     <td className="px-3 py-3">
                       <Link
                         href={`/customers/${customer.id}`}
-                        aria-label={customer.name + " hesap ekstresi"} className="inline-flex min-h-10 items-center rounded-lg bg-emerald-50 px-3 font-semibold text-emerald-800 hover:underline"
+                        aria-label={`Ekstre: ${customer.name}`} className="inline-flex min-h-10 items-center rounded-lg bg-emerald-50 px-3 font-semibold text-emerald-800 hover:underline"
                       >
                         Ekstre
                       </Link>

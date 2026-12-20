@@ -152,14 +152,12 @@ export default function QuickNavigation({
         aria-label="Sayfalar ve işlemler içinde ara"
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+k Meta+k"
+        title="Sayfalar ve işlemler içinde ara (Ctrl+K)"
         onClick={startSearch}
         className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-gray-200 px-3 text-left text-sm text-gray-500 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:flex"
       >
         <Search size={16} aria-hidden="true" />
         <span className="flex-1">Sayfalar ve işlemler içinde ara</span>
-        <kbd aria-hidden="true" className="rounded border border-gray-200 px-1.5 py-0.5 text-[10px] font-medium text-gray-500">
-          Ctrl K
-        </kbd>
       </button>
       <button
         type="button"

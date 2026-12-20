@@ -7,6 +7,7 @@ import { Client } from "pg";
 
 test("owner approves, receives partially, cancels remaining and returns invoiced stock", async ({ page }) => {
   test.setTimeout(120000);
+  if (process.env.UI_AXE) await page.emulateMedia({ reducedMotion: "reduce" });
   const db = new Client({ connectionString: process.env.DATABASE_URL });
   const id = randomUUID(), email = id + "@integration.invalid", password = randomUUID() + "Aa1!";
   const inspectScreens = async (routes: string[]) => {
@@ -46,7 +47,7 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
                 });
                 return result.violations.map(v=>({rule:v.id,nodes:v.nodes.map(n=>[n.target.join(" "),n.html.slice(0,160),n.failureSummary])}));
               });
-              appendFileSync("test-results/accessibility.jsonl", JSON.stringify({route,width,dark,violations})+"\n");
+              appendFileSync(test.info().outputPath("accessibility.jsonl"), JSON.stringify({route,width,dark,violations})+"\n");
             }
             if(width===390 || width===1440)
               await page.screenshot({path:"test-results/ui/"+(route.replaceAll("/","-")||"dashboard")+"-"+width+"-"+(dark?"dark":"light")+".png", animations:"disabled", caret:"initial"});
