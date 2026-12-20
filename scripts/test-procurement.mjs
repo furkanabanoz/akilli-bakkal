@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "node:net";
@@ -18,7 +18,7 @@ const key = randomBytes(32).toString("hex");
 const name = "akilli_bakkal_acceptance_test_" + randomBytes(6).toString("hex");
 const url = "postgresql://tester:" + key + "@127.0.0.1:" + port + "/" + name;
 const env = { ...process.env, DATABASE_URL: url, DIRECT_URL: url, PGPASSWORD: key, PROCUREMENT_TEST_APP: app,
-  PLAYWRIGHT_BASE_URL: "http://127.0.0.1:3100", AUTH_SECRET: randomBytes(32).toString("hex") };
+  PLAYWRIGHT_BASE_URL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100", AUTH_SECRET: randomBytes(32).toString("hex") };
 function run(bin, args, stdio = "inherit") {
   const result = spawnSync(bin, args, { stdio, env, windowsHide: true });
   if (result.status !== 0) throw result.error ?? new Error(bin + " failed");
@@ -34,13 +34,21 @@ try {
   run(pg("pg_ctl"), ["-D", data, "-l", join(dir, "pg.log"), "-o", "-h 127.0.0.1 -p " + port, "-w", "start"], "ignore");
   started = true;
   run(pg("createdb"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", name]);
-  run(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"]);
+  const migrationCompatibility = process.argv.includes("--migration-compatibility");
+  if (!migrationCompatibility) run(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"]);
   if (process.argv.includes("--build")) {
     run(process.execPath, ["node_modules/next/dist/bin/next", "build", app]);
-  } else if (process.argv.includes("--performance")) {
+  } else if (process.argv.includes("--performance") || process.argv.includes("--performance-browser")) {
     run(pg("psql"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", name,
       "-v", "ON_ERROR_STOP=1", "-f", "scripts/performance-fixture.sql"]);
-    run(process.execPath, ["scripts/performance-measure.mjs"]);
+    if (process.argv.includes("--performance-browser")) {
+      env.PERFORMANCE_BROWSER = "1";
+      run(process.execPath, ["node_modules/next/dist/bin/next", "build", app]);
+      run(process.execPath, ["node_modules/@playwright/test/cli.js", "test",
+        "tests/e2e/performance-browser.spec.ts", "--output=test-results/v1-performance"]);
+    } else {
+      run(process.execPath, ["scripts/performance-measure.mjs"]);
+    }
   } else if (process.argv.includes("--backup-restore")) {
     env.DIRECT_URL = url + "?sslmode=disable";
     env.BACKUP_DIRECTORY = join(dir, "backups");
@@ -53,7 +61,27 @@ try {
     run("powershell.exe", ["-NoProfile", "-File", "scripts/backup-windows.ps1", "-Kind", "daily", "-RestoreAfterBackup", "-CheckMigrations"]);
     const manifest = readdirSync(env.BACKUP_DIRECTORY).find((file) => file.endsWith(".migration-check.json"));
     if (!manifest) throw new Error("Missing backup manifest");
-  } else if (process.argv.includes("--integration") || process.argv.includes("--reset-integration")) {
+    const backupId = manifest.slice(0, -".migration-check.json".length);
+    const verified = JSON.parse(readFileSync(join(env.BACKUP_DIRECTORY, backupId + ".json"), "utf8"));
+    const historicalIds = [40, 45].map(days => {
+      const createdAt = new Date(Date.now() - days * 86_400_000).toISOString();
+      const id = createdAt.replace(/[:.]/g, "-") + "-" + randomBytes(6).toString("hex");
+      copyFileSync(join(env.BACKUP_DIRECTORY, backupId + ".akbackup"), join(env.BACKUP_DIRECTORY, id + ".akbackup"));
+      writeFileSync(join(env.BACKUP_DIRECTORY, id + ".json"), JSON.stringify({ ...verified, id, createdAt }));
+      return id;
+    });
+    env.BACKUP_RETENTION_DAYS = "30";
+    const retention = ["--import", "tsx", "scripts/backup-retention.ts"];
+    run(process.execPath, retention);
+    const files = () => readdirSync(env.BACKUP_DIRECTORY);
+    if (!files().includes(historicalIds[1] + ".akbackup")) throw new Error("Retention preview removed a backup");
+    run(process.execPath, [...retention, "--apply"]);
+    for (const id of [backupId, historicalIds[0]]) {
+      if (!files().includes(id + ".akbackup") || !files().includes(id + ".json")) throw new Error("Retention removed a protected backup");
+    }
+    if (files().some(file => file.startsWith(historicalIds[1]))) throw new Error("Retention did not remove the expired archive");
+    console.log("Isolated 30-day retention verified (preview and apply).");
+  } else if (migrationCompatibility || process.argv.includes("--integration") || process.argv.includes("--reset-integration")) {
     env.AKILLI_BAKKAL_TEST_RUN = "1";
     env.AKILLI_BAKKAL_TEST_SERVER = name;
     if (process.argv.includes("--reset-integration")) {
@@ -65,7 +93,8 @@ try {
     } else {
       env.RESET_DATABASE_URL = "";
     }
-    run(process.execPath, ["node_modules/vitest/vitest.mjs", "run", "--testNamePattern=PostgreSQL"]);
+    run(process.execPath, ["node_modules/vitest/vitest.mjs", "run",
+      migrationCompatibility ? "--testNamePattern=migration.*compatibility" : "--testNamePattern=PostgreSQL"]);
   } else {
     const playwrightArgs = process.argv.slice(2);
     run(process.execPath, [

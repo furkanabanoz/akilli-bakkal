@@ -21,9 +21,15 @@ if (
 }
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
+const browserUrl = new URL(baseURL);
+if (browserUrl.protocol !== "http:" || !loopbackHosts.has(browserUrl.hostname.replace(/^\[|\]$/g, ""))) {
+  throw new Error("E2E tests only run against a local application server.");
+}
+const port = browserUrl.port || "3100";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  testIgnore: process.env.PERFORMANCE_BROWSER ? undefined : "**/performance-browser.spec.ts",
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
@@ -37,8 +43,8 @@ export default defineConfig({
   webServer: {
     cwd: process.env.PROCUREMENT_TEST_APP,
     command: process.env.PROCUREMENT_TEST_APP
-      ? "node ../../node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3100"
-      : "pnpm run dev --hostname 127.0.0.1 --port 3100",
+      ? `node ../../node_modules/next/dist/bin/next ${process.env.PERFORMANCE_BROWSER ? "start" : "dev"} --hostname 127.0.0.1 --port ${port}`
+      : `pnpm run dev --hostname 127.0.0.1 --port ${port}`,
     url: `${baseURL}/login`,
     reuseExistingServer: false,
     timeout: 120_000,

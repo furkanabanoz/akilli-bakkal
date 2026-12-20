@@ -572,6 +572,15 @@ function PosTerminalView({
     });
   }, [products, query, category, barcodelessOnly]);
 
+  // Keep the entire local catalog searchable without mounting all its cards.
+  const productPageSize = 60;
+  const filterKey = JSON.stringify([query, category, barcodelessOnly]);
+  const [productPage, setProductPage] = useState({ filterKey: "", index: 0 });
+  const lastProductPage = Math.max(0, Math.ceil(filteredProducts.length / productPageSize) - 1);
+  const productPageIndex = productPage.filterKey === filterKey ? Math.min(productPage.index, lastProductPage) : 0;
+  const productStart = productPageIndex * productPageSize;
+  const productEnd = Math.min(productStart + productPageSize, filteredProducts.length);
+
   // Sepet ürünlerinin detayları.
   const cartDetails = useMemo(
     () =>
@@ -2037,7 +2046,9 @@ if (items.length === 0) {
                 </h4>
 
                 <p className="mt-1 text-xs text-gray-500">
-                  {filteredProducts.length} ürün listeleniyor
+                  {lastProductPage > 0
+                    ? `${filteredProducts.length} ürün · ${productStart + 1}–${productEnd} gösteriliyor`
+                    : `${filteredProducts.length} ürün listeleniyor`}
                 </p>
               </div>
 
@@ -2077,7 +2088,7 @@ if (items.length === 0) {
               </div>
             ) : (
               <div role="region" aria-label="Ürün listesi" tabIndex={0} className="grid max-h-[55dvh] grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-2 overflow-y-auto p-1 lg:max-h-[65dvh]">
-                {filteredProducts.map((product) => {
+                {filteredProducts.slice(productStart, productEnd).map((product) => {
                   const inCart = cart.find(
                     (item) => item.productId === product.id,
                   );
@@ -2158,6 +2169,17 @@ if (items.length === 0) {
                   );
                 })}
               </div>
+            )}
+            {lastProductPage > 0 && (
+              <nav aria-label="POS ürün sayfaları" className="mt-2 flex items-center justify-between gap-2 text-sm">
+                <button type="button" className="min-h-10 rounded-lg border px-3 disabled:opacity-50"
+                  disabled={productPageIndex === 0}
+                  onClick={() => setProductPage({ filterKey, index: productPageIndex - 1 })}>Önceki ürünler</button>
+                <span aria-live="polite">{productPageIndex + 1} / {lastProductPage + 1}</span>
+                <button type="button" className="min-h-10 rounded-lg border px-3 disabled:opacity-50"
+                  disabled={productPageIndex === lastProductPage}
+                  onClick={() => setProductPage({ filterKey, index: productPageIndex + 1 })}>Sonraki ürünler</button>
+              </nav>
             )}
           </div>
           {/* BAĞIMSIZ BARKOD SORGULAMA */}
