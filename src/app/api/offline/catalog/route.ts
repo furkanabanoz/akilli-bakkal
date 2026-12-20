@@ -65,16 +65,18 @@ export async function GET() {
           unit: true,
           updatedAt: true,
           category: {
-            select: { name: true },
+            select: { name: true, storeId: true },
           },
           inventory: {
             select: {
               quantity: true,
+              storeId: true,
               averageCost: true,
               inventoryValue: true,
             },
           },
           barcodes: {
+            where: { storeId },
             orderBy: [
               { createdAt: "asc" },
               { id: "asc" },
@@ -177,18 +179,18 @@ export async function GET() {
         vatRate: product.vatRate.toString(),
         minStock: product.minStock.toString(),
         active: product.active,
-        categoryId: product.categoryId,
-        categoryName: product.category?.name ?? null,
+        categoryId: product.category?.storeId === storeId ? product.categoryId : null,
+        categoryName: product.category?.storeId === storeId ? product.category.name : null,
         unit: product.unit,
 
         quantity:
-          product.inventory?.quantity.toString() ?? "0",
+          product.inventory?.storeId === storeId ? product.inventory.quantity.toString() : "0",
 
-        averageCost: isCashier
+        averageCost: isCashier || product.inventory?.storeId !== storeId
           ? null
           : product.inventory?.averageCost?.toString() ?? null,
 
-        inventoryValue: isCashier
+        inventoryValue: isCashier || product.inventory?.storeId !== storeId
           ? null
           : product.inventory?.inventoryValue?.toString() ?? null,
 

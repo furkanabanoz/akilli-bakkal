@@ -54,7 +54,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
         select: {
           id: true,
           name: true,
-          _count: { select: { products: true } },
+          _count: { select: { products: { where: { storeId: user.storeId } } } },
         },
         orderBy: { name: "asc" },
       }),
@@ -69,7 +69,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
       }),
     ]);
 
-  const query = firstParam(params.q).trim();
+  const query = firstParam(params.q).trim().slice(0, 80);
   const error = firstParam(params.error);
 
   const filteredCategories = query
@@ -268,6 +268,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
                 type="search"
                 aria-label="Kategori adına göre ara"
                 name="q"
+                maxLength={80}
                 defaultValue={query}
                 placeholder="Kategori adına göre ara..."
                 className="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600"

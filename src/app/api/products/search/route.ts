@@ -29,6 +29,7 @@ export async function GET(request: Request) {
     !user ||
     !user.active ||
     !user.emailVerified ||
+    user.storeId !== session.user.storeId ||
     user.authVersion !== session.user.authVersion
   ) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -48,11 +49,19 @@ export async function GET(request: Request) {
     return NextResponse.json({ products: [] });
   }
 
+  const barcode = by === "barcode"
+    ? await prisma.productBarcode.findUnique({
+        where: { storeId_barcode: { storeId: user.storeId, barcode: q } },
+        select: { productId: true },
+      })
+    : null;
+  if (by === "barcode" && !barcode) return NextResponse.json({ products: [] });
+
   const found = await prisma.product.findMany({
     where: {
       storeId: user.storeId,
-      ...(by === "barcode"
-        ? { barcodes: { some: { barcode: q } } }
+      ...(barcode
+        ? { id: barcode.productId }
         : { name: { contains: q, mode: "insensitive" } }),
     },
     select: {
@@ -60,9 +69,10 @@ export async function GET(request: Request) {
       name: true,
       unit: true,
       active: true,
-      category: { select: { name: true } },
-      inventory: { select: { quantity: true } },
+      category: { select: { name: true, storeId: true } },
+      inventory: { select: { quantity: true, storeId: true } },
       barcodes: {
+        where: { storeId: user.storeId },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { barcode: true },
       },
@@ -86,8 +96,8 @@ export async function GET(request: Request) {
       name: product.name,
       unit: product.unit,
       active: product.active,
-      category: product.category?.name ?? null,
-      stock: product.inventory?.quantity.toString() ?? "0",
+      category: product.category?.storeId === user.storeId ? product.category.name : null,
+      stock: product.inventory?.storeId === user.storeId ? product.inventory.quantity.toString() : "0",
       barcodes: product.barcodes.map((item) => item.barcode),
     })),
   });

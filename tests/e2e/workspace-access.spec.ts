@@ -15,6 +15,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
     for (const id of [store, foreign]) {
       await db.query('INSERT INTO "Store" (id, name, "updatedAt") VALUES ($1,$1,NOW())', [id]);
       await db.query('INSERT INTO "Product" (id, "storeId", name, "salePrice", "updatedAt") VALUES ($1,$1,$1,12.50,NOW())', [id]);
+      await db.query('INSERT INTO "ProductBarcode" (id,"productId","storeId",barcode) VALUES ($1,$1,$1,$1)', [id]);
     }
     for (const role of roles) {
       const email = `${role.toLowerCase()}-${store}@integration.invalid`;
@@ -41,6 +42,15 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         expect(catalog.ok()).toBe(true);
         const payload = await catalog.json();
         expect(payload.products.map((product: { id: string }) => product.id)).toEqual([store]);
+        const search = (value: string) => context.request.get(`/api/products/search?by=barcode&q=${value}`);
+        if (role === "CASHIER") {
+          expect((await search(store)).status()).toBe(403);
+        } else {
+          const own = await search(store);
+          expect(own.ok()).toBe(true);
+          expect(await own.json()).toMatchObject({ products: [{ id: store }] });
+          expect(await (await search(foreign)).json()).toEqual({ products: [] });
+        }
       } finally {
         await context.close();
       }
