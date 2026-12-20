@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { cpus, freemem, totalmem } from "node:os";
 import { hash } from "bcryptjs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { Client } from "pg";
@@ -151,8 +152,17 @@ test("isolated POS users contend for the last item in 1, 2, 5 and 10 browser con
         await page.getByLabel("Alınan nakit").fill("12.50");
       };
       for (const page of activePages) await prepare(page);
+      const runnerCpu = process.cpuUsage();
+      const freeBefore = freemem();
+      const hostCpu = cpus().map(cpu => cpu.times);
       const results = await Promise.all(activePages.map(async page => {
+        await page.evaluate(() => {
+          performance.clearMarks("bench-sale-click");
+          document.addEventListener("click", () => performance.mark("bench-sale-click"), { once: true, capture: true });
+        });
+        const clock = await page.evaluate(() => performance.timeOrigin);
         const startedAt = performance.now();
+        const startedAtEpoch = Date.now();
         const [response] = await Promise.all([
           page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === "/sales"),
           page.getByRole("button", { name: "Satışı tamamla" }).click(),
@@ -160,11 +170,32 @@ test("isolated POS users contend for the last item in 1, 2, 5 and 10 browser con
         const success = page.getByRole("status").filter({ hasText: "Satış tamamlandı" });
         const stockError = page.getByText("Stok miktarı yetersiz. Ürünleri kontrol edin.", { exact: true });
         await expect(success.or(stockError)).toBeVisible({ timeout: 30_000 });
+        const client = await page.evaluate(() => {
+          const click = performance.getEntriesByName("bench-sale-click").at(-1)?.startTime;
+          const requests = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          return {
+            click,
+            sinceClickMs: click === undefined ? undefined : performance.now() - click,
+            requestsSinceClick: click === undefined ? undefined : requests.filter(entry => entry.startTime >= click)
+              .reduce((counts, entry) => {
+                counts[entry.initiatorType] = (counts[entry.initiatorType] ?? 0) + 1;
+                return counts;
+              }, {} as Record<string, number>),
+          };
+        });
         return { success: await success.isVisible(), readyMs: Math.round(performance.now() - startedAt),
+          dispatchMs: client.click === undefined ? undefined : Math.round(clock + client.click - startedAtEpoch),
+          sinceClickMs: client.sinceClickMs, requestsSinceClick: client.requestsSinceClick,
           ttfbMs: response.request().timing().responseStart };
       }));
       expect(results.filter(result => result.success)).toHaveLength(1);
       console.log("MULTI_POS " + JSON.stringify({ size, results }));
+      const hostDelta = cpus().reduce((sums, cpu, index) => {
+        for (const key of Object.keys(cpu.times) as (keyof typeof cpu.times)[]) sums[key] += cpu.times[key] - hostCpu[index][key];
+        return sums;
+      }, { user: 0, nice: 0, sys: 0, idle: 0, irq: 0 });
+      console.log("MULTI_POS_RESOURCES " + JSON.stringify({ size, runnerCpu: process.cpuUsage(runnerCpu),
+        runnerRssBytes: process.memoryUsage.rss(), totalRamBytes: totalmem(), freeBefore, freeAfter: freemem(), hostDelta }));
       for (const [index, result] of results.entries()) {
         if (result.success) continue;
         const page = activePages[index];
@@ -230,6 +261,37 @@ test("isolated POS users contend for the last item in 1, 2, 5 and 10 browser con
       { method: "MIXED", stock: 0, cash: 2, movements: 1, difference: "0.00" },
     ]);
     expect((await db.query('SELECT balance::text FROM "Customer" WHERE id=\'bench-customer\'')).rows).toEqual([{ balance: "12.50" }]);
+
+    const creditSale = (await db.query<{ id: string }>(
+      'SELECT id FROM "Sale" WHERE "customerId"=\'bench-customer\' AND "storeId"=\'perf\'',
+    )).rows[0];
+    const returnForms = [];
+    for (const page of pages) {
+      await page.goto(`/sales/history?q=${encodeURIComponent(creditSale.id)}`);
+      const form = page.locator("form").filter({ has: page.locator(`input[name=saleId][value="${creditSale.id}"]`) })
+        .filter({ has: page.getByRole("button", { name: "İadeyi kaydet", includeHidden: true }) });
+      await form.locator("..").locator("summary").click();
+      await form.getByLabel("Synthetic product 19982 iade miktarı").fill("1");
+      returnForms.push({ page, form });
+    }
+    const returned = await Promise.all(returnForms.map(async ({ page, form }) => {
+      await form.getByRole("button", { name: "İadeyi kaydet" }).click();
+      await expect(page).toHaveURL(/[?&](reversed=|error=sale)/, { timeout: 30_000 });
+      return new URL(page.url()).searchParams.has("reversed");
+    }));
+    expect(returned.filter(Boolean)).toHaveLength(1);
+    const refund = await db.query(`
+      SELECT (SELECT balance::text FROM "Customer" WHERE id='bench-customer') AS balance,
+        (SELECT quantity::int FROM "Inventory" WHERE "productId"='p19982') AS stock,
+        count(DISTINCT r.id)::int AS returns, count(DISTINCT m.id)::int AS cash,
+        count(DISTINCT j.id)::int AS journals, COALESCE(sum(l.debit-l.credit),0)::text AS difference
+      FROM "SaleReturn" r
+      LEFT JOIN "CashMovement" m ON m."saleReturnId"=r.id
+      LEFT JOIN "JournalEntry" j ON j."sourceId"=r.id AND j."sourceType"='SALE_RETURN'
+      LEFT JOIN "JournalLine" l ON l."journalEntryId"=j.id
+      WHERE r."saleId"=$1
+    `, [creditSale.id]);
+    expect(refund.rows).toEqual([{ balance: "0.00", stock: 1, returns: 1, cash: 0, journals: 1, difference: "0.00" }]);
   } finally {
     try {
       // Playwright publishes per-context traces while closing. Do not have ten tracing writers close at once.

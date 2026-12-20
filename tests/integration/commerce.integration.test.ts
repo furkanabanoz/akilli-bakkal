@@ -61,9 +61,9 @@ import { applyBulkPrices } from "@/app/(workspace)/products/pricing/actions";
 import { createCampaign, setCampaignActive } from "@/app/(workspace)/products/campaigns/actions";
 import SupplierDetailPage from "@/app/(workspace)/suppliers/[id]/page";
 import {
-  cancelSale,
+  cancelSale as submitCancellation,
   completeSale,
-  returnSale,
+  returnSale as submitReturn,
 } from "@/app/(workspace)/sales/actions";
 import {
   archiveExpenseCategory,
@@ -143,6 +143,18 @@ function signIn(user: TestUser, authVersion = user.authVersion) {
     },
   };
 }
+
+// Existing action tests submit from a fresh history view.
+async function submitFromCurrentHistory(action: typeof submitReturn, form: FormData) {
+  const sale = await prisma.sale.findUnique({
+    where: { id: String(form.get("saleId")) }, select: { returnVersion: true },
+  });
+  form.set("returnVersion", String(sale?.returnVersion ?? 0));
+  return action(form);
+}
+
+const returnSale = (form: FormData) => submitFromCurrentHistory(submitReturn, form);
+const cancelSale = (form: FormData) => submitFromCurrentHistory(submitCancellation, form);
 
 async function expectRedirect(
   action: Promise<unknown>,
@@ -2128,7 +2140,7 @@ describe("PostgreSQL commerce workflows", () => {
     expect(inventory.quantity.toFixed(3)).toBe("8.000");
   });
 
-  it("does not oversell when two offline devices sync the same product concurrently", async () => {
+  it("does not oversell when ten offline device requests sync the same product concurrently", async () => {
     const data = await createFixture();
     await openTill(data.owner);
     signIn(data.cashier);
@@ -2136,13 +2148,13 @@ describe("PostgreSQL commerce workflows", () => {
       where: { storeId: data.store.id, closedAt: null },
     });
 
-    const send = () => postOfflineSale(new Request("http://localhost/api/offline/sales", {
+    const send = (deviceId: string, idempotencyKey: string) => postOfflineSale(new Request("http://localhost/api/offline/sales", {
       method: "POST",
       body: JSON.stringify({
         storeId: data.store.id,
         userId: data.cashier.id,
-        deviceId: randomUUID(),
-        idempotencyKey: randomUUID(),
+        deviceId,
+        idempotencyKey,
         cashSessionId: till.id,
         payload: {
           items: [{ productId: data.product.id, quantity: 6 }],
@@ -2159,10 +2171,17 @@ describe("PostgreSQL commerce workflows", () => {
       }),
     }));
 
-    const responses = await Promise.all([send(), send()]);
-    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
-    expect(await responses.find((response) => response.status === 409)?.json())
-      .toMatchObject({ code: "INSUFFICIENT_STOCK" });
+    const devices = Array.from({ length: 10 }, () => ({ deviceId: randomUUID(), idempotencyKey: randomUUID() }));
+    const responses = await Promise.all(devices.map(device => send(device.deviceId, device.idempotencyKey)));
+    expect(responses.map(response => response.status).sort()).toEqual([200, ...Array<number>(9).fill(409)]);
+    const winner = devices[responses.findIndex(response => response.ok)];
+    const accepted = await responses.find(response => response.ok)?.json();
+    for (const response of responses.filter(response => response.status === 409)) {
+      expect(await response.json()).toMatchObject({ code: "INSUFFICIENT_STOCK" });
+    }
+    const repeated = await send(winner.deviceId, winner.idempotencyKey);
+    expect(repeated.status).toBe(200);
+    expect(await repeated.json()).toMatchObject({ saleId: accepted.saleId });
     const inventory = await prisma.inventory.findUniqueOrThrow({
       where: { productId: data.product.id },
     });
@@ -3417,6 +3436,32 @@ describe("PostgreSQL commerce workflows", () => {
     expect(closed.expectedAmount?.toFixed(2)).toBe("95.00");
     expect(closed.difference?.toFixed(2)).toBe("0.00");
     expect(closed.closedAt).not.toBeNull();
+  });
+
+  it("PostgreSQL rejects replayed partial returns even when enough quantity remains", async () => {
+    const data = await createFixture();
+    const storeId = data.store.id;
+    await openTill(data.owner);
+    signIn(data.owner);
+    const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 3 }], "CREDIT", data.customer.id);
+    if (!sale.success) throw new Error(sale.error);
+    const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.saleId } });
+    const request = { saleId: sale.saleId, saleItemId: item.id, [`quantity_${item.id}`]: "1" };
+    await expectRedirect(submitReturn(formData(request)), "/sales/history?error=validation");
+    const results = await Promise.allSettled([0, 0].map(returnVersion => submitReturn(formData({
+      ...request, returnVersion: String(returnVersion),
+    }))));
+    const outcomes = results.map(result => result.status === "rejected" ? String(result.reason) : "fulfilled");
+    expect(outcomes.filter(result => result.includes("?reversed="))).toHaveLength(1);
+    expect(outcomes.filter(result => result.includes("?error=sale"))).toHaveLength(1);
+    await expectRedirect(submitReturn(formData({ ...request, returnVersion: "0" })), "/sales/history?error=sale");
+    expect(await prisma.saleReturn.count({ where: { saleId: sale.saleId } })).toBe(1);
+    expect(await prisma.journalEntry.count({ where: { storeId, sourceType: "SALE_RETURN" } })).toBe(1);
+    expect((await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } })).balance.toFixed(2)).toBe("25.00");
+    expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toString()).toBe("8");
+    expect(await prisma.cashMovement.count({ where: { storeId } })).toBe(0);
+    await expectRedirect(submitReturn(formData({ ...request, returnVersion: "1", [`quantity_${item.id}`]: "2" })), /\?reversed=/);
+    expect((await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } })).balance.toFixed(2)).toBe("0.00");
   });
 
   it("PostgreSQL preserves the last unit and posts exactly once under 1, 2, 5 and 10 concurrent POS action callers", async () => {

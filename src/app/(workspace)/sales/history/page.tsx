@@ -223,7 +223,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
     validation: "İade veya iptal bilgilerini kontrol edin.",
     items: "İade edilecek ürün ve miktarları seçin.",
     quantity: "İade miktarı geçersiz veya satılan miktarı aşıyor.",
-    sale: "Satış bulunamadı veya artık iade/iptal edilemez.",
+    sale: "Satış bulunamadı veya iade bilgileri değişti. Güncel satış geçmişini kontrol edin.",
     method: "İade ödeme yöntemi geçersiz.",
     amount: "İade tutarı geçersiz.",
     stock: "İade stoğu artırılırken stok üst sınırı aşıldı.",
@@ -596,6 +596,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
                             </summary>
                             <form action={returnSale} className="mt-3 min-w-72 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
                               <input type="hidden" name="saleId" value={sale.id} />
+                              <input type="hidden" name="returnVersion" value={sale.returnVersion} />
                               <input type="hidden" name="page" value={page} />
                               {sale.items.map((item) => {
                                 const returned = sale.returns
@@ -633,6 +634,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
                             </summary>
                             <form action={cancelSale} className="mt-3 min-w-64 space-y-2 rounded-xl border border-red-200 bg-red-50 p-3">
                               <input type="hidden" name="saleId" value={sale.id} />
+                              <input type="hidden" name="returnVersion" value={sale.returnVersion} />
                               <input type="hidden" name="page" value={page} />
                               {sale.items.map((item) => (
                                 <input key={item.id} type="hidden" name="saleItemId" value={item.id} />

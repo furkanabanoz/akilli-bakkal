@@ -1046,6 +1046,10 @@ export async function completeSale(
     ) {
       const saleIdValue = formData.get("saleId");
       const saleId = typeof saleIdValue === "string" ? saleIdValue : "";
+      const versionValue = formData.get("returnVersion");
+      const returnVersion = typeof versionValue === "string" && /^(0|[1-9]\d{0,9})$/.test(versionValue)
+        ? Number(versionValue)
+        : NaN;
       const pageValue = formData.get("page");
       const pageSuffix =
         typeof pageValue === "string" && /^[1-9]\d{0,5}$/.test(pageValue)
@@ -1056,6 +1060,7 @@ export async function completeSale(
       if (
         !saleId ||
         saleId.length > 200 ||
+        !Number.isInteger(returnVersion) || returnVersion >= 2_147_483_647 ||
         (type === "CANCELLATION" && note.length < 3)
       ) {
         redirect("/sales/history?error=validation");
@@ -1089,6 +1094,7 @@ export async function completeSale(
             where: {
               id: saleId,
               storeId: user.storeId,
+              returnVersion,
               status: { in: ["COMPLETED", "PARTIALLY_RETURNED"] },
             },
             data: { returnVersion: { increment: 1 } },
