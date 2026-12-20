@@ -53,6 +53,7 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
                 return result.violations.map(v=>({rule:v.id,nodes:v.nodes.map(n=>[n.target.join(" "),n.html.slice(0,160),n.failureSummary])}));
               });
               appendFileSync(test.info().outputPath("accessibility.jsonl"), JSON.stringify({route,width,dark,violations})+"\n");
+              if (process.env.UI_AXE_STRICT) expect.soft(violations, `${route} ${width} dark=${dark}`).toEqual([]);
             }
             if(width===390 || width===1440)
               await page.screenshot({path:"test-results/ui/"+(route.replaceAll("/","-")||"dashboard")+"-"+width+"-"+(dark?"dark":"light")+".png", animations:"disabled", caret:"initial"});

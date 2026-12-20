@@ -190,7 +190,7 @@ export default async function CustomerAccountPage({
         </article>
         <article className="rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm text-amber-800">Kalan bakiye</p>
-          <p className="mt-2 text-xl font-bold tabular-nums text-amber-950">{money(customer.balance)}</p>
+          <p className="mt-2 text-xl font-bold tabular-nums text-amber-950 dark:text-amber-200">{money(customer.balance)}</p>
         </article>
       </section>
 
