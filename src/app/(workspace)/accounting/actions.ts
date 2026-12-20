@@ -15,7 +15,7 @@ import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
 
 
 import { requireRole } from "@/lib/auth-guard";
-import { ensureDefaultAccounts } from "@/lib/accounting/accounts";
+import { ensureDefaultAccounts, verifyActivationAccounts } from "@/lib/accounting/accounts";
 
 export async function initializeAccounting() {
   const user = await requireRole(["OWNER", "MANAGER"]);
@@ -223,6 +223,8 @@ export async function activateAccounting(formData: FormData) {
     ) {
       throw new Error("FINANCIAL_BALANCE_MISMATCH");
     }
+
+    await verifyActivationAccounts(tx, user.storeId);
 
     const updated = await tx.store.updateMany({
       where: {

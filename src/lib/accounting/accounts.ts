@@ -77,3 +77,14 @@ export async function ensureDefaultAccounts(storeId: string) {
     ensureDefaultAccountsInTransaction(tx, storeId),
   );
 }
+
+export async function verifyActivationAccounts(tx: Prisma.TransactionClient, storeId: string) {
+  const accounts = await ensureDefaultAccountsInTransaction(tx, storeId);
+  const byCode = new Map(accounts.map((account) => [account.code, account]));
+  for (const required of DEFAULT_ACCOUNTS) {
+    const account = byCode.get(required.code);
+    if (!account?.isActive || account.type !== required.type) {
+      throw new Error(`INVALID_ACTIVATION_ACCOUNT:${required.code}`);
+    }
+  }
+}

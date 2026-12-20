@@ -33,6 +33,14 @@ vi.mock("next/navigation", () => ({
 import { prisma } from "@/lib/prisma";
 import { returnToSupplier } from "@/lib/supplier-return";
 import { savePlan } from "@/app/(workspace)/cash/plan/actions";
+import {
+  activateAccounting,
+  beginAccountingTransition,
+  reconcileFinancialBalance,
+  reconcileOpeningBalance,
+  valueOpeningStock,
+} from "@/app/(workspace)/accounting/actions";
+import { createProduct } from "@/app/(workspace)/products/new/actions";
 import { importProducts } from "@/app/(workspace)/products/import/actions";
 import { Prisma } from "@/generated/prisma/client";
 import { initializeStockValuation } from "@/lib/accounting/opening-stock";
@@ -594,6 +602,103 @@ it("PostgreSQL reconciles a fresh store through purchase, sales, return, payment
     expect(await replay.json()).toMatchObject({ code: "OFFLINE_CASH_SESSION_CONFLICT" });
     expect(await prisma.sale.count({ where: { storeId } })).toBe(0);
   }
+}, 120_000);
+
+it("PostgreSQL activates an empty LEGACY store and serializes repeated activation", async () => {
+  const { owner, manager, cashier, store } = await createFixture();
+  const empty = await prisma.store.create({ data: { name: "Empty activation fixture" } });
+  const emptyOwner = await prisma.user.create({
+    data: { storeId: empty.id, name: "Empty owner", email: `${randomUUID()}@integration.invalid`,
+      passwordHash: "fixture-only", role: "OWNER" },
+  });
+  const zero = formData({ cash: "0", bank: "0", pos: "0", confirmed: "yes" });
+  for (const role of [manager, cashier]) {
+    signIn(role);
+    await expectRedirect(beginAccountingTransition(formData({ confirmed: "yes" })), "/");
+    await expectRedirect(activateAccounting(zero), "/");
+  }
+  signIn(owner);
+  expect(await prisma.store.findUnique({ where: { id: store.id } })).toMatchObject({ accountingStatus: "LEGACY" });
+  signIn(emptyOwner);
+  await expect(activateAccounting(zero)).rejects.toThrow("ACCOUNTING_NOT_PREPARING");
+  await beginAccountingTransition(formData({ confirmed: "yes" }));
+  await expect(activateAccounting(formData({ cash: "0", bank: "0", confirmed: "yes" }))).rejects.toThrow("INVALID_CONFIRMED_BALANCE");
+  await expect(activateAccounting(formData({ cash: "1", bank: "0", pos: "0", confirmed: "yes" }))).rejects.toThrow("FINANCIAL_BALANCE_MISMATCH");
+  expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id } })).toBe(0);
+  const concurrent = await Promise.allSettled([activateAccounting(zero), activateAccounting(zero)]);
+  expect(concurrent.map(result => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+  expect(await prisma.store.findUnique({ where: { id: empty.id } })).toMatchObject({
+    accountingStatus: "ACTIVE", accountingActivatedAt: expect.any(Date),
+  });
+  expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id, isActive: true } })).toBe(20);
+  expect(await prisma.auditEvent.count({ where: { storeId: empty.id, action: "ACCOUNTING_ACTIVATED" } })).toBe(1);
+});
+
+it("PostgreSQL resets a legacy store, posts verified opening balances and records its first sale", async () => {
+  const data = await createFixture();
+  const storeId = data.store.id;
+  let owner = data.owner;
+  if (process.env.RESET_DATABASE_URL) {
+    const url = new URL(process.env.RESET_DATABASE_URL);
+    const current = new URL(process.env.DATABASE_URL!);
+    expect(url.hostname).toBe("127.0.0.1");
+    expect(url.host).toBe(current.host);
+    expect(url.pathname).toBe(current.pathname);
+    expect(url.pathname).toMatch(/^\/akilli_bakkal_acceptance_test_[a-f0-9]{12}$/);
+    const reset = (flags: string[]) => promisify(execFile)(process.execPath,
+      ["--import", "tsx", "scripts/production-data-reset.ts", `--store=${storeId}`, ...flags]);
+    const plan = JSON.parse((await reset(["--dry-run"])).stdout);
+    await reset(["--apply", `--confirm=${plan.confirm}`]);
+    expect(await prisma.product.count({ where: { storeId } })).toBe(0);
+    owner = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
+  }
+  signIn(owner);
+  await expectRedirect(createProduct(formData({
+    name: "İlk gerçek ürün örneği", purchasePrice: "6", salePrice: "12.50",
+    vatRate: "20", minStock: "1", quantity: "10", unit: "PIECE",
+  })), /NEXT_REDIRECT:\/products\/[^/]+\?created=1/);
+  const product = await prisma.product.findFirstOrThrow({ where: { storeId, name: "İlk gerçek ürün örneği" } });
+  // These two records represent imported opening balances, not an operator import feature.
+  await prisma.customer.create({ data: { storeId, name: "Opening receivable", balance: "15.00" } });
+  await prisma.supplier.create({ data: { storeId, name: "Opening payable", balance: "25.00" } });
+  await beginAccountingTransition(formData({ confirmed: "yes" }));
+  const activate = formData({ confirmed: "yes", cash: "100", bank: "80", pos: "0" });
+  await expect(activateAccounting(activate)).rejects.toThrow("ACCOUNTING_RECONCILIATION_INCOMPLETE");
+  await expect(valueOpeningStock(formData({ productId: product.id, quantity: "10", unitCost: "0", note: "Opening count" })))
+    .rejects.toThrow("OPENING_COST_REQUIRED");
+  const inventories = await prisma.inventory.findMany({ where: { storeId } });
+  for (const inventory of inventories) {
+    await valueOpeningStock(formData({ productId: inventory.productId,
+      quantity: inventory.quantity.toString(), unitCost: "6", note: "Verified opening stock" }));
+  }
+  for (const [accountCode, difference] of [["153", String(60 * inventories.length)], ["120", "15"], ["320", "25"]]) {
+    await reconcileOpeningBalance(formData({ accountCode, difference, offsetAccountCode: "500",
+      confirmed: "yes", note: "Verified opening worksheet" }));
+  }
+  for (const [accountCode, balance] of [["100", "100"], ["102", "80"]]) {
+    await reconcileFinancialBalance(formData({ accountCode, balance, expectedBalance: "0",
+      offsetAccountCode: "500", confirmed: "yes", note: "Verified opening worksheet" }));
+  }
+  await prisma.chartOfAccount.update({ where: { storeId_code: { storeId, code: "600" } }, data: { isActive: false } });
+  await expect(activateAccounting(activate)).rejects.toThrow("INVALID_ACTIVATION_ACCOUNT:600");
+  expect(await prisma.store.findUnique({ where: { id: storeId } })).toMatchObject({ accountingStatus: "PREPARING" });
+  await prisma.chartOfAccount.update({ where: { storeId_code: { storeId, code: "600" } }, data: { isActive: true } });
+  await activateAccounting(activate);
+  const balances = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(balances.journalDifference.toFixed(2)).toBe("0.00");
+  expect(balances.cash.toFixed(2)).toBe("100.00");
+  expect(balances.bank.toFixed(2)).toBe("80.00");
+  expect(balances.customers.actual.toFixed(2)).toBe("15.00");
+  expect(balances.suppliers.actual.toFixed(2)).toBe("25.00");
+  await openTill(owner, "100.00");
+  const sale = await completeSale(randomUUID(), [{ productId: product.id, quantity: 1 }],
+    "CASH", undefined, "0", "12.50");
+  expect(sale).toMatchObject({ success: true, total: "12.50" });
+  if (!sale.success) throw new Error("First sale failed");
+  const entry = await prisma.journalEntry.findFirstOrThrow({ where: { storeId, sourceType: "SALE", sourceId: sale.saleId },
+    include: { lines: { include: { account: true } } } });
+  expect(Object.fromEntries(entry.lines.map(line => [line.account.code, line.debit.minus(line.credit).toFixed(2)])))
+    .toEqual({ "100": "12.50", "600": "-10.42", "391": "-2.08", "153": "-6.00", "621": "6.00" });
 }, 120_000);
 
 it("PostgreSQL campaign management scopes draft, edit and activation to the authorized store", async () => {
