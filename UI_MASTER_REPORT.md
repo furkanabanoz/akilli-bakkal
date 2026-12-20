@@ -1,5 +1,9 @@
 # Akıllı Bakkal — arayüz denetimi
 
+**Veri notu:** Mevcut veritabanındaki ticari kayıtlar geliştirme/test verisidir; arayüz ve mutabakat kanıtı izole işlem senaryolarından gelir. Yönetim reset komutu arayüze eklenmedi.
+
+**20 Aralık tekrar denetimi:** Tema geçişindeki renk animasyonu ayrıştırıldı, cari kart ve düşük stok metinlerinin kontrastı düzeltildi, profil kontrolünün görünür adı erişilebilir ada eklendi. 43 yol × 7 genişlik × 2 tema taşma kontrolü ve 172 katı axe taraması geçti; taranan kurallarda bulgu yok. Parola/form ve POS regresyonları ayrıca çalıştırıldı. Manuel WCAG ve cihaz kabulü açık.
+
 **Final Production Master:** Satış geçmişi ciro durum filtresi düzeltildi. 58/80 mm termal fiş yerleşimi Chromium print media'da doğrulandı; fiziksel kabul [manuel listede](MANUAL_ACCEPTANCE_CHECKLIST.md). 43 yolun 602 taşma kontrolü geçti. POS sepet kontrolü, klavye erişimi, görünür bağlantı adları ve iki parola düğmesinin dokunma hedefleri düzeltildi. 172 axe taramasında 79 kontrast bulgulu kombinasyon kaldı; bu sonuç WCAG uygunluğu değildir.
 
 **Ultimate Master Completion, 19 Aralık:** Ürün tablosunda aktif ve azalan stok seçimleri eklendi. Klavyeyle toplu seçim, tersine çevirme ve sütun tercihinin yenilemede kalıcılığı Chromium’da doğrulandı. Diğer erişilebilirlik ve filtre maddeleri açık. [Güncel üretim hazırlığı ve açık kabul listesi](FINAL_PRODUCTION_READINESS_REPORT.md).

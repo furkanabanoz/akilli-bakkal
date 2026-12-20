@@ -1,5 +1,7 @@
 # Güvenlik denetimi — 19 Aralık 2026
 
+**20 Aralık:** Ürün aramasında mağaza+barkod tekil anahtarı kullanılıyor; tarayıcı testinde OWNER/MANAGER kendi barkodunu buldu, diğer mağaza barkodunda boş sonuç aldı, CASHIER 403 aldı. İzole reset testinde kapsam dışı FK reddi, hedef dışı mağazanın korunması, eski oturumda 401 ve güncel oturumla eski kasa kimliğinde 409 doğrulandı. Mevcut canlı ticari kayıtlar test verisidir. Canlı reset yapılmadı.
+
 | Alan | Doğrulama |
 |---|---|
 | Workspace roller | İzole Chromium'da OWNER, MANAGER ve CASHIER ile doğrudan Personel, Yedekler, Muhasebe, Raporlar ve POS URL'lerine gidildi. Beklenen izinler ve reddedilen yönlendirmeler doğrulandı. |

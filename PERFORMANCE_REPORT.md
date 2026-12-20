@@ -1,5 +1,7 @@
 # Büyük veri performansı — 19 Aralık 2026
 
+**20 Aralık:** Ürün arama API'si aşağıda ölçülen tekil mağaza+barkod indeksini doğrudan kullanıyor. Bu değişikliğin uçtan uca HTTP gecikmesi ölçülmedi; önceki SQL ölçümü yeni bir HTTP ölçümü değildir.
+
 İzole PostgreSQL 18: **20.000 ürün, 100.000 satış, 500.000 satış kalemi, 5.000 müşteri ve 1.000.000 stok hareketi**. Üretim verisi kullanılmadı. Tekrar: `node scripts/test-procurement.mjs --performance`.
 
 | SQL iş yükü | Medyan | En yüksek (5 ölçüm) |

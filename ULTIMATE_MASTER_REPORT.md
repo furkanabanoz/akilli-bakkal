@@ -1,5 +1,7 @@
 # Akıllı Bakkal — 18 Aralık 2026 doğrulama raporu
 
+**Test veri kapsamı:** Bu rapordaki mevcut ticari ve finansal kayıtlar gerçek işletme bakiyeleri değildir. Tarihsel farklılıklar test verisindedir; mağaza bazlı onaylı temizlik [reset rehberinde](PRODUCTION_DATA_RESET_GUIDE.md).
+
 **Final Production Master:** Güncel mutabakat bulguları, uygulanan değişiklikler ve açık üretim engelleri [son raporda](FINAL_PRODUCTION_READINESS_REPORT.md).
 
 **Ultimate Master Completion, 19 Aralık:** 19 Aralık salt okunur kontrolü yapılandırılmış canlı şemanın 41 migration ile güncel olduğunu gösterdi. Önceki bekleyen migration notları tarihsel kayıttır. [Güncel üretim hazırlığı ve açık kabul listesi](FINAL_PRODUCTION_READINESS_REPORT.md).

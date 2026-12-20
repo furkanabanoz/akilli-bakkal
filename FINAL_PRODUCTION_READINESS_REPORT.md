@@ -1,5 +1,17 @@
 # Akıllı Bakkal — Ultimate Master Completion
 
+**20 Aralık kapsam güncellemesi:** Kullanıcı, mevcut ürün, stok, cari ve finansal hareketlerin tamamının test verisi olduğunu doğruladı. Aşağıdaki 21 tarihsel belge ve eski bakiye farkları canlı işletme verisi değildir; tek tek onarım üretim önkoşulu değildir. Önkoşul, onaylı temizlik ve boş mağaza kabulüdür. [Reset rehberi](PRODUCTION_DATA_RESET_GUIDE.md).
+
+### Boş mağaza ve reset doğrulaması
+
+- İzole PostgreSQL 18'de sıfır stokla başlandı. Uygulama giriş noktalarından KDV'li alış, nakit ve veresiye satış, kısmi iade, müşteri tahsilatı, tedarikçi ödemesi ve gider kaydı işlendi. Kapanış **94,50 TL**, stok değeri **48,00 TL**, müşteri **7,50 TL**, tedarikçi **52,00 TL** oldu; cari ve stok kontrol hesaplarıyla fark **0,00 TL**. İndirilecek KDV **12,00 TL**, hesaplanan net satış KDV'si **4,17 TL**, satılan mal maliyeti **12,00 TL** doğrulandı. Mizan ve defter çıktıları mevcut endpoint'lerden kontrol edildi. Eski farklar bu güncel akışta yeniden üretilmedi; tarihsel oluşum nedenleri belirlenmiş sayılmaz.
+- Salt okunur kontrolde yapılandırılmış mağaza `LEGACY` durumunda. Mevcut alış akışı bu modda vergi ayrımı olmayan tarihsel tip alışlar için alış fişi üretmeyebilir; aktif muhasebede vergi ayrımı zorunludur. Bu davranış eski alış/stok farklarına olası açıklamadır, her belge için kök neden tespiti değildir. Reset muhasebe durumunu korur; gerçek kullanımdan önce boş mağazada muhasebe aktivasyonu ayrıca onaylanmalıdır.
+- Aynı mağaza doğrulanmış şifreli yedekten sonra resetlendi. Yanlış onay, geçersiz yedek anahtarı ve dış mağaza ilişkisi reddedildi. Son bakiyeler sıfır; hesap planı, gider kategorisi ve OWNER korundu. Başka mağaza verileri değişmedi. Eski oturum API'de 401; yeniden girişle eski kasa kimliği 409 döndürdü. Cihaz kaydı korundu, eski offline kimlik bilgisi kaldırıldı.
+- Barkod araması mağaza+barkod indeksli yoluna alındı. Katalogda ilişkili kategori, stok ve barkod kapsamı ve kategori sayaçlarının mağaza sınırı güçlendirildi. Klavyeyle/gezinme bağlantısıyla kirli ürün formundan ayrılma uyarısı tarayıcıda doğrulandı.
+- Son arayüz turunda 43 yolun 602 taşma kontrolü ve 172 katı axe kombinasyonu geçti; taranan kurallarda bulgu kalmadı. Manuel ekran okuyucu, dokunmatik ve donanım kabulünün yerine geçmez.
+- Bu aşama: **62 izole PostgreSQL, 37 birim, 5 hedefli E2E ve 16 offline Chromium testi** geçti. TypeScript, ESLint, Prisma doğrulaması ve 32/32 izole production build başarılı. Önceden kayıtlı fiziksel donanım ve üretim zamanlayıcısı kabul maddeleri açık.
+- Kod commit'leri: `6542d4f` reset ve finansal doğrulama; `da137e3` indeksli barkod/katalog kapsamı; `7ca7122` tema ve form koruması; `2eb6882` müşteri kartı kontrastı ve katı erişilebilirlik testi. Canlı reset, migration, push veya deployment yapılmadı.
+
 ## Final Production Master — 19–20 Aralık
 
 **Üretime geçiş onaylanmadı.** Kod ve izole doğrulama ilerledi; finansal ve manuel kabul maddeleri açık.
