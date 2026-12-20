@@ -1,5 +1,9 @@
 # Akıllı Bakkal — Ultimate Master Completion
 
+## Son dört engel — üretim onayı yok
+
+[PASS/FAIL/BLOCKED tablosu ve ölçümler](FINAL_FOUR_BLOCKERS_REPORT.md). Kısmi iade tekrarına karşı sürüm koruması eklendi. Sipariş avansları, tam sunucu matrisi ve birleşik offline yük kabulü kapanmadı.
+
 ## Production Blocker Resolution — üretim onayı yok
 
 Mağaza bazlı dönem kapanışı ve hareketli pozitif cari devir düzeltmesi izole PostgreSQL'de doğrulandı. Negatif devir/avans ve bütün sunucu işlemlerinin kombinasyon matrisi açık. [Kanıtlar, ölçümler ve kalan işler](PRODUCTION_BLOCKER_REPORT.md).
