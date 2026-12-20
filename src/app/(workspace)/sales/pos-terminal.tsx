@@ -104,11 +104,9 @@ type NekacaSearchItem = {
   url: string;
 };
 
-const currency = (value: number) =>
-  value.toLocaleString("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-  });
+const liraFormatter = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+const quantityFormatter = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 3 });
+const currency = (value: number) => liraFormatter.format(value);
 
 const unitLabels: Record<ProductUnit, string> = {
   PIECE: "adet",
@@ -119,10 +117,7 @@ const unitLabels: Record<ProductUnit, string> = {
 };
 
 function formatQuantity(value: number) {
-  return value.toLocaleString("tr-TR", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
-  });
+  return quantityFormatter.format(value);
 }
 
 function getQuantityStep(unit: ProductUnit) {
@@ -249,12 +244,12 @@ export default function PosTerminal(props: PosProps) {
         <button type="button" disabled={locked || !!drafts.error || !active.items.length || active.status === "UNCERTAIN" || (workspace.drafts.length >= 10 && !workspace.drafts.some(isEmptyDraft))}
           title="Ctrl+Alt+H" className="min-h-11 shrink-0 rounded-lg disabled:opacity-50 border border-gray-200 px-3 text-xs dark:text-white" onClick={() => drafts.add(true)}>Satışı beklet</button>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-300">
-        <span>{workspace.drafts.filter((draft) => draft.id !== active.id && draft.items.length).length} bekleyen · {workspace.drafts.length}/10</span>
+      <div className="grid grid-cols-2 items-center gap-2 text-xs text-gray-500 dark:text-gray-300 sm:flex sm:flex-wrap">
+        <span className="col-span-2">{workspace.drafts.filter((draft) => draft.id !== active.id && draft.items.length).length} bekleyen · {workspace.drafts.length}/10</span>
         <input aria-label="Satış adı" maxLength={60} value={active.name} disabled={locked || active.status === "UNCERTAIN" || !!drafts.error}
-          onChange={(event) => drafts.annotate(active.id, { name: event.target.value })} className="min-h-10 min-w-32 flex-1 rounded-lg border border-gray-200 bg-transparent px-2 py-1 sm:max-w-48" />
+          onChange={(event) => drafts.annotate(active.id, { name: event.target.value })} className="min-h-10 min-w-0 flex-1 rounded-lg border border-gray-200 bg-transparent px-2 py-1 sm:max-w-48" />
         <input aria-label="Satış notu" placeholder="Yerel sepet notu" maxLength={500} value={active.note} disabled={locked || active.status === "UNCERTAIN" || !!drafts.error}
-          onChange={(event) => drafts.annotate(active.id, { note: event.target.value })} className="min-h-10 min-w-36 flex-auto rounded-lg border border-gray-200 bg-transparent px-2 py-1" />
+          onChange={(event) => drafts.annotate(active.id, { note: event.target.value })} className="min-h-10 min-w-0 flex-auto rounded-lg border border-gray-200 bg-transparent px-2 py-1" />
       </div>
       {drafts.error && <p role="alert" className="text-sm text-red-600">{drafts.error}</p>}
     </section>
@@ -405,30 +400,34 @@ function PosTerminalView({
   }, [isOffline, offlineSync.lastSyncAt, router]);
 
   const products = useMemo<Product[]>(() => {
+    const queuedByProduct = new Map<string, Decimal>();
+    for (const operation of offlineSync.operations) {
+      if (operation.type !== "SALE" || (operation.status === "SYNCED" &&
+        (!isOffline || operation.catalogReconciledAt))) continue;
+      const payload = operation.payload as OfflineSalePayload;
+      if (!Array.isArray(payload?.items)) continue;
+      for (const item of payload.items) {
+        queuedByProduct.set(item.productId, (queuedByProduct.get(item.productId) ?? new Decimal(0)).plus(item.quantity));
+      }
+    }
+    const remaining = (id: string, stock: string | number) => {
+      const reserved = reservations[id] ?? 0;
+      const queued = queuedByProduct.get(id);
+      if (!reserved && !queued) return Math.max(0, Number(stock));
+      return Decimal.max(0, new Decimal(stock).sub(reserved).sub(queued ?? 0)).toNumber();
+    };
     if (!isOffline) {
-      return serverProducts.map((product) => ({ ...product,
-        stock: Decimal.max(0, offlineSync.operations.reduce((available, operation) => {
-          if (operation.type !== "SALE" || operation.status === "SYNCED") return available;
-          const payload = operation.payload as OfflineSalePayload;
-          if (!Array.isArray(payload?.items)) return available;
-          return payload.items.reduce((stock, item) => item.productId === product.id
-            ? stock.sub(item.quantity) : stock, available);
-        }, new Decimal(product.stock).sub(reservations[product.id] ?? 0))).toNumber(),
-      }));
+      return serverProducts.map((product) => {
+        const stock = remaining(product.id, product.stock);
+        return stock === product.stock ? product : { ...product, stock };
+      });
     }
 
     return offlineCatalog.products.map((product) => ({
       id: product.id,
       name: product.name,
       price: Number(product.salePrice),
-      stock: Decimal.max(0, offlineSync.operations.reduce((available, operation) => {
-        if (operation.type !== "SALE" ||
-          (operation.status === "SYNCED" && operation.catalogReconciledAt)) return available;
-        const payload = operation.payload as OfflineSalePayload;
-        if (!Array.isArray(payload?.items)) return available;
-        return payload.items.reduce((stock, item) => item.productId === product.id
-          ? stock.sub(item.quantity) : stock, available);
-      }, new Decimal(product.quantity).sub(reservations[product.id] ?? 0))).toNumber(),
+      stock: remaining(product.id, product.quantity),
       barcode: product.barcodes[0] ?? "",
       allBarcodes: product.barcodes,
       packageBarcodes: product.packageBarcodes ?? [],

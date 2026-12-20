@@ -11,6 +11,11 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
   const db = new Client({ connectionString: process.env.DATABASE_URL });
   const id = randomUUID(), email = id + "@integration.invalid", password = randomUUID() + "Aa1!";
   const inspectScreens = async (routes: string[]) => {
+    const capture = process.env.UI_CAPTURE;
+    const viewports = capture
+      ? [[1920, 1080], [1366, 768], [1024, 768], [768, 1024], [390, 844]]
+      : [360, 390, 768, 1024, 1280, 1440, 1920].map(width => [width, 900]);
+    const desktopCapture = capture ? 1366 : 1440;
     for (const route of routes) {
         const response = await page.goto("/"+route);
         expect(response?.ok(), route).toBeTruthy();
@@ -30,8 +35,8 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
           await search.press("Escape");
           await expect(search).toBeHidden();
         }
-        for (const width of [360,390,768,1024,1280,1440,1920]) {
-          await page.setViewportSize({width,height:900});
+        for (const [width, height] of viewports) {
+          await page.setViewportSize({ width, height });
           for (const dark of [false,true]) {
             const overflow = await page.evaluate(async d => {
               const root = document.documentElement;
@@ -43,7 +48,7 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
               return document.documentElement.scrollWidth - innerWidth;
             },dark);
             expect.soft(overflow, route+" "+width+" "+dark).toBeLessThanOrEqual(0);
-            if (process.env.UI_AXE && (width === 390 || width === 1440)) {
+            if (process.env.UI_AXE && (width === 390 || width === desktopCapture)) {
               const violations = await page.evaluate(async () => {
                 const engine = (window as unknown as Window & {axe: typeof axe}).axe;
                 const result = await engine.run(document, {
@@ -55,8 +60,10 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
               appendFileSync(test.info().outputPath("accessibility.jsonl"), JSON.stringify({route,width,dark,violations})+"\n");
               if (process.env.UI_AXE_STRICT) expect.soft(violations, `${route} ${width} dark=${dark}`).toEqual([]);
             }
-            if(width===390 || width===1440)
-              await page.screenshot({path:"test-results/ui/"+(route.replaceAll("/","-")||"dashboard")+"-"+width+"-"+(dark?"dark":"light")+".png", animations:"disabled", caret:"initial"});
+            if (width === 390 || width === desktopCapture) {
+              const phase = capture === "before" || capture === "after" ? `/${capture}` : "";
+              await page.screenshot({path:"test-results/ui"+phase+"/"+(route.replaceAll("/","-")||"dashboard")+"-"+width+"-"+(dark?"dark":"light")+".png", animations:"disabled", caret:"initial"});
+            }
           }
         }
       }

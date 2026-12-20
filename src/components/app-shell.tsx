@@ -248,7 +248,7 @@ export default function AppShell({
           type="button"
           tabIndex={-1}
           aria-hidden="true"
-          className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/45 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -261,7 +261,7 @@ export default function AppShell({
           if (event.key === "Escape") setMobileOpen(false);
         }}
         aria-label="Ana gezinme"
-        className={`fixed inset-y-0 left-0 z-50 flex h-dvh max-w-[90vw] shrink-0 flex-col motion-reduce:transition-none border-r border-slate-200/80 bg-white transition-[width,transform] duration-200 ease-out lg:sticky lg:top-0 lg:z-20 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh max-w-[90vw] shrink-0 flex-col motion-reduce:transition-none border-r border-border bg-card text-card-foreground transition-[width,transform] duration-150 ease-out lg:sticky lg:top-0 lg:z-20 ${
           mobileOpen
             ? "translate-x-0"
             : "invisible -translate-x-full lg:visible lg:translate-x-0"
@@ -372,8 +372,8 @@ export default function AppShell({
                         onClick={() => setMobileOpen(false)}
                         className={`group relative flex h-11 lg:h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                           active
-                            ? "bg-emerald-50 shadow-[inset_3px_0_0_#059669] font-semibold text-emerald-800"
-                            : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                            ? "bg-brand-100 font-semibold text-brand-800 dark:bg-emerald-950 dark:text-emerald-100"
+                            : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                         } ${
                           collapsed ? "lg:justify-center lg:px-0" : ""
                         }`}
@@ -383,8 +383,8 @@ export default function AppShell({
                           strokeWidth={active ? 2 : 1.8}
                           className={`shrink-0 transition-colors ${
                             active
-                              ? "text-emerald-700"
-                              : "text-slate-500 group-hover:text-slate-600"
+                              ? "text-current"
+                              : "text-current opacity-80 group-hover:opacity-100"
                           }`}
                           aria-hidden="true"
                         />
