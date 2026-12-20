@@ -35,5 +35,19 @@ test("owner previews a scoped CSV and records the opening difference once", asyn
     expect((await check()).rows).toEqual([{ balance: "150.50" }]);
     const journals = await db.query('SELECT count(*)::int AS count FROM "JournalEntry" WHERE "storeId"=$1', [id]);
     expect(journals.rows).toEqual([{ count: 1 }]);
+    // The full activation workflow is exercised by the PostgreSQL integration suite.
+    await db.query('UPDATE "Store" SET "accountingStatus"=\'ACTIVE\',"accountingActivatedAt"=NOW() WHERE id=$1', [id]);
+    await page.reload();
+    await page.getByText("Mevcut cari devri düzelt", { exact: true }).click();
+    await page.getByLabel("Cari kimliği").fill(id);
+    await page.getByLabel("Hedef bakiye (TL)").fill("0");
+    await page.getByLabel("Açılış gerekçesi").fill("İmzalı deneme ters kayıt talebi");
+    await page.getByRole("button", { name: "Önizle", exact: true }).click();
+    await expect(preview.getByText("150,50", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Önizlemeyi onayla ve kaydet" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "1 bakiye farkı işlendi." })).toBeVisible();
+    expect((await check()).rows).toEqual([{ balance: "0.00" }]);
+    expect((await db.query('SELECT count(*)::int AS count FROM "JournalEntry" WHERE "storeId"=$1', [id])).rows)
+      .toEqual([{ count: 2 }]);
   } finally { await db.end(); }
 });

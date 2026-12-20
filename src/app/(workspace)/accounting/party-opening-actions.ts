@@ -17,7 +17,8 @@ export async function submitPartyOpening(_: State, form: FormData): Promise<Stat
   if (commit !== null && (typeof commit !== "string" || !/^[a-f0-9]{64}$/.test(commit))) return { error: "Geçerli önizleme gerekli." };
   try {
     const result = await prisma.$transaction(tx => processPartyOpening(tx, {
-      storeId, userId, text, note, preview: typeof commit === "string" ? commit : undefined,
+      storeId, userId, text, note, correction: form.get("mode") === "correction",
+      preview: typeof commit === "string" ? commit : undefined,
     }), { timeout: 60_000 });
     if ("applied" in result) {
       revalidatePath("/accounting");

@@ -8,14 +8,20 @@ import { parsePartyOpening } from "./party-opening-input";
 
 export async function processPartyOpening(
   tx: Prisma.TransactionClient,
-  input: { storeId: string; userId: string; text: string; note: string; preview?: string },
+  input: { storeId: string; userId: string; text: string; note: string; preview?: string; correction?: boolean },
 ) {
   const requested = parsePartyOpening(input.text);
   const { storeId, userId } = input;
   const note = input.note.trim();
   if (note.length < 10 || note.length > 300) throw new Error("10–300 karakterlik açılış gerekçesi girin.");
   const status = await getAccountingStatus(tx, storeId);
-  if (status.accountingStatus !== "PREPARING") throw new Error("Cari açılış yalnızca hazırlık durumunda yapılabilir.");
+  if (input.correction) {
+    if (status.accountingStatus !== "ACTIVE" || !status.accountingActivatedAt) {
+      throw new Error("Cari düzeltme için muhasebe etkin olmalıdır.");
+    }
+  } else if (status.accountingStatus !== "PREPARING") {
+    throw new Error("Cari açılış yalnızca hazırlık durumunda yapılabilir.");
+  }
   if (!await tx.user.findFirst({ where: { storeId, id: userId, active: true, emailVerified: true, role: "OWNER" }, select: { id: true } })) {
     throw new Error("Yetki yok.");
   }
@@ -49,12 +55,13 @@ export async function processPartyOpening(
     const party = byType[row.type].get(row.id);
     if (!party) throw new Error("Etkin cari bu mağazada bulunamadı.");
     const history = aggregates[row.type].get(row.id);
+    if (input.correction && !history) throw new Error("Cari düzeltme için mevcut bir devir kaydı gerekir.");
     if (party.ledgerEntries.length || !party.balance.eq(history?._sum.amount ?? 0)) {
       throw new Error("Normal hareketi veya doğrulanmamış bakiyesi olan cari değiştirilemez.");
     }
     return { ...row, name: party.name, previous: party.balance.toFixed(2), revision: history?._count._all ?? 0 };
   });
-  const token = createHash("sha256").update(JSON.stringify([storeId, userId, note, rows])).digest("hex");
+  const token = createHash("sha256").update(JSON.stringify([storeId, userId, status.accountingStatus, note, rows])).digest("hex");
   if (input.preview === undefined) return { token, rows };
   if (input.preview !== token) throw new Error("Önizleme güncel değil. Yeniden kontrol edin.");
   const changes = rows.filter(row => row.previous !== row.balance);
@@ -78,7 +85,7 @@ export async function processPartyOpening(
     const signedDebit = row.type === "CUSTOMER" ? delta : delta.negated();
     const code = row.type === "CUSTOMER" ? "120" : "320";
     await createJournalEntry(tx, {
-      storeId, userId, description: "Cari devir farkı", reference: note,
+      storeId, userId, description: input.correction ? "Cari devir düzeltmesi" : "Cari devir farkı", reference: note,
       sourceType: "OPENING_BALANCE", sourceId: entry.id, idempotencyKey: `PARTY_OPENING:${entry.id}`,
       lines: [
         { accountCode: signedDebit.gt(0) ? code : "500", debit: delta.abs() },
@@ -86,7 +93,7 @@ export async function processPartyOpening(
       ],
     });
   }
-  await tx.auditEvent.create({ data: { storeId, actorUserId: userId, action: "PARTY_OPENING_APPLIED",
+  await tx.auditEvent.create({ data: { storeId, actorUserId: userId, action: input.correction ? "PARTY_OPENING_CORRECTED" : "PARTY_OPENING_APPLIED",
     details: JSON.stringify({ note, changes }) } });
   return { rows, applied: changes.length };
 }

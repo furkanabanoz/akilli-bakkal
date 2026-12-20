@@ -353,6 +353,7 @@ export default async function AccountingPage() {
           <section className="space-y-5 rounded-xl border bg-white p-4">
             <h2 className="text-xl font-bold">Muhasebe geçiş merkezi</h2>
             {canValueStock && <PartyOpeningForm />}
+            {store.accountingStatus === "ACTIVE" && <PartyOpeningForm correction />}
 
             {store.accountingStatus === "LEGACY" && (
               <form action={beginAccountingTransition} className="space-y-3">

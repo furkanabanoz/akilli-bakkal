@@ -730,6 +730,24 @@ it("PostgreSQL resets a legacy store, posts verified opening balances and record
     include: { lines: { include: { account: true } } } });
   expect(Object.fromEntries(entry.lines.map(line => [line.account.code, line.debit.minus(line.credit).toFixed(2)])))
     .toEqual({ "100": "12.50", "600": "-10.42", "391": "-2.08", "153": "-6.00", "621": "6.00" });
+  const reversal = formData({ mode: "correction", type: "CUSTOMER", partyId: customer.id, balance: "0", note: reason });
+  const postingsBefore = await prisma.journalEntry.findMany({
+    where: { storeId, idempotencyKey: { startsWith: "PARTY_OPENING:" } }, orderBy: { entryNumber: "asc" },
+  });
+  const activePreview = await submitPartyOpening({}, reversal);
+  expect(activePreview.rows?.[0]).toMatchObject({ previous: "15.00", balance: "0.00" });
+  reversal.set("commit", activePreview.token!);
+  expect(await submitPartyOpening({}, reversal)).toMatchObject({ applied: 1 });
+  expect(await submitPartyOpening({}, reversal)).toHaveProperty("error");
+  expect(await prisma.customerLedgerEntry.count({ where: { customerId: customer.id, type: "OPENING" } })).toBe(3);
+  const afterReversal = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(afterReversal.journalDifference.toFixed(2)).toBe("0.00");
+  expect(afterReversal.customers.actual.toFixed(2)).toBe("0.00");
+  expect(afterReversal.customers.difference.toFixed(2)).toBe("0.00");
+  expect(await prisma.auditEvent.count({ where: { storeId, action: "PARTY_OPENING_CORRECTED" } })).toBe(1);
+  expect(await prisma.journalEntry.findMany({
+    where: { id: { in: postingsBefore.map(posting => posting.id) } }, orderBy: { entryNumber: "asc" },
+  })).toEqual(postingsBefore);
 }, 120_000);
 
 it("PostgreSQL campaign management scopes draft, edit and activation to the authorized store", async () => {
@@ -3343,6 +3361,59 @@ describe("PostgreSQL commerce workflows", () => {
     expect(closed.difference?.toFixed(2)).toBe("0.00");
     expect(closed.closedAt).not.toBeNull();
   });
+
+  it("PostgreSQL preserves the last unit and posts exactly once under 1, 2, 5 and 10 concurrent POS action callers", async () => {
+    const data = await createFixture();
+    const storeId = data.store.id;
+    await openTill(data.owner);
+    signIn(data.cashier);
+    await prisma.$executeRaw`
+      INSERT INTO "Product" (id, "storeId", name, "salePrice", "updatedAt")
+      SELECT ${storeId} || '-load-' || n, ${storeId}, 'Load product ' || n, 12.50, NOW()
+      FROM generate_series(1, 19999) AS n
+    `;
+    expect(await prisma.product.count({ where: { storeId } })).toBe(20_000);
+
+    for (const callers of [1, 2, 5, 10]) {
+      const durations: number[] = [];
+      for (let wave = 0; wave < 10; wave++) {
+        await prisma.inventory.update({ where: { productId: data.product.id }, data: { quantity: 1 } });
+        const keys = Array.from({ length: callers }, () => randomUUID());
+        const execute = async (key: string) => {
+          const startedAt = performance.now();
+          const result = await completeSale(key, [{ productId: data.product.id, quantity: 1 }], "CASH", undefined, "0", "12.50");
+          durations.push(performance.now() - startedAt);
+          return result;
+        };
+        const results = await Promise.all(keys.map(execute));
+        const winner = results.findIndex(result => result.success);
+        expect(results.filter(result => result.success)).toHaveLength(1);
+        for (const result of results) {
+          if (!result.success) expect(JSON.stringify(result)).toMatch(/stok/i);
+        }
+        const retry = await execute(keys[winner]);
+        expect(retry).toEqual(results[winner]);
+        durations.pop();
+        const inventory = await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } });
+        expect(inventory.quantity.isZero()).toBe(true);
+      }
+      durations.sort((a, b) => a - b);
+      const percentile = (fraction: number) => Number(durations[Math.ceil(durations.length * fraction) - 1].toFixed(2));
+      process.stdout.write("POS_ACTION_LOAD " + JSON.stringify({
+        callers, samples: durations.length, p50Ms: percentile(0.50), p95Ms: percentile(0.95), p99Ms: percentile(0.99),
+      }) + "\n");
+    }
+
+    expect(await prisma.sale.count({ where: { storeId } })).toBe(40);
+    expect(await prisma.stockMovement.count({ where: { storeId, type: "SALE" } })).toBe(40);
+    const journals = await prisma.journalEntry.findMany({ where: { storeId, sourceType: "SALE" }, include: { lines: true } });
+    expect(journals).toHaveLength(40);
+    for (const { lines } of journals) {
+      const difference = lines.reduce((sum, line) => sum.plus(line.debit).minus(line.credit), new Prisma.Decimal(0));
+      expect(difference.isZero()).toBe(true);
+    }
+    expect(await prisma.cashMovement.count({ where: { storeId, saleId: { not: null } } })).toBe(40);
+  }, 120_000);
 
   it("stores a concurrent retry of the same sale only once", async () => {
     const data = await createFixture();

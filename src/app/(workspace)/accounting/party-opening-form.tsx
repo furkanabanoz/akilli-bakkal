@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { submitPartyOpening } from "./party-opening-actions";
 
-export default function PartyOpeningForm() {
+export default function PartyOpeningForm({ correction = false }: { correction?: boolean }) {
   const [state, action, pending] = useActionState(submitPartyOpening, {});
   const [csv, setCsv] = useState("");
   const [fileError, setFileError] = useState("");
@@ -13,9 +13,11 @@ export default function PartyOpeningForm() {
   const [note, setNote] = useState("");
   return (
     <details className="rounded-xl border border-border bg-card p-4 text-card-foreground">
-      <summary className="min-h-10 cursor-pointer font-semibold">Müşteri ve tedarikçi devir bakiyeleri</summary>
+      <summary className="min-h-10 cursor-pointer font-semibold">{correction ? "Mevcut cari devri düzelt" : "Müşteri ve tedarikçi devir bakiyeleri"}</summary>
       <form action={action} className="mt-2 grid gap-3 text-sm">
+        {correction && <input type="hidden" name="mode" value="correction" />}
         <p className="text-muted-foreground">Tutar hedef bakiyedir. Düzeltmek için yeni tutarı girin; fark karşı fişle kaydedilir. Karşı hesap: 500 Sermaye.</p>
+        {correction && <p className="text-muted-foreground">Yalnızca normal hareketi olmayan mevcut devirler düzeltilebilir. Yeni fiş bugünün tarihini taşır; eski fişler değiştirilmez.</p>}
         <fieldset disabled={pending || !!csv.trim()} className="grid gap-3 sm:grid-cols-3">
           <label>Cari türü<select name="type" value={type} onChange={event => setType(event.target.value)} className="block min-h-11 w-full rounded-lg border px-2">
             <option value="CUSTOMER">Müşteri</option><option value="SUPPLIER">Tedarikçi</option>
