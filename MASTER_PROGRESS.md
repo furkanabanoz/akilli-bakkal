@@ -1,5 +1,7 @@
 # Akıllı Bakkal — Ultimate ERP ilerleme kaydı
 
+**Ultimate UI/UX:** Cari devir açığı OWNER hazırlık akışında kapatıldı; toplu önizleme, fark fişi, idempotency ve rollback yerel testlerde doğrulandı. Giriş/ortak kabuk/dashboard/POS ile ilgili değişiklik ve geçiş sınırları [teslim raporunda](MASTER_UIUX_DELIVERY_REPORT.md).
+
 **V1.0 aktivasyon:** Reset → açılış → ACTIVE → ilk satış, izole ortamda doğrulandı. Hesap planı aktivasyonda zorunlu. Tarayıcı tam veri ölçümü ve 30 günlük izole yedek rotasyonu geçti. Üretim işlemleri yapılmadı; [geçiş kılavuzu](PRODUCTION_ACTIVATION_GUIDE.md) ve [açık engeller](FINAL_PRODUCTION_READINESS_REPORT.md).
 
 **Test veri kapsamı:** Mevcut ticari ve finansal kayıtlar geliştirme/test verisidir. Eski belgeler tek tek onarılmayacak; onaylı mağaza temizliği öncesi boş mağaza işlem zinciri doğrulanır. [Reset rehberi](PRODUCTION_DATA_RESET_GUIDE.md).

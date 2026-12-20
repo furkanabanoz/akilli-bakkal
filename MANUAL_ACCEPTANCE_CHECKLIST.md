@@ -10,3 +10,7 @@
 | Mobil ve yardımcı teknoloji | Dokunmatik, ekran okuyucu, kontrast, odak sırası, geri düğmesi ve her formun hata/başarı durumları. |
 
 Fiziksel maddeler gerçekleştirilmedi. Tarayıcıda termal yerleşimi doğrulamak, kâğıt veya sürücü kabulü değildir.
+
+## Kasa çekmecesi — teknik değerlendirme
+
+RJ11 çekmece çoğunlukla uyumlu termal yazıcının tetik çıkışına bağlıdır; tarayıcıdaki yazdırma önizlemesi çekmece kontrolü sunmaz. Önce yazıcı/çekmece gerilim ve üretici uyumluluğu, sonra yerel POS sürücüsünün yetkili yapılandırması doğrulanmalı. Bu sürüm otomatik çekmece açma komutu göndermiyor. Fiziksel kabulde başarılı nakit işlem, iptal/başarısız işlem, kart/veresiye ve yeniden yazdırma ayrımı denenmeli; yeniden yazdırma veya retry istemeden çekmeceyi tekrar açmamalı. Gerçek tetik (veya kasa operatörünün onaylı manuel yöntemi) görülmeden bu test başarılı sayılamaz.

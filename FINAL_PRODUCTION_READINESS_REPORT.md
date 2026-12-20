@@ -1,5 +1,11 @@
 # Akıllı Bakkal — Ultimate Master Completion
 
+## v1.0 UI/UX ve cari devir teslimi — 20 Aralık 2026
+
+**İzole sürüm adayı doğrulandı; üretim onayı verilmedi.** Önceki turun sıfır dışı cari giriş engeli, pozitif müşteri alacağı ve tedarikçi borcu için kapanmıştır: hazırlıkta OWNER manuel veya CSV girişini önizler; düzeltme fark fişiyle yapılır. Negatif devir/avans ve aktivasyon sonrası düzeltme kapsam dışıdır. Tarihsel ticari kayıtlar test verisidir ve onarılmadı.
+
+Kod: `e345307` ve `3d48e9f`. 39 birim, 64 PostgreSQL entegrasyon, 1 migration, 6 işlevsel/görsel E2E, 1 büyük veri E2E ve 16 offline testi geçti; 1 emekli tarayıcı senaryosu atlandı. TypeScript, ESLint, Prisma validation ve production build geçti. 430 görsel taşma kontrolü ve 172 axe taramasında raporlanan ihlal yok. 48 public tablo izole şifreli restore edildi; 30 günlük rotasyon geçti. [Teslim raporu, görüntüler ve açık kabul maddeleri](MASTER_UIUX_DELIVERY_REPORT.md).
+
 ## v1.0 üretim aktivasyonu
 
 **Üretime geçiş yapılmadı; kabul maddeleri açık.** Bakım, verinin temizlenmesi, aktivasyon, fiziksel cihaz ve pilot için [11 adımlı plan ve geri dönüş kararları](PRODUCTION_ACTIVATION_GUIDE.md) hazır.

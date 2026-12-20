@@ -4,6 +4,9 @@
 
 Uygulanacak 11 adım, kabul ve hata halinde geri dönüşler: [v1.0 aktivasyon kılavuzu](PRODUCTION_ACTIVATION_GUIDE.md).
 
+- [ ] Ayrı canlı migration onayı alınırsa [cari devir enum migration'ını](prisma/migrations/20261220000000_party_opening_balances/migration.sql) yazma kapalı ve doğrulanmış yedek mevcutken uygula. İlk devirden önce sürüm ile şema uyumluluğunu doğrula.
+- [ ] İlk devirden sonra `OPENING` okuyamayan eski uygulama sürümüne doğrudan dönme veya enum değerini kaldırma. Yazmaları durdur; önce uyumlu uygulama sürümüyle dönmeyi değerlendir. Yedekten dönüş gerekirse kesit sonrasında yazılan işlemleri envanterle ve yetkili onayıyla önce izole restore doğrula.
+
 - [ ] Mevcut kayıtlar test verisidir; tarihsel farkları onarmak yerine [mağaza temizliğini](PRODUCTION_DATA_RESET_GUIDE.md) onayla ve doğrula. Ardından gerçek başlangıç verilerini ve açılış bakiyelerini gir.
 - [ ] Yapılandırılmış mağaza salt okunur kontrolde `LEGACY` durumunda. Reset bu ayarı değiştirmez. Gerçek işleme başlamadan önce muhasebe hazırlığını, açılış değerlerini ve aktivasyonu yetkili kullanıcıyla doğrula.
 - [ ] [Manuel kabul](MANUAL_ACCEPTANCE_CHECKLIST.md) ve açık [erişim denetimlerini](SECURITY_AUDIT_REPORT.md) tamamla.

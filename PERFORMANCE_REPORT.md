@@ -1,5 +1,18 @@
 # Büyük veri performansı — 19 Aralık 2026
 
+## 20 Aralık — POS yerel stok hesabı
+
+Bekleyen satışlar artık ürün kartı başına yeniden taranmıyor; miktar bir kez ürün bazında toplanıyor. Değişmeyen ürün nesneleri korunuyor ve kart sınırı 60. Son büyük veri Chromium E2E geçti. Aşağıdaki son örnek **medyan değildir**; aynı yerel sentetik veri hacmindeki eski medyanla referans amaçlı verilmiştir. Fark üretim SLA'sı veya nedensellik kanıtı değildir.
+
+| Akış | `be65084` medyanı | Son tur, gözlenen üçüncü örnek |
+|---|---:|---:|
+| POS ilk kullanım | 628 ms | 611 ms |
+| Ürün adı araması | 130 ms | 94 ms |
+| Barkod | 297 ms | 133 ms |
+| Satış onayı | 862 ms | 392 ms (TTFB 115,637 ms) |
+
+Son production build'in offline varlıkları: JS 480.393 bayt, CSS 106.577 bayt (sıkıştırılmamış). Üretim ağ gecikmesi, çok kasalı eşzamanlı yük ve tam bundle profili ölçülmedi.
+
 ## v1.0 üretim derlemesiyle tarayıcı ölçümü
 
 `node scripts/test-procurement.mjs --performance-browser` aynı 20.000 ürün, 100.000 satış, 500.000 satış kalemi, 5.000 müşteri ve 1.000.000 stok hareketine ek olarak 20.000 envanter, 100.000 yapay fiş ve 200.000 fiş satırı hazırladı. Yalnızca geçici PostgreSQL 18 ve yerel `next start` kullanıldı.

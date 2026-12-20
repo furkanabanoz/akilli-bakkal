@@ -1,5 +1,7 @@
 # Akıllı Bakkal — arayüz denetimi
 
+**Ultimate UI/UX turu:** Sidebar, giriş ekranı, gösterge paneli ve mobil POS yüzeyleri yeniden düzenlendi. Gösterge panelindeki `[object Object]` işlem sayısı düzeltildi; gereksiz kart kaldırılınca gerçek satış grafiği daha yukarı taşındı. Açılış muhasebesine manuel/CSV cari devir ve önizleme eklendi. Görseller ve kapsam [teslim raporunda](MASTER_UIUX_DELIVERY_REPORT.md).
+
 **Veri notu:** Mevcut veritabanındaki ticari kayıtlar geliştirme/test verisidir; arayüz ve mutabakat kanıtı izole işlem senaryolarından gelir. Yönetim reset komutu arayüze eklenmedi.
 
 **20 Aralık tekrar denetimi:** Tema geçişindeki renk animasyonu ayrıştırıldı, cari kart ve düşük stok metinlerinin kontrastı düzeltildi, profil kontrolünün görünür adı erişilebilir ada eklendi. 43 yol × 7 genişlik × 2 tema taşma kontrolü ve 172 katı axe taraması geçti; taranan kurallarda bulgu yok. Parola/form ve POS regresyonları ayrıca çalıştırıldı. Manuel WCAG ve cihaz kabulü açık.

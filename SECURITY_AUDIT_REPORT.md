@@ -1,5 +1,9 @@
 # Güvenlik denetimi — 19 Aralık 2026
 
+## 20 Aralık — cari devir
+
+Yeni yazma akışı etkin ve doğrulanmış OWNER oturumuna, mağaza kapsamına ve PREPARING durumuna bağlıdır. PostgreSQL testinde MANAGER/CASHIER, mağaza dışı cari ve eski önizleme reddedildi; pasif hesapla toplu yazma atomik olarak geri alındı. Dosya boyutu, satır sınırı, izinli tür, ondalık biçim ve mükerrer satır sunucuda doğrulanıyor. Bu doğrulama önceki API/rol testlerini tamamlar, tüm girdi ve yetki kombinasyonlarının dinamik denetiminin yerini tutmaz.
+
 ## v1.0 aktivasyon turu
 
 - Üç rol için 36 çalışma alanı yolu (33 ekran + 3 emekli yönlendirme) açıldı. Ekstre, mizan, defter ve sayım CSV uçlarının izin/ret davranışı; başka mağazadaki ürün, müşteri ve tedarikçinin görünmemesi; POS sağlık, müşteri/ürün/alış araması ve çevrimdışı katalog kontrolleri geçti. Next.js akışlı 404 ekranı salt HTTP durumuyla değil, tarayıcıda gözlenen sonuçla doğrulandı.
