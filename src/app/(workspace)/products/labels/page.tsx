@@ -4,19 +4,19 @@ import { retailBarcodeModules } from "@/lib/label-barcode";
 import { prisma } from "@/lib/prisma";
 import PrintButton from "../../sales/history/[id]/print-button";
 
-type Props = { searchParams: Promise<{ q?: string; ids?: string | string[]; format?: string; width?: string; height?: string }> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const currency = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 const units = { PIECE: "adet", KG: "kg", GRAM: "g", LITER: "L", METER: "m" };
 
-function dimension(value: string | undefined, min: number, max: number, fallback: number) {
-  const number = Number(value);
+function dimension(value: string | string[] | undefined, min: number, max: number, fallback: number) {
+  const number = typeof value === "string" ? Number(value) : NaN;
   return Number.isInteger(number) && number >= min && number <= max ? number : fallback;
 }
 
 export default async function ProductLabels({ searchParams }: Props) {
   const user = await requireRole(["OWNER", "MANAGER"]);
   const params = await searchParams;
-  const q = (params.q ?? "").trim().slice(0, 120);
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 120) : "";
   const ids = [...new Set([params.ids ?? []].flat())].filter(id => id.length <= 200).slice(0, 100);
   const width = dimension(params.width, 40, 100, 58);
   const height = dimension(params.height, 30, 100, 40);
@@ -38,19 +38,28 @@ export default async function ProductLabels({ searchParams }: Props) {
       <Link href="/products" className="underline">Ürünlere dön</Link>
       <h1 className="text-xl font-semibold">Raf etiketleri</h1>
       {!ids.length ? <>
-        <form className="flex gap-2">
-          <input name="q" defaultValue={q} aria-label="Ürün veya barkod" className="rounded border p-1" />
-          <button className="underline">Ara</button>
+        <form className="flex flex-wrap gap-2 rounded-lg border bg-card p-3" role="search">
+          <input name="q" defaultValue={q} aria-label="Ürün veya barkod" placeholder="Ürün adı veya barkod"
+            maxLength={120} className="min-h-10 min-w-0 flex-1 rounded-md border px-3" />
+          <button className="rounded-md border px-4 font-medium">Ara</button>
         </form>
-        <form className="grid gap-2">
-          <div className="flex flex-wrap gap-3">
-            <label>Şablon <select name="format"><option value="a4">A4</option><option value="thermal">Termal</option></select></label>
-            <label>Termal genişlik (mm) <input name="width" type="number" min="40" max="100" defaultValue={58} /></label>
-            <label>Termal yükseklik (mm) <input name="height" type="number" min="30" max="100" defaultValue={40} /></label>
+        {products.length > 0 && <form className="grid gap-4 rounded-lg border bg-card p-4">
+          <input type="hidden" name="q" value={q} />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label>Şablon <select name="format" defaultValue={thermal ? "thermal" : "a4"} className="block min-h-10 w-full rounded-md border px-2"><option value="a4">A4</option><option value="thermal">Termal</option></select></label>
+            <label>Termal genişlik (mm) <input name="width" type="number" min="40" max="100" defaultValue={width} className="block min-h-10 w-full rounded-md border px-2" /></label>
+            <label>Termal yükseklik (mm) <input name="height" type="number" min="30" max="100" defaultValue={height} className="block min-h-10 w-full rounded-md border px-2" /></label>
           </div>
-          {products.map(product => <label key={product.id}><input type="checkbox" name="ids" value={product.id} /> {product.name}</label>)}
-          <button className="justify-self-start rounded border px-3 py-1">Seçilen etiketleri hazırla</button>
-        </form>
+          <fieldset>
+            <legend className="mb-2 font-medium">Etiket basılacak ürünler</legend>
+            <div className="grid gap-1 sm:grid-cols-2">
+              {products.map(product => <label key={product.id} className="flex min-h-10 min-w-0 items-center gap-2 rounded-md p-2 hover:bg-muted">
+                <input type="checkbox" name="ids" value={product.id} /><span className="min-w-0 break-words">{product.name}</span>
+              </label>)}
+            </div>
+          </fieldset>
+          <button className="min-h-10 justify-self-start rounded-md bg-primary px-4 font-medium text-primary-foreground">Seçilen etiketleri hazırla</button>
+        </form>}
       </> : <PrintButton />}
     </div>
     {ids.length > 0 && <>
@@ -74,6 +83,6 @@ export default async function ProductLabels({ searchParams }: Props) {
         })}
       </div>
     </>}
-    {!products.length && <p>Etikete uygun ürün bulunamadı.</p>}
+    {!products.length && <p className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">Etikete uygun ürün bulunamadı.</p>}
   </main>;
 }
