@@ -23,6 +23,7 @@ import {
   cancelAccountingTransition,
   activateAccounting,
   undoOpeningStock,
+  closeAccountingPeriod,
 } from "./actions";
 import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
 
@@ -106,7 +107,7 @@ export default async function AccountingPage() {
 
   const store = await prisma.store.findUniqueOrThrow({
     where: { id: user.storeId },
-    select: { accountingStatus: true },
+    select: { accountingStatus: true, accountingClosedBefore: true },
   });
 
   const canValueStock =
@@ -354,6 +355,17 @@ export default async function AccountingPage() {
             <h2 className="text-xl font-bold">Muhasebe geçiş merkezi</h2>
             {canValueStock && <PartyOpeningForm />}
             {store.accountingStatus === "ACTIVE" && <PartyOpeningForm correction />}
+            {store.accountingStatus === "ACTIVE" && (
+              <details className="rounded-xl border bg-card p-4">
+                <summary className="cursor-pointer font-semibold">Muhasebe dönemi kilidi</summary>
+                <form action={closeAccountingPeriod} className="mt-3 grid max-w-md gap-3 text-sm">
+                  {store.accountingClosedBefore && <p>Kapalı son gün: {new Date(store.accountingClosedBefore.getTime() - 1).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>}
+                  <label>Bu gün dahil kayıtları kilitle <input name="through" type="date" required className="block rounded border px-2 py-2" /></label>
+                  <label className="flex items-start gap-2"><input name="confirmed" type="checkbox" value="yes" required /> Kilidin geri alınamayacağını onaylıyorum.</label>
+                  <button className="w-fit rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Dönemi kilitle</button>
+                </form>
+              </details>
+            )}
 
             {store.accountingStatus === "LEGACY" && (
               <form action={beginAccountingTransition} className="space-y-3">

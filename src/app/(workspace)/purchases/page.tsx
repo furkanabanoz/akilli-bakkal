@@ -68,6 +68,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
     orderInvoice: "Bu fatura numarası aynı sipariş için daha önce kaydedildi. Teslim kayıtlarını kontrol edin.",
     packageQuantity: "Ambalaj adedi sıfırdan büyük tam sayı olmalıdır; temel birim miktarını doğrudan da girebilirsiniz.",
     openingValuation: "Ürünün stok açılış değerlemesi tamamlanmadan alış faturası kaydedilemez.",
+    closedPeriod: "Fatura tarihi kapalı muhasebe döneminde. Kayıt oluşturulmadı.",
     validation: "Fatura bilgilerini kontrol edin.",
     accountingTransition: "Muhasebe geçişi devam ediyor. Alış faturası kaydı geçici olarak durduruldu. Mağaza yöneticinize başvurun.",
     date: "Fatura ve vade tarihlerini kontrol edin.",

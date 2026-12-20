@@ -120,6 +120,7 @@ export const StoreScalarFieldEnum = {
   privacyPasswordHash: 'privacyPasswordHash',
   accountingStatus: 'accountingStatus',
   accountingActivatedAt: 'accountingActivatedAt',
+  accountingClosedBefore: 'accountingClosedBefore',
   id: 'id',
   name: 'name',
   createdAt: 'createdAt',

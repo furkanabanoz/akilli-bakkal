@@ -36,6 +36,7 @@ import { savePlan } from "@/app/(workspace)/cash/plan/actions";
 import {
   activateAccounting,
   beginAccountingTransition,
+  closeAccountingPeriod,
   reconcileFinancialBalance,
   reconcileOpeningBalance,
   valueOpeningStock,
@@ -281,6 +282,44 @@ async function openTill(user: TestUser, openingAmount = "100.00") {
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+
+it("PostgreSQL closes a store period once and rejects backdated journal writes", async () => {
+  const data = await createFixture();
+  const other = await createFixture();
+  const storeId = data.store.id;
+  await prisma.store.update({ where: { id: storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  const close = formData({ through: "2020-01-31", confirmed: "yes", storeId: other.store.id });
+  authState.session = undefined;
+  await expectRedirect(closeAccountingPeriod(close), "/login");
+  for (const actor of [data.manager, data.cashier]) {
+    signIn(actor);
+    await expectRedirect(closeAccountingPeriod(close), "/");
+  }
+  signIn(data.owner, data.owner.authVersion + 1);
+  await expectRedirect(closeAccountingPeriod(close), "/login");
+  signIn(data.owner);
+  await expect(closeAccountingPeriod(formData({ through: "2020-02-31", confirmed: "yes" }))).rejects.toThrow("INVALID_ACCOUNTING_PERIOD");
+  await Promise.all([closeAccountingPeriod(close), closeAccountingPeriod(close)]);
+  expect(await prisma.auditEvent.count({ where: { storeId, action: "ACCOUNTING_PERIOD_CLOSED" } })).toBe(1);
+  expect((await prisma.store.findUniqueOrThrow({ where: { id: storeId } })).accountingClosedBefore?.toISOString())
+    .toBe("2020-01-31T21:00:00.000Z");
+  const write = (target: string, entryDate: string, entryNumber: number) => prisma.journalEntry.create({
+    data: { storeId: target, entryDate: new Date(entryDate), entryNumber, description: "Period lock fixture" },
+  });
+  await expect(write(storeId, "2020-01-31T20:59:59.999Z", 1)).rejects.toThrow("ACCOUNTING_PERIOD_CLOSED");
+  await expect(write(storeId, "2020-01-31T21:00:00.000Z", 1)).resolves.toBeDefined();
+  await expect(write(other.store.id, "2020-01-31T20:59:59.999Z", 1)).resolves.toBeDefined();
+  expect((await prisma.store.findUniqueOrThrow({ where: { id: other.store.id } })).accountingClosedBefore).toBeNull();
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "4", inventoryValue: "40" } });
+  await expectRedirect(createPurchase(formData({
+    supplierId: data.supplier.id, invoiceNumber: "CLOSED-PERIOD", invoiceDate: "2020-01-31",
+    paymentChannel: "CASH", paidAmount: "0",
+    items: JSON.stringify([{ productId: data.product.id, quantity: "1", unitCost: "6", vatRate: "20", priceIncludesVat: false }]),
+  })), "/purchases?error=closedPeriod");
+  expect(await prisma.purchase.count({ where: { storeId } })).toBe(0);
+  expect(await prisma.supplierLedgerEntry.count({ where: { storeId } })).toBe(0);
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toString()).toBe("10");
 });
 
 it("PostgreSQL cash close rolls back unexplained or unauthorized discrepancies", async () => {
@@ -730,6 +769,9 @@ it("PostgreSQL resets a legacy store, posts verified opening balances and record
     include: { lines: { include: { account: true } } } });
   expect(Object.fromEntries(entry.lines.map(line => [line.account.code, line.debit.minus(line.credit).toFixed(2)])))
     .toEqual({ "100": "12.50", "600": "-10.42", "391": "-2.08", "153": "-6.00", "621": "6.00" });
+  const creditSale = await completeSale(randomUUID(), [{ productId: product.id, quantity: 1 }],
+    "CREDIT", customer.id, "0");
+  expect(creditSale).toMatchObject({ success: true, total: "12.50" });
   const reversal = formData({ mode: "correction", type: "CUSTOMER", partyId: customer.id, balance: "0", note: reason });
   const postingsBefore = await prisma.journalEntry.findMany({
     where: { storeId, idempotencyKey: { startsWith: "PARTY_OPENING:" } }, orderBy: { entryNumber: "asc" },
@@ -742,12 +784,27 @@ it("PostgreSQL resets a legacy store, posts verified opening balances and record
   expect(await prisma.customerLedgerEntry.count({ where: { customerId: customer.id, type: "OPENING" } })).toBe(3);
   const afterReversal = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
   expect(afterReversal.journalDifference.toFixed(2)).toBe("0.00");
-  expect(afterReversal.customers.actual.toFixed(2)).toBe("0.00");
+  expect(afterReversal.customers.actual.toFixed(2)).toBe("12.50");
   expect(afterReversal.customers.difference.toFixed(2)).toBe("0.00");
   expect(await prisma.auditEvent.count({ where: { storeId, action: "PARTY_OPENING_CORRECTED" } })).toBe(1);
   expect(await prisma.journalEntry.findMany({
     where: { id: { in: postingsBefore.map(posting => posting.id) } }, orderBy: { entryNumber: "asc" },
   })).toEqual(postingsBefore);
+  await expectRedirect(createPurchase(formData({
+    supplierId: supplier.id, invoiceNumber: "AFTER-ACTIVATION", paymentChannel: "CASH", paidAmount: "0",
+    items: JSON.stringify([{ productId: product.id, quantity: "1", unitCost: "10", vatRate: "20", priceIncludesVat: false }]),
+  })), /purchases\?created=/);
+  const supplierCorrection = formData({
+    mode: "correction", type: "SUPPLIER", partyId: supplier.id, balance: "20", note: reason,
+  });
+  const supplierPreview = await submitPartyOpening({}, supplierCorrection);
+  expect(supplierPreview.rows?.[0]).toMatchObject({ previous: "25.00", balance: "20.00", nextBalance: "32.00" });
+  supplierCorrection.set("commit", supplierPreview.token!);
+  expect(await submitPartyOpening({}, supplierCorrection)).toMatchObject({ applied: 1 });
+  const supplierReconciliation = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(supplierReconciliation.suppliers.actual.toFixed(2)).toBe("32.00");
+  expect(supplierReconciliation.suppliers.difference.toFixed(2)).toBe("0.00");
+  expect(supplierReconciliation.journalDifference.toFixed(2)).toBe("0.00");
 }, 120_000);
 
 it("PostgreSQL campaign management scopes draft, edit and activation to the authorized store", async () => {

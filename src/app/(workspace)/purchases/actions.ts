@@ -697,6 +697,7 @@ export async function createPurchase(formData: FormData) {
       PACKAGE_STOCK_LIMIT: "stock",
       PACKAGE_INVALID_PRICE: "validation",
       ACCOUNTING_TRANSITION_IN_PROGRESS: "accountingTransition",
+      ACCOUNTING_PERIOD_CLOSED: "closedPeriod",
       INVALID_SUPPLIER: "supplier",
       INVALID_PROCUREMENT_ORDER: "order",
       DUPLICATE_ORDER_INVOICE: "orderInvoice",

@@ -29,7 +29,7 @@ export async function processPartyOpening(
   const customerIds = memberIds("CUSTOMER");
   const supplierIds = memberIds("SUPPLIER");
   const select = { id: true, name: true, balance: true, ledgerEntries: {
-    where: { OR: [{ type: { not: "OPENING" as const } }, { storeId: { not: storeId } }] },
+    where: { OR: [{ storeId: { not: storeId } }, ...(input.correction ? [] : [{ type: { not: "OPENING" as const } }])] },
     select: { id: true }, take: 1,
   } } satisfies Prisma.CustomerSelect & Prisma.SupplierSelect;
   const customers = await tx.customer.findMany({
@@ -46,6 +46,22 @@ export async function processPartyOpening(
     by: ["supplierId"], where: { storeId, type: "OPENING", supplierId: { in: supplierIds } },
     _sum: { amount: true }, _count: { _all: true },
   });
+  const normalTotals = {
+    CUSTOMER: new Map<string, Prisma.Decimal>(),
+    SUPPLIER: new Map<string, Prisma.Decimal>(),
+  };
+  if (input.correction) {
+    const customerMovements = await tx.customerLedgerEntry.groupBy({
+      by: ["customerId"], where: { storeId, type: { not: "OPENING" }, customerId: { in: customerIds } },
+      _sum: { amount: true },
+    });
+    const supplierMovements = await tx.supplierLedgerEntry.groupBy({
+      by: ["supplierId"], where: { storeId, type: { not: "OPENING" }, supplierId: { in: supplierIds } },
+      _sum: { amount: true },
+    });
+    for (const row of customerMovements) if (row._sum.amount) normalTotals.CUSTOMER.set(row.customerId, row._sum.amount);
+    for (const row of supplierMovements) if (row._sum.amount) normalTotals.SUPPLIER.set(row.supplierId, row._sum.amount);
+  }
   const aggregates = {
     CUSTOMER: new Map(customerOpenings.map(row => [row.customerId, row])),
     SUPPLIER: new Map(supplierOpenings.map(row => [row.supplierId, row])),
@@ -56,10 +72,17 @@ export async function processPartyOpening(
     if (!party) throw new Error("Etkin cari bu mağazada bulunamadı.");
     const history = aggregates[row.type].get(row.id);
     if (input.correction && !history) throw new Error("Cari düzeltme için mevcut bir devir kaydı gerekir.");
-    if (party.ledgerEntries.length || !party.balance.eq(history?._sum.amount ?? 0)) {
+    const opening = history?._sum.amount ?? new Prisma.Decimal(0);
+    const normal = normalTotals[row.type].get(row.id) ?? new Prisma.Decimal(0);
+    const nextBalance = normal.plus(row.balance);
+    if (party.ledgerEntries.length || !party.balance.eq(opening.plus(normal))) {
       throw new Error("Normal hareketi veya doğrulanmamış bakiyesi olan cari değiştirilemez.");
     }
-    return { ...row, name: party.name, previous: party.balance.toFixed(2), revision: history?._count._all ?? 0 };
+    if (nextBalance.lt(0) || nextBalance.gte("10000000000")) throw new Error("Cari toplam bakiye izin verilen aralık dışında.");
+    return {
+      ...row, name: party.name, previous: opening.toFixed(2), revision: history?._count._all ?? 0,
+      currentBalance: party.balance.toFixed(2), nextBalance: nextBalance.toFixed(2),
+    };
   });
   const token = createHash("sha256").update(JSON.stringify([storeId, userId, status.accountingStatus, note, rows])).digest("hex");
   if (input.preview === undefined) return { token, rows };
@@ -71,10 +94,10 @@ export async function processPartyOpening(
     throw new Error("Açılış karşı hesabı 500 etkin bir özkaynak hesabı olmalı.");
   }
   for (const row of changes) {
-    const target = new Prisma.Decimal(row.balance);
-    const delta = target.minus(row.previous);
+    const target = new Prisma.Decimal(row.nextBalance);
+    const delta = new Prisma.Decimal(row.balance).minus(row.previous);
     const data = { storeId, userId, type: "OPENING" as const, amount: delta, balanceAfter: target, note };
-    const where = { storeId, id: row.id, balance: new Prisma.Decimal(row.previous) };
+    const where = { storeId, id: row.id, balance: new Prisma.Decimal(row.currentBalance) };
     const updated = row.type === "CUSTOMER"
       ? await tx.customer.updateMany({ where, data: { balance: target } })
       : await tx.supplier.updateMany({ where, data: { balance: target } });

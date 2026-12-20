@@ -25,6 +25,32 @@ export async function initializeAccounting() {
   revalidatePath("/accounting");
 }
 
+export async function closeAccountingPeriod(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+  const through = formData.get("through");
+  if (typeof through !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(through) || formData.get("confirmed") !== "yes") {
+    throw new Error("INVALID_ACCOUNTING_PERIOD");
+  }
+  const utcDay = new Date(`${through}T00:00:00.000Z`);
+  if (!Number.isFinite(utcDay.getTime()) || utcDay.toISOString().slice(0, 10) !== through) {
+    throw new Error("INVALID_ACCOUNTING_PERIOD");
+  }
+  // Store timestamps are UTC. Close through the end of the selected Istanbul day.
+  const before = new Date(utcDay.getTime() + 21 * 60 * 60 * 1000);
+  if (before > new Date()) throw new Error("ACCOUNTING_PERIOD_STILL_OPEN");
+  await prisma.$transaction(async tx => {
+    const store = await getAccountingStatus(tx, user.storeId);
+    if (store.accountingStatus !== "ACTIVE" || !store.accountingActivatedAt) throw new Error("ACCOUNTING_NOT_ACTIVE");
+    if (store.accountingClosedBefore && before <= store.accountingClosedBefore) return;
+    await tx.store.update({ where: { id: user.storeId }, data: { accountingClosedBefore: before } });
+    await tx.auditEvent.create({ data: {
+      storeId: user.storeId, actorUserId: user.id, action: "ACCOUNTING_PERIOD_CLOSED",
+      details: JSON.stringify({ through, before: before.toISOString(), previous: store.accountingClosedBefore }),
+    } });
+  });
+  revalidatePath("/accounting");
+}
+
 export async function beginAccountingTransition(formData: FormData) {
   const user = await requireRole(["OWNER"]);
 

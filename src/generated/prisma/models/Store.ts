@@ -28,6 +28,7 @@ export type StoreMinAggregateOutputType = {
   privacyPasswordHash: string | null
   accountingStatus: $Enums.AccountingStatus | null
   accountingActivatedAt: Date | null
+  accountingClosedBefore: Date | null
   id: string | null
   name: string | null
   createdAt: Date | null
@@ -38,6 +39,7 @@ export type StoreMaxAggregateOutputType = {
   privacyPasswordHash: string | null
   accountingStatus: $Enums.AccountingStatus | null
   accountingActivatedAt: Date | null
+  accountingClosedBefore: Date | null
   id: string | null
   name: string | null
   createdAt: Date | null
@@ -48,6 +50,7 @@ export type StoreCountAggregateOutputType = {
   privacyPasswordHash: number
   accountingStatus: number
   accountingActivatedAt: number
+  accountingClosedBefore: number
   id: number
   name: number
   createdAt: number
@@ -60,6 +63,7 @@ export type StoreMinAggregateInputType = {
   privacyPasswordHash?: true
   accountingStatus?: true
   accountingActivatedAt?: true
+  accountingClosedBefore?: true
   id?: true
   name?: true
   createdAt?: true
@@ -70,6 +74,7 @@ export type StoreMaxAggregateInputType = {
   privacyPasswordHash?: true
   accountingStatus?: true
   accountingActivatedAt?: true
+  accountingClosedBefore?: true
   id?: true
   name?: true
   createdAt?: true
@@ -80,6 +85,7 @@ export type StoreCountAggregateInputType = {
   privacyPasswordHash?: true
   accountingStatus?: true
   accountingActivatedAt?: true
+  accountingClosedBefore?: true
   id?: true
   name?: true
   createdAt?: true
@@ -163,6 +169,7 @@ export type StoreGroupByOutputType = {
   privacyPasswordHash: string | null
   accountingStatus: $Enums.AccountingStatus
   accountingActivatedAt: Date | null
+  accountingClosedBefore: Date | null
   id: string
   name: string
   createdAt: Date
@@ -194,6 +201,7 @@ export type StoreWhereInput = {
   privacyPasswordHash?: Prisma.StringNullableFilter<"Store"> | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFilter<"Store"> | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.DateTimeNullableFilter<"Store"> | Date | string | null
+  accountingClosedBefore?: Prisma.DateTimeNullableFilter<"Store"> | Date | string | null
   id?: Prisma.StringFilter<"Store"> | string
   name?: Prisma.StringFilter<"Store"> | string
   createdAt?: Prisma.DateTimeFilter<"Store"> | Date | string
@@ -236,6 +244,7 @@ export type StoreOrderByWithRelationInput = {
   privacyPasswordHash?: Prisma.SortOrderInput | Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  accountingClosedBefore?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -282,6 +291,7 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   privacyPasswordHash?: Prisma.StringNullableFilter<"Store"> | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFilter<"Store"> | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.DateTimeNullableFilter<"Store"> | Date | string | null
+  accountingClosedBefore?: Prisma.DateTimeNullableFilter<"Store"> | Date | string | null
   name?: Prisma.StringFilter<"Store"> | string
   createdAt?: Prisma.DateTimeFilter<"Store"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Store"> | Date | string
@@ -323,6 +333,7 @@ export type StoreOrderByWithAggregationInput = {
   privacyPasswordHash?: Prisma.SortOrderInput | Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  accountingClosedBefore?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -339,6 +350,7 @@ export type StoreScalarWhereWithAggregatesInput = {
   privacyPasswordHash?: Prisma.StringNullableWithAggregatesFilter<"Store"> | string | null
   accountingStatus?: Prisma.EnumAccountingStatusWithAggregatesFilter<"Store"> | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Store"> | Date | string | null
+  accountingClosedBefore?: Prisma.DateTimeNullableWithAggregatesFilter<"Store"> | Date | string | null
   id?: Prisma.StringWithAggregatesFilter<"Store"> | string
   name?: Prisma.StringWithAggregatesFilter<"Store"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Store"> | Date | string
@@ -349,6 +361,7 @@ export type StoreCreateInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -391,6 +404,7 @@ export type StoreUncheckedCreateInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -433,6 +447,7 @@ export type StoreUpdateInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -475,6 +490,7 @@ export type StoreUncheckedUpdateInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -517,6 +533,7 @@ export type StoreCreateManyInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -527,6 +544,7 @@ export type StoreUpdateManyMutationInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -537,6 +555,7 @@ export type StoreUncheckedUpdateManyInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -547,6 +566,7 @@ export type StoreCountOrderByAggregateInput = {
   privacyPasswordHash?: Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrder
+  accountingClosedBefore?: Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -557,6 +577,7 @@ export type StoreMaxOrderByAggregateInput = {
   privacyPasswordHash?: Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrder
+  accountingClosedBefore?: Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -567,6 +588,7 @@ export type StoreMinOrderByAggregateInput = {
   privacyPasswordHash?: Prisma.SortOrder
   accountingStatus?: Prisma.SortOrder
   accountingActivatedAt?: Prisma.SortOrder
+  accountingClosedBefore?: Prisma.SortOrder
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -1050,6 +1072,7 @@ export type StoreCreateWithoutPosFavoritesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1091,6 +1114,7 @@ export type StoreUncheckedCreateWithoutPosFavoritesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1148,6 +1172,7 @@ export type StoreUpdateWithoutPosFavoritesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1189,6 +1214,7 @@ export type StoreUncheckedUpdateWithoutPosFavoritesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1230,6 +1256,7 @@ export type StoreCreateWithoutUsersInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1271,6 +1298,7 @@ export type StoreUncheckedCreateWithoutUsersInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1328,6 +1356,7 @@ export type StoreUpdateWithoutUsersInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1369,6 +1398,7 @@ export type StoreUncheckedUpdateWithoutUsersInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1410,6 +1440,7 @@ export type StoreCreateWithoutPosDevicesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1451,6 +1482,7 @@ export type StoreUncheckedCreateWithoutPosDevicesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1508,6 +1540,7 @@ export type StoreUpdateWithoutPosDevicesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1549,6 +1582,7 @@ export type StoreUncheckedUpdateWithoutPosDevicesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1590,6 +1624,7 @@ export type StoreCreateWithoutOfflineReceiptsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1631,6 +1666,7 @@ export type StoreUncheckedCreateWithoutOfflineReceiptsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1688,6 +1724,7 @@ export type StoreUpdateWithoutOfflineReceiptsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1729,6 +1766,7 @@ export type StoreUncheckedUpdateWithoutOfflineReceiptsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1770,6 +1808,7 @@ export type StoreCreateWithoutCategoriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1811,6 +1850,7 @@ export type StoreUncheckedCreateWithoutCategoriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1868,6 +1908,7 @@ export type StoreUpdateWithoutCategoriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1909,6 +1950,7 @@ export type StoreUncheckedUpdateWithoutCategoriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1950,6 +1992,7 @@ export type StoreCreateWithoutProductsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -1991,6 +2034,7 @@ export type StoreUncheckedCreateWithoutProductsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2048,6 +2092,7 @@ export type StoreUpdateWithoutProductsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2089,6 +2134,7 @@ export type StoreUncheckedUpdateWithoutProductsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2130,6 +2176,7 @@ export type StoreCreateWithoutStockCountsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2171,6 +2218,7 @@ export type StoreUncheckedCreateWithoutStockCountsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2228,6 +2276,7 @@ export type StoreUpdateWithoutStockCountsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2269,6 +2318,7 @@ export type StoreUncheckedUpdateWithoutStockCountsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2310,6 +2360,7 @@ export type StoreCreateWithoutCampaignsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2351,6 +2402,7 @@ export type StoreUncheckedCreateWithoutCampaignsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2408,6 +2460,7 @@ export type StoreUpdateWithoutCampaignsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2449,6 +2502,7 @@ export type StoreUncheckedUpdateWithoutCampaignsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2490,6 +2544,7 @@ export type StoreCreateWithoutInventoriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2531,6 +2586,7 @@ export type StoreUncheckedCreateWithoutInventoriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2588,6 +2644,7 @@ export type StoreUpdateWithoutInventoriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2629,6 +2686,7 @@ export type StoreUncheckedUpdateWithoutInventoriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2670,6 +2728,7 @@ export type StoreCreateWithoutProductBarcodesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2711,6 +2770,7 @@ export type StoreUncheckedCreateWithoutProductBarcodesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2768,6 +2828,7 @@ export type StoreUpdateWithoutProductBarcodesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2809,6 +2870,7 @@ export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2850,6 +2912,7 @@ export type StoreCreateWithoutProductPackagesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2891,6 +2954,7 @@ export type StoreUncheckedCreateWithoutProductPackagesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -2948,6 +3012,7 @@ export type StoreUpdateWithoutProductPackagesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2989,6 +3054,7 @@ export type StoreUncheckedUpdateWithoutProductPackagesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3030,6 +3096,7 @@ export type StoreCreateWithoutStockMovementsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3071,6 +3138,7 @@ export type StoreUncheckedCreateWithoutStockMovementsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3128,6 +3196,7 @@ export type StoreUpdateWithoutStockMovementsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3169,6 +3238,7 @@ export type StoreUncheckedUpdateWithoutStockMovementsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3210,6 +3280,7 @@ export type StoreCreateWithoutLotTrackingInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3251,6 +3322,7 @@ export type StoreUncheckedCreateWithoutLotTrackingInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3308,6 +3380,7 @@ export type StoreUpdateWithoutLotTrackingInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3349,6 +3422,7 @@ export type StoreUncheckedUpdateWithoutLotTrackingInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3390,6 +3464,7 @@ export type StoreCreateWithoutInventoryLotsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3431,6 +3506,7 @@ export type StoreUncheckedCreateWithoutInventoryLotsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3488,6 +3564,7 @@ export type StoreUpdateWithoutInventoryLotsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3529,6 +3606,7 @@ export type StoreUncheckedUpdateWithoutInventoryLotsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3570,6 +3648,7 @@ export type StoreCreateWithoutSalesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3611,6 +3690,7 @@ export type StoreUncheckedCreateWithoutSalesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3668,6 +3748,7 @@ export type StoreUpdateWithoutSalesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3709,6 +3790,7 @@ export type StoreUncheckedUpdateWithoutSalesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3750,6 +3832,7 @@ export type StoreCreateWithoutSalePaymentsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3791,6 +3874,7 @@ export type StoreUncheckedCreateWithoutSalePaymentsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3848,6 +3932,7 @@ export type StoreUpdateWithoutSalePaymentsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3889,6 +3974,7 @@ export type StoreUncheckedUpdateWithoutSalePaymentsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3930,6 +4016,7 @@ export type StoreCreateWithoutSaleReturnsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -3971,6 +4058,7 @@ export type StoreUncheckedCreateWithoutSaleReturnsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4028,6 +4116,7 @@ export type StoreUpdateWithoutSaleReturnsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4069,6 +4158,7 @@ export type StoreUncheckedUpdateWithoutSaleReturnsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4110,6 +4200,7 @@ export type StoreCreateWithoutSaleReturnPaymentsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4151,6 +4242,7 @@ export type StoreUncheckedCreateWithoutSaleReturnPaymentsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4208,6 +4300,7 @@ export type StoreUpdateWithoutSaleReturnPaymentsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4249,6 +4342,7 @@ export type StoreUncheckedUpdateWithoutSaleReturnPaymentsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4290,6 +4384,7 @@ export type StoreCreateWithoutAuditEventsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4331,6 +4426,7 @@ export type StoreUncheckedCreateWithoutAuditEventsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4388,6 +4484,7 @@ export type StoreUpdateWithoutAuditEventsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4429,6 +4526,7 @@ export type StoreUncheckedUpdateWithoutAuditEventsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4470,6 +4568,7 @@ export type StoreCreateWithoutCustomersInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4511,6 +4610,7 @@ export type StoreUncheckedCreateWithoutCustomersInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4568,6 +4668,7 @@ export type StoreUpdateWithoutCustomersInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4609,6 +4710,7 @@ export type StoreUncheckedUpdateWithoutCustomersInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4650,6 +4752,7 @@ export type StoreCreateWithoutCustomerLedgerEntriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4691,6 +4794,7 @@ export type StoreUncheckedCreateWithoutCustomerLedgerEntriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4748,6 +4852,7 @@ export type StoreUpdateWithoutCustomerLedgerEntriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4789,6 +4894,7 @@ export type StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4830,6 +4936,7 @@ export type StoreCreateWithoutSuppliersInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4871,6 +4978,7 @@ export type StoreUncheckedCreateWithoutSuppliersInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -4928,6 +5036,7 @@ export type StoreUpdateWithoutSuppliersInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4969,6 +5078,7 @@ export type StoreUncheckedUpdateWithoutSuppliersInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5010,6 +5120,7 @@ export type StoreCreateWithoutProcurementOrdersInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5051,6 +5162,7 @@ export type StoreUncheckedCreateWithoutProcurementOrdersInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5108,6 +5220,7 @@ export type StoreUpdateWithoutProcurementOrdersInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5149,6 +5262,7 @@ export type StoreUncheckedUpdateWithoutProcurementOrdersInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5190,6 +5304,7 @@ export type StoreCreateWithoutPurchasesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5231,6 +5346,7 @@ export type StoreUncheckedCreateWithoutPurchasesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5288,6 +5404,7 @@ export type StoreUpdateWithoutPurchasesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5329,6 +5446,7 @@ export type StoreUncheckedUpdateWithoutPurchasesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5370,6 +5488,7 @@ export type StoreCreateWithoutSupplierLedgerEntriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5411,6 +5530,7 @@ export type StoreUncheckedCreateWithoutSupplierLedgerEntriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5468,6 +5588,7 @@ export type StoreUpdateWithoutSupplierLedgerEntriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5509,6 +5630,7 @@ export type StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5550,6 +5672,7 @@ export type StoreCreateWithoutCashSessionsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5591,6 +5714,7 @@ export type StoreUncheckedCreateWithoutCashSessionsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5648,6 +5772,7 @@ export type StoreUpdateWithoutCashSessionsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5689,6 +5814,7 @@ export type StoreUncheckedUpdateWithoutCashSessionsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5730,6 +5856,7 @@ export type StoreCreateWithoutCashMovementsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5771,6 +5898,7 @@ export type StoreUncheckedCreateWithoutCashMovementsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5828,6 +5956,7 @@ export type StoreUpdateWithoutCashMovementsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5869,6 +5998,7 @@ export type StoreUncheckedUpdateWithoutCashMovementsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5910,6 +6040,7 @@ export type StoreCreateWithoutExpenseCategoriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -5951,6 +6082,7 @@ export type StoreUncheckedCreateWithoutExpenseCategoriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6008,6 +6140,7 @@ export type StoreUpdateWithoutExpenseCategoriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6049,6 +6182,7 @@ export type StoreUncheckedUpdateWithoutExpenseCategoriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6090,6 +6224,7 @@ export type StoreCreateWithoutMonthlyPlansInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6131,6 +6266,7 @@ export type StoreUncheckedCreateWithoutMonthlyPlansInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6188,6 +6324,7 @@ export type StoreUpdateWithoutMonthlyPlansInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6229,6 +6366,7 @@ export type StoreUncheckedUpdateWithoutMonthlyPlansInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6270,6 +6408,7 @@ export type StoreCreateWithoutExpensesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6311,6 +6450,7 @@ export type StoreUncheckedCreateWithoutExpensesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6368,6 +6508,7 @@ export type StoreUpdateWithoutExpensesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6409,6 +6550,7 @@ export type StoreUncheckedUpdateWithoutExpensesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6450,6 +6592,7 @@ export type StoreCreateWithoutAccountsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6491,6 +6634,7 @@ export type StoreUncheckedCreateWithoutAccountsInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6548,6 +6692,7 @@ export type StoreUpdateWithoutAccountsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6589,6 +6734,7 @@ export type StoreUncheckedUpdateWithoutAccountsInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6630,6 +6776,7 @@ export type StoreCreateWithoutJournalEntriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6671,6 +6818,7 @@ export type StoreUncheckedCreateWithoutJournalEntriesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
   accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
   id?: string
   name: string
   createdAt?: Date | string
@@ -6728,6 +6876,7 @@ export type StoreUpdateWithoutJournalEntriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6769,6 +6918,7 @@ export type StoreUncheckedUpdateWithoutJournalEntriesInput = {
   privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
   accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -7111,6 +7261,7 @@ export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   privacyPasswordHash?: boolean
   accountingStatus?: boolean
   accountingActivatedAt?: boolean
+  accountingClosedBefore?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
@@ -7154,6 +7305,7 @@ export type StoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   privacyPasswordHash?: boolean
   accountingStatus?: boolean
   accountingActivatedAt?: boolean
+  accountingClosedBefore?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
@@ -7164,6 +7316,7 @@ export type StoreSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   privacyPasswordHash?: boolean
   accountingStatus?: boolean
   accountingActivatedAt?: boolean
+  accountingClosedBefore?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
@@ -7174,13 +7327,14 @@ export type StoreSelectScalar = {
   privacyPasswordHash?: boolean
   accountingStatus?: boolean
   accountingActivatedAt?: boolean
+  accountingClosedBefore?: boolean
   id?: boolean
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type StoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"privacyPasswordHash" | "accountingStatus" | "accountingActivatedAt" | "id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["store"]>
+export type StoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"privacyPasswordHash" | "accountingStatus" | "accountingActivatedAt" | "accountingClosedBefore" | "id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["store"]>
 export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   monthlyPlans?: boolean | Prisma.Store$monthlyPlansArgs<ExtArgs>
   campaigns?: boolean | Prisma.Store$campaignsArgs<ExtArgs>
@@ -7259,6 +7413,7 @@ export type $StorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     privacyPasswordHash: string | null
     accountingStatus: $Enums.AccountingStatus
     accountingActivatedAt: Date | null
+    accountingClosedBefore: Date | null
     id: string
     name: string
     createdAt: Date
@@ -7721,6 +7876,7 @@ export interface StoreFieldRefs {
   readonly privacyPasswordHash: Prisma.FieldRef<"Store", 'String'>
   readonly accountingStatus: Prisma.FieldRef<"Store", 'AccountingStatus'>
   readonly accountingActivatedAt: Prisma.FieldRef<"Store", 'DateTime'>
+  readonly accountingClosedBefore: Prisma.FieldRef<"Store", 'DateTime'>
   readonly id: Prisma.FieldRef<"Store", 'String'>
   readonly name: Prisma.FieldRef<"Store", 'String'>
   readonly createdAt: Prisma.FieldRef<"Store", 'DateTime'>

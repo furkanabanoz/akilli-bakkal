@@ -85,6 +85,14 @@ export async function createJournalEntry(
     )
   `;
 
+  const entryDate = input.entryDate ?? new Date();
+  const store = await tx.store.findUniqueOrThrow({
+    where: { id: input.storeId }, select: { accountingClosedBefore: true },
+  });
+  if (store.accountingClosedBefore && entryDate < store.accountingClosedBefore) {
+    throw new Error("ACCOUNTING_PERIOD_CLOSED");
+  }
+
   const existing = await tx.journalEntry.findUnique({
     where: {
       storeId_idempotencyKey: {
@@ -149,7 +157,7 @@ export async function createJournalEntry(
       storeId: input.storeId,
       createdByUserId: input.userId,
       entryNumber,
-      entryDate: input.entryDate ?? new Date(),
+      entryDate,
       description: input.description.trim(),
       reference: input.reference,
       sourceType: input.sourceType,

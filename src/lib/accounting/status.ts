@@ -14,6 +14,7 @@ export async function getAccountingStatus(
     select: {
       accountingStatus: true,
       accountingActivatedAt: true,
+      accountingClosedBefore: true,
     },
   });
 

@@ -17,7 +17,7 @@ export default function PartyOpeningForm({ correction = false }: { correction?: 
       <form action={action} className="mt-2 grid gap-3 text-sm">
         {correction && <input type="hidden" name="mode" value="correction" />}
         <p className="text-muted-foreground">Tutar hedef bakiyedir. Düzeltmek için yeni tutarı girin; fark karşı fişle kaydedilir. Karşı hesap: 500 Sermaye.</p>
-        {correction && <p className="text-muted-foreground">Yalnızca normal hareketi olmayan mevcut devirler düzeltilebilir. Yeni fiş bugünün tarihini taşır; eski fişler değiştirilmez.</p>}
+        {correction && <p className="text-muted-foreground">Hedef tutar toplam cari bakiyesi değil, devir tutarıdır. Ticari hareketler korunur; eski fişler değiştirilmez.</p>}
         <fieldset disabled={pending || !!csv.trim()} className="grid gap-3 sm:grid-cols-3">
           <label>Cari türü<select name="type" value={type} onChange={event => setType(event.target.value)} className="block min-h-11 w-full rounded-lg border px-2">
             <option value="CUSTOMER">Müşteri</option><option value="SUPPLIER">Tedarikçi</option>

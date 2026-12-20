@@ -101,6 +101,7 @@ model Store {
   privacyPasswordHash   String?
   accountingStatus      AccountingStatus @default(LEGACY)
   accountingActivatedAt DateTime?
+  accountingClosedBefore DateTime?
 
   id        String   @id @default(cuid())
   name      String
