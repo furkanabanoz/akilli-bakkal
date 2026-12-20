@@ -103,6 +103,15 @@ test("owner completes all online payment methods and recovers a lost sale respon
     const barcode = `869${Date.now().toString().slice(-10)}`;
     await page.goto("/products/new");
     await page.locator("#name").fill(productName);
+    await Promise.all([
+      page.waitForEvent("dialog", { timeout: 10_000 }).then(async warning => {
+        expect(warning.message()).toContain("Kaydedilmemiş değişiklikler");
+        await warning.dismiss();
+      }),
+      page.getByRole("navigation", { name: "Sayfa konumu" })
+        .getByRole("link", { name: "Ürünler", exact: true }).click(),
+    ]);
+    await expect(page.locator("#name")).toHaveValue(productName);
     await page.locator("#barcodes").fill(barcode);
     await page.locator("#purchasePrice").fill("7.00");
     await page.locator("#salePrice").fill("12.50");

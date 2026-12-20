@@ -2128,7 +2128,7 @@ if (items.length === 0) {
                             outOfStock
                               ? "text-red-600"
                               : product.stock <= 5
-                                ? "text-orange-600"
+                                ? "text-orange-700 dark:text-orange-300"
                                 : "text-gray-500"
                           }`}
                         >

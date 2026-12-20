@@ -132,7 +132,7 @@ export default async function CustomerAccountPage({
         </div>
         <section className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
           <p className="text-xs font-medium text-emerald-800">Güncel borç bakiyesi</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-950">
+          <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-950 dark:text-emerald-200">
             {money(customer.balance)}
           </p>
         </section>
@@ -159,7 +159,7 @@ export default async function CustomerAccountPage({
       {query.error === "creditTerms" && <p role="alert">Veresiye limiti, vade veya politika geçersiz.</p>}
       <section className="rounded-xl border p-4">
         <h2 className="font-semibold">Borç yaşlandırması</h2>
-        {ageing ? <dl className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3 [&_dt]:text-xs [&_dt]:text-gray-600">
+        {ageing ? <dl className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3 [&_dt]:text-xs [&_dt]:text-muted-foreground">
           {["Vadesi gelmemiş", "1–30 gün", "31–60 gün", "61–90 gün", "90 günden fazla", "Vadesi bilinmiyor"].map((label, index) => (
             <div key={label}><dt>{label}</dt><dd className="font-semibold">{money(ageing[index])}</dd></div>
           ))}

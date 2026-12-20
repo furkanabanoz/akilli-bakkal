@@ -33,8 +33,13 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
         for (const width of [360,390,768,1024,1280,1440,1920]) {
           await page.setViewportSize({width,height:900});
           for (const dark of [false,true]) {
-            const overflow = await page.evaluate(d => {
-              localStorage.setItem("akilli-bakkal-theme",d?"dark":"light"); document.documentElement.classList.toggle("dark",d);
+            const overflow = await page.evaluate(async d => {
+              const root = document.documentElement;
+              root.setAttribute("data-theme-switching", "");
+              localStorage.setItem("akilli-bakkal-theme", d ? "dark" : "light");
+              root.classList.toggle("dark", d);
+              await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+              root.removeAttribute("data-theme-switching");
               return document.documentElement.scrollWidth - innerWidth;
             },dark);
             expect.soft(overflow, route+" "+width+" "+dark).toBeLessThanOrEqual(0);

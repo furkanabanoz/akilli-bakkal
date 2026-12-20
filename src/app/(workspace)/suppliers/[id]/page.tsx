@@ -186,7 +186,7 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
         </article>
         <article className="rounded-xl border border-amber-200 bg-amber-50 p-5">
           <p className="text-sm text-amber-800">Kalan borç</p>
-          <p className="mt-2 text-xl font-bold tabular-nums text-amber-950">
+          <p className="mt-2 text-xl font-bold tabular-nums text-amber-950 dark:text-amber-200">
             {money(supplier.balance)}
           </p>
         </article>

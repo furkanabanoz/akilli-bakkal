@@ -41,6 +41,7 @@ export default function UnsavedFormGuard() {
       }
     }
     document.addEventListener("input", onEdit, options);
+    document.addEventListener("change", onEdit, options);
     document.addEventListener("submit", clear, options);
     document.addEventListener("reset", clear, options);
     document.addEventListener("click", follow, options);

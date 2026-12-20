@@ -301,6 +301,9 @@
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+html[data-theme-switching] :is(*, *::before, *::after) {
+  transition: none !important;
+}
 @media screen {
   .dark :is([class~="bg-slate-50/80"],[class~="bg-white/70"],[class~="bg-white/95"]) { background-color: var(--muted); }
   .dark :is([class~="bg-emerald-50/30"],[class~="bg-emerald-50/50"],[class~="bg-emerald-50/60"]) { background-color: #12362f; }

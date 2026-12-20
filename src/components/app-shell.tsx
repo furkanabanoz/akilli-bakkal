@@ -508,7 +508,7 @@ export default function AppShell({
             <button
               type="button"
               popoverTarget="shell-profile"
-              aria-label="Profil menüsü"
+              aria-label={`Profil menüsü: ${initials || "AB"}`}
               className="flex size-9 items-center justify-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 focus-visible:outline-emerald-600"
             >
               {initials || "AB"}

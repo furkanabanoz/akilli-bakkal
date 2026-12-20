@@ -4,8 +4,11 @@ import { Moon, Sun } from "lucide-react";
 
 export default function ThemeToggle() {
   function toggleTheme() {
-    const isDark = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", isDark);
+    const root = document.documentElement;
+    const isDark = !root.classList.contains("dark");
+    root.setAttribute("data-theme-switching", "");
+    root.classList.toggle("dark", isDark);
+    requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute("data-theme-switching")));
     window.localStorage.setItem(
       "akilli-bakkal-theme",
       isDark ? "dark" : "light",
