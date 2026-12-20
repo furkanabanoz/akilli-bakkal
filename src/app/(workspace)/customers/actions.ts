@@ -3,6 +3,7 @@
 import { requireOperationalAccounting } from "@/lib/accounting/status";
 import { ensureDefaultAccountsInTransaction } from "@/lib/accounting/accounts";
 import { createJournalEntry } from "@/lib/accounting/journal";
+import { tradeDocumentBalance } from "@/lib/accounting/party-positions";
 
 
 import "server-only";
@@ -134,6 +135,7 @@ export async function recordCustomerPayment(formData: FormData) {
   const amount = parseAmount(field(formData, "amount", 32));
   const methodValue = field(formData, "method", 16);
   const note = field(formData, "note", 300);
+  const documentId = field(formData, "documentId", 200);
   const method =
     methodValue === "CASH" || methodValue === "CARD"
       ? methodValue
@@ -158,6 +160,7 @@ export async function recordCustomerPayment(formData: FormData) {
         amount: amount.toFixed(2),
         method,
         note,
+        ...(documentId ? { documentId } : {}),
       }),
     )
     .digest("hex");
@@ -207,6 +210,9 @@ export async function recordCustomerPayment(formData: FormData) {
         throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
       }
 
+      if (documentId && amount.gt(await tradeDocumentBalance(tx, user.storeId, { customerId, supplierId: null }, documentId))) {
+        return false;
+      }
       const updated = await tx.customer.updateMany({
         where: {
           id: customerId,
@@ -228,6 +234,7 @@ export async function recordCustomerPayment(formData: FormData) {
           storeId: user.storeId,
           customerId,
           userId: user.id,
+          saleId: documentId || undefined,
           type: "PAYMENT",
           amount: amount.negated(),
           balanceAfter: customer.balance,
@@ -305,6 +312,9 @@ export async function recordCustomerPayment(formData: FormData) {
 
     if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
       redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
+    }
+    if (error instanceof Error && error.message.startsWith("POSITION_DOCUMENT")) {
+      redirect(`/customers/${encodeURIComponent(customerId)}?error=document`);
     }
 
     if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {

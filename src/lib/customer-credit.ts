@@ -30,12 +30,22 @@ type Movement = { amount: Decimal.Value; type: string; saleId: string | null; du
 export function ageCustomerDebt(entries: Movement[], balance: Decimal.Value, now: Date) {
   const accounts = entries.filter(row => row.type === "CREDIT_SALE").map(row => ({ ...row, remaining: new Decimal(row.amount) }));
   const bySale = new Map(accounts.filter(row => row.saleId).map(row => [row.saleId, row]));
+  const documentOffsets = new Map<string, Decimal>();
+  for (const entry of entries) {
+    if (entry.type === "OFFSET" && entry.saleId) {
+      documentOffsets.set(entry.saleId, (documentOffsets.get(entry.saleId) ?? new Decimal(0)).plus(entry.amount));
+    }
+  }
+  for (const [saleId, value] of documentOffsets) {
+    const account = bySale.get(saleId);
+    if (account) account.remaining = Decimal.max(0, account.remaining.plus(value));
+  }
   let credits = new Decimal(0);
   for (const entry of entries) {
-    if (entry.type === "OPENING") continue;
+    if (entry.type === "OPENING" || (entry.type === "OFFSET" && entry.saleId)) continue;
     let credit = new Decimal(entry.amount).negated();
     if (credit.lte(0)) continue;
-    const source = entry.type === "SALE_RETURN" ? bySale.get(entry.saleId) : undefined;
+    const source = entry.type === "SALE_RETURN" || entry.type === "PAYMENT" ? bySale.get(entry.saleId) : undefined;
     if (source) {
       const applied = Decimal.min(credit, source.remaining);
       source.remaining = source.remaining.minus(applied);
@@ -48,7 +58,9 @@ export function ageCustomerDebt(entries: Movement[], balance: Decimal.Value, now
   const totals = Array.from({ length: 6 }, () => new Decimal(0));
   const opening = entries.filter(row => row.type === "OPENING")
     .reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
-  const unallocated = difference.plus(opening);
+  const reviewed = entries.filter(row => row.type === "OFFSET" && !row.saleId)
+    .reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
+  const unallocated = difference.plus(opening).plus(reviewed);
   totals[5] = Decimal.max(0, unallocated);
   credits = credits.plus(Decimal.max(0, unallocated.negated()));
   const openingApplied = Decimal.min(credits, totals[5]);

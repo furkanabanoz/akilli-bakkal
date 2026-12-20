@@ -121,6 +121,7 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
             {query.returned === "ok" ? "İade kayıtlı. Stok ve cari hesap hareketlerini kontrol edebilirsiniz."
               : query.returned === "duplicate" ? "Bu belge numarası aynı kalemde farklı miktarla kullanılmış."
               : query.returned === "stock" ? "Mevcut stok iadeye yetmiyor."
+              : query.returned === "positionOffset" ? "İadeden önce bu alışa bağlı cari mahsubu muhasebeden tersleyin."
               : "İade kaydedilmedi. Miktarı, ürün birimini, değerlemeyi ve muhasebe kayıtlarını kontrol edin."}
           </p>}
           {supplier.balance.lt(0) && <p>Tedarikçiden alacak: {money(supplier.balance.abs())}</p>}
@@ -239,6 +240,10 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
             <h2 tabIndex={-1} id="odeme" className="scroll-mt-24 font-semibold">Borç ödemesi kaydet</h2>
             <input type="hidden" name="idempotencyKey" value={randomUUID()} />
             <input type="hidden" name="supplierId" value={supplier.id} />
+            <label className="block text-sm">Alış belgesi kimliği (isteğe bağlı)
+              <input name="documentId" maxLength={128} className="mt-1 block w-full rounded-lg border px-3 py-2" />
+            </label>
+            {query.error === "document" && <p role="alert" className="text-sm text-red-700">Belge açık değil veya bu cariye ait değil.</p>}
             <label className="block text-sm">
               Tutar
               <input
@@ -388,7 +393,7 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
                       {entry.createdAt.toLocaleString("tr-TR")}
                     </td>
                     <td className="px-3 py-3">
-                      {entry.type === "OPENING" ? "Devir farkı" : entry.type === "PURCHASE_RETURN" ? "Alış iadesi" : entry.type === "PURCHASE" ? "Alış faturası" : "Borç ödemesi"}
+                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "PURCHASE_RETURN" ? "Alış iadesi" : entry.type === "PURCHASE" ? "Alış faturası" : "Borç ödemesi"}
                     </td>
                     <td className="px-3 py-3">
                       {entry.type === "PURCHASE_RETURN" ? entry.note : entry.purchase?.invoiceNumber || entry.note || "—"}

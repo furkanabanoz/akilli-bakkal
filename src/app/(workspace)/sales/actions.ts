@@ -21,6 +21,7 @@ import {
   recordValuedReturnStock,
 } from "@/lib/accounting/stock-service";
 import { postReturnAccounting } from "@/lib/accounting/returns";
+import { assertDocumentHasNoPositionOffset, classifyReturnCredit } from "@/lib/accounting/party-positions";
 import { ensureDefaultAccountsInTransaction } from "@/lib/accounting/accounts";
 import { requireOperationalAccounting } from "@/lib/accounting/status";
 import { Prisma } from "@/generated/prisma/client";
@@ -1088,6 +1089,7 @@ export async function completeSale(
       try {
         returnId = await prisma.$transaction(async (tx) => {
           await requireOperationalAccounting(tx, user.storeId);
+          await assertDocumentHasNoPositionOffset(tx, user.storeId, saleId, "CUSTOMER");
           await ensureDefaultAccountsInTransaction(tx, user.storeId);
 
           const locked = await tx.sale.updateMany({
@@ -1429,7 +1431,7 @@ export async function completeSale(
             });
           }
 
-          await postReturnAccounting(tx, {
+          const returnJournal = await postReturnAccounting(tx, {
             storeId: user.storeId,
             userId: user.id,
             saleId: sale.id,
@@ -1441,6 +1443,9 @@ export async function completeSale(
             items: returnItems,
             payments: paymentAllocations,
           });
+          if (returnJournal && sale.customerId && creditAmount.gt(0)) await classifyReturnCredit(tx, {
+            storeId: user.storeId, userId: user.id,
+          }, { customerId: sale.customerId, supplierId: null, reduction: creditAmount, reference: saleReturn.id });
 
           const returnedAfterThis = sale.returns.flatMap((entry) => entry.items);
           const fullyReturned = sale.items.every((saleItem) => {
@@ -1488,6 +1493,7 @@ export async function completeSale(
           INVALID_CUSTOMER: "customer",
           CUSTOMER_CREDIT_LIMIT: "balance",
           CASH_SESSION_REQUIRED: "session",
+          REVERSE_POSITION_OFFSET_FIRST: "positionOffset",
         };
         const code = error instanceof Error ? errors[error.message] : undefined;
         if (code) redirect(`/sales/history?error=${code}`);

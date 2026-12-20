@@ -52,6 +52,8 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Store: 'Store',
+  PartyPosition: 'PartyPosition',
+  PartyPositionEvent: 'PartyPositionEvent',
   PosFavoriteSet: 'PosFavoriteSet',
   User: 'User',
   PosDevice: 'PosDevice',
@@ -128,6 +130,36 @@ export const StoreScalarFieldEnum = {
 } as const
 
 export type StoreScalarFieldEnum = (typeof StoreScalarFieldEnum)[keyof typeof StoreScalarFieldEnum]
+
+
+export const PartyPositionScalarFieldEnum = {
+  id: 'id',
+  storeId: 'storeId',
+  customerId: 'customerId',
+  supplierId: 'supplierId',
+  kind: 'kind',
+  origin: 'origin',
+  reference: 'reference',
+  requestKey: 'requestKey',
+  amount: 'amount',
+  createdAt: 'createdAt'
+} as const
+
+export type PartyPositionScalarFieldEnum = (typeof PartyPositionScalarFieldEnum)[keyof typeof PartyPositionScalarFieldEnum]
+
+
+export const PartyPositionEventScalarFieldEnum = {
+  id: 'id',
+  positionId: 'positionId',
+  requestKey: 'requestKey',
+  kind: 'kind',
+  amount: 'amount',
+  documentId: 'documentId',
+  reversalOf: 'reversalOf',
+  createdAt: 'createdAt'
+} as const
+
+export type PartyPositionEventScalarFieldEnum = (typeof PartyPositionEventScalarFieldEnum)[keyof typeof PartyPositionEventScalarFieldEnum]
 
 
 export const PosFavoriteSetScalarFieldEnum = {

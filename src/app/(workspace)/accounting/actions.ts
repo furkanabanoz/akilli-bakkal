@@ -232,6 +232,7 @@ export async function activateAccounting(formData: FormData) {
       result.missingInventoryCount !== 0 ||
       result.invalidInventoryCount !== 0 ||
       result.invalidJournalCount !== 0 ||
+      result.positionControls.some(control => !control.difference.isZero()) ||
       !result.journalDifference.isZero() ||
       result.unvaluedStockCount !== 0 ||
       result.openCashSessions !== 0 ||
@@ -414,6 +415,13 @@ export async function cancelAccountingTransition(formData: FormData) {
     if (await tx.customer.count({ where: partyOpeningWhere }) || await tx.supplier.count({ where: partyOpeningWhere })) {
       throw new Error("REVERSE_PARTY_OPENING_FIRST");
     }
+    if (await tx.partyPositionEvent.count({
+      where: { kind: "OPEN", position: { storeId: user.storeId, origin: "OPENING" },
+        id: { notIn: (await tx.partyPositionEvent.findMany({
+          where: { kind: "REVERSE", position: { storeId: user.storeId }, reversalOf: { not: null } },
+          select: { reversalOf: true },
+        })).flatMap(event => event.reversalOf ? [event.reversalOf] : []) } },
+    })) throw new Error("REVERSE_PARTY_OPENING_FIRST");
 
     const entries = await tx.journalEntry.findMany({
       where: {

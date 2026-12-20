@@ -6,6 +6,7 @@ import { createHash as paymentHash } from "node:crypto";
 
 import { requireOperationalAccounting } from "@/lib/accounting/status";
 import { postSupplierPaymentAccounting } from "@/lib/accounting/supplier-payment";
+import { tradeDocumentBalance } from "@/lib/accounting/party-positions";
 
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
@@ -151,6 +152,7 @@ export async function recordSupplierPayment(formData: FormData) {
   const amount = parseAmount(field(formData, "amount", 32));
   const methodValue = field(formData, "method", 16);
   const note = field(formData, "note", 300);
+  const documentId = field(formData, "documentId", 200);
   const channel =
     methodValue === "CASH" ||
     methodValue === "BANK_TRANSFER" ||
@@ -180,6 +182,7 @@ export async function recordSupplierPayment(formData: FormData) {
       amount: amount.toFixed(2),
       channel,
       note,
+      ...(documentId ? { documentId } : {}),
     }))
     .digest("hex");
 
@@ -228,6 +231,9 @@ export async function recordSupplierPayment(formData: FormData) {
         throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
       }
 
+      if (documentId && amount.gt(await tradeDocumentBalance(tx, user.storeId, { customerId: null, supplierId }, documentId))) {
+        return false;
+      }
       const updated = await tx.supplier.updateMany({
         where: {
           id: supplierId,
@@ -252,6 +258,7 @@ export async function recordSupplierPayment(formData: FormData) {
           storeId: user.storeId,
           supplierId,
           userId: user.id,
+          purchaseId: documentId || undefined,
           type: "PAYMENT",
           amount: amount.negated(),
           balanceAfter: supplier.balance,
@@ -295,6 +302,9 @@ export async function recordSupplierPayment(formData: FormData) {
 
     if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
       redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
+    }
+    if (error instanceof Error && error.message.startsWith("POSITION_DOCUMENT")) {
+      redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=document`);
     }
 
     if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {

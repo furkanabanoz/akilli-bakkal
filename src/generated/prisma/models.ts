@@ -9,6 +9,8 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Store'
+export type * from './models/PartyPosition'
+export type * from './models/PartyPositionEvent'
 export type * from './models/PosFavoriteSet'
 export type * from './models/User'
 export type * from './models/PosDevice'

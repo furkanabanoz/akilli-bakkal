@@ -236,6 +236,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
     customer: "Veresiye müşteri hesabı bulunamadı.",
     balance: "Müşteri hesap bakiyesi sınırını aşıyor.",
     session: "Nakit/kart iadesi için önce kasa oturumu açın.",
+    positionOffset: "İade veya iptalden önce muhasebede bu satışa bağlı cari mahsubu tersleyin.",
   };
 
   return (

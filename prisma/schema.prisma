@@ -40,6 +40,7 @@ enum PaymentMethod {
 }
 
 enum CustomerLedgerType {
+  OFFSET
   CREDIT_SALE
   PAYMENT
   SALE_RETURN
@@ -47,6 +48,7 @@ enum CustomerLedgerType {
 }
 
 enum SupplierLedgerType {
+  OFFSET
   PURCHASE_RETURN
   PURCHASE
   PAYMENT
@@ -91,6 +93,7 @@ enum AccountingStatus {
 }
 
 model Store {
+  partyPositions PartyPosition[]
   monthlyPlans MonthlyPlan[]
   campaigns Campaign[]
   lotTracking           ProductLotTracking[]
@@ -133,6 +136,40 @@ model Store {
   journalEntries        JournalEntry[]
   posDevices            PosDevice[]
   offlineReceipts       OfflineReceipt[]
+}
+
+model PartyPosition {
+  id         String   @id @default(cuid())
+  storeId    String
+  customerId String?
+  supplierId String?
+  kind       String
+  origin     String
+  reference  String
+  requestKey String
+  amount     Decimal  @db.Decimal(12, 2)
+  createdAt  DateTime @default(now())
+  store      Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  events     PartyPositionEvent[]
+
+  @@unique([storeId, requestKey])
+  @@index([storeId, customerId, createdAt])
+  @@index([storeId, supplierId, createdAt])
+}
+
+model PartyPositionEvent {
+  id         String     @id @default(cuid())
+  positionId String
+  requestKey String
+  kind       String
+  amount     Decimal    @db.Decimal(12, 2)
+  documentId String?
+  reversalOf String?    @unique
+  createdAt  DateTime   @default(now())
+  position   PartyPosition @relation(fields: [positionId], references: [id], onDelete: Restrict)
+
+  @@unique([positionId, requestKey])
+  @@index([documentId])
 }
 
 model PosFavoriteSet {

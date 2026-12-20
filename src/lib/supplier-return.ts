@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireOperationalAccounting } from "./accounting/status";
 import { calculateStockSale } from "./accounting/stock-valuation";
 import { createJournalEntry } from "./accounting/journal";
+import { assertDocumentHasNoPositionOffset, classifyReturnCredit } from "./accounting/party-positions";
 import { purchaseReturnAmounts } from "./purchase-return";
 
 export async function returnToSupplier(actor: { storeId: string; id: string },
@@ -32,6 +33,7 @@ export async function returnToSupplier(actor: { storeId: string; id: string },
         throw new Error("RETURN_DUPLICATE");
       return previous.id;
     }
+    await assertDocumentHasNoPositionOffset(tx, storeId, item.purchaseId, "SUPPLIER");
     if (item.unit !== item.product.unit || !await tx.journalEntry.findFirst({
       where: { storeId, sourceType: "PURCHASE", sourceId: item.purchaseId, status: "POSTED" },
       select: { id: true },
@@ -79,6 +81,9 @@ export async function returnToSupplier(actor: { storeId: string; id: string },
         ...(variance.isZero() ? [] : [{ accountCode: "621", description: "Alış iadesi maliyet farkı",
           ...(variance.gt(0) ? { debit: variance } : { credit: variance.abs() }) }]),
       ],
+    });
+    await classifyReturnCredit(tx, { storeId, userId }, {
+      customerId: null, supplierId, reduction: total, reference: entry.id,
     });
     await tx.auditEvent.create({ data: { storeId, actorUserId: userId, action: "PURCHASE_RETURN",
       details: JSON.stringify({ ledgerId: entry.id, reference, itemId: item.id, quantity, credit, variance }) } });

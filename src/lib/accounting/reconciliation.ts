@@ -94,7 +94,7 @@ export async function getAccountingReconciliation(
   const accounts = await tx.chartOfAccount.findMany({
     where: {
       storeId,
-      code: { in: ["100", "102", "108", "120", "153", "320"] },
+      code: { in: ["100", "102", "108", "120", "127", "153", "159", "320", "329", "340"] },
     },
     select: { id: true, code: true },
   });
@@ -152,6 +152,22 @@ export async function getAccountingReconciliation(
   const balance = (code: string) =>
     balances.get(code) ?? zero;
 
+  const positionTotals = await tx.$queryRaw<{ code: string; amount: Prisma.Decimal }[]>`
+    SELECT CASE WHEN p."customerId" IS NOT NULL
+      THEN CASE WHEN p.kind = 'ORDER_ADVANCE' THEN '340' ELSE '329' END
+      ELSE CASE WHEN p.kind = 'ORDER_ADVANCE' THEN '159' ELSE '127' END END AS code,
+      SUM(CASE WHEN e.kind = 'OPEN' THEN e.amount ELSE -e.amount END) AS amount
+    FROM "PartyPosition" p JOIN "PartyPositionEvent" e ON e."positionId" = p.id
+    WHERE p."storeId" = ${storeId} AND e.kind <> 'REVERSE'
+      AND NOT EXISTS (SELECT 1 FROM "PartyPositionEvent" r WHERE r."reversalOf" = e.id)
+    GROUP BY 1
+  `;
+  const positionControls = ["127", "159", "329", "340"].map(code => {
+    const actual = positionTotals.find(row => row.code === code)?.amount ?? zero;
+    const accounting = code === "329" || code === "340" ? balance(code).negated() : balance(code);
+    return { code, actual, accounting, difference: actual.minus(accounting) };
+  });
+
   const stockValue = inventory._sum.inventoryValue ?? zero;
   const customerBalance = customers._sum.balance ?? zero;
   const supplierBalance = suppliers._sum.balance ?? zero;
@@ -167,6 +183,7 @@ export async function getAccountingReconciliation(
     invalidJournalCount: Number(journalIntegrity?.invalidCount ?? 0),
     unvaluedStockCount,
     openCashSessions,
+    positionControls,
 
     stock: {
       actual: stockValue,

@@ -47,6 +47,7 @@ import { importProducts } from "@/app/(workspace)/products/import/actions";
 import { Prisma } from "@/generated/prisma/client";
 import { initializeStockValuation } from "@/lib/accounting/opening-stock";
 import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
+import { applyPartyPosition, openPartyPosition, remainingPosition, reversePartyPosition, settlePartyPosition } from "@/lib/accounting/party-positions";
 import { getInventoryInsights } from "@/lib/inventory-insights-query";
 import { removeStock, setStockCount } from "@/lib/stock";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -294,6 +295,147 @@ async function openTill(user: TestUser, openingAmount = "100.00") {
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+
+it("PostgreSQL posts classified balances, partial and full document offsets, and append-only reversals", async () => {
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const storeId = data.store.id;
+  const actor = { storeId, userId: data.owner.id };
+  await prisma.store.update({ where: { id: storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "4", inventoryValue: "40" } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, storeId);
+    await createTestOpeningJournal(tx, {
+      ...actor, description: "Stock opening for advance scenario", sourceType: "OPENING_BALANCE",
+      idempotencyKey: "ADVANCE-TEST-OPENING-STOCK", lines: [{ accountCode: "153", debit: "40" }, { accountCode: "500", credit: "40" }],
+    });
+  });
+  await openTill(data.owner, "0.00");
+  const decimal = (amount: string) => new Prisma.Decimal(amount);
+  const input = { customerId: data.customer.id, supplierId: null, kind: "ORDER_ADVANCE" as const,
+    origin: "CASH" as const, amount: decimal("18"), requestKey: randomUUID(), reference: "Customer order 101" };
+  const [customerPosition, replay] = await Promise.all([
+    prisma.$transaction(tx => openPartyPosition(tx, actor, input)),
+    prisma.$transaction(tx => openPartyPosition(tx, actor, input)),
+  ]);
+  expect(replay).toBe(customerPosition);
+  await expect(prisma.$transaction(tx => openPartyPosition(tx, actor, { ...input, customerId: foreign.customer.id, requestKey: randomUUID() })))
+    .rejects.toThrow("POSITION_PARTY");
+  await expect(prisma.$transaction(tx => openPartyPosition(tx, { storeId, userId: data.cashier.id }, input))).rejects.toThrow("POSITION_FORBIDDEN");
+  const supplierPosition = await prisma.$transaction(tx => openPartyPosition(tx, actor, {
+    customerId: null, supplierId: data.supplier.id, kind: "ORDER_ADVANCE", origin: "BANK",
+    amount: decimal("7"), requestKey: randomUUID(), reference: "Supplier order 102",
+  }));
+  signIn(data.owner);
+  const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 2 }], "CREDIT", data.customer.id);
+  if (!sale.success) throw new Error(sale.error);
+  await expectRedirect(createPurchase(formData({
+    supplierId: data.supplier.id, invoiceNumber: "AVANS-TEST", paymentChannel: "BANK_TRANSFER", paidAmount: "0",
+    items: JSON.stringify([{ productId: data.product.id, quantity: "1", unitCost: "10", vatRate: "20", priceIncludesVat: false }]),
+  })), /purchases\?created=/);
+  const purchase = await prisma.purchase.findFirstOrThrow({ where: { storeId } });
+  const offset = (positionId: string, documentId: string, amount: string) =>
+    prisma.$transaction(tx => applyPartyPosition(tx, actor, { positionId, documentId, amount: decimal(amount), requestKey: randomUUID() }));
+  const firstOffset = await offset(customerPosition, sale.saleId, "5");
+  const finalOffset = await offset(customerPosition, sale.saleId, "13");
+  const supplierOffset = await offset(supplierPosition, purchase.id, "7");
+  await expect(offset(customerPosition, sale.saleId, "0.01")).rejects.toThrow("POSITION_AVAILABLE");
+  const result = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(result.customers.actual.toFixed(2)).toBe("7.00");
+  expect(result.suppliers.actual.toFixed(2)).toBe("5.00");
+  expect(result.positionControls.every(control => control.actual.isZero() && control.difference.isZero())).toBe(true);
+  expect(result.cash.toFixed(2)).toBe("18.00");
+  expect(result.bank.toFixed(2)).toBe("-7.00");
+  expect(result.journalDifference.toFixed(2)).toBe("0.00");
+  const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.saleId } });
+  await expectRedirect(submitReturn(formData({ saleId: sale.saleId, returnVersion: "0", saleItemId: item.id,
+    [`quantity_${item.id}`]: "1" })), "/sales/history?error=positionOffset");
+  const reverse = { eventId: finalOffset, requestKey: randomUUID() };
+  const reversal = await prisma.$transaction(tx => reversePartyPosition(tx, actor, reverse));
+  expect(await prisma.$transaction(tx => reversePartyPosition(tx, actor, reverse))).toBe(reversal);
+  expect(remainingPosition(await prisma.partyPositionEvent.findMany({ where: { positionId: customerPosition } })).toFixed(2)).toBe("13.00");
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } })).balance.toFixed(2)).toBe("20.00");
+  await prisma.$transaction(tx => reversePartyPosition(tx, actor, { eventId: firstOffset, requestKey: randomUUID() }));
+  await expectRedirect(recordCustomerPayment(formData({
+    customerId: data.customer.id, documentId: sale.saleId, amount: "25.00", method: "CASH", idempotencyKey: randomUUID(), note: "Settled posted sale",
+  })), `/customers/${data.customer.id}?payment=1`);
+  await expectRedirect(submitReturn(formData({ saleId: sale.saleId, returnVersion: "0", saleItemId: item.id,
+    [`quantity_${item.id}`]: "1" })), /\?reversed=/);
+  const classifiedReturn = await prisma.partyPosition.findFirstOrThrow({ where: { storeId, kind: "RETURN", origin: "RETURN_DOCUMENT" } });
+  expect(classifiedReturn.amount.toFixed(2)).toBe("12.50");
+  const after = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(after.customers.actual.isZero()).toBe(true);
+  expect(after.positionControls.find(row => row.code === "329")?.actual.toFixed(2)).toBe("12.50");
+  expect(after.positionControls.find(row => row.code === "340")?.actual.toFixed(2)).toBe("18.00");
+  expect(after.positionControls.every(row => row.difference.isZero())).toBe(true);
+  expect(after.cash.toFixed(2)).toBe("43.00");
+  const settle = { positionId: classifiedReturn.id, amount: decimal("2.50"), channel: "CASH" as const, requestKey: randomUUID() };
+  const [paid, repeated] = await Promise.all([
+    prisma.$transaction(tx => settlePartyPosition(tx, actor, settle)),
+    prisma.$transaction(tx => settlePartyPosition(tx, actor, settle)),
+  ]);
+  expect(paid).toBe(repeated);
+  const paidResult = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(paidResult.cash.toFixed(2)).toBe("40.50");
+  expect(paidResult.positionControls.find(row => row.code === "329")?.actual.toFixed(2)).toBe("10.00");
+  await prisma.$transaction(tx => reversePartyPosition(tx, actor, { eventId: paid, requestKey: randomUUID() }));
+  const restored = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(restored.cash.toFixed(2)).toBe("43.00");
+  expect(restored.positionControls.find(row => row.code === "329")?.actual.toFixed(2)).toBe("12.50");
+  expect(restored.positionControls.every(row => row.difference.isZero())).toBe(true);
+
+  const purchaseItem = await prisma.purchaseItem.findFirstOrThrow({ where: { purchaseId: purchase.id } });
+  const supplierReturn = { supplierId: data.supplier.id, itemId: purchaseItem.id, quantity: "1", reference: "RET-AVANS" };
+  await expect(returnToSupplier(data.owner, supplierReturn)).rejects.toThrow("REVERSE_POSITION_OFFSET_FIRST");
+  await prisma.$transaction(tx => reversePartyPosition(tx, actor, { eventId: supplierOffset, requestKey: randomUUID() }));
+  await expectRedirect(recordSupplierPayment(formData({
+    supplierId: data.supplier.id, documentId: purchase.id, amount: "12", method: "BANK_TRANSFER",
+    idempotencyKey: randomUUID(),
+  })), `/suppliers/${data.supplier.id}?payment=1`);
+  const excess = { customerId: null, supplierId: data.supplier.id, kind: "EXCESS" as const, origin: "BANK" as const,
+    amount: decimal("5"), requestKey: randomUUID(), reference: "Reviewed supplier overpayment" };
+  await prisma.$transaction(tx => openPartyPosition(tx, actor, excess));
+  await returnToSupplier(data.owner, supplierReturn);
+  const afterSupplier = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(afterSupplier.suppliers.actual.toFixed(2)).toBe("0.00");
+  expect(afterSupplier.positionControls.find(row => row.code === "127")?.actual.toFixed(2)).toBe("17.00");
+  expect(afterSupplier.positionControls.find(row => row.code === "159")?.actual.toFixed(2)).toBe("7.00");
+  expect(afterSupplier.bank.toFixed(2)).toBe("-24.00");
+  expect(afterSupplier.positionControls.every(row => row.difference.isZero())).toBe(true);
+  expect(afterSupplier.stock.difference.toFixed(2)).toBe("0.00");
+  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date());
+  const range = `http://localhost/accounting/trial-balance?from=${day}&to=${day}`;
+  const trial = await (await exportTrialBalance(new Request(range))).text();
+  const ledger = await (await exportBook(new Request(range + "&book=ledger"))).text();
+  expect(trial.split("\r\n").find(row => row.startsWith('"127";'))).toMatch(/;17,00$/);
+  expect(ledger.split("\r\n").filter(row => row.includes(';"329";')).at(-1)).toMatch(/;-12,50$/);
+  const positionCount = await prisma.partyPosition.count({ where: { storeId } });
+  await prisma.store.update({ where: { id: storeId }, data: { accountingClosedBefore: new Date(Date.now() + 60_000) } });
+  await expect(prisma.$transaction(tx => openPartyPosition(tx, actor, { ...excess, requestKey: randomUUID() })))
+    .rejects.toThrow("ACCOUNTING_PERIOD_CLOSED");
+  expect(await prisma.partyPosition.count({ where: { storeId } })).toBe(positionCount);
+});
+
+it("PostgreSQL opens independently classified carryovers without editing historic balances", async () => {
+  const data = await createFixture();
+  const actor = { storeId: data.store.id, userId: data.owner.id };
+  await prisma.store.update({ where: { id: actor.storeId }, data: { accountingStatus: "PREPARING" } });
+  for (const [customerId, supplierId, kind] of [
+    [data.customer.id, null, "RETURN"],
+    [null, data.supplier.id, "EXCESS"],
+  ] as const) {
+    await prisma.$transaction(tx => openPartyPosition(tx, actor, {
+      customerId, supplierId, kind, origin: "OPENING", requestKey: randomUUID(),
+      reference: "Reviewed opening document", amount: new Prisma.Decimal("50"),
+    }));
+  }
+  const result = await prisma.$transaction(tx => getAccountingReconciliation(tx, actor.storeId));
+  expect(result.customers.actual.isZero() && result.suppliers.actual.isZero()).toBe(true);
+  expect(result.positionControls.map(row => [row.code, row.actual.toFixed(2), row.difference.toFixed(2)]))
+    .toEqual([["127", "50.00", "0.00"], ["159", "0.00", "0.00"], ["329", "50.00", "0.00"], ["340", "0.00", "0.00"]]);
+  expect(result.journalDifference.isZero()).toBe(true);
+  expect(await prisma.cashMovement.count({ where: { storeId: actor.storeId } })).toBe(0);
 });
 
 it("PostgreSQL closes a store period once and rejects backdated journal writes", async () => {
@@ -682,7 +824,7 @@ it("PostgreSQL activates an empty LEGACY store and serializes repeated activatio
   expect(await prisma.store.findUnique({ where: { id: empty.id } })).toMatchObject({
     accountingStatus: "ACTIVE", accountingActivatedAt: expect.any(Date),
   });
-  expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id, isActive: true } })).toBe(20);
+  expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id, isActive: true } })).toBe(24);
   expect(await prisma.auditEvent.count({ where: { storeId: empty.id, action: "ACCOUNTING_ACTIVATED" } })).toBe(1);
 });
 

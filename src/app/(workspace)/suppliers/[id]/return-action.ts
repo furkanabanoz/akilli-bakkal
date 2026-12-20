@@ -16,6 +16,7 @@ export async function submitSupplierReturn(supplierId: string, itemId: string, f
     const code = error instanceof Error ? error.message : "";
     if (code === "RETURN_DUPLICATE") redirect(path + "?returned=duplicate");
     if (code === "INVALID_STOCK_SALE") redirect(path + "?returned=stock");
+    if (code === "REVERSE_POSITION_OFFSET_FIRST") redirect(path + "?returned=positionOffset");
     if (code.startsWith("RETURN_") || code.startsWith("STOCK_") || code.startsWith("JOURNAL_") ||
       code === "ACCOUNTING_TRANSITION_IN_PROGRESS") redirect(path + "?returned=invalid");
     throw error;

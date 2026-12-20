@@ -14,6 +14,7 @@ const childOf = (parent: string, key: string, parentScope = scoped) =>
 const order: [string, string][] = [
   ["CashMovement", scoped], ["OfflineReceipt", scoped], ["OfflineCredential", scoped],
   ["JournalLine", childOf("JournalEntry", "journalEntryId")], ["JournalEntry", scoped],
+  ["PartyPositionEvent", childOf("PartyPosition", "positionId")], ["PartyPosition", scoped],
   ["StockCountLine", childOf("StockCount", "stockCountId")], ["StockCount", scoped],
   ["CustomerLedgerEntry", scoped], ["SupplierLedgerEntry", scoped],
   ["SaleReturnPayment", scoped], ["SaleReturnItem", childOf("SaleReturn", "returnId")],

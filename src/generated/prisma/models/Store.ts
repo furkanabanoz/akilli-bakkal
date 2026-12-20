@@ -206,6 +206,7 @@ export type StoreWhereInput = {
   name?: Prisma.StringFilter<"Store"> | string
   createdAt?: Prisma.DateTimeFilter<"Store"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Store"> | Date | string
+  partyPositions?: Prisma.PartyPositionListRelationFilter
   monthlyPlans?: Prisma.MonthlyPlanListRelationFilter
   campaigns?: Prisma.CampaignListRelationFilter
   lotTracking?: Prisma.ProductLotTrackingListRelationFilter
@@ -249,6 +250,7 @@ export type StoreOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  partyPositions?: Prisma.PartyPositionOrderByRelationAggregateInput
   monthlyPlans?: Prisma.MonthlyPlanOrderByRelationAggregateInput
   campaigns?: Prisma.CampaignOrderByRelationAggregateInput
   lotTracking?: Prisma.ProductLotTrackingOrderByRelationAggregateInput
@@ -295,6 +297,7 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"Store"> | string
   createdAt?: Prisma.DateTimeFilter<"Store"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Store"> | Date | string
+  partyPositions?: Prisma.PartyPositionListRelationFilter
   monthlyPlans?: Prisma.MonthlyPlanListRelationFilter
   campaigns?: Prisma.CampaignListRelationFilter
   lotTracking?: Prisma.ProductLotTrackingListRelationFilter
@@ -366,6 +369,7 @@ export type StoreCreateInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -409,6 +413,7 @@ export type StoreUncheckedCreateInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -452,6 +457,7 @@ export type StoreUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -495,6 +501,7 @@ export type StoreUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -618,6 +625,20 @@ export type StringFieldUpdateOperationsInput = {
 
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type StoreCreateNestedOneWithoutPartyPositionsInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutPartyPositionsInput, Prisma.StoreUncheckedCreateWithoutPartyPositionsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPartyPositionsInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneRequiredWithoutPartyPositionsNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutPartyPositionsInput, Prisma.StoreUncheckedCreateWithoutPartyPositionsInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutPartyPositionsInput
+  upsert?: Prisma.StoreUpsertWithoutPartyPositionsInput
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutPartyPositionsInput, Prisma.StoreUpdateWithoutPartyPositionsInput>, Prisma.StoreUncheckedUpdateWithoutPartyPositionsInput>
 }
 
 export type StoreCreateNestedOneWithoutPosFavoritesInput = {
@@ -1068,6 +1089,194 @@ export type StoreUpdateOneRequiredWithoutJournalEntriesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutJournalEntriesInput, Prisma.StoreUpdateWithoutJournalEntriesInput>, Prisma.StoreUncheckedUpdateWithoutJournalEntriesInput>
 }
 
+export type StoreCreateWithoutPartyPositionsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutPartyPositionsInput = {
+  privacyPasswordHash?: string | null
+  accountingStatus?: $Enums.AccountingStatus
+  accountingActivatedAt?: Date | string | null
+  accountingClosedBefore?: Date | string | null
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
+  campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
+  inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
+  productPackages?: Prisma.ProductPackageUncheckedCreateNestedManyWithoutStoreInput
+  stockCounts?: Prisma.StockCountUncheckedCreateNestedManyWithoutStoreInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedCreateNestedOneWithoutStoreInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutStoreInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutStoreInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutStoreInput
+  inventories?: Prisma.InventoryUncheckedCreateNestedManyWithoutStoreInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedCreateNestedManyWithoutStoreInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutStoreInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  auditEvents?: Prisma.AuditEventUncheckedCreateNestedManyWithoutStoreInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutStoreInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutStoreInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutStoreInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedCreateNestedManyWithoutStoreInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedCreateNestedManyWithoutStoreInput
+  cashSessions?: Prisma.CashSessionUncheckedCreateNestedManyWithoutStoreInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutStoreInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
+  saleReturns?: Prisma.SaleReturnUncheckedCreateNestedManyWithoutStoreInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutStoreInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedCreateNestedManyWithoutStoreInput
+  accounts?: Prisma.ChartOfAccountUncheckedCreateNestedManyWithoutStoreInput
+  journalEntries?: Prisma.JournalEntryUncheckedCreateNestedManyWithoutStoreInput
+  posDevices?: Prisma.PosDeviceUncheckedCreateNestedManyWithoutStoreInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutPartyPositionsInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutPartyPositionsInput, Prisma.StoreUncheckedCreateWithoutPartyPositionsInput>
+}
+
+export type StoreUpsertWithoutPartyPositionsInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutPartyPositionsInput, Prisma.StoreUncheckedUpdateWithoutPartyPositionsInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutPartyPositionsInput, Prisma.StoreUncheckedCreateWithoutPartyPositionsInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutPartyPositionsInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutPartyPositionsInput, Prisma.StoreUncheckedUpdateWithoutPartyPositionsInput>
+}
+
+export type StoreUpdateWithoutPartyPositionsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutPartyPositionsInput = {
+  privacyPasswordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountingStatus?: Prisma.EnumAccountingStatusFieldUpdateOperationsInput | $Enums.AccountingStatus
+  accountingActivatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accountingClosedBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
+  campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
+  lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
+  inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
+  productPackages?: Prisma.ProductPackageUncheckedUpdateManyWithoutStoreNestedInput
+  stockCounts?: Prisma.StockCountUncheckedUpdateManyWithoutStoreNestedInput
+  posFavorites?: Prisma.PosFavoriteSetUncheckedUpdateOneWithoutStoreNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutStoreNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutStoreNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutStoreNestedInput
+  inventories?: Prisma.InventoryUncheckedUpdateManyWithoutStoreNestedInput
+  productBarcodes?: Prisma.ProductBarcodeUncheckedUpdateManyWithoutStoreNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutStoreNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  auditEvents?: Prisma.AuditEventUncheckedUpdateManyWithoutStoreNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutStoreNestedInput
+  customerLedgerEntries?: Prisma.CustomerLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutStoreNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutStoreNestedInput
+  procurementOrders?: Prisma.ProcurementOrderUncheckedUpdateManyWithoutStoreNestedInput
+  supplierLedgerEntries?: Prisma.SupplierLedgerEntryUncheckedUpdateManyWithoutStoreNestedInput
+  cashSessions?: Prisma.CashSessionUncheckedUpdateManyWithoutStoreNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutStoreNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturns?: Prisma.SaleReturnUncheckedUpdateManyWithoutStoreNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutStoreNestedInput
+  saleReturnPayments?: Prisma.SaleReturnPaymentUncheckedUpdateManyWithoutStoreNestedInput
+  accounts?: Prisma.ChartOfAccountUncheckedUpdateManyWithoutStoreNestedInput
+  journalEntries?: Prisma.JournalEntryUncheckedUpdateManyWithoutStoreNestedInput
+  posDevices?: Prisma.PosDeviceUncheckedUpdateManyWithoutStoreNestedInput
+  offlineReceipts?: Prisma.OfflineReceiptUncheckedUpdateManyWithoutStoreNestedInput
+}
+
 export type StoreCreateWithoutPosFavoritesInput = {
   privacyPasswordHash?: string | null
   accountingStatus?: $Enums.AccountingStatus
@@ -1077,6 +1286,7 @@ export type StoreCreateWithoutPosFavoritesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -1119,6 +1329,7 @@ export type StoreUncheckedCreateWithoutPosFavoritesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -1177,6 +1388,7 @@ export type StoreUpdateWithoutPosFavoritesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -1219,6 +1431,7 @@ export type StoreUncheckedUpdateWithoutPosFavoritesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -1261,6 +1474,7 @@ export type StoreCreateWithoutUsersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -1303,6 +1517,7 @@ export type StoreUncheckedCreateWithoutUsersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -1361,6 +1576,7 @@ export type StoreUpdateWithoutUsersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -1403,6 +1619,7 @@ export type StoreUncheckedUpdateWithoutUsersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -1445,6 +1662,7 @@ export type StoreCreateWithoutPosDevicesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -1487,6 +1705,7 @@ export type StoreUncheckedCreateWithoutPosDevicesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -1545,6 +1764,7 @@ export type StoreUpdateWithoutPosDevicesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -1587,6 +1807,7 @@ export type StoreUncheckedUpdateWithoutPosDevicesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -1629,6 +1850,7 @@ export type StoreCreateWithoutOfflineReceiptsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -1671,6 +1893,7 @@ export type StoreUncheckedCreateWithoutOfflineReceiptsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -1729,6 +1952,7 @@ export type StoreUpdateWithoutOfflineReceiptsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -1771,6 +1995,7 @@ export type StoreUncheckedUpdateWithoutOfflineReceiptsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -1813,6 +2038,7 @@ export type StoreCreateWithoutCategoriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -1855,6 +2081,7 @@ export type StoreUncheckedCreateWithoutCategoriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -1913,6 +2140,7 @@ export type StoreUpdateWithoutCategoriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -1955,6 +2183,7 @@ export type StoreUncheckedUpdateWithoutCategoriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -1997,6 +2226,7 @@ export type StoreCreateWithoutProductsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -2039,6 +2269,7 @@ export type StoreUncheckedCreateWithoutProductsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -2097,6 +2328,7 @@ export type StoreUpdateWithoutProductsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -2139,6 +2371,7 @@ export type StoreUncheckedUpdateWithoutProductsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -2181,6 +2414,7 @@ export type StoreCreateWithoutStockCountsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -2223,6 +2457,7 @@ export type StoreUncheckedCreateWithoutStockCountsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -2281,6 +2516,7 @@ export type StoreUpdateWithoutStockCountsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -2323,6 +2559,7 @@ export type StoreUncheckedUpdateWithoutStockCountsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -2365,6 +2602,7 @@ export type StoreCreateWithoutCampaignsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
   inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
@@ -2407,6 +2645,7 @@ export type StoreUncheckedCreateWithoutCampaignsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
   inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
@@ -2465,6 +2704,7 @@ export type StoreUpdateWithoutCampaignsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
   inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
@@ -2507,6 +2747,7 @@ export type StoreUncheckedUpdateWithoutCampaignsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
   inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
@@ -2549,6 +2790,7 @@ export type StoreCreateWithoutInventoriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -2591,6 +2833,7 @@ export type StoreUncheckedCreateWithoutInventoriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -2649,6 +2892,7 @@ export type StoreUpdateWithoutInventoriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -2691,6 +2935,7 @@ export type StoreUncheckedUpdateWithoutInventoriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -2733,6 +2978,7 @@ export type StoreCreateWithoutProductBarcodesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -2775,6 +3021,7 @@ export type StoreUncheckedCreateWithoutProductBarcodesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -2833,6 +3080,7 @@ export type StoreUpdateWithoutProductBarcodesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -2875,6 +3123,7 @@ export type StoreUncheckedUpdateWithoutProductBarcodesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -2917,6 +3166,7 @@ export type StoreCreateWithoutProductPackagesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -2959,6 +3209,7 @@ export type StoreUncheckedCreateWithoutProductPackagesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -3017,6 +3268,7 @@ export type StoreUpdateWithoutProductPackagesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -3059,6 +3311,7 @@ export type StoreUncheckedUpdateWithoutProductPackagesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -3101,6 +3354,7 @@ export type StoreCreateWithoutStockMovementsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -3143,6 +3397,7 @@ export type StoreUncheckedCreateWithoutStockMovementsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -3201,6 +3456,7 @@ export type StoreUpdateWithoutStockMovementsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -3243,6 +3499,7 @@ export type StoreUncheckedUpdateWithoutStockMovementsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -3285,6 +3542,7 @@ export type StoreCreateWithoutLotTrackingInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
@@ -3327,6 +3585,7 @@ export type StoreUncheckedCreateWithoutLotTrackingInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
@@ -3385,6 +3644,7 @@ export type StoreUpdateWithoutLotTrackingInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
@@ -3427,6 +3687,7 @@ export type StoreUncheckedUpdateWithoutLotTrackingInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
@@ -3469,6 +3730,7 @@ export type StoreCreateWithoutInventoryLotsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -3511,6 +3773,7 @@ export type StoreUncheckedCreateWithoutInventoryLotsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -3569,6 +3832,7 @@ export type StoreUpdateWithoutInventoryLotsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -3611,6 +3875,7 @@ export type StoreUncheckedUpdateWithoutInventoryLotsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -3653,6 +3918,7 @@ export type StoreCreateWithoutSalesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -3695,6 +3961,7 @@ export type StoreUncheckedCreateWithoutSalesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -3753,6 +4020,7 @@ export type StoreUpdateWithoutSalesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -3795,6 +4063,7 @@ export type StoreUncheckedUpdateWithoutSalesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -3837,6 +4106,7 @@ export type StoreCreateWithoutSalePaymentsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -3879,6 +4149,7 @@ export type StoreUncheckedCreateWithoutSalePaymentsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -3937,6 +4208,7 @@ export type StoreUpdateWithoutSalePaymentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -3979,6 +4251,7 @@ export type StoreUncheckedUpdateWithoutSalePaymentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -4021,6 +4294,7 @@ export type StoreCreateWithoutSaleReturnsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -4063,6 +4337,7 @@ export type StoreUncheckedCreateWithoutSaleReturnsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -4121,6 +4396,7 @@ export type StoreUpdateWithoutSaleReturnsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -4163,6 +4439,7 @@ export type StoreUncheckedUpdateWithoutSaleReturnsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -4205,6 +4482,7 @@ export type StoreCreateWithoutSaleReturnPaymentsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -4247,6 +4525,7 @@ export type StoreUncheckedCreateWithoutSaleReturnPaymentsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -4305,6 +4584,7 @@ export type StoreUpdateWithoutSaleReturnPaymentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -4347,6 +4627,7 @@ export type StoreUncheckedUpdateWithoutSaleReturnPaymentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -4389,6 +4670,7 @@ export type StoreCreateWithoutAuditEventsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -4431,6 +4713,7 @@ export type StoreUncheckedCreateWithoutAuditEventsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -4489,6 +4772,7 @@ export type StoreUpdateWithoutAuditEventsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -4531,6 +4815,7 @@ export type StoreUncheckedUpdateWithoutAuditEventsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -4573,6 +4858,7 @@ export type StoreCreateWithoutCustomersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -4615,6 +4901,7 @@ export type StoreUncheckedCreateWithoutCustomersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -4673,6 +4960,7 @@ export type StoreUpdateWithoutCustomersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -4715,6 +5003,7 @@ export type StoreUncheckedUpdateWithoutCustomersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -4757,6 +5046,7 @@ export type StoreCreateWithoutCustomerLedgerEntriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -4799,6 +5089,7 @@ export type StoreUncheckedCreateWithoutCustomerLedgerEntriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -4857,6 +5148,7 @@ export type StoreUpdateWithoutCustomerLedgerEntriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -4899,6 +5191,7 @@ export type StoreUncheckedUpdateWithoutCustomerLedgerEntriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -4941,6 +5234,7 @@ export type StoreCreateWithoutSuppliersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -4983,6 +5277,7 @@ export type StoreUncheckedCreateWithoutSuppliersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -5041,6 +5336,7 @@ export type StoreUpdateWithoutSuppliersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -5083,6 +5379,7 @@ export type StoreUncheckedUpdateWithoutSuppliersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -5125,6 +5422,7 @@ export type StoreCreateWithoutProcurementOrdersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -5167,6 +5465,7 @@ export type StoreUncheckedCreateWithoutProcurementOrdersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -5225,6 +5524,7 @@ export type StoreUpdateWithoutProcurementOrdersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -5267,6 +5567,7 @@ export type StoreUncheckedUpdateWithoutProcurementOrdersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -5309,6 +5610,7 @@ export type StoreCreateWithoutPurchasesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -5351,6 +5653,7 @@ export type StoreUncheckedCreateWithoutPurchasesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -5409,6 +5712,7 @@ export type StoreUpdateWithoutPurchasesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -5451,6 +5755,7 @@ export type StoreUncheckedUpdateWithoutPurchasesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -5493,6 +5798,7 @@ export type StoreCreateWithoutSupplierLedgerEntriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -5535,6 +5841,7 @@ export type StoreUncheckedCreateWithoutSupplierLedgerEntriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -5593,6 +5900,7 @@ export type StoreUpdateWithoutSupplierLedgerEntriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -5635,6 +5943,7 @@ export type StoreUncheckedUpdateWithoutSupplierLedgerEntriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -5677,6 +5986,7 @@ export type StoreCreateWithoutCashSessionsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -5719,6 +6029,7 @@ export type StoreUncheckedCreateWithoutCashSessionsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -5777,6 +6088,7 @@ export type StoreUpdateWithoutCashSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -5819,6 +6131,7 @@ export type StoreUncheckedUpdateWithoutCashSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -5861,6 +6174,7 @@ export type StoreCreateWithoutCashMovementsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -5903,6 +6217,7 @@ export type StoreUncheckedCreateWithoutCashMovementsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -5961,6 +6276,7 @@ export type StoreUpdateWithoutCashMovementsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -6003,6 +6319,7 @@ export type StoreUncheckedUpdateWithoutCashMovementsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -6045,6 +6362,7 @@ export type StoreCreateWithoutExpenseCategoriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -6087,6 +6405,7 @@ export type StoreUncheckedCreateWithoutExpenseCategoriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -6145,6 +6464,7 @@ export type StoreUpdateWithoutExpenseCategoriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -6187,6 +6507,7 @@ export type StoreUncheckedUpdateWithoutExpenseCategoriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -6229,6 +6550,7 @@ export type StoreCreateWithoutMonthlyPlansInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
   inventoryLots?: Prisma.InventoryLotCreateNestedManyWithoutStoreInput
@@ -6271,6 +6593,7 @@ export type StoreUncheckedCreateWithoutMonthlyPlansInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
   inventoryLots?: Prisma.InventoryLotUncheckedCreateNestedManyWithoutStoreInput
@@ -6329,6 +6652,7 @@ export type StoreUpdateWithoutMonthlyPlansInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
   inventoryLots?: Prisma.InventoryLotUpdateManyWithoutStoreNestedInput
@@ -6371,6 +6695,7 @@ export type StoreUncheckedUpdateWithoutMonthlyPlansInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
   inventoryLots?: Prisma.InventoryLotUncheckedUpdateManyWithoutStoreNestedInput
@@ -6413,6 +6738,7 @@ export type StoreCreateWithoutExpensesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -6455,6 +6781,7 @@ export type StoreUncheckedCreateWithoutExpensesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -6513,6 +6840,7 @@ export type StoreUpdateWithoutExpensesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -6555,6 +6883,7 @@ export type StoreUncheckedUpdateWithoutExpensesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -6597,6 +6926,7 @@ export type StoreCreateWithoutAccountsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -6639,6 +6969,7 @@ export type StoreUncheckedCreateWithoutAccountsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -6697,6 +7028,7 @@ export type StoreUpdateWithoutAccountsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -6739,6 +7071,7 @@ export type StoreUncheckedUpdateWithoutAccountsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -6781,6 +7114,7 @@ export type StoreCreateWithoutJournalEntriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingCreateNestedManyWithoutStoreInput
@@ -6823,6 +7157,7 @@ export type StoreUncheckedCreateWithoutJournalEntriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedCreateNestedManyWithoutStoreInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedCreateNestedManyWithoutStoreInput
   campaigns?: Prisma.CampaignUncheckedCreateNestedManyWithoutStoreInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedCreateNestedManyWithoutStoreInput
@@ -6881,6 +7216,7 @@ export type StoreUpdateWithoutJournalEntriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUpdateManyWithoutStoreNestedInput
@@ -6923,6 +7259,7 @@ export type StoreUncheckedUpdateWithoutJournalEntriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partyPositions?: Prisma.PartyPositionUncheckedUpdateManyWithoutStoreNestedInput
   monthlyPlans?: Prisma.MonthlyPlanUncheckedUpdateManyWithoutStoreNestedInput
   campaigns?: Prisma.CampaignUncheckedUpdateManyWithoutStoreNestedInput
   lotTracking?: Prisma.ProductLotTrackingUncheckedUpdateManyWithoutStoreNestedInput
@@ -6962,6 +7299,7 @@ export type StoreUncheckedUpdateWithoutJournalEntriesInput = {
  */
 
 export type StoreCountOutputType = {
+  partyPositions: number
   monthlyPlans: number
   campaigns: number
   lotTracking: number
@@ -6996,6 +7334,7 @@ export type StoreCountOutputType = {
 }
 
 export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  partyPositions?: boolean | StoreCountOutputTypeCountPartyPositionsArgs
   monthlyPlans?: boolean | StoreCountOutputTypeCountMonthlyPlansArgs
   campaigns?: boolean | StoreCountOutputTypeCountCampaignsArgs
   lotTracking?: boolean | StoreCountOutputTypeCountLotTrackingArgs
@@ -7037,6 +7376,13 @@ export type StoreCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extens
    * Select specific fields to fetch from the StoreCountOutputType
    */
   select?: Prisma.StoreCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountPartyPositionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PartyPositionWhereInput
 }
 
 /**
@@ -7266,6 +7612,7 @@ export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  partyPositions?: boolean | Prisma.Store$partyPositionsArgs<ExtArgs>
   monthlyPlans?: boolean | Prisma.Store$monthlyPlansArgs<ExtArgs>
   campaigns?: boolean | Prisma.Store$campaignsArgs<ExtArgs>
   lotTracking?: boolean | Prisma.Store$lotTrackingArgs<ExtArgs>
@@ -7336,6 +7683,7 @@ export type StoreSelectScalar = {
 
 export type StoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"privacyPasswordHash" | "accountingStatus" | "accountingActivatedAt" | "accountingClosedBefore" | "id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["store"]>
 export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  partyPositions?: boolean | Prisma.Store$partyPositionsArgs<ExtArgs>
   monthlyPlans?: boolean | Prisma.Store$monthlyPlansArgs<ExtArgs>
   campaigns?: boolean | Prisma.Store$campaignsArgs<ExtArgs>
   lotTracking?: boolean | Prisma.Store$lotTrackingArgs<ExtArgs>
@@ -7376,6 +7724,7 @@ export type StoreIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
 export type $StorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Store"
   objects: {
+    partyPositions: Prisma.$PartyPositionPayload<ExtArgs>[]
     monthlyPlans: Prisma.$MonthlyPlanPayload<ExtArgs>[]
     campaigns: Prisma.$CampaignPayload<ExtArgs>[]
     lotTracking: Prisma.$ProductLotTrackingPayload<ExtArgs>[]
@@ -7812,6 +8161,7 @@ readonly fields: StoreFieldRefs;
  */
 export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  partyPositions<T extends Prisma.Store$partyPositionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$partyPositionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PartyPositionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   monthlyPlans<T extends Prisma.Store$monthlyPlansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$monthlyPlansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MonthlyPlanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   campaigns<T extends Prisma.Store$campaignsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$campaignsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CampaignPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   lotTracking<T extends Prisma.Store$lotTrackingArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$lotTrackingArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductLotTrackingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -8271,6 +8621,30 @@ export type StoreDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Limit how many Stores to delete.
    */
   limit?: number
+}
+
+/**
+ * Store.partyPositions
+ */
+export type Store$partyPositionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PartyPosition
+   */
+  select?: Prisma.PartyPositionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PartyPosition
+   */
+  omit?: Prisma.PartyPositionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PartyPositionInclude<ExtArgs> | null
+  where?: Prisma.PartyPositionWhereInput
+  orderBy?: Prisma.PartyPositionOrderByWithRelationInput | Prisma.PartyPositionOrderByWithRelationInput[]
+  cursor?: Prisma.PartyPositionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PartyPositionScalarFieldEnum | Prisma.PartyPositionScalarFieldEnum[]
 }
 
 /**

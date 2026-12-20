@@ -231,6 +231,10 @@ export default async function CustomerAccountPage({
           <form action={recordCustomerPayment} className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto]">
             <input type="hidden" name="customerId" value={customer.id} />
             <input type="hidden" name="idempotencyKey" value={randomUUID()} />
+            <label className="col-span-full block text-sm">Satış belgesi kimliği (isteğe bağlı)
+              <input name="documentId" maxLength={128} className="mt-1 block w-full max-w-sm rounded-lg border px-3 py-2" />
+            </label>
+            {query.error === "document" && <p role="alert" className="col-span-full text-sm text-red-700">Belge açık değil veya bu cariye ait değil.</p>}
             <label className="block min-w-0 text-sm font-medium">
               Tahsilat tutarı (₺)
               <input name="amount" inputMode="decimal" type="number" required min="0.01" step="0.01" max={Number(customer.balance)} placeholder="Tutar (₺)" aria-label="Tahsilat tutarı" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
@@ -292,7 +296,7 @@ export default async function CustomerAccountPage({
                   <tr key={entry.id}>
                     <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
                     <td className="px-3 py-3">
-                      {entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `Tahsilat (${entry.method ?? "—"})` : "İade"}
+                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `Tahsilat (${entry.method ?? "—"})` : "İade"}
                     </td>
                     <td className="px-3 py-3 text-gray-600">{entry.note || "—"}</td>
                     <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>

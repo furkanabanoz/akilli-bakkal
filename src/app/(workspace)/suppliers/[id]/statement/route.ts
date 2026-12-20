@@ -43,7 +43,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   for (const entry of result.entries) {
     balance = balance.plus(entry.amount);
     rows.push([
-      statementCsvText(formatDate.format(entry.createdAt)), entry.type === "OPENING" ? "Devir farkı" : entry.type === "PURCHASE_RETURN" ? "Alış iadesi" : entry.type === "PURCHASE" ? "Alış" : "Ödeme",
+      statementCsvText(formatDate.format(entry.createdAt)), entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "PURCHASE_RETURN" ? "Alış iadesi" : entry.type === "PURCHASE" ? "Alış" : "Ödeme",
       money(entry.amount), money(balance), statementCsvText(entry.note ?? ""),
     ].join(";"));
   }

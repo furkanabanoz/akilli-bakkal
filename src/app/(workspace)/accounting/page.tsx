@@ -1,5 +1,8 @@
 import Link from "next/link";
 import PartyOpeningForm from "./party-opening-form";
+import PositionForm from "./position-form";
+import { randomUUID } from "node:crypto";
+import { remainingPosition } from "@/lib/accounting/party-positions";
 import {
   Calculator,
   Wallet,
@@ -46,8 +49,10 @@ const accountTypes = {
   EXPENSE: "Gider",
 };
 
-export default async function AccountingPage() {
+export default async function AccountingPage({ searchParams }: { searchParams?: Promise<{ position?: string | string[] }> } = {}) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  const rawSearch = (await searchParams)?.position;
+  const positionSearch = typeof rawSearch === "string" ? rawSearch.trim().slice(0, 100) : "";
 
   const [accounts, totals, entries, entryCount] =
     await prisma.$transaction([
@@ -113,6 +118,19 @@ export default async function AccountingPage() {
   const canValueStock =
     user.role === "OWNER" &&
     store.accountingStatus === "PREPARING";
+  const canUsePositions = canValueStock || store.accountingStatus === "ACTIVE";
+  const positions = canUsePositions ? await prisma.partyPosition.findMany({
+    where: { storeId: user.storeId, ...(positionSearch && { OR: [
+      { id: positionSearch }, { customerId: positionSearch }, { supplierId: positionSearch },
+      { reference: { contains: positionSearch, mode: "insensitive" as const } },
+    ] }) }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 30,
+    include: { events: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+  }) : [];
+  const [unreviewedCustomers, unreviewedSuppliers] = store.accountingStatus === "ACTIVE" && user.role === "OWNER"
+    ? await Promise.all([
+      prisma.customer.findMany({ where: { storeId: user.storeId, balance: { lt: 0 } }, select: { id: true, name: true, balance: true }, orderBy: { id: "asc" }, take: 30 }),
+      prisma.supplier.findMany({ where: { storeId: user.storeId, balance: { lt: 0 } }, select: { id: true, name: true, balance: true }, orderBy: { id: "asc" }, take: 30 }),
+    ]) : [[], []];
 
   const openingEntries = canValueStock
     ? await prisma.journalEntry.findMany({
@@ -349,6 +367,48 @@ export default async function AccountingPage() {
           <button formAction="/accounting/books" name="book" value="journal" className="min-h-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 hover:underline underline-offset-4">Yevmiye CSV</button>
           <button formAction="/accounting/books" name="book" value="ledger" className="min-h-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 hover:underline underline-offset-4">Büyük defter CSV</button>
         </form>
+
+        {canUsePositions && <section className="space-y-3 rounded-xl border bg-card p-4">
+          <h2 className="text-xl font-bold">Cari avans ve mahsuplar</h2>
+          <div className="grid gap-3 lg:grid-cols-3">
+            <PositionForm operation="open" requestKey={randomUUID()} preparing={canValueStock} owner={user.role === "OWNER"} />
+            {!canValueStock && <PositionForm operation="apply" requestKey={randomUUID()} preparing={false} owner={user.role === "OWNER"} />}
+            {!canValueStock && user.role === "OWNER" && <PositionForm operation="settle" requestKey={randomUUID()} preparing={false} owner />}
+            {user.role === "OWNER" && <PositionForm operation="reverse" requestKey={randomUUID()} preparing={canValueStock} owner />}
+          </div>
+          <p className="text-sm text-muted-foreground">Açık pozisyonlar: {reconciliation.positionControls.map(control => `${control.code}: ${money(control.actual)}`).join(" · ")}</p>
+          <form action="/accounting" className="flex flex-wrap gap-2" role="search">
+            <input name="position" aria-label="Cari pozisyon ara" placeholder="Pozisyon, cari kimliği veya belge referansı"
+              maxLength={100} defaultValue={positionSearch} className="min-h-10 min-w-0 flex-1 rounded-md border px-3" />
+            <button className="rounded-md border px-3 font-medium">Ara</button>
+          </form>
+          {positionSearch && positions.length === 0 && <p className="text-sm text-muted-foreground">Eşleşen pozisyon yok.</p>}
+          {reconciliation.positionControls.some(control => !control.difference.isZero()) &&
+            <p role="alert" className="text-sm text-destructive">Cari pozisyonlar ile muhasebe kontrol hesapları arasında fark var.</p>}
+          {unreviewedCustomers.length + unreviewedSuppliers.length > 0 && <details className="rounded-md border p-2 text-sm">
+            <summary className="cursor-pointer">Sınıflandırma bekleyen eski negatif bakiyeler</summary>
+            <p className="mt-2 text-muted-foreground">Her tür için en çok 30 kayıt. Dayanak belge olmadan otomatik sınıflandırma yapılmaz.</p>
+            <ul className="mt-2 space-y-1">
+              {unreviewedCustomers.map(row => <li key={row.id}><Link className="underline" href={`/customers/${row.id}`}>{row.name}</Link> · {money(row.balance)} · <span className="break-all">{row.id}</span></li>)}
+              {unreviewedSuppliers.map(row => <li key={row.id}><Link className="underline" href={`/suppliers/${row.id}`}>{row.name}</Link> · {money(row.balance)} · <span className="break-all">{row.id}</span></li>)}
+            </ul>
+          </details>}
+          {positions.length > 0 && <div className="space-y-2">
+            <h3 className="font-semibold">Son 30 pozisyon</h3>
+            {positions.map(position => {
+              const remaining = remainingPosition(position.events);
+              return <details key={position.id} className="rounded-md border p-2 text-sm">
+                <summary className="cursor-pointer break-words">{position.reference} · {position.kind === "ORDER_ADVANCE" ? "Sipariş avansı" : position.kind === "EXCESS" ? "Fazla tahsilat / ödeme" : "İade"} · {remaining.isZero() ? "Kapalı" : money(remaining)}</summary>
+                <p className="mt-2 break-all">Pozisyon: {position.id}</p>
+                <ul className="mt-1 space-y-1">
+                  {position.events.map(event => <li key={event.id} className="break-all">
+                    {event.kind === "OPEN" ? "Açılış" : event.kind === "APPLY" ? "Mahsup" : event.kind === "REVERSE" ? "Ters kayıt" : "Ödeme / tahsilatla kapama"} · {money(event.amount)} · {event.id}{event.documentId ? ` · Belge: ${event.documentId}` : ""}
+                  </li>)}
+                </ul>
+              </details>;
+            })}
+          </div>}
+        </section>}
 
         {user.role === "OWNER" && (
           <section className="space-y-5 rounded-xl border bg-white p-4">
