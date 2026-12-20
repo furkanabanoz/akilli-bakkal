@@ -1,5 +1,7 @@
 # Akıllı Bakkal — arayüz denetimi
 
+**Final Production Master:** Satış geçmişi ciro durum filtresi düzeltildi. 58/80 mm termal fiş yerleşimi Chromium print media'da doğrulandı; fiziksel kabul [manuel listede](MANUAL_ACCEPTANCE_CHECKLIST.md). 43 yolun 602 taşma kontrolü geçti. POS sepet kontrolü, klavye erişimi, görünür bağlantı adları ve iki parola düğmesinin dokunma hedefleri düzeltildi. 172 axe taramasında 79 kontrast bulgulu kombinasyon kaldı; bu sonuç WCAG uygunluğu değildir.
+
 **Ultimate Master Completion, 19 Aralık:** Ürün tablosunda aktif ve azalan stok seçimleri eklendi. Klavyeyle toplu seçim, tersine çevirme ve sütun tercihinin yenilemede kalıcılığı Chromium’da doğrulandı. Diğer erişilebilirlik ve filtre maddeleri açık. [Güncel üretim hazırlığı ve açık kabul listesi](FINAL_PRODUCTION_READINESS_REPORT.md).
 
 18 Aralık 2026 · Yerel çalışma ağacı · [İlerleme](UI_MASTER_PROGRESS.md)

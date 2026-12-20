@@ -1,5 +1,7 @@
 # Akıllı Bakkal — Ultimate ERP ilerleme kaydı
 
+**Final Production Master:** Salt okunur canlı muhasebe denetimi ve belge kapsamı, büyük veri SQL ölçümleri, termal fiş düzeni, otomatik izole geri yükleme ve seçili rota/rol kabulü [son raporda](FINAL_PRODUCTION_READINESS_REPORT.md). Canlı finansal kayıt, migration, push ve deployment yok.
+
 **Ultimate Master Completion, 19 Aralık:** Dört online ödeme, stok/kasa/yevmiye tekilliği, atomik offline alındı, gerçek PostgreSQL regresyonu ve yedek geri yükleme denemesi doğrulandı. Canlı migration uygulanmadı. [Güncel üretim hazırlığı ve açık kabul listesi](FINAL_PRODUCTION_READINESS_REPORT.md).
 
 ## Hedef ve güvenlik sınırları
