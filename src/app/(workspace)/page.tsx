@@ -23,7 +23,7 @@ import { prisma } from "@/lib/prisma";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import { monthWindow } from "@/lib/monthly-plan";
 import { Prisma } from "@/generated/prisma/client";
-import { getDashboardStock, getDashboardStockCost } from "@/lib/dashboard-stock";
+import { getDashboardStock } from "@/lib/dashboard-stock";
 
 export const dynamic = "force-dynamic";
 
@@ -207,36 +207,12 @@ export default async function Home() {
             where: { storeId, balance: { gt: 0 } },
             _sum: { balance: true },
           }),
-          prisma.journalLine.aggregate({
-            where: { account: { storeId, code: "102" }, journalEntry: { storeId, status: "POSTED" } },
-            _sum: { debit: true, credit: true },
-          }),
-          prisma.journalLine.aggregate({
-            where: {
-              account: { storeId, type: { in: ["REVENUE", "EXPENSE"] } },
-              journalEntry: { storeId, status: "POSTED", entryDate: { gte: todayStart, lt: tomorrowStart } },
-            },
-            _sum: { debit: true, credit: true },
-          }),
-          getDashboardStockCost(storeId),
         ])
       : Promise.resolve(null),
   ]);
 
   const { lowStock, lowStockCount, totalStock } = stockSummary;
 
-  const expectedCash = isManager && openCashSession
-    ? openCashSession.openingAmount.plus((await prisma.cashMovement.aggregate({
-        where: { storeId, cashSessionId: openCashSession.id, method: "CASH" },
-        _sum: { amount: true },
-      }))._sum.amount ?? 0)
-    : null;
-  const zero = new Prisma.Decimal(0);
-  const stockCost = new Prisma.Decimal(financialData?.[13].value ?? 0);
-  const estimated = financialData?.[13].estimated ?? 0;
-  const invalid = financialData?.[13].invalid ?? 0;
-  const bank = financialData?.[11]._sum;
-  const ledger = financialData?.[12]._sum;
   const salesCount = financialData?.[1] ?? 0;
   const financialTotals = isManager
     ? await prisma.$transaction(

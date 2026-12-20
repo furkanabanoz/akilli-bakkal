@@ -725,7 +725,6 @@ async function main() {
             },
           });
 
-          const isNewProduct = !product;
 
           if (!product) {
             product = await tx.product.create({

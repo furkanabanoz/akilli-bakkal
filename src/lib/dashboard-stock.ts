@@ -31,15 +31,3 @@ export async function getDashboardStock(storeId: string) {
   `;
   return summary;
 }
-
-export async function getDashboardStockCost(storeId: string) {
-  const [summary] = await prisma.$queryRaw<{ value: string; estimated: number; invalid: number }[]>`
-    SELECT COALESCE(SUM(COALESCE(i."inventoryValue", i.quantity * p."purchasePrice"))
-      FILTER (WHERE i.id IS NOT NULL AND (i."inventoryValue" IS NULL) = (i."averageCost" IS NULL)), 0)::text AS value,
-      COUNT(*) FILTER (WHERE i."inventoryValue" IS NULL AND i."averageCost" IS NULL AND i.quantity > 0)::int AS estimated,
-      COUNT(*) FILTER (WHERE i.id IS NULL OR (i."inventoryValue" IS NULL) <> (i."averageCost" IS NULL))::int AS invalid
-    FROM "Product" p LEFT JOIN "Inventory" i ON i."productId" = p.id AND i."storeId" = p."storeId"
-    WHERE p."storeId" = ${storeId} AND p.active
-  `;
-  return summary;
-}

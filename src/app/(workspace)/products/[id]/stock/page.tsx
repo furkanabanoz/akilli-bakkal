@@ -9,7 +9,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   History,
-  TrendingDown,
   TrendingUp,
   ClipboardCheck,
   Boxes,
