@@ -2,7 +2,7 @@
 
 Kaynak envanteridir. OWNER/MANAGER/CASHIER, oturumsuz, mağaza dışı, geçersiz girdi, tekrar ve eşzamanlılık kombinasyonlarının tamamı işlem başına doğrulanmadı. Seçili doğrulanmış senaryolar için [güvenlik raporuna](SECURITY_AUDIT_REPORT.md) bakın.
 
-## HTTP işleyicileri (17)
+## HTTP işleyicileri (19)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -12,6 +12,7 @@ Kaynak envanteridir. OWNER/MANAGER/CASHIER, oturumsuz, mağaza dışı, geçersi
 | [src/app/(workspace)/products/counts/[id]/export/route.ts](<src/app/(workspace)/products/counts/[id]/export/route.ts>) | `GET` |
 | [src/app/(workspace)/reports/export/route.ts](<src/app/(workspace)/reports/export/route.ts>) | `GET` |
 | [src/app/(workspace)/suppliers/[id]/statement/route.ts](<src/app/(workspace)/suppliers/[id]/statement/route.ts>) | `GET` |
+| [src/app/api/auth/[...nextauth]/route.ts](<src/app/api/auth/[...nextauth]/route.ts>) | `GET`, `POST` (NextAuth handler takma adları) |
 | [src/app/api/barkodoku/search/route.ts](<src/app/api/barkodoku/search/route.ts>) | `GET` |
 | [src/app/api/customers/search/route.ts](<src/app/api/customers/search/route.ts>) | `GET` |
 | [src/app/api/nekaca/search/route.ts](<src/app/api/nekaca/search/route.ts>) | `GET` |

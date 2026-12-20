@@ -33,7 +33,40 @@ test("workspace route permissions and catalog scope follow the signed-in role an
       }
       const context = await browser.newContext({ baseURL });
       try {
-        expect((await context.request.get("/api/offline/catalog")).status()).toBe(401);
+        const range = "from=2026-12-01&to=2026-12-31";
+        const exports = ["/accounting/books", "/accounting/trial-balance",
+          `/customers/${store}/statement`, `/suppliers/${store}/statement`, `/products/counts/${store}/export`];
+        const requests = [
+          ["/api/offline/catalog", "GET"],
+          ["/api/customers/search?q=xx", "GET"],
+          ["/api/products/search?q=xx", "GET"],
+          ["/api/purchases/products/search?q=xx", "GET"],
+          ["/api/sales/campaign-offer", "POST"],
+          ["/api/offline/sales", "POST"],
+          [`/reports/export?${range}`, "GET"],
+        ] as const;
+        const assertSessionDenied = async () => {
+          for (const [url, method] of requests) {
+            const response = await context.request.fetch(url, { method, ...(method === "POST" ? { data: {} } : {}) });
+            expect(response.status(), url).toBe(401);
+          }
+          for (const path of exports) {
+            const response = await context.request.get(`${path}?${range}`, { maxRedirects: 0 });
+            expect(response.status(), path).toBe(307);
+            expect(response.headers().location).toBe("/login");
+          }
+        };
+        if (role === "OWNER") {
+          await assertSessionDenied();
+          for (const path of ["/api/offline/device-status", "/api/offline/sealed-sales"]) {
+            expect((await context.request.post(path, { data: {} })).status(), path).toBe(400);
+          }
+          for (const path of ["/api/barkodoku/search", "/api/nekaca/search"]) {
+            expect((await context.request.get(path)).status(), path).toBe(400);
+          }
+          expect((await context.request.get("/api/pos-health")).status()).toBe(204);
+          expect((await context.request.get("/api/auth/session")).ok()).toBe(true);
+        }
         const page = await context.newPage();
         await page.goto("/login");
         await page.getByLabel("E-posta adresi").fill(email);
@@ -74,9 +107,10 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         expect((await context.request.get("/api/pos-health")).status()).toBe(204);
         expect((await context.request.get("/api/customers/search?q=xx")).status()).toBe(200);
         expect((await context.request.get("/api/purchases/products/search?q=xx")).status()).toBe(role === "CASHIER" ? 401 : 200);
-        const range = "from=2026-12-01&to=2026-12-31";
-        for (const path of ["/accounting/books", "/accounting/trial-balance",
-          `/customers/${store}/statement`, `/suppliers/${store}/statement`, `/products/counts/${store}/export`]) {
+        expect((await context.request.post("/api/sales/campaign-offer", { data: {} })).status()).toBe(400);
+        expect((await context.request.post("/api/offline/sales", { data: {} })).status()).toBe(400);
+        expect((await context.request.get(`/reports/export?${range}`)).status()).toBe(role === "CASHIER" ? 401 : 200);
+        for (const path of exports) {
           const response = await context.request.get(`${path}?${range}`, { maxRedirects: 0 });
           if (role === "CASHIER") {
             expect(response.status(), path).toBe(307);
@@ -86,14 +120,14 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         }
         if (role === "CASHIER") {
           expect((await search(store)).status()).toBe(403);
-          await db.query('UPDATE "User" SET "storeId"=$1 WHERE id=$2', [foreign, email]);
-          expect((await context.request.get("/api/offline/catalog")).status()).toBe(401);
         } else {
           const own = await search(store);
           expect(own.ok()).toBe(true);
           expect(await own.json()).toMatchObject({ products: [{ id: store }] });
           expect(await (await search(foreign)).json()).toEqual({ products: [] });
         }
+        await db.query('UPDATE "User" SET "authVersion"="authVersion"+1 WHERE id=$1', [email]);
+        await assertSessionDenied();
       } finally {
         await context.close();
       }
