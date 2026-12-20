@@ -1,5 +1,7 @@
 # Akıllı Bakkal — Ultimate ERP ilerleme kaydı
 
+**V1.0 aktivasyon:** Reset → açılış → ACTIVE → ilk satış, izole ortamda doğrulandı. Hesap planı aktivasyonda zorunlu. Tarayıcı tam veri ölçümü ve 30 günlük izole yedek rotasyonu geçti. Üretim işlemleri yapılmadı; [geçiş kılavuzu](PRODUCTION_ACTIVATION_GUIDE.md) ve [açık engeller](FINAL_PRODUCTION_READINESS_REPORT.md).
+
 **Test veri kapsamı:** Mevcut ticari ve finansal kayıtlar geliştirme/test verisidir. Eski belgeler tek tek onarılmayacak; onaylı mağaza temizliği öncesi boş mağaza işlem zinciri doğrulanır. [Reset rehberi](PRODUCTION_DATA_RESET_GUIDE.md).
 
 **Final Production Master:** Salt okunur canlı muhasebe denetimi ve belge kapsamı, büyük veri SQL ölçümleri, termal fiş düzeni, otomatik izole geri yükleme ve seçili rota/rol kabulü [son raporda](FINAL_PRODUCTION_READINESS_REPORT.md). Canlı finansal kayıt, migration, push ve deployment yok.

@@ -1,5 +1,17 @@
 # Akıllı Bakkal — Ultimate Master Completion
 
+## v1.0 üretim aktivasyonu
+
+**Üretime geçiş yapılmadı; kabul maddeleri açık.** Bakım, verinin temizlenmesi, aktivasyon, fiziksel cihaz ve pilot için [11 adımlı plan ve geri dönüş kararları](PRODUCTION_ACTIVATION_GUIDE.md) hazır.
+
+- **Aktivasyon:** Boş mağaza hiçbir özel hesap ön kurulumu olmadan aktifleşti. 20 varsayılan hesabın türü/aktifliği aktivasyon transaction'ında doğrulanıyor. İki eşzamanlı denemeden biri başarılı oldu ve bir aktivasyon olayı yazıldı. Eksik/uyumsuz bakiye, unvalued stok, hatalı maliyet ve pasif 600 hesabı reddedildi. İzole LEGACY mağaza, doğrulanmış şifreli yedekten sonra resetlenip açılışların ardından aktif edildi; ilk 12,50 TL satışın hasılat, KDV, nakit ve stok maliyet fişi doğrulandı.
+- **Cari açılış sınırı:** Testte mevcut 15 TL alacak ve 25 TL borç fikstürü mutabık kılındı. Bu sürüm sıfır dışı açılış cari bakiyesi girişi/içe aktarımı sunmuyor. Gerçek devir bakiyesi gerekiyorsa bu bir üretim geçiş engelidir. Eski test belgeleri onarılmadı.
+- **Güvenlik:** Üç rol için 36 yol ve seçili API/CSV matrisi, mağaza dışı kayıt reddi ve eski mağaza oturumunun geçersizleşmesi geçti. 65 Server Action kaynak envanteri incelendi; tüm rol/girdi kombinasyonları dinamik olarak tamamlanmadı. [Sınırlar ve sonuçlar](SECURITY_AUDIT_REPORT.md).
+- **Hız:** 20.000 ürünlü yerel production derlemesinde fiziksel DOM'a aynı anda en fazla 60 kart yerleştiriliyor. Üç örnekte POS hazır olma medyanı 628 ms; barkod 297 ms, satış onayı 862 ms. Gösterge paneli, raporlar, muhasebe ve ürün araması dahil gerçek tarayıcı/TTFB ölçümleri [performans raporunda](PERFORMANCE_REPORT.md). İlk tam katalog DOM denemesi satış isteğine ulaşmamıştı; düzeltmeden sonra üç satış geçti.
+- **Yedek:** 48 public tablo izole restore edildi; 47 iş tablosu migration kontrolünde korundu. 30 günlük önizleme ve uygulama testinde son iki doğrulanmış arşiv korundu. [Windows kurulum ve kurtarma](BACKUP_AND_RECOVERY_GUIDE.md) hazır; üretim hesabı, gerçek alarm teslimi ve zamanlayıcı açık.
+- **Final testler:** 37 birim, 1 migration uyumluluk, 64 PostgreSQL entegrasyon, 5 işlevsel E2E, 1 büyük veri tarayıcı E2E ve 16 offline Chromium testi geçti. 1 emekli PIN/WebAuthn tarayıcı testi bilinçli olarak atlandı. TypeScript, ESLint, Prisma doğrulaması ve izole Turbopack build (32/32) geçti. Fiziksel cihaz, üretim yükü ve tam erişim matrisi kabulü verilmedi.
+- **Kod commit'leri:** `2b18e98` açılış/aktivasyon, `e9b4dd3` erişim, `13abc2a` POS ve doğrulama çalıştırıcıları. Canlı veri silme, muhasebe aktivasyonu, migration, GitHub push veya deploy yok.
+
 **20 Aralık kapsam güncellemesi:** Kullanıcı, mevcut ürün, stok, cari ve finansal hareketlerin tamamının test verisi olduğunu doğruladı. Aşağıdaki 21 tarihsel belge ve eski bakiye farkları canlı işletme verisi değildir; tek tek onarım üretim önkoşulu değildir. Önkoşul, onaylı temizlik ve boş mağaza kabulüdür. [Reset rehberi](PRODUCTION_DATA_RESET_GUIDE.md).
 
 ### Boş mağaza ve reset doğrulaması
