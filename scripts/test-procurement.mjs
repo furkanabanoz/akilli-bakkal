@@ -53,9 +53,18 @@ try {
     run("powershell.exe", ["-NoProfile", "-File", "scripts/backup-windows.ps1", "-Kind", "daily", "-RestoreAfterBackup", "-CheckMigrations"]);
     const manifest = readdirSync(env.BACKUP_DIRECTORY).find((file) => file.endsWith(".migration-check.json"));
     if (!manifest) throw new Error("Missing backup manifest");
-  } else if (process.argv.includes("--integration")) {
+  } else if (process.argv.includes("--integration") || process.argv.includes("--reset-integration")) {
     env.AKILLI_BAKKAL_TEST_RUN = "1";
     env.AKILLI_BAKKAL_TEST_SERVER = name;
+    if (process.argv.includes("--reset-integration")) {
+      env.RESET_DATABASE_URL = url + "?sslmode=disable";
+      env.BACKUP_DIRECTORY = join(dir, "backups");
+      env.BACKUP_MIRROR_DIRECTORY = "";
+      env.BACKUP_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+      env.POSTGRES_BIN_DIRECTORY = dirname(pg("pg_dump"));
+    } else {
+      env.RESET_DATABASE_URL = "";
+    }
     run(process.execPath, ["node_modules/vitest/vitest.mjs", "run", "--testNamePattern=PostgreSQL"]);
   } else {
     const playwrightArgs = process.argv.slice(2);

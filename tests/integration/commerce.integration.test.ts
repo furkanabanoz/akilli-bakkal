@@ -6,6 +6,8 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactElement, ReactNode } from "react";
 import { Client } from "pg";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import {
   afterAll,
   beforeAll,
@@ -446,6 +448,153 @@ it("PostgreSQL trial balance separates devir and period movement at the Istanbul
   expect(await (await exportTrialBalance(request)).text()).not.toContain("15,00");
   expect(await (await exportBook(request)).text()).not.toContain("OPENING_BALANCE");
 });
+
+it("PostgreSQL reconciles a fresh store through purchase, sales, return, payments and expense", async () => {
+  const data = await createFixture();
+  const storeId = data.store.id;
+  const other = await createFixture();
+  await prisma.$transaction(async tx => {
+    await tx.inventory.update({ where: { productId: data.product.id },
+      data: { quantity: 0, averageCost: 0, inventoryValue: 0 } });
+    await tx.store.update({ where: { id: storeId },
+      data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+    await ensureTestAccounts(tx, storeId);
+  });
+  await openTill(data.owner, "0.00");
+  signIn(data.owner);
+  await expectRedirect(recordCashAdjustment(formData({
+    amount: "100", operation: "OWNER_LOAN", note: "Fresh store cash funding", idempotencyKey: randomUUID(),
+  })), "/cash?movement=created");
+  await expectRedirect(createPurchase(formData({
+    supplierId: data.supplier.id, invoiceNumber: "FRESH-001", paidAmount: "0", method: "CASH",
+    items: JSON.stringify([{ productId: data.product.id, quantity: "10", unitCost: "6",
+      vatRate: "20", priceIncludesVat: false }]),
+  })), /NEXT_REDIRECT:\/purchases\?created=/);
+  const cash = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 2 }],
+    "CASH", undefined, "0", "25.00");
+  expect(cash).toMatchObject({ success: true, total: "25.00" });
+  if (!cash.success) throw new Error("Cash sale failed");
+  const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: cash.saleId } });
+  await expectRedirect(returnSale(formData({
+    saleId: cash.saleId, saleItemId: item.id, [`quantity_${item.id}`]: "1", method: "CASH",
+  })), /NEXT_REDIRECT:\/sales\/history\?reversed=/);
+  expect(await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 1 }],
+    "CREDIT", data.customer.id, "0")).toMatchObject({ success: true, total: "12.50" });
+  await expectRedirect(recordCustomerPayment(formData({
+    customerId: data.customer.id, amount: "5", method: "CASH", idempotencyKey: randomUUID(),
+  })), `/customers/${data.customer.id}?payment=1`);
+  await expectRedirect(recordSupplierPayment(formData({
+    supplierId: data.supplier.id, amount: "20", method: "CASH", idempotencyKey: randomUUID(),
+  })), `/suppliers/${data.supplier.id}?payment=1`);
+  await expectRedirect(createExpenseCategory(formData({ name: "Deneme gideri" })), "/cash?category=created");
+  const category = await prisma.expenseCategory.findFirstOrThrow({ where: { storeId, name: "Deneme gideri" } });
+  await expectRedirect(recordExpense(formData({
+    categoryId: category.id, amount: "3", method: "CASH", note: "Fresh store expense", idempotencyKey: randomUUID(),
+  })), "/cash?expense=created");
+  const till = await prisma.cashSession.findFirstOrThrow({ where: { storeId, closedAt: null } });
+  await expectRedirect(closeCashSession(formData({ sessionId: till.id, countedAmount: "94.50" })), "/cash?closed=1");
+  const closed = await prisma.cashSession.findUniqueOrThrow({ where: { id: till.id } });
+  expect(closed.expectedAmount?.toFixed(2)).toBe("94.50");
+  expect(closed.difference?.toFixed(2)).toBe("0.00");
+  const reconciliation = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(reconciliation.invalidJournalCount).toBe(0);
+  expect(reconciliation.journalDifference.toFixed(2)).toBe("0.00");
+  for (const [result, total] of [[reconciliation.stock, "48.00"], [reconciliation.customers, "7.50"],
+    [reconciliation.suppliers, "52.00"]] as const) {
+    expect(result.actual.toFixed(2)).toBe(total);
+    expect(result.difference.toFixed(2)).toBe("0.00");
+  }
+  const accountLines = await prisma.journalLine.findMany({
+    where: { journalEntry: { storeId, status: "POSTED" }, account: { code: { in: ["191", "391", "621"] } } },
+    select: { debit: true, credit: true, account: { select: { code: true } } },
+  });
+  for (const [code, total] of [["191", "12.00"], ["391", "-4.17"], ["621", "12.00"]]) {
+    const balance = accountLines.filter(line => line.account.code === code)
+      .reduce((sum, line) => sum.plus(line.debit).minus(line.credit), new Prisma.Decimal(0));
+    expect(balance.toFixed(2)).toBe(total);
+  }
+  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date());
+  const reports = `http://localhost/accounting?from=${day}&to=${day}`;
+  const trial = await exportTrialBalance(new Request(reports));
+  const ledger = await exportBook(new Request(reports + "&book=ledger"));
+  expect(trial.status).toBe(200);
+  expect(ledger.status).toBe(200);
+  expect(await trial.text()).toMatch(/"153";[^\r\n]+;48,00/);
+  expect(await ledger.text()).toMatch(/;48,00(?:\r?\n|$)/);
+
+  if (process.env.RESET_DATABASE_URL) {
+    const target = new URL(process.env.RESET_DATABASE_URL);
+    const testDatabase = new URL(process.env.DATABASE_URL!);
+    expect(target.hostname).toBe("127.0.0.1");
+    expect(target.host).toBe(testDatabase.host);
+    expect(target.pathname).toBe(testDatabase.pathname);
+    expect(target.pathname).toMatch(/^\/akilli_bakkal_acceptance_test_[a-f0-9]{12}$/);
+    const reset = (flags: string[], environment = process.env) => promisify(execFile)(process.execPath,
+      ["--import", "tsx", "scripts/production-data-reset.ts", `--store=${storeId}`, ...flags], { env: environment });
+    const categoryToReset = await prisma.category.create({ data: { storeId, name: "Test-only category" } });
+    await prisma.product.update({ where: { id: other.product.id }, data: { categoryId: categoryToReset.id } });
+    await expect(reset(["--dry-run"])).rejects.toThrow("Out-of-scope reference: Product -> Category");
+    const otherBeforeReset = await prisma.product.update({ where: { id: other.product.id }, data: { categoryId: null } });
+    const device = await prisma.posDevice.create({ data: { storeId, name: "Offline fixture" } });
+    const credential = await prisma.offlineCredential.create({ data: {
+      storeId, deviceId: device.id, userId: data.owner.id,
+      credentialId: randomUUID(), publicKey: Buffer.from("fixture-only"), signingKey: "fixture-only",
+      authVersion: data.owner.authVersion, expiresAt: new Date(Date.now() + 60_000),
+    } });
+    const { stdout } = await reset(["--dry-run"]);
+    const plan = JSON.parse(stdout);
+    expect(plan.counts).toMatchObject({ Sale: 2, SaleReturn: 1, Purchase: 1, Expense: 1 });
+    await expect(reset(["--apply", "--confirm=incorrect"])).rejects.toThrow("Confirmation mismatch");
+    await expect(reset(["--apply", `--confirm=${plan.confirm}`], {
+      ...process.env, BACKUP_ENCRYPTION_KEY: "invalid-test-key",
+    })).rejects.toThrow("BACKUP_KEY_REQUIRED");
+    expect(await prisma.sale.count({ where: { storeId } })).toBe(2);
+    const preservedAccounts = await prisma.chartOfAccount.findMany({ where: { storeId }, orderBy: { id: "asc" } });
+    const { stdout: applied } = await reset(["--apply", `--confirm=${plan.confirm}`]);
+    const result = JSON.parse(applied);
+    expect(result.verifiedBackup).toBeTruthy();
+    expect(Object.values(result.remaining).every(value => value === 0)).toBe(true);
+    expect(await prisma.chartOfAccount.findMany({ where: { storeId }, orderBy: { id: "asc" } })).toEqual(preservedAccounts);
+    expect(await prisma.expenseCategory.findUnique({ where: { id: category.id } })).toEqual(category);
+    expect(await prisma.store.findUnique({ where: { id: storeId } })).toMatchObject({ accountingStatus: "ACTIVE" });
+    expect(await prisma.product.findUnique({ where: { id: other.product.id } })).toEqual(otherBeforeReset);
+    expect(await prisma.user.findUnique({ where: { id: other.owner.id } })).toEqual(other.owner);
+    const owner = await prisma.user.findUniqueOrThrow({ where: { id: data.owner.id } });
+    expect(owner).toMatchObject({ role: "OWNER", authVersion: data.owner.authVersion + 1 });
+    expect(await prisma.cashSession.findUnique({ where: { id: till.id } })).toBeNull();
+    expect(await prisma.posDevice.findUnique({ where: { id: device.id } })).toEqual(device);
+    expect(await prisma.offlineCredential.findUnique({ where: { id: credential.id } })).toBeNull();
+    const zero = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+    for (const balance of [zero.stock.actual, zero.customers.actual, zero.suppliers.actual, zero.cash, zero.bank, zero.pos]) {
+      expect(balance.toFixed(2)).toBe("0.00");
+    }
+    // Reauthentication must not allow the old cash-session identifier to be replayed.
+    const newProduct = await prisma.product.create({ data: {
+      storeId, name: "Recreated product", salePrice: "12.50", vatRate: "20",
+    } });
+    await openTill(owner, "0.00");
+    const oldOperation = randomUUID();
+    const request = () => new Request("http://localhost/api/offline/sales", {
+      method: "POST",
+      body: JSON.stringify({
+        idempotencyKey: oldOperation, storeId, userId: owner.id, deviceId: device.id, cashSessionId: till.id,
+        payload: {
+          items: [{ productId: newProduct.id, quantity: 1 }], paymentMethod: "CASH",
+          discountInput: "0", cashReceivedInput: "12.50",
+          financialSnapshot: { subtotal: "12.50", discountTotal: "0", total: "12.50",
+            products: [{ productId: newProduct.id, unitPrice: "12.50", vatRate: "20" }] },
+        },
+      }),
+    });
+    signIn(data.owner);
+    expect((await postOfflineSale(request())).status).toBe(401);
+    signIn(owner);
+    const replay = await postOfflineSale(request());
+    expect(replay.status).toBe(409);
+    expect(await replay.json()).toMatchObject({ code: "OFFLINE_CASH_SESSION_CONFLICT" });
+    expect(await prisma.sale.count({ where: { storeId } })).toBe(0);
+  }
+}, 120_000);
 
 it("PostgreSQL campaign management scopes draft, edit and activation to the authorized store", async () => {
   const { owner, product, store } = await createFixture();
