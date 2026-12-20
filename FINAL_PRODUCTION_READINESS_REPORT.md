@@ -1,5 +1,9 @@
 # Akıllı Bakkal — Ultimate Master Completion
 
+## Cari pozisyon mimarisi
+
+Belgeye dayalı avans, fazla ödeme/tahsilat, iade ve negatif devir pozisyonları için [mimari, fişler ve geçiş prosedürü](ACCOUNTING_ARCHITECTURE_REPORT.md). Tarihsel bakiyeler otomatik sınıflandırılmadı. Üretim onayı verilmedi.
+
 ## Son dört engel — üretim onayı yok
 
 [PASS/FAIL/BLOCKED tablosu ve ölçümler](FINAL_FOUR_BLOCKERS_REPORT.md). Kısmi iade tekrarına karşı sürüm koruması eklendi. Sipariş avansları, tam sunucu matrisi ve birleşik offline yük kabulü kapanmadı.
