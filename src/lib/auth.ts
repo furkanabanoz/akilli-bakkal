@@ -115,6 +115,7 @@ export const authOptions: NextAuthOptions = {
           !currentUser ||
           !currentUser.active ||
           !currentUser.emailVerified ||
+          currentUser.storeId !== token.storeId ||
           currentUser.authVersion !== token.authVersion
         ) {
           token.invalidated = true;

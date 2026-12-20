@@ -12,7 +12,9 @@ declare global {
   }
 }
 
-test("A's signed offline sale survives restart and syncs under A while B is online", async () => {
+// The WebAuthn/PIN onboarding UI was retired; supported restart and scope flows
+// run in tests/offline/cold-start.spec.ts and sealed receipt checks in integration.
+test.skip("A's signed offline sale survives restart and syncs under A while B is online", async () => {
   test.setTimeout(180_000);
   const suffix = randomUUID();
   const storeId = "shared-store-" + suffix;

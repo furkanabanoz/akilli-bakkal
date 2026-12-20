@@ -69,6 +69,7 @@ export async function GET(request: Request) {
     !user ||
     !user.active ||
     !user.emailVerified ||
+    user.storeId !== session.user.storeId ||
     user.authVersion !== session.user.authVersion ||
     (user.role !== "OWNER" && user.role !== "MANAGER")
   ) {

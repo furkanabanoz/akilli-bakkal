@@ -41,6 +41,7 @@ export const requireUser = cache(async function requireUser() {
     !user.active ||
     !user.emailVerified ||
     !user.storeId ||
+    user.storeId !== session.user.storeId ||
     user.authVersion !== session.user.authVersion
   ) {
     redirect("/login");

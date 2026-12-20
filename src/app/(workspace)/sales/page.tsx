@@ -19,13 +19,20 @@ export default async function SalesPage() {
       storeId: user.storeId,
       active: true,
     },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      salePrice: true,
+      unit: true,
+      vatRate: true,
       inventory: {
         select: {
           quantity: true,
+          storeId: true,
         },
       },
       barcodes: {
+        where: { storeId: user.storeId },
         select: {
           barcode: true,
           package: true,
@@ -37,6 +44,7 @@ export default async function SalesPage() {
       category: {
         select: {
           name: true,
+            storeId: true,
         },
       },
     },
@@ -51,11 +59,11 @@ export default async function SalesPage() {
     id: product.id,
     name: product.name,
     price: Number(product.salePrice),
-    stock: Number(product.inventory?.quantity ?? 0),
+    stock: Number(product.inventory?.storeId === user.storeId ? product.inventory.quantity : 0),
     barcode: barcodeData.barcodes[0] ?? "",
     allBarcodes: barcodeData.barcodes,
     packageBarcodes: barcodeData.packageBarcodes,
-    category: product.category?.name ?? "Kategorisiz",
+    category: product.category?.storeId === user.storeId ? product.category.name : "Kategorisiz",
     unit: product.unit,
     vatRate: Number(product.vatRate),
     };
