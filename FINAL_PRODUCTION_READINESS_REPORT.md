@@ -1,5 +1,9 @@
 # Akıllı Bakkal — Ultimate Master Completion
 
+## Production Blocker Resolution — üretim onayı yok
+
+Mağaza bazlı dönem kapanışı ve hareketli pozitif cari devir düzeltmesi izole PostgreSQL'de doğrulandı. Negatif devir/avans ve bütün sunucu işlemlerinin kombinasyon matrisi açık. [Kanıtlar, ölçümler ve kalan işler](PRODUCTION_BLOCKER_REPORT.md).
+
 ## Final Release v1.0 — üretim onayı yok
 
 [Ekran bazında durum ve BLOCKER–LOW sınıflandırması](FINAL_RELEASE_REPORT.md). Mevcut, ticari hareketi olmayan devrin aktivasyon sonrası fark fişiyle düzeltilmesi destekleniyor. Negatif devir/avans, genel dönem kilidi ve normal hareket görmüş cari devrinin düzeltmesi hâlâ açık. İstatistikler yerel action yüküne aittir; on bağımsız kasa kabulü veya fiziksel/bulut onayı verilmedi.

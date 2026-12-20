@@ -24,11 +24,11 @@ Kaynak envanteridir. OWNER/MANAGER/CASHIER, oturumsuz, mağaza dışı, geçersi
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Server Action işlemleri (66)
+## Server Action işlemleri (67)
 
 | Kaynak | İşlemler |
 |---|---|
-| [src/app/(workspace)/accounting/actions.ts](<src/app/(workspace)/accounting/actions.ts>) | `initializeAccounting`, `beginAccountingTransition`, `valueOpeningStock`, `reconcileOpeningBalance`, `activateAccounting`, `reconcileFinancialBalance`, `reverseOpeningBalance`, `cancelAccountingTransition`, `undoOpeningStock` |
+| [src/app/(workspace)/accounting/actions.ts](<src/app/(workspace)/accounting/actions.ts>) | `initializeAccounting`, `closeAccountingPeriod`, `beginAccountingTransition`, `valueOpeningStock`, `reconcileOpeningBalance`, `activateAccounting`, `reconcileFinancialBalance`, `reverseOpeningBalance`, `cancelAccountingTransition`, `undoOpeningStock` |
 | [src/app/(workspace)/accounting/party-opening-actions.ts](<src/app/(workspace)/accounting/party-opening-actions.ts>) | `submitPartyOpening` |
 | [src/app/(workspace)/cash/actions.ts](<src/app/(workspace)/cash/actions.ts>) | `openCashSession`, `closeCashSession`, `createExpenseCategory`, `updateExpenseCategory`, `archiveExpenseCategory`, `restoreExpenseCategory`, `recordExpense`, `recordCashAdjustment` |
 | [src/app/(workspace)/cash/plan/actions.ts](<src/app/(workspace)/cash/plan/actions.ts>) | `savePlan` |
