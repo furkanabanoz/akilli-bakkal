@@ -106,6 +106,67 @@ type TestUser = {
   authVersion: number;
 };
 
+it("PostgreSQL rejects unauthorized calls across the authenticated Server Action inventory without business writes", async () => {
+  const data = await createFixture();
+  const other = await createFixture();
+  const storeId = data.store.id;
+  const modules = import.meta.glob<Record<string, (...args: unknown[]) => Promise<unknown>>>(
+    "../../src/app/**/{actions,*-action,*-actions}.ts",
+  );
+  const manifest = await readFile(join(process.cwd(), "RELEASE_ACCESS_INVENTORY.md"), "utf8");
+  const entries = [...manifest.matchAll(/^\| \[(src\/app\/\(workspace\)\/[^\r\n]+?\.ts)\]\(<[^>]+>\) \| (.+) \|$/gm)]
+    .filter(([, path]) => /(?:^|[-/])actions?\.ts$/.test(path))
+    .flatMap(([, path, names]) => [...names.matchAll(/`(\w+)`/g)].map(([, name]) => ({ path, name })));
+  expect(entries).toHaveLength(63);
+  const operations = await Promise.all(entries.map(async ({ path, name }) => {
+    const load = modules[`../../${path}`];
+    expect(load, path).toBeTypeOf("function");
+    const exports = await load();
+    expect(typeof exports[name], name).toBe("function");
+    return { name, invoke: exports[name] };
+  }));
+  const ownerOnly = new Set(["closeAccountingPeriod", "beginAccountingTransition", "valueOpeningStock",
+    "reconcileOpeningBalance", "activateAccounting", "reconcileFinancialBalance", "reverseOpeningBalance",
+    "cancelAccountingTransition", "undoOpeningStock", "submitPartyOpening", "createStaff", "updateStaff"]);
+  const shared = new Set(["completeSale", "openCashSession", "closeCashSession"]);
+  const readState = () => prisma.$queryRaw`
+    SELECT
+      (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM "Store" s WHERE s.id = ${storeId}) AS store,
+      (SELECT jsonb_agg(to_jsonb(i) ORDER BY i.id) FROM "Inventory" i WHERE i."storeId" = ${storeId}) AS inventory,
+      (SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM "Customer" c WHERE c."storeId" = ${storeId}) AS customers,
+      (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM "Supplier" s WHERE s."storeId" = ${storeId}) AS suppliers,
+      (SELECT count(*) FROM "JournalEntry" WHERE "storeId" = ${storeId}) AS journals,
+      (SELECT count(*) FROM "Sale" WHERE "storeId" = ${storeId}) AS sales,
+      (SELECT count(*) FROM "CashMovement" WHERE "storeId" = ${storeId}) AS cash,
+      (SELECT count(*) FROM "PartyPosition" WHERE "storeId" = ${storeId}) AS positions,
+      (SELECT count(*) FROM "AuditEvent" WHERE "storeId" = ${storeId}) AS audit
+  `;
+  const before = await readState();
+  let cases = 0;
+  for (const [label, expected, applicable] of [
+    ["anonymous", "/login", () => true],
+    ["revoked", "/login", () => true],
+    ["moved", "/login", () => true],
+    ["inactive", "/login", () => true],
+    ["cashier", "/", (name: string) => !shared.has(name)],
+    ["manager", "/", (name: string) => ownerOnly.has(name)],
+  ] as const) {
+    signIn(data.owner, label === "revoked" ? data.owner.authVersion + 1 : data.owner.authVersion);
+    if (label === "anonymous") authState.session = undefined;
+    if (label === "moved") signIn({ ...data.owner, storeId: other.store.id });
+    if (label === "inactive") await prisma.user.update({ where: { id: data.owner.id }, data: { active: false } });
+    if (label === "cashier") signIn(data.cashier);
+    if (label === "manager") signIn(data.manager);
+    for (const operation of operations.filter(entry => applicable(entry.name))) {
+      await expect(operation.invoke(), `${label}: ${operation.name}`).rejects.toMatchObject({ message: `NEXT_REDIRECT:${expected}` });
+      cases++;
+    }
+    if (label === "inactive") await prisma.user.update({ where: { id: data.owner.id }, data: { active: true } });
+    expect(await readState(), label).toEqual(before);
+  }
+  expect(cases).toBe(324);
+}, 120_000);
+
 type ReportDashboardTestProps = {
   from: string;
   to: string;

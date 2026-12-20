@@ -60,8 +60,6 @@ try {
   console.error("RATE LIMIT SQL ERROR:", {
     name: error instanceof Error ? error.name : "Unknown",
     code: (error as { code?: string }).code,
-    message: error instanceof Error ? error.message : String(error),
-    meta: (error as { meta?: unknown }).meta,
   });
 
   throw error;

@@ -70,7 +70,7 @@ export async function resetPassword(
 
     return { success: true };
   } catch (error) {
-    console.error("Şifre değiştirme hatası:", error);
+    console.error("Şifre değiştirme hatası.", { name: error instanceof Error ? error.name : "Unknown" });
 
     return {
       success: false,

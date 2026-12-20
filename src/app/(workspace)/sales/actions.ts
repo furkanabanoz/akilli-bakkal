@@ -1013,7 +1013,7 @@ export async function completeSale(
       }
     }
 
-    console.error("Satış kaydetme hatası:", error);
+    console.error("Satış kaydetme hatası.", { name: error instanceof Error ? error.name : "Unknown" });
 
     return {
       success: false,

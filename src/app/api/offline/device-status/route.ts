@@ -2,14 +2,16 @@ import { createPublicKey, verify } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { signAuthorizationValue } from "@/lib/offline/server-authorization";
+import { readBoundedJson } from "@/lib/bounded-json";
 
 export async function POST(request: Request) {
-  const raw = await request.text();
-  if (raw.length > 10_000) return new Response(null, { status: 413 });
+  const parsed = await readBoundedJson(request, 10_000);
+  if (!parsed.ok) return new Response(null, { status: parsed.status });
   let body: { deviceId: string; timestamp: number; nonce: string; signature: string };
   try {
-    body = JSON.parse(raw);
-    if (!/^[0-9a-f-]{36}$/i.test(body.deviceId) ||
+    body = parsed.value as typeof body;
+    if (!body || typeof body.deviceId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.deviceId) ||
       typeof body.signature !== "string" || body.signature.length > 200 ||
       typeof body.nonce !== "string" || body.nonce.length > 100 ||
       !Number.isSafeInteger(body.timestamp) || Math.abs(Date.now() - body.timestamp) > 60_000) {

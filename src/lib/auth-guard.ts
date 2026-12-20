@@ -8,11 +8,11 @@ import type { UserRole } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-export const requireUser = cache(async function requireUser() {
+export const getVerifiedUser = cache(async function getVerifiedUser() {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {
-    redirect("/login");
+    return null;
   }
 
   const user = await prisma.user.findUnique({
@@ -44,7 +44,7 @@ export const requireUser = cache(async function requireUser() {
     user.storeId !== session.user.storeId ||
     user.authVersion !== session.user.authVersion
   ) {
-    redirect("/login");
+    return null;
   }
 
   return {
@@ -57,6 +57,12 @@ export const requireUser = cache(async function requireUser() {
     authVersion: user.authVersion,
   };
 });
+
+export async function requireUser() {
+  const user = await getVerifiedUser();
+  if (!user) redirect("/login");
+  return user;
+}
 
 export async function requireRole(
   allowedRoles: UserRole[],

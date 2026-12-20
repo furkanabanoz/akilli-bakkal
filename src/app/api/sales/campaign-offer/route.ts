@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateCampaignOffer, signCampaignOffer } from "@/lib/campaign-offer";
 import type { CampaignRule } from "@/lib/campaign-rules";
+import { readBoundedJson } from "@/lib/bounded-json";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -10,7 +11,9 @@ export async function POST(request: Request) {
   const user = await prisma.user.findFirst({ where: { id: session.user.id, storeId: session.user.storeId,
     authVersion: session.user.authVersion, active: true, emailVerified: true }, select: { id: true, storeId: true } });
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const body = await request.json().catch(() => null);
+  const parsed = await readBoundedJson(request, 32_000);
+  if (!parsed.ok) return Response.json({ error: parsed.status === 413 ? "request_too_large" : "invalid" }, { status: parsed.status });
+  const body = parsed.value as { items?: unknown; discount?: unknown } | null;
   if (!body || !Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100 ||
       typeof body.discount !== "string" || !/^\d{1,10}(\.\d{1,2})?$/.test(body.discount)) return Response.json({ error: "invalid" }, { status: 400 });
   const items = body.items as { productId: unknown; quantity: unknown }[];

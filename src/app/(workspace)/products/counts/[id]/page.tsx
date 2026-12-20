@@ -10,9 +10,16 @@ export const dynamic = "force-dynamic";
 export default async function StockCountPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; error?: string }> }) {
   const user = await requireRole(["OWNER", "MANAGER"]);
   const [{ id }, search] = await Promise.all([params, searchParams]);
-  const count = await prisma.stockCount.findFirst({ where: { id, storeId: user.storeId }, include: { approvedBy: { select: { name: true } }, lines: { include: { product: { include: { barcodes: true, inventory: true } } }, orderBy: { product: { name: "asc" } } } } });
+  const count = await prisma.stockCount.findFirst({
+    where: { id, storeId: user.storeId },
+    include: { approvedBy: { select: { name: true } }, lines: {
+      where: { product: { storeId: user.storeId } },
+      include: { product: { include: { barcodes: { where: { storeId: user.storeId } }, inventory: { where: { storeId: user.storeId } } } } },
+      orderBy: { product: { name: "asc" } },
+    } },
+  });
   if (!count) notFound();
-  const q = (search.q || "").trim().toLocaleLowerCase("tr");
+  const q = typeof search.q === "string" ? search.q.trim().toLocaleLowerCase("tr") : "";
   const lines = count.lines.filter(line => !q || line.product.name.toLocaleLowerCase("tr").includes(q) || line.product.barcodes.some(barcode => barcode.barcode === q));
   const draft = count.status === "DRAFT";
   const action = changeCountAction.bind(null, count.id);

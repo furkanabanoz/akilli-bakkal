@@ -5,16 +5,18 @@ import { completeSale } from "@/app/(workspace)/sales/actions";
 import { openOfflineSale, verifySignedOfflineSale } from "@/lib/offline/server-authorization";
 import type { SealedOfflineSale } from "@/lib/offline/authorization-types";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { readBoundedJson } from "@/lib/bounded-json";
 
 export async function POST(request: Request) {
-  const raw = await request.text();
-  if (raw.length > 220_000) return NextResponse.json({ error: "request_too_large" }, { status: 413 });
+  const body = await readBoundedJson(request, 220_000);
+  if (!body.ok) return NextResponse.json({ error: body.status === 413 ? "request_too_large" : "invalid_signed_sale" }, { status: body.status });
   let sealed: SealedOfflineSale;
   let sale;
   let grant;
   try {
-    sealed = JSON.parse(raw);
-    if (!/^[0-9a-f-]{36}$/i.test(sealed.id)) throw new Error("INVALID_OPERATION_ID");
+    sealed = body.value as SealedOfflineSale;
+    if (!sealed || typeof sealed.id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sealed.id)) throw new Error("INVALID_OPERATION_ID");
     sale = openOfflineSale(sealed);
     grant = verifySignedOfflineSale(sale);
   } catch {

@@ -16,6 +16,6 @@ export function statementRange(search: URLSearchParams) {
 }
 
 export function statementCsvText(value: string) {
-  const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value;
+  const safe = /^[\s\u0000-\u001f]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value;
   return `"${safe.replaceAll('"', '""')}"`;
 }

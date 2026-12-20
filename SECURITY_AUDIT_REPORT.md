@@ -1,5 +1,9 @@
 # Güvenlik denetimi — 19 Aralık 2026
 
+## Master 02 — sunucu denetimi
+
+[Güncel bulgular, test matrisi ve açık kombinasyonlar](MASTER02_SECURITY_AUDIT_REPORT.md). Envanter kaynak kodundan doğrulanıyor; tam üretim güvenlik kabulü verilmedi.
+
 ## 20 Aralık — cari devir
 
 Yeni yazma akışı etkin ve doğrulanmış OWNER oturumuna, mağaza kapsamına ve PREPARING durumuna bağlıdır. PostgreSQL testinde MANAGER/CASHIER, mağaza dışı cari ve eski önizleme reddedildi; pasif hesapla toplu yazma atomik olarak geri alındı. Dosya boyutu, satır sınırı, izinli tür, ondalık biçim ve mükerrer satır sunucuda doğrulanıyor. Bu doğrulama önceki API/rol testlerini tamamlar, tüm girdi ve yetki kombinasyonlarının dinamik denetiminin yerini tutmaz.

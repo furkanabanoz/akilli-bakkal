@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { completeSale } from "@/app/(workspace)/sales/actions";
 import type { ScopedOfflineSaleRequest } from "@/lib/offline/sale-types";
+import { readBoundedJson } from "@/lib/bounded-json";
 
 export const dynamic = "force-dynamic";
 
@@ -42,16 +43,14 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: ScopedOfflineSaleRequest;
-
-  try {
-    body = await request.json();
-  } catch {
+  const parsed = await readBoundedJson(request, 220_000);
+  if (!parsed.ok) {
     return NextResponse.json(
-      { success: false, error: "invalid_json" },
-      { status: 400 },
+      { success: false, error: parsed.status === 413 ? "request_too_large" : "invalid_json" },
+      { status: parsed.status },
     );
   }
+  const body = parsed.value as ScopedOfflineSaleRequest;
 
   if (
     !body ||

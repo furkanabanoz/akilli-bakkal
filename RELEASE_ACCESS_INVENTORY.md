@@ -1,36 +1,14 @@
-# v1.0 erişim envanteri
+# Sunucu erişim envanteri
 
-Kaynak envanteridir. OWNER/MANAGER/CASHIER, oturumsuz, mağaza dışı, geçersiz girdi, tekrar ve eşzamanlılık kombinasyonlarının tamamı işlem başına doğrulanmadı. Seçili doğrulanmış senaryolar için [güvenlik raporuna](SECURITY_AUDIT_REPORT.md) bakın.
+TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## HTTP işleyicileri (19)
-
-| Kaynak | İşlemler |
-|---|---|
-| [src/app/(workspace)/accounting/books/route.ts](<src/app/(workspace)/accounting/books/route.ts>) | `GET` |
-| [src/app/(workspace)/accounting/trial-balance/route.ts](<src/app/(workspace)/accounting/trial-balance/route.ts>) | `GET` |
-| [src/app/(workspace)/customers/[id]/statement/route.ts](<src/app/(workspace)/customers/[id]/statement/route.ts>) | `GET` |
-| [src/app/(workspace)/products/counts/[id]/export/route.ts](<src/app/(workspace)/products/counts/[id]/export/route.ts>) | `GET` |
-| [src/app/(workspace)/reports/export/route.ts](<src/app/(workspace)/reports/export/route.ts>) | `GET` |
-| [src/app/(workspace)/suppliers/[id]/statement/route.ts](<src/app/(workspace)/suppliers/[id]/statement/route.ts>) | `GET` |
-| [src/app/api/auth/[...nextauth]/route.ts](<src/app/api/auth/[...nextauth]/route.ts>) | `GET`, `POST` (NextAuth handler takma adları) |
-| [src/app/api/barkodoku/search/route.ts](<src/app/api/barkodoku/search/route.ts>) | `GET` |
-| [src/app/api/customers/search/route.ts](<src/app/api/customers/search/route.ts>) | `GET` |
-| [src/app/api/nekaca/search/route.ts](<src/app/api/nekaca/search/route.ts>) | `GET` |
-| [src/app/api/offline/catalog/route.ts](<src/app/api/offline/catalog/route.ts>) | `GET` |
-| [src/app/api/offline/device-status/route.ts](<src/app/api/offline/device-status/route.ts>) | `POST` |
-| [src/app/api/offline/sales/route.ts](<src/app/api/offline/sales/route.ts>) | `POST` |
-| [src/app/api/offline/sealed-sales/route.ts](<src/app/api/offline/sealed-sales/route.ts>) | `POST` |
-| [src/app/api/pos-health/route.ts](<src/app/api/pos-health/route.ts>) | `GET` |
-| [src/app/api/products/search/route.ts](<src/app/api/products/search/route.ts>) | `GET` |
-| [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET` |
-| [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
-
-## Server Action işlemleri (67)
+## Server Actions (68)
 
 | Kaynak | İşlemler |
 |---|---|
 | [src/app/(workspace)/accounting/actions.ts](<src/app/(workspace)/accounting/actions.ts>) | `initializeAccounting`, `closeAccountingPeriod`, `beginAccountingTransition`, `valueOpeningStock`, `reconcileOpeningBalance`, `activateAccounting`, `reconcileFinancialBalance`, `reverseOpeningBalance`, `cancelAccountingTransition`, `undoOpeningStock` |
 | [src/app/(workspace)/accounting/party-opening-actions.ts](<src/app/(workspace)/accounting/party-opening-actions.ts>) | `submitPartyOpening` |
+| [src/app/(workspace)/accounting/position-action.ts](<src/app/(workspace)/accounting/position-action.ts>) | `submitPosition` |
 | [src/app/(workspace)/cash/actions.ts](<src/app/(workspace)/cash/actions.ts>) | `openCashSession`, `closeCashSession`, `createExpenseCategory`, `updateExpenseCategory`, `archiveExpenseCategory`, `restoreExpenseCategory`, `recordExpense`, `recordCashAdjustment` |
 | [src/app/(workspace)/cash/plan/actions.ts](<src/app/(workspace)/cash/plan/actions.ts>) | `savePlan` |
 | [src/app/(workspace)/categories/actions.ts](<src/app/(workspace)/categories/actions.ts>) | `createCategory`, `updateCategory`, `deleteCategory` |
@@ -55,3 +33,72 @@ Kaynak envanteridir. OWNER/MANAGER/CASHIER, oturumsuz, mağaza dışı, geçersi
 | [src/app/forgot-password/actions.ts](<src/app/forgot-password/actions.ts>) | `requestPasswordReset` |
 | [src/app/register/actions.ts](<src/app/register/actions.ts>) | `registerStore`, `resendVerificationEmail`, `verifyEmail` |
 | [src/app/reset-password/actions.ts](<src/app/reset-password/actions.ts>) | `resetPassword` |
+
+## HTTP işleyicileri (19 yöntem, 18 rota)
+
+| Kaynak | Yöntem |
+|---|---|
+| [src/app/(workspace)/accounting/books/route.ts](<src/app/(workspace)/accounting/books/route.ts>) | `GET` |
+| [src/app/(workspace)/accounting/trial-balance/route.ts](<src/app/(workspace)/accounting/trial-balance/route.ts>) | `GET` |
+| [src/app/(workspace)/customers/[id]/statement/route.ts](<src/app/(workspace)/customers/[id]/statement/route.ts>) | `GET` |
+| [src/app/(workspace)/products/counts/[id]/export/route.ts](<src/app/(workspace)/products/counts/[id]/export/route.ts>) | `GET` |
+| [src/app/(workspace)/reports/export/route.ts](<src/app/(workspace)/reports/export/route.ts>) | `GET` |
+| [src/app/(workspace)/suppliers/[id]/statement/route.ts](<src/app/(workspace)/suppliers/[id]/statement/route.ts>) | `GET` |
+| [src/app/api/auth/[...nextauth]/route.ts](<src/app/api/auth/[...nextauth]/route.ts>) | `GET`, `POST` |
+| [src/app/api/barkodoku/search/route.ts](<src/app/api/barkodoku/search/route.ts>) | `GET` |
+| [src/app/api/customers/search/route.ts](<src/app/api/customers/search/route.ts>) | `GET` |
+| [src/app/api/nekaca/search/route.ts](<src/app/api/nekaca/search/route.ts>) | `GET` |
+| [src/app/api/offline/catalog/route.ts](<src/app/api/offline/catalog/route.ts>) | `GET` |
+| [src/app/api/offline/device-status/route.ts](<src/app/api/offline/device-status/route.ts>) | `POST` |
+| [src/app/api/offline/sales/route.ts](<src/app/api/offline/sales/route.ts>) | `POST` |
+| [src/app/api/offline/sealed-sales/route.ts](<src/app/api/offline/sealed-sales/route.ts>) | `POST` |
+| [src/app/api/pos-health/route.ts](<src/app/api/pos-health/route.ts>) | `GET` |
+| [src/app/api/products/search/route.ts](<src/app/api/products/search/route.ts>) | `GET` |
+| [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET` |
+| [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
+
+## Sunucu sayfaları (39, ayrı okuma yüzeyi)
+
+- [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
+- [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
+- [src/app/(workspace)/cash/page.tsx](<src/app/(workspace)/cash/page.tsx>)
+- [src/app/(workspace)/cash/plan/page.tsx](<src/app/(workspace)/cash/plan/page.tsx>)
+- [src/app/(workspace)/categories/page.tsx](<src/app/(workspace)/categories/page.tsx>)
+- [src/app/(workspace)/customers/[id]/page.tsx](<src/app/(workspace)/customers/[id]/page.tsx>)
+- [src/app/(workspace)/customers/page.tsx](<src/app/(workspace)/customers/page.tsx>)
+- [src/app/(workspace)/insights/page.tsx](<src/app/(workspace)/insights/page.tsx>)
+- [src/app/(workspace)/offline-setup/page.tsx](<src/app/(workspace)/offline-setup/page.tsx>)
+- [src/app/(workspace)/page.tsx](<src/app/(workspace)/page.tsx>)
+- [src/app/(workspace)/pos-devices/history/page.tsx](<src/app/(workspace)/pos-devices/history/page.tsx>)
+- [src/app/(workspace)/pos-devices/page.tsx](<src/app/(workspace)/pos-devices/page.tsx>)
+- [src/app/(workspace)/products/[id]/edit/page.tsx](<src/app/(workspace)/products/[id]/edit/page.tsx>)
+- [src/app/(workspace)/products/[id]/packages/page.tsx](<src/app/(workspace)/products/[id]/packages/page.tsx>)
+- [src/app/(workspace)/products/[id]/page.tsx](<src/app/(workspace)/products/[id]/page.tsx>)
+- [src/app/(workspace)/products/[id]/stock/page.tsx](<src/app/(workspace)/products/[id]/stock/page.tsx>)
+- [src/app/(workspace)/products/[id]/supplier-prices/page.tsx](<src/app/(workspace)/products/[id]/supplier-prices/page.tsx>)
+- [src/app/(workspace)/products/analysis/page.tsx](<src/app/(workspace)/products/analysis/page.tsx>)
+- [src/app/(workspace)/products/campaigns/page.tsx](<src/app/(workspace)/products/campaigns/page.tsx>)
+- [src/app/(workspace)/products/counts/[id]/page.tsx](<src/app/(workspace)/products/counts/[id]/page.tsx>)
+- [src/app/(workspace)/products/counts/page.tsx](<src/app/(workspace)/products/counts/page.tsx>)
+- [src/app/(workspace)/products/import/page.tsx](<src/app/(workspace)/products/import/page.tsx>)
+- [src/app/(workspace)/products/labels/page.tsx](<src/app/(workspace)/products/labels/page.tsx>)
+- [src/app/(workspace)/products/new/page.tsx](<src/app/(workspace)/products/new/page.tsx>)
+- [src/app/(workspace)/products/page.tsx](<src/app/(workspace)/products/page.tsx>)
+- [src/app/(workspace)/products/pricing/page.tsx](<src/app/(workspace)/products/pricing/page.tsx>)
+- [src/app/(workspace)/purchases/orders/page.tsx](<src/app/(workspace)/purchases/orders/page.tsx>)
+- [src/app/(workspace)/purchases/page.tsx](<src/app/(workspace)/purchases/page.tsx>)
+- [src/app/(workspace)/reports/page.tsx](<src/app/(workspace)/reports/page.tsx>)
+- [src/app/(workspace)/sales/history/[id]/page.tsx](<src/app/(workspace)/sales/history/[id]/page.tsx>)
+- [src/app/(workspace)/sales/history/page.tsx](<src/app/(workspace)/sales/history/page.tsx>)
+- [src/app/(workspace)/sales/page.tsx](<src/app/(workspace)/sales/page.tsx>)
+- [src/app/(workspace)/staff/page.tsx](<src/app/(workspace)/staff/page.tsx>)
+- [src/app/(workspace)/suppliers/[id]/page.tsx](<src/app/(workspace)/suppliers/[id]/page.tsx>)
+- [src/app/(workspace)/suppliers/page.tsx](<src/app/(workspace)/suppliers/page.tsx>)
+- [src/app/login/page.tsx](<src/app/login/page.tsx>)
+- [src/app/pos-offline/page.tsx](<src/app/pos-offline/page.tsx>)
+- [src/app/register/page.tsx](<src/app/register/page.tsx>)
+- [src/app/verify-email/page.tsx](<src/app/verify-email/page.tsx>)
+
+## Dosya ve yönetim sınırı
+
+CSV içe aktarma ve şablon indirme istemcide ayrıştırılır; yazma `importProducts` ile yapılır. Ekstre, mizan, defter, sayım ve rapor CSV çıkışları HTTP listesindedir. [Reset](scripts/production-data-reset.ts), [şifreli yedek](scripts/backup-database.ts), [restore doğrulaması](scripts/verify-backup-restore.ts) ve [saklama](scripts/backup-retention.ts) operatör komutlarıdır, HTTP üzerinden çağrılmaz. NextAuth giriş, çıkış, oturum ve CSRF alt işlemleri aynı dinamik GET/POST işleyicisindedir.

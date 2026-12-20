@@ -88,7 +88,7 @@ type CustomerOption = {
 type BarkodOkuItem = {
   barcode: string;
   text?: string;
-  prices?: unknown[];
+  priceCount?: number;
 };
 
 type NekacaSearchItem = {
@@ -2250,8 +2250,8 @@ if (items.length === 0) {
                   Barkod: {item.barcode}
                 </p>
                 <p className="mt-1 text-xs text-gray-500">
-                  {item.prices?.length
-                    ? `${item.prices.length} fiyat kaydı bulundu.`
+                  {item.priceCount
+                    ? `${item.priceCount} fiyat kaydı bulundu.`
                     : "Henüz fiyat bilgisi bulunmuyor."}
                 </p>
               </div>

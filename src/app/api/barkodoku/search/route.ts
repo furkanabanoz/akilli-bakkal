@@ -1,9 +1,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { getVerifiedUser } from "@/lib/auth-guard";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
+  const user = await getVerifiedUser();
+  if (!user) return NextResponse.json({ error: "Oturum gerekli." }, { status: 401 });
   try {
     const barcode = request.nextUrl.searchParams
       .get("barcode")
@@ -15,6 +19,11 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    const limit = await consumeRateLimit("barkodoku", user.storeId, 60, 60_000);
+    if (!limit.allowed) return NextResponse.json({ error: "Arama sınırı aşıldı." }, {
+      status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) },
+    });
 
     const userKey = process.env.BARKODOKU_USER_KEY;
     const apiKey = process.env.BARKODOKU_API_KEY;
@@ -41,6 +50,8 @@ export async function GET(request: NextRequest) {
           apiKey,
         }),
         cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(6000),
       }
     );
 
@@ -62,7 +73,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (!authResponse.ok || !authData.token) {
+    if (!authResponse.ok || typeof authData?.token !== "string" || !authData.token || authData.token.length > 8192) {
       console.error(
         "BarkodOku kimlik doğrulama başarısız:",
         authResponse.status
@@ -85,6 +96,8 @@ export async function GET(request: NextRequest) {
         },
         body: JSON.stringify({ barcode }),
         cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(6000),
       }
     );
 
@@ -118,14 +131,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
-   console.log("BARKOD RAW DATA:", JSON.stringify(data, null, 2));
-console.log("BARKOD STATUS:", barcodeResponse.status);
-console.log("BARKOD CONTENT TYPE:", barcodeResponse.headers.get("content-type"));
-    return NextResponse.json(data);
+    const items = Array.isArray(data) ? data.slice(0, 20).flatMap(item =>
+      item && typeof item === "object" && item.barcode === barcode ? [{
+        barcode,
+        text: typeof item.text === "string" ? item.text.slice(0, 250) : undefined,
+        priceCount: Array.isArray(item.prices) ? item.prices.length : 0,
+      }] : []) : [];
+    return NextResponse.json(items, { headers: { "Cache-Control": "private, no-store" } });
 
-  } catch (error) {
-    console.error("BARKODOKU ERROR:", error);
-
+  } catch {
     return NextResponse.json(
       { error: "BarkodOku bağlantı hatası." },
       { status: 500 }

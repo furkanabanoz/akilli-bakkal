@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
+import { encode } from "next-auth/jwt";
 
 test("workspace route permissions and catalog scope follow the signed-in role and store", async ({ browser, baseURL }) => {
   test.setTimeout(240_000);
@@ -10,6 +11,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
   const foreign = randomUUID();
   const password = randomUUID();
   const roles = ["OWNER", "MANAGER", "CASHIER"] as const;
+  const denied = new Map<string, number>();
   await db.connect();
   try {
     const passwordHash = await hash(password, 10);
@@ -30,6 +32,8 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         await db.query('INSERT INTO "Sale" (id,"storeId","userId","paymentMethod",total,subtotal) VALUES ($1,$1,$2,\'CASH\',1,1)',
           [store, email]);
         await db.query('INSERT INTO "StockCount" (id,"storeId","createdById",title,"updatedAt") VALUES ($1,$1,$2,$1,NOW())', [store, email]);
+        await db.query(`INSERT INTO "StockCountLine" (id,"stockCountId","productId","expectedQuantity","updatedAt")
+          VALUES ($1,$1,$1,1,NOW()), ($2,$1,$2,1,NOW())`, [store, foreign]);
       }
       const context = await browser.newContext({ baseURL });
       try {
@@ -37,6 +41,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         const exports = ["/accounting/books", "/accounting/trial-balance",
           `/customers/${store}/statement`, `/suppliers/${store}/statement`, `/products/counts/${store}/export`];
         const requests = [
+          ["/api/barkodoku/search", "GET"],
           ["/api/offline/catalog", "GET"],
           ["/api/customers/search?q=xx", "GET"],
           ["/api/products/search?q=xx", "GET"],
@@ -45,25 +50,26 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           ["/api/offline/sales", "POST"],
           [`/reports/export?${range}`, "GET"],
         ] as const;
-        const assertSessionDenied = async () => {
+        const assertSessionDenied = async (label: string) => {
           for (const [url, method] of requests) {
             const response = await context.request.fetch(url, { method, ...(method === "POST" ? { data: {} } : {}) });
             expect(response.status(), url).toBe(401);
+            denied.set(label, (denied.get(label) ?? 0) + 1);
           }
           for (const path of exports) {
             const response = await context.request.get(`${path}?${range}`, { maxRedirects: 0 });
             expect(response.status(), path).toBe(307);
             expect(response.headers().location).toBe("/login");
+            denied.set(label, (denied.get(label) ?? 0) + 1);
           }
         };
         if (role === "OWNER") {
-          await assertSessionDenied();
+          await assertSessionDenied("anonymous");
           for (const path of ["/api/offline/device-status", "/api/offline/sealed-sales"]) {
             expect((await context.request.post(path, { data: {} })).status(), path).toBe(400);
           }
-          for (const path of ["/api/barkodoku/search", "/api/nekaca/search"]) {
-            expect((await context.request.get(path)).status(), path).toBe(400);
-          }
+          expect((await context.request.get("/api/nekaca/search")).status()).toBe(400);
+          expect((await context.request.get("/api/nekaca/search?q=" + "a".repeat(121))).status()).toBe(400);
           expect((await context.request.get("/api/pos-health")).status()).toBe(204);
           expect((await context.request.get("/api/auth/session")).ok()).toBe(true);
         }
@@ -73,6 +79,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         await page.getByLabel("Parola").fill(password);
         await page.getByRole("button", { name: "Giriş yap" }).click();
         await expect(page).toHaveURL(/\/$/);
+        const signedInCookies = await context.cookies();
         const ownerOnly = ["/staff", "/accounting/backups"];
         const managerRoutes = ["/accounting", "/reports", "/cash/plan", "/insights", "/categories", "/customers",
           `/customers/${store}`, "/suppliers", `/suppliers/${store}`, "/purchases", "/purchases/orders",
@@ -105,10 +112,19 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         expect(payload.products.map((product: { id: string }) => product.id)).toEqual([store]);
         const search = (value: string) => context.request.get(`/api/products/search?by=barcode&q=${value}`);
         expect((await context.request.get("/api/pos-health")).status()).toBe(204);
+        expect((await context.request.get("/api/barkodoku/search")).status()).toBe(400);
         expect((await context.request.get("/api/customers/search?q=xx")).status()).toBe(200);
         expect((await context.request.get("/api/purchases/products/search?q=xx")).status()).toBe(role === "CASHIER" ? 401 : 200);
         expect((await context.request.post("/api/sales/campaign-offer", { data: {} })).status()).toBe(400);
         expect((await context.request.post("/api/offline/sales", { data: {} })).status()).toBe(400);
+        if (role === "OWNER") {
+          for (const [path, size] of [
+            ["/api/sales/campaign-offer", 32_000], ["/api/offline/sales", 220_000],
+            ["/api/offline/sealed-sales", 220_000], ["/api/offline/device-status", 10_000],
+          ] as const) {
+            expect((await context.request.post(path, { data: { padding: "a".repeat(size) } })).status(), path).toBe(413);
+          }
+        }
         expect((await context.request.get(`/reports/export?${range}`)).status()).toBe(role === "CASHIER" ? 401 : 200);
         for (const path of exports) {
           const response = await context.request.get(`${path}?${range}`, { maxRedirects: 0 });
@@ -118,6 +134,18 @@ test("workspace route permissions and catalog scope follow the signed-in role an
             expect(response.ok(), path).toBe(true);
           }
         }
+        if (role === "OWNER") {
+          await db.query('UPDATE "StockCount" SET title=$2 WHERE id=$1', [store, "  =1+1"]);
+          const csv = await context.request.get(`/products/counts/${store}/export`);
+          expect(csv.status()).toBe(200);
+          const csvText = await csv.text();
+          expect(csvText).toContain(`"'  =1+1"`);
+          expect(csvText).not.toContain(foreign);
+          await page.goto(`/products/counts/${store}`);
+          await expect(page.getByRole("region", { name: "Stok sayımı kalemleri" })).not.toContainText(foreign);
+        }
+        expect((await context.request.get(`/customers/${foreign}/statement?${range}`, { maxRedirects: 0 })).status()).toBe(role === "CASHIER" ? 307 : 404);
+        expect((await context.request.get(`/suppliers/${foreign}/statement?${range}`, { maxRedirects: 0 })).status()).toBe(role === "CASHIER" ? 307 : 404);
         if (role === "CASHIER") {
           expect((await search(store)).status()).toBe(403);
         } else {
@@ -126,12 +154,58 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           expect(await own.json()).toMatchObject({ products: [{ id: store }] });
           expect(await (await search(foreign)).json()).toEqual({ products: [] });
         }
-        await db.query('UPDATE "User" SET "authVersion"="authVersion"+1 WHERE id=$1', [email]);
-        await assertSessionDenied();
+        const financialState = () => db.query(`
+          SELECT
+            (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM "Sale" s WHERE s."storeId" IN ($1,$2)) AS sales,
+            (SELECT jsonb_agg(to_jsonb(e) ORDER BY e.id) FROM "JournalEntry" e WHERE e."storeId" IN ($1,$2)) AS journals,
+            (SELECT jsonb_agg(to_jsonb(m) ORDER BY m.id) FROM "CashMovement" m WHERE m."storeId" IN ($1,$2)) AS cash,
+            (SELECT jsonb_agg(to_jsonb(i) ORDER BY i.id) FROM "Inventory" i WHERE i."storeId" IN ($1,$2)) AS inventory,
+            (SELECT jsonb_agg(c.balance ORDER BY c.id) FROM "Customer" c WHERE c."storeId" IN ($1,$2)) AS customers,
+            (SELECT jsonb_agg(s.balance ORDER BY s.id) FROM "Supplier" s WHERE s."storeId" IN ($1,$2)) AS suppliers
+        `, [store, foreign]).then(result => result.rows);
+        const before = await financialState();
+        const restoreCookies = async () => { await context.clearCookies(); await context.addCookies(signedInCookies); };
+        if (role === "OWNER") {
+          await page.goto("/accounting");
+          const button = page.getByRole("button", { name: "Açılış hazırlığını başlat" });
+          const form = page.locator("form").filter({ has: button });
+          await form.getByRole("checkbox").check();
+          await db.query('UPDATE "User" SET "authVersion"="authVersion"+1 WHERE id=$1', [email]);
+          const post = page.waitForRequest(request => request.method() === "POST" && new URL(request.url()).pathname === "/accounting");
+          await button.click();
+          await post;
+          await expect(page).toHaveURL(/\/login$/);
+          expect((await db.query('SELECT "accountingStatus" FROM "Store" WHERE id=$1', [store])).rows)
+            .toEqual([{ accountingStatus: "LEGACY" }]);
+          await db.query('UPDATE "User" SET "authVersion"="authVersion"-1 WHERE id=$1', [email]);
+          await restoreCookies();
+        }
+        for (const [label, change, restore] of [
+          ["inactive", 'UPDATE "User" SET active=FALSE WHERE id=$1', 'UPDATE "User" SET active=TRUE WHERE id=$1'],
+          ["moved", 'UPDATE "User" SET "storeId"=$2 WHERE id=$1', 'UPDATE "User" SET "storeId"=$2 WHERE id=$1'],
+          ["revoked", 'UPDATE "User" SET "authVersion"="authVersion"+1 WHERE id=$1', 'UPDATE "User" SET "authVersion"="authVersion"-1 WHERE id=$1'],
+        ] as const) {
+          await db.query(change, label === "moved" ? [email, foreign] : [email]);
+          await restoreCookies();
+          await assertSessionDenied(label);
+          await db.query(restore, label === "moved" ? [email, store] : [email]);
+        }
+        const cookie = signedInCookies.find(item => item.name.endsWith("next-auth.session-token"));
+        expect(cookie).toBeDefined();
+        const secret = process.env.AUTH_SECRET;
+        if (!cookie || !secret) throw new Error("Missing isolated NextAuth session fixture");
+        const expired = await encode({ secret, maxAge: -300, token: { id: email, storeId: store, role, authVersion: 0, invalidated: false } });
+        for (const [label, value] of [["invalid", "invalid-session"], ["expired", expired]]) {
+          await context.clearCookies();
+          await context.addCookies([{ ...cookie, value }]);
+          await assertSessionDenied(label);
+        }
+        expect(await financialState()).toEqual(before);
       } finally {
         await context.close();
       }
     }
+    console.log("HTTP_DENIED_MATRIX " + JSON.stringify(Object.fromEntries(denied)));
   } finally {
     await db.end();
   }

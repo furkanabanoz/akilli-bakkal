@@ -9,6 +9,12 @@ import { clearRateLimit, consumeRateLimit } from "@/lib/rate-limit";
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.AUTH_SECRET,
+  logger: {
+    error(code) {
+      // Invalid or expired client cookies are expected authentication failures.
+      if (code !== "JWT_SESSION_ERROR") console.error("Authentication error", { code });
+    },
+  },
 
   session: {
     strategy: "jwt",
