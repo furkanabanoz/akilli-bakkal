@@ -533,6 +533,22 @@ function PosTerminalView({
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
   }, [unconfirmedSale]);
 
+  const { productsById, productsByBarcode, categoryCounts } = useMemo(() => {
+    const productsById = new Map<string, Product>();
+    const productsByBarcode = new Map<string, Product>();
+    const categoryCounts = new Map<string, number>();
+    for (const product of products) {
+      productsById.set(product.id, product);
+      categoryCounts.set(product.category, (categoryCounts.get(product.category) ?? 0) + 1);
+      const barcodes = [product.barcode.trim(), ...product.allBarcodes ?? [],
+        ...(product.packageBarcodes ?? []).map(pack => pack.barcode)];
+      for (const barcode of barcodes) {
+        if (barcode && !productsByBarcode.has(barcode)) productsByBarcode.set(barcode, product);
+      }
+    }
+    return { productsById, productsByBarcode, categoryCounts };
+  }, [products]);
+
   // Kategorileri otomatik oluştur.
   const categories = useMemo(
     () => [
@@ -584,15 +600,13 @@ function PosTerminalView({
   const cartDetails = useMemo(
     () =>
       cart.flatMap((item) => {
-        const product = products.find(
-          (p) => p.id === item.productId,
-        );
+        const product = productsById.get(item.productId);
 
         return product
           ? [{ ...product, ...priceSnapshots[item.productId], quantity: item.quantity }]
           : [];
       }),
-    [cart, products, priceSnapshots],
+    [cart, productsById, priceSnapshots],
   );
 
   // Toplam hesaplamaları.
@@ -974,9 +988,7 @@ if (items.length === 0) {
     setError("");
     setSuccess("");
 
-    const product = products.find(
-      (item) => item.barcode.trim() === barcode || item.allBarcodes?.includes(barcode) || item.packageBarcodes?.some(pack => pack.barcode === barcode),
-    );
+    const product = productsByBarcode.get(barcode);
 
     if (!product) {
       feedback(false);
@@ -1074,12 +1086,7 @@ if (items.length === 0) {
 
       if (!scannedCode) return;
 
-      const exactBarcode = products.find(
-        (product) =>
-          product.barcode.trim() === scannedCode || product.allBarcodes?.includes(scannedCode) || product.packageBarcodes?.some(pack => pack.barcode === scannedCode),
-      );
-
-      if (exactBarcode) {
+      if (productsByBarcode.has(scannedCode)) {
         processBarcode(scannedCode);
         return;
       }
@@ -1379,7 +1386,7 @@ if (items.length === 0) {
       return;
     }
     if (cart.some((item) => {
-      const product = products.find((product) => product.id === item.productId);
+      const product = productsById.get(item.productId);
       return !product || new Decimal(item.quantity).gt(product.stock);
     })) {
       setError("Diğer sepetlerin rezervasyonları dahil kullanılabilir stok yetersiz.");
@@ -1995,9 +2002,7 @@ if (items.length === 0) {
                 const count =
                   item === "Tümü"
                     ? products.length
-                    : products.filter(
-                        (product) => product.category === item,
-                      ).length;
+                    : categoryCounts.get(item) ?? 0;
 
                 return (
                   <button
