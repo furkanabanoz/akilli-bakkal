@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { askAssistant } from "./actions";
+
+type Answer = Awaited<ReturnType<typeof askAssistant>>;
 
 export default function QuestionPanel({ examples }: { examples: readonly string[] }) {
   const [question, setQuestion] = useState("");
-  const [messages, setMessages] = useState<{ question: string; answer: string }[]>([]);
+  const [messages, setMessages] = useState<{ question: string; answer: Answer }[]>([]);
   const [pending, startTransition] = useTransition();
   return <section className="space-y-3 rounded-xl border bg-card p-4">
     <h2 className="font-semibold">İşletmene sor</h2>
@@ -31,7 +34,21 @@ export default function QuestionPanel({ examples }: { examples: readonly string[
       <button className="rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={pending}>{pending ? "Hesaplanıyor…" : "Sor"}</button>
     </form>
     <div aria-live="polite" className="space-y-2 break-words text-sm">
-      {messages.map((message, index) => <div key={index} className="rounded-lg bg-muted p-3"><p className="font-medium">{message.question}</p><p className="mt-1">{message.answer}</p></div>)}
+      {messages.map((message, index) => <div key={index} className="rounded-lg bg-muted p-3">
+        <p className="font-medium">{message.question}</p>
+        {typeof message.answer === "string" ? <p className="mt-1">{message.answer}</p> : <>
+          <p className="mt-1">{message.answer.summary}</p>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-left tabular-nums">
+              <thead><tr><th scope="col" className="pr-3">Ürün</th><th scope="col" className="pr-3">Net gelir</th><th scope="col">Brüt kâr</th></tr></thead>
+              <tbody>{message.answer.products.map(product => <tr key={product.id} className="border-t">
+                <th scope="row" className="py-1 pr-3 font-medium"><Link href={`/products/${encodeURIComponent(product.id)}`} className="underline">{product.name}</Link></th>
+                <td className="pr-3">{product.revenue}</td><td>{product.profit}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </>}
+      </div>)}
     </div>
   </section>;
 }

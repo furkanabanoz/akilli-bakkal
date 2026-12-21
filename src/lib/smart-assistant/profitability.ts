@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 type ProductProfit = {
@@ -10,7 +10,7 @@ type ProductProfit = {
   grossProfit: Prisma.Decimal | null;
 };
 
-export async function getProductMarginReview(storeId: string, from: Date, to: Date) {
+export async function getProductMarginReview(storeId: string, from: Date, to: Date, ranking: "review" | "profit" = "review") {
   return prisma.$queryRaw<ProductProfit[]>`
     WITH activity AS (
       SELECT i."productId", i."lineTotal" * 100 / (100 + i."vatRate") AS net,
@@ -32,8 +32,12 @@ export async function getProductMarginReview(storeId: string, from: Date, to: Da
       GROUP BY p.id, p.name
     )
     SELECT * FROM margin
-    WHERE revenue > 0 AND ("grossProfit" IS NULL OR "grossProfit" < revenue * 0.1)
-    ORDER BY "grossProfit" / revenue ASC NULLS LAST, id
+    WHERE revenue > 0 AND ${ranking === "profit"
+      ? Prisma.sql`"grossProfit" IS NOT NULL AND "grossProfit" > 0`
+      : Prisma.sql`("grossProfit" IS NULL OR "grossProfit" < revenue * 0.1)`}
+    ORDER BY ${ranking === "profit"
+      ? Prisma.sql`"grossProfit" DESC, id`
+      : Prisma.sql`"grossProfit" / revenue ASC NULLS LAST, id`}
     LIMIT 15
   `;
 }

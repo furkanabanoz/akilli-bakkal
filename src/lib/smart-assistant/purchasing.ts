@@ -20,16 +20,23 @@ export async function estimatePurchasePlan(
   const zero = new Prisma.Decimal(0);
   const limit = budget === null ? null : new Prisma.Decimal(budget);
   let total = zero;
+  const groups = new Map<string, { id: string; name: string; count: number; total: Prisma.Decimal }>();
   const lines = candidates.map(candidate => {
     const price = cheapest.get(candidate.productId) ?? null;
     const estimated = price
       ? new Prisma.Decimal(price.netUnitCost).mul(candidate.quantity).toDecimalPlaces(2)
       : null;
     const fits = estimated !== null && (limit === null || total.plus(estimated).lte(limit));
-    if (fits) total = total.plus(estimated);
+    if (fits && price && estimated !== null) {
+      total = total.plus(estimated);
+      const group = groups.get(price.supplierId) ?? { id: price.supplierId, name: price.supplierName, count: 0, total: zero };
+      group.count += 1;
+      group.total = group.total.plus(estimated);
+      groups.set(group.id, group);
+    }
     return { ...candidate, price, estimated, fits };
   });
-  return { lines, total };
+  return { lines, total, groups: [...groups.values()] };
 }
 
 export async function planCriticalPurchases(

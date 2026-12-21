@@ -1,7 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { assistantPeriod, parseQuestion } from "../../src/lib/smart-assistant/conversation";
-import { forecastDailyFlow } from "../../src/lib/smart-assistant/forecast";
+import { forecastDailyFlow, forecastFlowHorizon } from "../../src/lib/smart-assistant/forecast";
 import { detectExpenseIncrease } from "../../src/lib/smart-assistant/anomalies";
+import { assistantHealth } from "../../src/lib/smart-assistant/health";
+import { basketAssociations } from "../../src/lib/smart-assistant/associations";
+import { simulateMargin } from "../../src/lib/smart-assistant/scenario";
+
+it("calculates price and cost changes separately at fixed volume", () => {
+  const result = simulateMargin("100", "20", "5", "10");
+  expect(result?.revenue.toString()).toBe("105");
+  expect(result?.profit.toString()).toBe("17");
+  expect(result?.change.toString()).toBe("-3");
+  expect(simulateMargin("100", "20", "-100", "0")?.margin).toBeNull();
+  expect(simulateMargin("100", "20", "-101", "0")).toBeNull();
+});
+
+it("reports health coverage and leaves missing data unscored", () => {
+  const input = { activeProducts: 10, criticalProducts: 2, netSales: "100", grossProfit: "10", cash: null, debtors: 0, exceededCredit: 0 };
+  expect(assistantHealth(input)).toMatchObject({ overall: 65, coverage: 2 });
+  expect(assistantHealth({ ...input, grossProfit: null })).toMatchObject({ overall: null, coverage: 1 });
+});
+
+it("deduplicates items per basket, requires enough records and reports directional associations", () => {
+  const baskets = [...Array.from({ length: 5 }, () => ["a", "a", "b"]), ...Array.from({ length: 25 }, () => ["c"])];
+  expect(basketAssociations(baskets.slice(0, 29))).toEqual([]);
+  expect(basketAssociations(baskets)).toEqual([
+    { left: "a", right: "b", count: 5, support: 5 / 30, confidence: 1, reverseConfidence: 1, lift: 6 },
+  ]);
+});
 
 describe("Akıllı Asistan tarihleri ve soru yönlendirmesi", () => {
   const now = new Date("2026-12-20T22:30:00Z");
@@ -22,6 +48,7 @@ describe("Akıllı Asistan tarihleri ve soru yönlendirmesi", () => {
     expect(parseQuestion("Bugünkü kart cirom?")).toBeNull();
     expect(parseQuestion("Geçen aya göre ciro?")).toBeNull();
     expect(parseQuestion("Bu ay net kârım ne kadar?")).toBeNull();
+    expect(parseQuestion("Bu ay en çok kâr ettiğim 10 ürün hangisi?")).toEqual({ intent: "profit-ranking", period: "month", count: 10 });
     expect(parseQuestion("20.000 TL bütçeyle hangi ürünleri almalıyım?")).toEqual({ intent: "purchase", budget: "20000" });
     expect(parseQuestion("120,50 TL bütçeyle hangi ürünleri almalıyım?")).toEqual({ intent: "purchase", budget: "120.50" });
     expect(parseQuestion("-200 TL bütçeyle hangi ürünleri almalıyım?")).toBeNull();
@@ -40,6 +67,11 @@ describe("Nakit hareketi tahmini", () => {
   it("does not forecast a short history or a run of empty days", () => {
     expect(forecastDailyFlow(Array<string>(20).fill("1"))).toBeNull();
     expect(forecastDailyFlow(Array<string>(30).fill("0"))).toBeNull();
+  });
+
+  it("uses separate complete validation periods for a multi-day cash estimate", () => {
+    expect(forecastFlowHorizon(Array<string>(80).fill("2"), 30)).toBeNull();
+    expect(forecastFlowHorizon(Array<string>(81).fill("2"), 30)).toMatchObject({ value: "60.00", low: "60.00", high: "60.00" });
   });
 });
 

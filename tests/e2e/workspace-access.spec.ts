@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { Client } from "pg";
 import { encode } from "next-auth/jwt";
 
-test("workspace route permissions and catalog scope follow the signed-in role and store", async ({ browser, baseURL }) => {
+test("workspace route permissions and catalog scope follow the signed-in role and store", async ({ browser, baseURL }, testInfo) => {
   test.setTimeout(240_000);
   const db = new Client({ connectionString: process.env.DATABASE_URL });
   const store = randomUUID();
@@ -31,6 +31,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
       if (role === "OWNER") {
         await db.query('INSERT INTO "Sale" (id,"storeId","userId","paymentMethod",total,subtotal) VALUES ($1,$1,$2,\'CASH\',1,1)',
           [store, email]);
+        await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$1,$1,1,1,1,0.40)', [store]);
         await db.query('INSERT INTO "StockCount" (id,"storeId","createdById",title,"updatedAt") VALUES ($1,$1,$2,$1,NOW())', [store, email]);
         await db.query(`INSERT INTO "StockCountLine" (id,"stockCountId","productId","expectedQuantity","updatedAt")
           VALUES ($1,$1,$1,1,NOW()), ($2,$1,$2,1,NOW())`, [store, foreign]);
@@ -102,8 +103,30 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         if (role !== "CASHIER") {
           await page.goto("/smart-assistant");
           await expect(page.getByRole("heading", { name: "Akıllı Asistan" })).toBeVisible();
+          await expect(page.getByRole("heading", { name: "Günlük yönetici özeti" })).toBeVisible();
+          if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.screenshot({ path: testInfo.outputPath("assistant-desktop.png") });
+          }
+          const viewport = page.viewportSize()!;
+          await page.setViewportSize({ width: 390, height: 844 });
+          await expect(page.getByRole("navigation", { name: "Asistan bölümleri" })).toBeVisible();
+          if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.screenshot({ path: testInfo.outputPath("assistant-mobile.png") });
+          }
+          await page.getByRole("link", { name: "Fırsatlar ve Kampanyalar", exact: true }).click();
+          await expect(page).toHaveURL(/#opportunities$/);
+          await expect(page.getByRole("heading", { name: "Fırsatlar ve kampanyalar" })).toBeInViewport();
+          await page.setViewportSize(viewport);
+          await page.getByRole("link", { name: "Birlikte satılan ürünleri incele" }).click();
+          await expect(page.getByText("Örneklem yetersiz.", { exact: true })).toBeVisible();
+          await page.getByRole("link", { name: "Gecikmiş müşteri alacaklarını incele" }).click();
+          await expect(page.getByText("İncelenen hesaplarda doğrulanmış gecikme bulunmadı.")).toBeVisible();
+          await page.getByRole("link", { name: "Nakit hareketi tahminini aç" }).click();
+          await expect(page.getByText("Nakit tahmini için yeterli tamamlanmış gün veya kayıtlı hareket yok.")).toBeVisible();
+          await page.goto(`/smart-assistant?period=today&margin=profit&product=${store}&price=5&cost=10#profitability`);
+          await expect(page.getByText("Brüt kâr: 0,61 TL", { exact: false })).toBeVisible();
           await expect(page.getByRole("heading", { name: "Kritik stok ve sipariş planı" })).toBeVisible();
-          await expect(page.getByRole("main").getByRole("link", { name: store, exact: true })).toBeVisible();
+          await expect(page.locator("#inventory").getByRole("link", { name: store, exact: true })).toBeVisible();
           await expect(page.getByRole("main").getByRole("link", { name: foreign, exact: true })).toHaveCount(0);
           await page.getByRole("button", { name: "Hangi ürünlerin stoğu bitiyor?" }).click();
           await page.getByRole("button", { name: "Sor", exact: true }).click();

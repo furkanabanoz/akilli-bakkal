@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { getAssistantSettings, parseSupplyPolicy, recommendationKey, visibleRecommendations } from "@/lib/smart-assistant/preferences";
 import { getSalesByPayment } from "@/lib/smart-assistant/sales";
 import { planCriticalPurchases } from "@/lib/smart-assistant/purchasing";
+import { getProductMarginReview } from "@/lib/smart-assistant/profitability";
 import { redirect } from "next/navigation";
 
 export async function saveAssistantSettings(form: FormData) {
@@ -59,6 +60,17 @@ export async function askAssistant(question: string) {
   if (!limit.allowed) return `Çok sık soru gönderdiniz. ${limit.retryAfterSeconds} saniye sonra yeniden deneyin.`;
   const tl = (amount: { toFixed: (digits: number) => string } | null) =>
     (amount?.toFixed(2) ?? "0.00").replace(".", ",") + " TL";
+  if (parsed.intent === "profit-ranking") {
+    const range = assistantPeriod(parsed.period, new Date());
+    const products = await getProductMarginReview(storeId, range.from, range.to, "profit");
+    if (!products.length) return `${range.label}: bilinen maliyetle pozitif brüt kâr gösteren ürün yok.`;
+    return {
+      summary: `${range.label}: tarihsel maliyeti bilinen ürünler, brüt kâra göre. Net gelir KDV hariçtir.`,
+      products: products.slice(0, parsed.count).map(product => ({
+        id: product.id, name: product.name, revenue: tl(product.revenue), profit: tl(product.grossProfit),
+      })),
+    };
+  }
   if (parsed.intent === "purchase") {
     if (settings?.leadTimeDays == null || settings.safetyStock == null) {
       return "Sipariş önerisi için mağaza ayarlarında tedarik süresi ve güvenlik stoğu tanımlanmalı. Bu değerler bilinmeden miktar hesaplamıyorum.";

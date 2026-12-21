@@ -26,27 +26,40 @@ export async function getAssistantOverview(storeId: string, period: string | und
   return { stock, ...financial, range, calculatedAt: now };
 }
 
+export async function getDailyBrief(storeId: string, now: Date) {
+  const today = assistantPeriod("today", now);
+  const dayMs = 86_400_000;
+  return prisma.$transaction(async tx => ({
+    daily: await getFinancialSalesTotals(tx, storeId, today.from, today.to),
+    previous: await getFinancialSalesTotals(tx, storeId, new Date(+today.from - dayMs), new Date(+today.to - dayMs)),
+  }), { isolationLevel: "RepeatableRead" });
+}
+
 export function overviewRecommendations(data: Awaited<ReturnType<typeof getAssistantOverview>>) {
   const recommendations = [];
   if (data.stock.lowStockCount) recommendations.push({
     id: "stock:threshold", evidence: data.stock.lowStockCount, label: "Stok seviyelerini kontrol edin",
     reason: `${data.stock.lowStockCount} aktif ürün kayıtlı minimum seviyesinde veya altında.`,
+    category: "Stok", priority: 2, method: "Aktif ürünlerin kayıtlı stok miktarı, kendi minimum eşiği ile karşılaştırıldı.",
     destination: "/products/analysis",
   });
   if (data.lateOrders) recommendations.push({
     id: "purchase:late", evidence: data.lateOrders, label: "Beklenen teslimatları doğrulayın",
     reason: `${data.lateOrders} açık siparişin beklenen teslim tarihi geçti.`,
+    category: "Satın alma", priority: 2, method: "Onaylanmış veya kısmen teslim alınmış siparişlerin teslim tarihi bugünden önce.",
     destination: "/purchases/orders",
   });
   if (data.cashDifferences) recommendations.push({
     id: "cash:count-difference", evidence: data.cashDifferences, label: "Kasa kapanışlarını inceleyin",
     reason: `Seçili dönemde ${data.cashDifferences} kasa kapanışı kayıtlı sayım farkı içeriyor.`,
+    category: "Kasa", priority: 3, method: "Seçili dönemde farkı sıfır olmayan kayıtlı kasa kapanışları sayıldı.",
     destination: "/cash",
   });
   if (data.sales.unknownCostCount) recommendations.push({
     id: "profit:unknown-cost", evidence: data.sales.unknownCostCount, label: "Eksik maliyetleri inceleyin",
     reason: `${data.sales.unknownCostCount} geçmiş satış/iade satırında maliyet bilinmiyor; brüt kâr gösterilmiyor.`,
+    category: "Kârlılık", priority: 1, method: "Muhasebe ve tarihsel maliyet kayıtlarından doğrulanamayan satırlar sayıldı.",
     destination: "/reports",
   });
-  return recommendations;
+  return recommendations.sort((a, b) => b.priority - a.priority || b.evidence - a.evidence);
 }

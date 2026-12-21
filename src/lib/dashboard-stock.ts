@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 
 type DashboardStock = {
+  activeProductCount: number;
   totalStock: string;
   lowStockCount: number;
   lowStock: {
@@ -19,6 +20,7 @@ export async function getDashboardStock(storeId: string) {
       SELECT * FROM stock WHERE quantity <= "minStock" ORDER BY quantity, id LIMIT 8
     )
     SELECT COALESCE(SUM(stock.quantity), 0)::text AS "totalStock",
+      COUNT(*)::int AS "activeProductCount",
       COUNT(*) FILTER (WHERE stock.quantity <= stock."minStock")::int AS "lowStockCount",
       (SELECT COALESCE(json_agg(json_build_object(
         'quantity', low.quantity::text,

@@ -4,6 +4,20 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
+import { basketAssociations } from "./associations";
+
+export async function getBasketOpportunities(storeId: string, now: Date) {
+  const range = assistantPeriod("30", now);
+  const recent = await prisma.sale.findMany({
+    where: { storeId, status: "COMPLETED", createdAt: { gte: range.from, lt: range.to }, returns: { none: {} } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 500,
+    select: { items: { where: { product: { storeId } }, orderBy: { id: "asc" }, take: 21, select: { productId: true, productName: true } } },
+  });
+  const sample = recent.filter(sale => sale.items.length > 0 && sale.items.length <= 20);
+  const names = new Map(sample.flatMap(sale => sale.items.map(item => [item.productId, item.productName] as const)));
+  return { sampleSize: sample.length, names, pairs: basketAssociations(sample.map(sale => sale.items.map(item => item.productId))) };
+}
 
 export async function compareCompletedSales(period: "7" | "30", storeId: string, now: Date) {
   const range = assistantPeriod(period, now);

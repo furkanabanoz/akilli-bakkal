@@ -34,6 +34,7 @@ export const exampleQuestions = [
   "Bu hafta ne kadar gider yaptım?",
   "Bu ay kartlı satışlarım ne kadar?",
   "20.000 TL bütçeyle hangi ürünleri almalıyım?",
+  "Bu ay en çok kâr getiren ürünler hangileri?",
   "Bugün işletmem için ne öneriyorsun?",
 ];
 
@@ -56,6 +57,10 @@ export function parseQuestion(question: string) {
     return { intent: "purchase", budget: budget[1].replaceAll(".", "") + (budget[2]?.replace(",", ".") ?? "") } as const;
   }
   if (/hangi urunleri siparis/.test(input)) return { intent: "purchase", budget: null } as const;
+  if (/en cok.{0,30}kar/.test(input) && /urun/.test(input)) {
+    const requested = input.match(/\b(\d{1,2})\s+urun/);
+    return { intent: "profit-ranking", period: period ?? "30", count: requested ? Math.max(1, Math.min(15, Number(requested[1]))) : 5 } as const;
+  }
   if (/gecen aya gore|en (cok|az)|net kar|zarar|siparis|vade/.test(input)) return null;
   if (/kartli satis/.test(input) && period) return { intent: "card-sales", period } as const;
   if (/kart/.test(input)) return null;
