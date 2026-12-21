@@ -29,25 +29,33 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         [email, passwordHash, role, store],
       );
       if (role === "OWNER") {
+        await db.query('INSERT INTO "CashSession" (id,"storeId","openedByUserId","openingAmount") VALUES ($1,$1,$2,150)', [store, email]);
         await db.query('INSERT INTO "Sale" (id,"storeId","userId","paymentMethod",total,subtotal) VALUES ($1,$1,$2,\'CASH\',1,1)',
           [store, email]);
         await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$1,$1,1,1,1,0.40)', [store]);
         const historicSale = randomUUID();
-        await db.query(`UPDATE "Product" SET "createdAt"=NOW()-interval '40 days' WHERE id=$1`, [store]);
+        const openingHistorySale = randomUUID();
+        await db.query(`UPDATE "Product" SET "createdAt"=NOW()-interval '40 days',"vatRate"=20 WHERE id=$1`, [store]);
         await db.query(`INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal,"createdAt")
           VALUES ($1,$2,$3,$2,'CASH',1,1,NOW()-interval '5 days')`, [historicSale, store, email]);
         await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$2,$2,1,1,1,0.40)', [historicSale, store]);
+        await db.query(`INSERT INTO "Sale" (id,"storeId","userId","paymentMethod",total,subtotal,"createdAt")
+          VALUES ($1,$2,$3,'CASH',1,1,NOW()-interval '34 days')`, [openingHistorySale, store, email]);
+        await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$2,$2,1,1,1,0.40)', [openingHistorySale, store]);
         await db.query(`INSERT INTO "Inventory" (id,"productId","storeId",quantity,"updatedAt") VALUES ($1,$1,$1,0,NOW())`, [store]);
         await db.query(`INSERT INTO "StockMovement" (id,"productId","storeId","saleId",type,"quantityChange","stockBefore","stockAfter","createdAt")
-          VALUES ($1,$2,$2,NULL,'INITIAL',2,0,2,NOW()-interval '35 days'),
+          VALUES ($1,$2,$2,NULL,'INITIAL',3,0,3,NOW()-interval '35 days'),
+                 ($6,$2,$2,$7,'SALE',-1,3,2,NOW()-interval '34 days'),
                  ($3,$2,$2,$4,'SALE',-1,2,1,NOW()-interval '5 days'),
-                 ($5,$2,$2,$2,'SALE',-1,1,0,NOW())`, [randomUUID(), store, randomUUID(), historicSale, randomUUID()]);
+                 ($5,$2,$2,$2,'SALE',-1,1,0,NOW())`, [randomUUID(), store, randomUUID(), historicSale, randomUUID(), randomUUID(), openingHistorySale]);
         await db.query('UPDATE "Supplier" SET balance=100 WHERE id=$1 AND "storeId"=$1', [store]);
         const purchase = randomUUID();
         await db.query(`INSERT INTO "Purchase" (id,"storeId","supplierId","userId",total,"dueDate")
           VALUES ($1,$2,$2,$3,100,NOW()+interval '2 days')`, [purchase, store, email]);
         await db.query(`INSERT INTO "SupplierLedgerEntry" (id,"storeId","supplierId","purchaseId",type,amount,"balanceAfter")
           VALUES ($1,$2,$2,$3,'PURCHASE',100,100)`, [randomUUID(), store, purchase]);
+        await db.query(`INSERT INTO "PurchaseItem" (id,"purchaseId","productId","productName",unit,quantity,"unitCost","lineTotal","netAmount","vatRate")
+          VALUES ($1,$2,$3,$3,'PIECE',1,10,12,10,20)`, [randomUUID(), purchase, store]);
         await db.query('INSERT INTO "StockCount" (id,"storeId","createdById",title,"updatedAt") VALUES ($1,$1,$2,$1,NOW())', [store, email]);
         await db.query(`INSERT INTO "StockCountLine" (id,"stockCountId","productId","expectedQuantity","updatedAt")
           VALUES ($1,$1,$1,1,NOW()), ($2,$1,$2,1,NOW())`, [store, foreign]);
@@ -120,20 +128,51 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           await page.goto("/smart-assistant");
           await expect(page.getByRole("heading", { name: "Akıllı Asistan" })).toBeVisible();
           await expect(page.getByRole("heading", { name: "Günlük yönetici özeti" })).toBeVisible();
+          if (role === "OWNER") {
+            await page.goto("/smart-assistant?lead=30&safety=5&budget=200&cashGuard=1&reserve=40&commitments=10#inventory");
+            await expect(page.getByText("0,00 TL KDV dahil alış sınırı.", { exact: false })).toBeVisible();
+            await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) })
+              .getByText("Bu sınırlar içinde aktarılabilir kalem yok.")).toBeVisible();
+            await db.query('DELETE FROM "CashSession" WHERE id=$1 AND "storeId"=$1', [store]);
+            await page.goto("/smart-assistant?lead=30&safety=5&budget=200#inventory");
+            const balanced = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) });
+            await expect(balanced.getByText("1 kalem · 1 stok riski yüksek")).toBeVisible();
+            await balanced.locator("summary").click();
+            await balanced.getByRole("link", { name: "Taslak önizlemesini aç" }).click();
+            await expect(page.getByRole("combobox", { name: "Tedarikçi", exact: true })).toHaveValue(store);
+            await expect(page.getByRole("combobox", { name: "Ürün 1", exact: true })).toHaveValue(store);
+            await expect(page.getByText("Henüz hiçbir kayıt oluşturulmadı.", { exact: false })).toBeVisible();
+            const orders = await db.query('SELECT COUNT(*)::int AS count FROM "ProcurementOrder" WHERE "storeId"=$1', [store]);
+            expect(orders.rows[0].count).toBe(0);
+            await page.getByLabel("Sipariş numarası").fill("V3 planı");
+            await page.getByRole("button", { name: "Taslak oluştur", exact: true }).click();
+            await expect(page.getByText("Sipariş kaydedildi.")).toBeVisible();
+            const outcome = await db.query(`SELECT o.status, i.quantity, COUNT(a.id)::int AS evidence
+              FROM "ProcurementOrder" o JOIN "Inventory" i ON i."productId"=o."storeId" AND i."storeId"=o."storeId"
+              LEFT JOIN "AuditEvent" a ON a."storeId"=o."storeId" AND a.action='SMART_ASSISTANT_DRAFT_CREATED'
+              WHERE o."storeId"=$1 GROUP BY o.status,i.quantity`, [store]);
+            expect(outcome.rows).toEqual([{ status: "DRAFT", quantity: "0.000", evidence: 1 }]);
+            await page.goto("/smart-assistant?memory=review#recommendations");
+            await expect(page.getByRole("link", { name: "V3 planı", exact: true })).toBeVisible();
+            await page.goto("/smart-assistant?calendar=7#calendar");
+            await expect(page.getByText("Belgeli tedarikçi ödemesi", { exact: true })).toBeVisible();
+            await page.goto("/smart-assistant");
+          }
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
-            await page.screenshot({ path: testInfo.outputPath("assistant-desktop.png") });
+            await expect(page.getByRole("heading", { name: "Günlük yönetici özeti" })).toBeVisible();
+            await page.screenshot({ path: testInfo.outputPath("assistant-desktop.png"), style: "nextjs-portal { display: none; }" });
           }
           const viewport = page.viewportSize()!;
           await page.setViewportSize({ width: 390, height: 844 });
           await expect(page.getByRole("navigation", { name: "Asistan bölümleri" })).toBeVisible();
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
-            await page.screenshot({ path: testInfo.outputPath("assistant-mobile.png") });
+            await page.screenshot({ path: testInfo.outputPath("assistant-mobile.png"), style: "nextjs-portal { display: none; }" });
           }
           const themeToggle = page.getByRole("button", { name: "Açık ve koyu tema arasında geçiş yap" });
           await themeToggle.click();
           await expect(page.locator("html")).toHaveClass(/\bdark\b/);
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
-            await page.screenshot({ path: testInfo.outputPath("assistant-mobile-dark.png") });
+            await page.screenshot({ path: testInfo.outputPath("assistant-mobile-dark.png"), style: "nextjs-portal { display: none; }" });
           }
           await themeToggle.click();
           await page.getByRole("link", { name: "Fırsatlar ve Kampanyalar", exact: true }).click();
@@ -149,7 +188,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           await page.getByRole("link", { name: "Müşteri portföyünü incele" }).click();
           await expect(page.getByText("1,00 TL net · 1 fiş · ortalama 1,00 TL")).toBeVisible();
           await page.getByRole("button", { name: "Talep tahminini hesapla" }).click();
-          await expect(page.getByText("30 gün", { exact: true })).toBeVisible();
+          await expect(page.locator("#stock-intelligence").getByText("30 gün", { exact: true })).toBeVisible();
           await expect(page.getByText("Sermaye ABC için ürünün pozitif kayıtlı stok değeri gerekli.")).toBeVisible();
           await page.getByRole("link", { name: "Ödeme dağılımını ve dönem kıyasını incele" }).click();
           await expect(page.getByRole("heading", { name: "Günlük satış fişi yoğunluğu" })).toBeVisible();

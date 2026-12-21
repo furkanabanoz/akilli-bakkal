@@ -22,12 +22,17 @@ export function inventoryInsight(input: Input) {
   const coverDays = daily30?.gt(0) ? quantity.div(daily30).toDecimalPlaces(1).toString() : null;
   const dormantDays = historyDays >= 90 && sold[3].isZero() ? 90 : historyDays >= 60 && sold[2].isZero() ? 60 : historyDays >= 30 && sold[1].isZero() ? 30 : null;
   let recommendedQuantity: string | null = null;
+  let stockPosition: string | null = null;
+  let targetStock: string | null = null;
   let recommendationReason = "MISSING_SUPPLY_DATA";
   if (daily30 === null) recommendationReason = "INSUFFICIENT_HISTORY";
   else if (input.leadTimeDays !== undefined && input.safetyStock !== undefined && input.pendingOrderQuantity !== undefined) {
     if (!Number.isInteger(input.leadTimeDays) || input.leadTimeDays < 0 || input.leadTimeDays > 3650) throw new Error("INVENTORY_INSIGHT_INVALID_DATA");
     const target = D.max(minimum, daily30.mul(input.leadTimeDays).plus(value(input.safetyStock)));
-    recommendedQuantity = D.max(0, target.minus(quantity).minus(value(input.pendingOrderQuantity)))
+    const position = quantity.plus(value(input.pendingOrderQuantity));
+    stockPosition = position.toString();
+    targetStock = target.toDecimalPlaces(3, D.ROUND_CEIL).toString();
+    recommendedQuantity = D.max(0, target.minus(position))
       .toDecimalPlaces(input.unit === "PIECE" ? 0 : 3, D.ROUND_CEIL).toString();
     recommendationReason = daily30.isZero() ? "MINIMUM_STOCK_ONLY" : "DEMAND_AND_SUPPLY";
   }
@@ -35,6 +40,6 @@ export function inventoryInsight(input: Input) {
     daily30: daily30?.toDecimalPlaces(6).toString() ?? null, coverDays, dormantDays,
     minimumShortfall: D.max(0, minimum.minus(quantity)).toString(),
     inventoryValue: input.inventoryValue === null ? null : value(input.inventoryValue).toString(),
-    recommendedQuantity, recommendationReason,
+    recommendedQuantity, recommendationReason, stockPosition, targetStock,
   };
 }

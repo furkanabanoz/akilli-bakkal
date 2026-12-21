@@ -7,6 +7,13 @@ export async function getAssistantSettings(storeId: string) {
   return prisma.smartAssistantSettings.findUnique({ where: { storeId } });
 }
 
+export async function getRecommendationMemory(storeId: string, userId: string) {
+  return prisma.smartRecommendationState.findMany({
+    where: { storeId, userId }, take: 20,
+    orderBy: [{ updatedAt: "desc" }, { fingerprint: "asc" }],
+    select: { fingerprint: true, evidence: true, status: true, expiresAt: true, updatedAt: true },
+  });
+}
 export async function visibleRecommendations(
   storeId: string,
   userId: string,

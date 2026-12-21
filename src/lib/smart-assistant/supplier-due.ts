@@ -5,7 +5,8 @@ import { businessDay } from "@/lib/customer-credit";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
 
-type DueRow = { supplierId: string; name: string; consistent: boolean; due: Prisma.Decimal; overdue: Prisma.Decimal };
+type DueRow = { supplierId: string; name: string; consistent: boolean; due: Prisma.Decimal; overdue: Prisma.Decimal;
+  schedule: { date: string; amount: string }[] };
 type PositionRow = { side: string; kind: string; amount: Prisma.Decimal; inconsistent: number };
 type SupplierVolume = { supplierId: string; name: string; documents: number; volume: Prisma.Decimal; share: Prisma.Decimal };
 
@@ -30,12 +31,18 @@ export async function reviewSupplierObligations(storeId: string, now: Date) {
         SELECT DISTINCT e."supplierId" FROM sample s JOIN "SupplierLedgerEntry" e
           ON e."supplierId"=s.id AND e."storeId"=${storeId}
         WHERE e."purchaseId" IS NULL AND e.amount<>0
+      ), scheduled AS (
+        SELECT "supplierId", "dueDate", SUM(amount) AS amount
+        FROM linked WHERE "dueDate">=${today} AND "dueDate"<${horizon} AND amount>0
+        GROUP BY "supplierId","dueDate"
       )
       SELECT s.id AS "supplierId", s.name,
         (COALESCE(SUM(l.amount),0)=s.balance AND COALESCE(BOOL_AND(l.amount>=0 AND l.has_origin),false)
           AND u."supplierId" IS NULL) AS consistent,
         COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate">=${today} AND l."dueDate"<${horizon}),0) AS due,
-        COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate"<${today}),0) AS overdue
+        COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate"<${today}),0) AS overdue,
+        (SELECT COALESCE(json_agg(json_build_object('date',to_char(d."dueDate",'YYYY-MM-DD'),'amount',d.amount::text)
+          ORDER BY d."dueDate"),'[]'::json) FROM scheduled d WHERE d."supplierId"=s.id) AS schedule
       FROM sample s LEFT JOIN linked l ON l."supplierId"=s.id LEFT JOIN unlinked u ON u."supplierId"=s.id
       GROUP BY s.id,s.name,s.balance,u."supplierId" ORDER BY s.balance DESC,s.id
     `;

@@ -9,9 +9,12 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { getAssistantSettings, parseSupplyPolicy, recommendationKey, visibleRecommendations } from "@/lib/smart-assistant/preferences";
 import { getSalesByPayment } from "@/lib/smart-assistant/sales";
-import { planCriticalPurchases } from "@/lib/smart-assistant/purchasing";
+import { coordinatePurchasePlans, planCriticalPurchases } from "@/lib/smart-assistant/purchasing";
 import { getProductMarginReview } from "@/lib/smart-assistant/profitability";
 import { redirect } from "next/navigation";
+import { readMoney } from "@/lib/smart-assistant/decision";
+import Decimal from "decimal.js";
+import { assistantDraftHref } from "@/lib/smart-assistant/draft-proof";
 
 export async function saveAssistantSettings(form: FormData) {
   const { storeId } = await requireRole(["OWNER"]);
@@ -21,7 +24,17 @@ export async function saveAssistantSettings(form: FormData) {
   if ((lead !== "" || safety !== "") && (leadTimeDays === undefined || safetyStock === undefined)) {
     redirect("/smart-assistant?settings=invalid");
   }
-  const data = { enabled: form.get("enabled") === "on", leadTimeDays: leadTimeDays ?? null, safetyStock: safetyStock ?? null };
+  const rawBudget = form.get("orderBudget");
+  const rawReserve = form.get("cashReserve");
+  const orderBudget = readMoney(rawBudget);
+  const cashReserve = readMoney(rawReserve);
+  if ((rawBudget !== null && rawBudget !== "" && orderBudget === null)
+      || (rawReserve !== null && rawReserve !== "" && cashReserve === null)) redirect("/smart-assistant?settings=invalid");
+  const data = {
+    enabled: form.get("enabled") === "on", leadTimeDays: leadTimeDays ?? null, safetyStock: safetyStock ?? null,
+    ...(rawBudget === null ? {} : { orderBudget: orderBudget?.toFixed(2) ?? null }),
+    ...(rawReserve === null ? {} : { cashReserve: cashReserve?.toFixed(2) ?? null }),
+  };
   await prisma.smartAssistantSettings.upsert({ where: { storeId }, update: data, create: { storeId, ...data } });
   redirect("/smart-assistant?settings=saved");
 }
@@ -80,22 +93,37 @@ export async function askAssistant(question: string, context?: unknown) {
       return "Sipariş önerisi için mağaza ayarlarında tedarik süresi ve güvenlik stoğu tanımlanmalı. Bu değerler bilinmeden miktar hesaplamıyorum.";
     }
     const stock = await getDashboardStock(storeId);
+    const budget = readMoney(parsed.budget ?? settings.orderBudget?.toFixed(2) ?? null);
     const { rows, plan } = await planCriticalPurchases(storeId, stock.lowStock, {
       leadTimeDays: settings.leadTimeDays,
       safetyStock: settings.safetyStock.toString(),
-    }, parsed.budget, new Date(), parsed.count);
+    }, budget?.toFixed(2) ?? null, new Date(), parsed.count, parsed.adjustment);
     if (!plan) return "İncelenen kritik ürünlerde doğrulanabilir pozitif sipariş önerisi yok. Stok ve Sipariş Planı bölümünden satış geçmişini ve açık siparişleri inceleyin.";
     const names = new Map(rows.map(({ product }) => [product.id, product.name]));
-    const lines = plan.lines.filter(line => line.fits);
+    const balanced = budget === null ? null : coordinatePurchasePlans(rows, plan, budget, null, settings.leadTimeDays)[1];
+    const lines = plan.lines.filter(line => balanced ? balanced.ids.includes(line.productId) : line.fits);
+    const priceOf = (line: (typeof lines)[number]) => balanced ? line.budgetCost : line.estimated;
+    const groups = new Map<string, { name: string; total: Decimal; lines: { productId: string; quantity: string }[] }>();
+    for (const line of lines) {
+      if (!line.price) continue;
+      const { supplierId, supplierName } = line.price;
+      const group = groups.get(supplierId) ?? { name: supplierName, total: new Decimal(0), lines: [] };
+      group.total = group.total.plus(priceOf(line)?.toString() ?? "0");
+      group.lines.push({ productId: line.productId, quantity: line.quantity });
+      groups.set(supplierId, group);
+    }
     const unknown = plan.lines.filter(line => !line.price).length;
-    const summary = lines.length ? `Tahmini toplam ${tl(plan.total)} (KDV hariç).` : "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı.";
+    const summary = lines.length ? `Tahmini toplam ${tl(balanced?.net ?? plan.total)} (KDV hariç).` : "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı.";
     return {
-      summary: `${summary} ${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}En fazla ${parsed.count} kritik ürün ve son 90 günlük alış kayıtları incelendi; sipariş oluşturulmadı.`,
+      summary: `${summary} ${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "Bütçe sınırı girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}Kasa senaryosu uygulanmadı; sipariş oluşturulmadı.`,
       purchases: lines.map(line => ({
         id: line.productId, name: names.get(line.productId) ?? "Ürün",
-        quantity: line.quantity, total: tl(line.estimated), supplier: line.price?.supplierName,
+        quantity: line.quantity, total: tl(priceOf(line)), supplier: line.price?.supplierName,
       })),
-      groups: parsed.group ? plan.groups.map(group => ({ id: group.id, name: group.name, count: group.count, total: tl(group.total) })) : [],
+      groups: parsed.group ? Array.from(groups, ([supplierId, group]) => ({
+        id: supplierId, name: group.name, count: group.lines.length, total: tl(group.total),
+        draftLink: parsed.draft ? assistantDraftHref({ storeId, userId: id }, supplierId, group.lines) : null,
+      })) : [],
       link: "/smart-assistant#inventory",
     };
   }

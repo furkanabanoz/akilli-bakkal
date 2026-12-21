@@ -138,7 +138,9 @@ export const SmartAssistantSettingsScalarFieldEnum = {
   storeId: 'storeId',
   enabled: 'enabled',
   leadTimeDays: 'leadTimeDays',
-  safetyStock: 'safetyStock'
+  safetyStock: 'safetyStock',
+  orderBudget: 'orderBudget',
+  cashReserve: 'cashReserve'
 } as const
 
 export type SmartAssistantSettingsScalarFieldEnum = (typeof SmartAssistantSettingsScalarFieldEnum)[keyof typeof SmartAssistantSettingsScalarFieldEnum]

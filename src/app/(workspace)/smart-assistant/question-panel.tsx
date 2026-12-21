@@ -7,7 +7,7 @@ import { resolveAssistantQuestion, type AssistantContext } from "@/lib/smart-ass
 
 type Answer = Awaited<ReturnType<typeof askAssistant>>;
 
-export default function QuestionPanel({ examples }: { examples: readonly string[] }) {
+export default function QuestionPanel({ examples, proactive }: { examples: readonly string[]; proactive?: string }) {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<{ question: string; answer: Answer }[]>([]);
   const [pending, startTransition] = useTransition();
@@ -24,7 +24,7 @@ export default function QuestionPanel({ examples }: { examples: readonly string[
         const answer = await askAssistant(submitted, context);
         const resolved = resolveAssistantQuestion(submitted, context);
         const intent = resolved?.intent;
-        if (intent === "purchase") setContext({ intent, budget: resolved.budget, count: resolved.count });
+        if (intent === "purchase") setContext({ intent, budget: resolved.budget, count: resolved.count, adjustment: resolved.adjustment });
         else if (intent === "sales" || intent === "profit" || intent === "expense" || intent === "card-sales") setContext({ intent });
         else setContext(undefined);
         setMessages(previous => [...previous.slice(-9), { question: submitted, answer }]);
@@ -40,8 +40,12 @@ export default function QuestionPanel({ examples }: { examples: readonly string[
       <button type="button" className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50" disabled={pending || !messages.length}
         onClick={() => { setMessages([]); setContext(undefined); setQuestion(""); setFailed(""); setCopyStatus(""); }}>Yeni sohbet</button>
     </header>
+    {!messages.length && proactive && <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
+      <p className="grow">{proactive}</p>
+      <button type="button" className="rounded border px-2 py-1 font-medium" onClick={() => setQuestion("Bugün ne yapalım?")}>Bugünkü aksiyonları sor</button>
+    </div>}
     <div className="flex flex-wrap gap-2">
-      {(context?.intent === "purchase" ? ["Bunlardan en acil 5 tanesi hangisi?", "Tedarikçilere göre ayır", "Peki 10.000 TL olursa?"]
+      {(context?.intent === "purchase" ? ["Bunlardan en acil 5 tanesi hangisi?", "Tedarikçilere göre ayır", "Peki 10.000 TL olursa?", "Taslağı hazırla"]
         : context ? [...examples, "Peki dün?"] : examples)
         .map(example => <button key={example} type="button" disabled={pending} className="rounded-full border px-3 py-1 text-sm hover:bg-muted" onClick={() => setQuestion(example)}>{example}</button>)}
     </div>
@@ -72,7 +76,9 @@ export default function QuestionPanel({ examples }: { examples: readonly string[
             <ul className="mt-2 space-y-1">
               {message.answer.purchases.map(line => <li key={line.id}><Link href={`/products/${encodeURIComponent(line.id)}`} className="underline">{line.name}</Link> · {line.quantity} temel birim · {line.total} · {line.supplier}</li>)}
             </ul>
-            <ul className="mt-2 space-y-1">{message.answer.groups.map(group => <li key={group.id}>{group.name} · {group.count} kalem · {group.total}</li>)}</ul>
+            <ul className="mt-2 space-y-1">{message.answer.groups.map(group => <li key={group.id}>{group.name} · {group.count} kalem · {group.total}
+              {group.draftLink && <> · <Link className="underline" href={group.draftLink}>Taslak önizlemesini aç</Link></>}
+            </li>)}</ul>
             <Link href={message.answer.link} className="mt-2 inline-block underline">Satın alma planına git</Link>
           </>}
         </>}

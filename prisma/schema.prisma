@@ -145,6 +145,8 @@ model SmartAssistantSettings {
   enabled      Boolean  @default(true)
   leadTimeDays Int?
   safetyStock  Decimal? @db.Decimal(11, 3)
+  orderBudget  Decimal? @db.Decimal(12, 2)
+  cashReserve  Decimal? @db.Decimal(12, 2)
   store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
 }
 

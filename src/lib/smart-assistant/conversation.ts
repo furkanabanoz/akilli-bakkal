@@ -64,7 +64,7 @@ function normalizeQuestion(question: string) {
 }
 
 function readBudget(input: string) {
-  const amount = input.match(/(?:^|\s)(\d{1,10}|\d{1,3}(?:\.\d{3}){1,3})(,\d{1,2})?\s*(bin\s+)?tl\b/);
+  const amount = input.match(/(?:^|\s)(\d{1,10}|\d{1,3}(?:\.\d{3}){1,3})(,\d{1,2})?\s*(bin\s+)?(?:tl|lira)\b/);
   if (!amount) return null;
   const integer = amount[1].replaceAll(".", "") + (amount[3] ? "000" : "");
   if (integer.length > 10 || (amount[2] && amount[3])) return null;
@@ -96,7 +96,7 @@ export function parseQuestion(question: string) {
     if (budget === null) return null;
     return { intent: "purchase", budget } as const;
   }
-  if (/hangi urunleri siparis/.test(input)) return { intent: "purchase", budget: null } as const;
+  if (/hangi urunleri siparis|^(?:once )?siparisleri halledelim/.test(input)) return { intent: "purchase", budget: null } as const;
   if (/en cok.{0,30}kar/.test(input) && /urun/.test(input)) {
     const requested = input.match(/\b(\d{1,2})\s+urun/);
     return { intent: "profit-ranking", period: period ?? "30", count: requested ? Math.max(1, Math.min(15, Number(requested[1]))) : 5 } as const;
@@ -111,17 +111,17 @@ export function parseQuestion(question: string) {
   if (/gider|masraf/.test(input) && period) return { intent: "expense", period } as const;
   if (/brut kar/.test(input) && period) return { intent: "profit", period } as const;
   if (/ciro|satis yaptim|satis tutari|satislarim/.test(input) && period) return { intent: "sales", period } as const;
-  if (/ne oneriyorsun/.test(input)) return { intent: "recommendations", period } as const;
+  if (/ne oneriyorsun|bugun ne yapalim/.test(input)) return { intent: "recommendations", period } as const;
   return null;
 }
 
 type DateIntent = "sales" | "profit" | "expense" | "card-sales";
-type PurchaseContext = { intent: "purchase"; budget: string | null; count: number };
+type PurchaseContext = { intent: "purchase"; budget: string | null; count: number; adjustment?: number };
 export type AssistantContext = PurchaseContext | { intent: DateIntent };
 
 export function resolveAssistantQuestion(question: string, context: unknown) {
   const parsed = parseQuestion(question);
-  if (parsed?.intent === "purchase") return { ...parsed, count: 8, group: false };
+  if (parsed?.intent === "purchase") return { ...parsed, count: 8, group: false, draft: false, adjustment: 0 };
   if (parsed || question.length > 240 || !context || typeof context !== "object") return parsed;
   const previous = context as Partial<PurchaseContext> | { intent?: DateIntent };
   const input = normalizeQuestion(question);
@@ -132,13 +132,18 @@ export function resolveAssistantQuestion(question: string, context: unknown) {
   }
   if (previous.intent !== "purchase" || !Number.isInteger(previous.count)
       || (previous.count ?? 0) < 1 || (previous.count ?? 0) > 8
+      || (previous.adjustment !== undefined && (!Number.isInteger(previous.adjustment) || Math.abs(previous.adjustment) > 100))
       || (previous.budget !== null && (typeof previous.budget !== "string" || !/^\d{1,10}(\.\d{1,2})?$/.test(previous.budget)))) return null;
 
-  const change = input.match(/^(?:butcem\s+|peki\s+)([\d.,]+\s*(?:bin\s+)?tl)(?:\s+olursa)?[?!.]?$/);
+  const change = input.match(/^(?:butcem(?:iz)?\s+|peki\s+)([\d.,]+\s*(?:bin\s+)?(?:tl|lira))(?:\s+olursa)?[?!.]?$/);
   const count = input.match(/^(?:bunlardan\s+)?en acil\s+(\d{1,2})(?:\s+(?:tanesi|urun))?(?:\s+hangisi)?[?!.]?$/);
   const group = /^tedarikcilere gore (?:ayir|grupla)[?!.]?$/.test(input);
-  if (!change && !count && !group) return null;
+  const draft = /^(?:tamam[, ]+)?taslagi hazirla[?!.]?$/.test(input);
+  const scale = /^tum miktarlari yuzde (\d{1,3}) (artir|azalt)[?!.]?$/.exec(input);
+  if (!change && !count && !group && !draft && !scale) return null;
+  if (scale && Number(scale[1]) > 100) return null;
   const budget = change ? readBudget(change[1]) : previous.budget;
   if (change && budget === null) return null;
-  return { intent: "purchase" as const, budget: budget ?? null, count: count ? Math.max(1, Math.min(8, Number(count[1]))) : previous.count!, group };
+  return { intent: "purchase" as const, budget: budget ?? null, count: count ? Math.max(1, Math.min(8, Number(count[1]))) : previous.count!,
+    group: group || draft, draft, adjustment: scale ? Number(scale[1]) * (scale[2] === "azalt" ? -1 : 1) : previous.adjustment ?? 0 };
 }

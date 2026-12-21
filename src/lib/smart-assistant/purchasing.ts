@@ -5,6 +5,8 @@ import { getSupplierPrices } from "@/lib/supplier-prices";
 import type { getDashboardStock } from "@/lib/dashboard-stock";
 import { prisma } from "@/lib/prisma";
 import { getInventoryInsights } from "@/lib/inventory-insights-query";
+import { choosePurchaseOptions } from "./decision";
+import type Decimal from "decimal.js";
 
 export async function estimatePurchasePlan(
   storeId: string,
@@ -26,6 +28,14 @@ export async function estimatePurchasePlan(
     const estimated = price
       ? new Prisma.Decimal(price.netUnitCost).mul(candidate.quantity).toDecimalPlaces(2)
       : null;
+    // Historical net unit costs are rounded to six places. Round alternative
+    // plan ceilings upward, including half of the source unit rounding step.
+    const budgetCost = price
+      ? new Prisma.Decimal(price.netUnitCost).plus("0.0000005").mul(candidate.quantity).toDecimalPlaces(2, Prisma.Decimal.ROUND_CEIL)
+      : null;
+    const gross = budgetCost !== null && price?.vatRate != null
+      ? budgetCost.mul(new Prisma.Decimal(price.vatRate).div(100).plus(1)).toDecimalPlaces(2, Prisma.Decimal.ROUND_CEIL)
+      : null;
     const fits = estimated !== null && (limit === null || total.plus(estimated).lte(limit));
     if (fits && price && estimated !== null) {
       total = total.plus(estimated);
@@ -34,7 +44,7 @@ export async function estimatePurchasePlan(
       group.total = group.total.plus(estimated);
       groups.set(group.id, group);
     }
-    return { ...candidate, price, estimated, fits };
+    return { ...candidate, price, estimated, budgetCost, gross, fits };
   });
   return { lines, total, remainingBudget: limit === null ? null : limit.minus(total), groups: [...groups.values()] };
 }
@@ -46,6 +56,7 @@ export async function planCriticalPurchases(
   budget: string | null,
   now: Date,
   maxRows = 8,
+  adjustment = 0,
 ) {
   if (!lowStock.length) return { rows: [], plan: null };
   const { rows } = await getInventoryInsights(prisma, storeId, {
@@ -65,8 +76,29 @@ export async function planCriticalPurchases(
   }).slice(0, maxRows);
   const candidates = ranked.flatMap(({ product, insight }) => {
     const quantity = insight?.recommendedQuantity;
-    return quantity && quantity !== "0" ? [{ productId: product.id, quantity }] : [];
+    if (!quantity || quantity === "0") return [];
+    const adjusted = new Prisma.Decimal(quantity).mul(new Prisma.Decimal(adjustment).div(100).plus(1))
+      .toDecimalPlaces(product.unit === "PIECE" ? 0 : 3, adjustment < 0 ? Prisma.Decimal.ROUND_FLOOR : Prisma.Decimal.ROUND_CEIL);
+    return adjusted.gt(0) && adjusted.lt("100000000") ? [{ productId: product.id, quantity: adjusted.toString() }] : [];
   });
   const plan = candidates.length ? await estimatePurchasePlan(storeId, candidates, budget, now) : null;
   return { rows: ranked, plan };
+}
+
+export function coordinatePurchasePlans(
+  rows: Awaited<ReturnType<typeof planCriticalPurchases>>["rows"],
+  plan: Awaited<ReturnType<typeof estimatePurchasePlan>>,
+  netLimit: Decimal,
+  grossLimit: Decimal | null,
+  leadTimeDays: number | undefined,
+) {
+  const risk = new Map(rows.map(({ product, insight }) => [
+    product.id,
+    Boolean(product.inventory?.quantity.lte(0) ||
+      (insight?.coverDays != null && leadTimeDays !== undefined && Number(insight.coverDays) <= leadTimeDays)),
+  ]));
+  return choosePurchaseOptions(plan.lines.flatMap((line, index) => line.budgetCost === null ? [] : [{
+    id: line.productId, net: line.budgetCost.toString(), gross: line.gross?.toString() ?? null,
+    priority: plan.lines.length - index, critical: risk.get(line.productId) ?? false,
+  }]), netLimit, grossLimit);
 }

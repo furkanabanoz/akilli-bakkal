@@ -2,13 +2,15 @@ import Link from "next/link";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { changeProcurementStatus, createProcurementDraft } from "./actions";
+import { readDraftPreview } from "@/lib/smart-assistant/draft-preview";
+import { verifyDraftProof } from "@/lib/smart-assistant/draft-proof";
 
 const labels = {
   DRAFT: "Taslak", APPROVED: "Onaylandı", PARTIAL: "Kısmen teslim alındı", RECEIVED: "Tamamlandı", CANCELLED: "İptal edildi",
 };
 
 export default async function OrdersPage({ searchParams }: {
-  searchParams: Promise<{ error?: string; saved?: string; product?: string; quantity?: string; page?: string; q?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; product?: string; quantity?: string; page?: string; q?: string; supplier?: string; lines?: string; assistantProof?: string }>;
 }) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/purchases/orders");
   const params = await searchParams;
@@ -25,6 +27,10 @@ export default async function OrdersPage({ searchParams }: {
       include: { supplier: { select: { name: true } }, lines: { include: { product: { select: { name: true } } } },
         receipts: { select: { purchase: { select: { invoiceNumber: true, createdAt: true } } } } } }),
   ]);
+  const supplierPreview = suppliers.find(supplier => supplier.id === params.supplier);
+  const signedPreview = supplierPreview ? verifyDraftProof(params.assistantProof, { storeId: user.storeId, userId: user.id }, supplierPreview.id) : null;
+  const candidatePreview = signedPreview ?? (supplierPreview ? readDraftPreview(params.lines) : []);
+  const preview = candidatePreview.every(row => products.some(product => product.id === row.productId)) ? candidatePreview : [];
   return <main className="mx-auto max-w-5xl space-y-3 p-3 text-sm sm:p-4 [&_button]:min-h-10 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_select]:min-h-10 [&_input]:min-h-10 [overflow-wrap:anywhere] [&_label]:min-w-0 [&_input]:min-w-0 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:p-2">
     <Link href="/purchases" className="font-medium text-emerald-700 hover:underline">← Alış faturaları</Link>
     <h1 className="text-2xl font-bold">Satın alma siparişleri</h1>
@@ -33,16 +39,18 @@ export default async function OrdersPage({ searchParams }: {
     <form action={createProcurementDraft} className="grid gap-2 rounded-xl border bg-white p-4 md:grid-cols-3 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:p-2">
       <h2 className="font-semibold md:col-span-3">Yeni sipariş taslağı</h2>
       <label>Sipariş numarası <input name="reference" required maxLength={100} className="rounded border p-1" /></label>
-      <label>Tedarikçi <select name="supplierId" required><option value="">Seçin</option>
+      {preview.length > 0 && <p className="text-muted-foreground md:col-span-3">Asistan önizlemesi: miktarları ve tedarikçiyi doğrulayın. Henüz hiçbir kayıt oluşturulmadı.</p>}
+      {preview.length > 0 && signedPreview && <input type="hidden" name="assistantProof" value={params.assistantProof} />}
+      <label>Tedarikçi <select name="supplierId" defaultValue={preview.length ? supplierPreview?.id : ""} required><option value="">Seçin</option>
         {suppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
       </select></label>
       <label>Beklenen teslim tarihi <input name="expectedAt" type="date" /></label>
-      {Array.from({ length: 5 }, (_, index) => <div key={index} className="grid grid-cols-[minmax(0,1fr)_8rem] items-end gap-2 md:col-span-3">
-        <label>Ürün {index + 1} <select name="productId" defaultValue={index === 0 ? params.product : undefined}>
+      {Array.from({ length: Math.max(5, preview.length) }, (_, index) => <div key={index} className="grid grid-cols-[minmax(0,1fr)_8rem] items-end gap-2 md:col-span-3">
+        <label>Ürün {index + 1} <select name="productId" defaultValue={preview[index]?.productId ?? (index === 0 ? params.product : undefined)}>
           <option value="">Seçin</option>
           {products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
         </select></label>
-        <label>Temel birim miktarı <span className="sr-only">Ürün {index + 1}</span> <input name="quantity" inputMode="decimal" defaultValue={index === 0 ? params.quantity : undefined} /></label>
+        <label>Temel birim miktarı <span className="sr-only">Ürün {index + 1}</span> <input name="quantity" inputMode="decimal" defaultValue={preview[index]?.quantity ?? (index === 0 ? params.quantity : undefined)} /></label>
       </div>)}
       <button className="justify-self-start rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white">Taslak oluştur</button>
     </form>

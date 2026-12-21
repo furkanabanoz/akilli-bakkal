@@ -1,12 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { assistantPeriod, parseQuestion, resolveAssistantQuestion } from "../../src/lib/smart-assistant/conversation";
 import { estimateDemand, stockedDays } from "../../src/lib/smart-assistant/demand";
+import Decimal from "decimal.js";
+import { cashAllowance, choosePurchaseOptions, readMoney } from "../../src/lib/smart-assistant/decision";
+import { readDraftPreview } from "../../src/lib/smart-assistant/draft-preview";
+
+it("keeps every alternative inside independent net and gross ceilings", () => {
+  const rows = [
+    { id: "expensive", net: "9", gross: "11", critical: true, priority: 8 },
+    { id: "fits", net: "7", gross: "9", critical: true, priority: 7 },
+    { id: "unknown-tax", net: "1", gross: null, critical: true, priority: 6 },
+  ];
+  const allowance = cashAllowance("18", new Decimal(5), new Decimal(3));
+  expect(allowance?.toString()).toBe("10");
+  expect(choosePurchaseOptions(rows, new Decimal(10), allowance).map(row => row.ids)).toEqual([["fits"], ["fits"], ["fits"]]);
+  expect(choosePurchaseOptions(rows, new Decimal(0), allowance).every(row => row.ids.length === 0)).toBe(true);
+  expect(cashAllowance(null, new Decimal(0), new Decimal(0))).toBeNull();
+  expect(readMoney("-1")).toBeNull();
+  expect(readMoney("2,01")?.toString()).toBe("2.01");
+});
+
+it("rejects duplicated, oversized and zero-quantity draft inputs", () => {
+  const row = { productId: "product-1", quantity: "1.25" };
+  expect(readDraftPreview(JSON.stringify([row]))).toEqual([row]);
+  expect(readDraftPreview(JSON.stringify([row, row]))).toEqual([]);
+  expect(readDraftPreview(JSON.stringify([{ ...row, quantity: "0" }]))).toEqual([]);
+  expect(readDraftPreview(JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ ...row, productId: "p" + i }))))).toEqual([]);
+});
 
 it("keeps only bounded purchase filters in follow-ups", () => {
   const context = { intent: "purchase", budget: "5000", count: 8 };
   expect(resolveAssistantQuestion("Peki 10.000 TL olursa?", context)).toMatchObject({ budget: "10000", count: 8 });
   expect(resolveAssistantQuestion("Bunlardan en acil 5 tanesi hangisi?", context)).toMatchObject({ budget: "5000", count: 5 });
   expect(resolveAssistantQuestion("Tedarikçilere göre ayır", context)).toMatchObject({ group: true });
+  expect(resolveAssistantQuestion("Bütçemiz 5 bin lira", context)).toMatchObject({ budget: "5000" });
+  expect(resolveAssistantQuestion("Tüm miktarları yüzde 20 artır", context)).toMatchObject({ adjustment: 20 });
+  expect(resolveAssistantQuestion("Taslağı hazırla", { ...context, adjustment: 20 })).toMatchObject({ draft: true, adjustment: 20 });
   expect(resolveAssistantQuestion("Peki 10.000 TL olursa?", { ...context, count: 900 })).toBeNull();
   expect(resolveAssistantQuestion("Tedarikçilere göre ayır", undefined)).toBeNull();
   expect(resolveAssistantQuestion("Peki dün?", { intent: "expense" })).toEqual({ intent: "expense", period: "yesterday" });

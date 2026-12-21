@@ -60,6 +60,6 @@ export async function getInventoryInsights(db: PrismaClient, storeId: string, in
       ? sum.plus(line.quantity.minus(line.received)) : sum, new Prisma.Decimal(0));
     try { if (!sales.invalid && product.inventory) insight = inventoryInsight({ ...sales, historyDays, unit: product.unit, quantity: product.inventory.quantity.toString(), minStock: product.minStock.toString(), inventoryValue: product.inventory.inventoryValue?.toString() ?? null, leadTimeDays: input.leadTimeDays, safetyStock: input.safetyStock, pendingOrderQuantity: inHorizon.toString() }); }
     catch { /* Surface inconsistent data for review, never silently clamp return quantities. */ }
-    return { product, sales, historyDays, insight, pendingQuantity: pendingQuantity.toString() };
+    return { product, sales, historyDays, insight, pendingQuantity: pendingQuantity.toString(), pendingInHorizon: inHorizon.toString() };
   }) };
 }

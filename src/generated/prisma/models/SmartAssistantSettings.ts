@@ -29,11 +29,15 @@ export type AggregateSmartAssistantSettings = {
 export type SmartAssistantSettingsAvgAggregateOutputType = {
   leadTimeDays: number | null
   safetyStock: runtime.Decimal | null
+  orderBudget: runtime.Decimal | null
+  cashReserve: runtime.Decimal | null
 }
 
 export type SmartAssistantSettingsSumAggregateOutputType = {
   leadTimeDays: number | null
   safetyStock: runtime.Decimal | null
+  orderBudget: runtime.Decimal | null
+  cashReserve: runtime.Decimal | null
 }
 
 export type SmartAssistantSettingsMinAggregateOutputType = {
@@ -41,6 +45,8 @@ export type SmartAssistantSettingsMinAggregateOutputType = {
   enabled: boolean | null
   leadTimeDays: number | null
   safetyStock: runtime.Decimal | null
+  orderBudget: runtime.Decimal | null
+  cashReserve: runtime.Decimal | null
 }
 
 export type SmartAssistantSettingsMaxAggregateOutputType = {
@@ -48,6 +54,8 @@ export type SmartAssistantSettingsMaxAggregateOutputType = {
   enabled: boolean | null
   leadTimeDays: number | null
   safetyStock: runtime.Decimal | null
+  orderBudget: runtime.Decimal | null
+  cashReserve: runtime.Decimal | null
 }
 
 export type SmartAssistantSettingsCountAggregateOutputType = {
@@ -55,6 +63,8 @@ export type SmartAssistantSettingsCountAggregateOutputType = {
   enabled: number
   leadTimeDays: number
   safetyStock: number
+  orderBudget: number
+  cashReserve: number
   _all: number
 }
 
@@ -62,11 +72,15 @@ export type SmartAssistantSettingsCountAggregateOutputType = {
 export type SmartAssistantSettingsAvgAggregateInputType = {
   leadTimeDays?: true
   safetyStock?: true
+  orderBudget?: true
+  cashReserve?: true
 }
 
 export type SmartAssistantSettingsSumAggregateInputType = {
   leadTimeDays?: true
   safetyStock?: true
+  orderBudget?: true
+  cashReserve?: true
 }
 
 export type SmartAssistantSettingsMinAggregateInputType = {
@@ -74,6 +88,8 @@ export type SmartAssistantSettingsMinAggregateInputType = {
   enabled?: true
   leadTimeDays?: true
   safetyStock?: true
+  orderBudget?: true
+  cashReserve?: true
 }
 
 export type SmartAssistantSettingsMaxAggregateInputType = {
@@ -81,6 +97,8 @@ export type SmartAssistantSettingsMaxAggregateInputType = {
   enabled?: true
   leadTimeDays?: true
   safetyStock?: true
+  orderBudget?: true
+  cashReserve?: true
 }
 
 export type SmartAssistantSettingsCountAggregateInputType = {
@@ -88,6 +106,8 @@ export type SmartAssistantSettingsCountAggregateInputType = {
   enabled?: true
   leadTimeDays?: true
   safetyStock?: true
+  orderBudget?: true
+  cashReserve?: true
   _all?: true
 }
 
@@ -182,6 +202,8 @@ export type SmartAssistantSettingsGroupByOutputType = {
   enabled: boolean
   leadTimeDays: number | null
   safetyStock: runtime.Decimal | null
+  orderBudget: runtime.Decimal | null
+  cashReserve: runtime.Decimal | null
   _count: SmartAssistantSettingsCountAggregateOutputType | null
   _avg: SmartAssistantSettingsAvgAggregateOutputType | null
   _sum: SmartAssistantSettingsSumAggregateOutputType | null
@@ -212,6 +234,8 @@ export type SmartAssistantSettingsWhereInput = {
   enabled?: Prisma.BoolFilter<"SmartAssistantSettings"> | boolean
   leadTimeDays?: Prisma.IntNullableFilter<"SmartAssistantSettings"> | number | null
   safetyStock?: Prisma.DecimalNullableFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.DecimalNullableFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.DecimalNullableFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
 }
 
@@ -220,6 +244,8 @@ export type SmartAssistantSettingsOrderByWithRelationInput = {
   enabled?: Prisma.SortOrder
   leadTimeDays?: Prisma.SortOrderInput | Prisma.SortOrder
   safetyStock?: Prisma.SortOrderInput | Prisma.SortOrder
+  orderBudget?: Prisma.SortOrderInput | Prisma.SortOrder
+  cashReserve?: Prisma.SortOrderInput | Prisma.SortOrder
   store?: Prisma.StoreOrderByWithRelationInput
 }
 
@@ -231,6 +257,8 @@ export type SmartAssistantSettingsWhereUniqueInput = Prisma.AtLeast<{
   enabled?: Prisma.BoolFilter<"SmartAssistantSettings"> | boolean
   leadTimeDays?: Prisma.IntNullableFilter<"SmartAssistantSettings"> | number | null
   safetyStock?: Prisma.DecimalNullableFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.DecimalNullableFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.DecimalNullableFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
 }, "storeId">
 
@@ -239,6 +267,8 @@ export type SmartAssistantSettingsOrderByWithAggregationInput = {
   enabled?: Prisma.SortOrder
   leadTimeDays?: Prisma.SortOrderInput | Prisma.SortOrder
   safetyStock?: Prisma.SortOrderInput | Prisma.SortOrder
+  orderBudget?: Prisma.SortOrderInput | Prisma.SortOrder
+  cashReserve?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.SmartAssistantSettingsCountOrderByAggregateInput
   _avg?: Prisma.SmartAssistantSettingsAvgOrderByAggregateInput
   _max?: Prisma.SmartAssistantSettingsMaxOrderByAggregateInput
@@ -254,12 +284,16 @@ export type SmartAssistantSettingsScalarWhereWithAggregatesInput = {
   enabled?: Prisma.BoolWithAggregatesFilter<"SmartAssistantSettings"> | boolean
   leadTimeDays?: Prisma.IntNullableWithAggregatesFilter<"SmartAssistantSettings"> | number | null
   safetyStock?: Prisma.DecimalNullableWithAggregatesFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.DecimalNullableWithAggregatesFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.DecimalNullableWithAggregatesFilter<"SmartAssistantSettings"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsCreateInput = {
   enabled?: boolean
   leadTimeDays?: number | null
   safetyStock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   store: Prisma.StoreCreateNestedOneWithoutSmartAssistantSettingsInput
 }
 
@@ -268,12 +302,16 @@ export type SmartAssistantSettingsUncheckedCreateInput = {
   enabled?: boolean
   leadTimeDays?: number | null
   safetyStock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsUpdateInput = {
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   safetyStock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   store?: Prisma.StoreUpdateOneRequiredWithoutSmartAssistantSettingsNestedInput
 }
 
@@ -282,6 +320,8 @@ export type SmartAssistantSettingsUncheckedUpdateInput = {
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   safetyStock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsCreateManyInput = {
@@ -289,12 +329,16 @@ export type SmartAssistantSettingsCreateManyInput = {
   enabled?: boolean
   leadTimeDays?: number | null
   safetyStock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsUpdateManyMutationInput = {
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   safetyStock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsUncheckedUpdateManyInput = {
@@ -302,6 +346,8 @@ export type SmartAssistantSettingsUncheckedUpdateManyInput = {
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   safetyStock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsNullableScalarRelationFilter = {
@@ -314,11 +360,15 @@ export type SmartAssistantSettingsCountOrderByAggregateInput = {
   enabled?: Prisma.SortOrder
   leadTimeDays?: Prisma.SortOrder
   safetyStock?: Prisma.SortOrder
+  orderBudget?: Prisma.SortOrder
+  cashReserve?: Prisma.SortOrder
 }
 
 export type SmartAssistantSettingsAvgOrderByAggregateInput = {
   leadTimeDays?: Prisma.SortOrder
   safetyStock?: Prisma.SortOrder
+  orderBudget?: Prisma.SortOrder
+  cashReserve?: Prisma.SortOrder
 }
 
 export type SmartAssistantSettingsMaxOrderByAggregateInput = {
@@ -326,6 +376,8 @@ export type SmartAssistantSettingsMaxOrderByAggregateInput = {
   enabled?: Prisma.SortOrder
   leadTimeDays?: Prisma.SortOrder
   safetyStock?: Prisma.SortOrder
+  orderBudget?: Prisma.SortOrder
+  cashReserve?: Prisma.SortOrder
 }
 
 export type SmartAssistantSettingsMinOrderByAggregateInput = {
@@ -333,11 +385,15 @@ export type SmartAssistantSettingsMinOrderByAggregateInput = {
   enabled?: Prisma.SortOrder
   leadTimeDays?: Prisma.SortOrder
   safetyStock?: Prisma.SortOrder
+  orderBudget?: Prisma.SortOrder
+  cashReserve?: Prisma.SortOrder
 }
 
 export type SmartAssistantSettingsSumOrderByAggregateInput = {
   leadTimeDays?: Prisma.SortOrder
   safetyStock?: Prisma.SortOrder
+  orderBudget?: Prisma.SortOrder
+  cashReserve?: Prisma.SortOrder
 }
 
 export type SmartAssistantSettingsCreateNestedOneWithoutStoreInput = {
@@ -396,12 +452,16 @@ export type SmartAssistantSettingsCreateWithoutStoreInput = {
   enabled?: boolean
   leadTimeDays?: number | null
   safetyStock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsUncheckedCreateWithoutStoreInput = {
   enabled?: boolean
   leadTimeDays?: number | null
   safetyStock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsCreateOrConnectWithoutStoreInput = {
@@ -424,12 +484,16 @@ export type SmartAssistantSettingsUpdateWithoutStoreInput = {
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   safetyStock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 export type SmartAssistantSettingsUncheckedUpdateWithoutStoreInput = {
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   safetyStock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  orderBudget?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cashReserve?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
 }
 
 
@@ -439,6 +503,8 @@ export type SmartAssistantSettingsSelect<ExtArgs extends runtime.Types.Extension
   enabled?: boolean
   leadTimeDays?: boolean
   safetyStock?: boolean
+  orderBudget?: boolean
+  cashReserve?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["smartAssistantSettings"]>
 
@@ -447,6 +513,8 @@ export type SmartAssistantSettingsSelectCreateManyAndReturn<ExtArgs extends runt
   enabled?: boolean
   leadTimeDays?: boolean
   safetyStock?: boolean
+  orderBudget?: boolean
+  cashReserve?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["smartAssistantSettings"]>
 
@@ -455,6 +523,8 @@ export type SmartAssistantSettingsSelectUpdateManyAndReturn<ExtArgs extends runt
   enabled?: boolean
   leadTimeDays?: boolean
   safetyStock?: boolean
+  orderBudget?: boolean
+  cashReserve?: boolean
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["smartAssistantSettings"]>
 
@@ -463,9 +533,11 @@ export type SmartAssistantSettingsSelectScalar = {
   enabled?: boolean
   leadTimeDays?: boolean
   safetyStock?: boolean
+  orderBudget?: boolean
+  cashReserve?: boolean
 }
 
-export type SmartAssistantSettingsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"storeId" | "enabled" | "leadTimeDays" | "safetyStock", ExtArgs["result"]["smartAssistantSettings"]>
+export type SmartAssistantSettingsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"storeId" | "enabled" | "leadTimeDays" | "safetyStock" | "orderBudget" | "cashReserve", ExtArgs["result"]["smartAssistantSettings"]>
 export type SmartAssistantSettingsInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
 }
@@ -486,6 +558,8 @@ export type $SmartAssistantSettingsPayload<ExtArgs extends runtime.Types.Extensi
     enabled: boolean
     leadTimeDays: number | null
     safetyStock: runtime.Decimal | null
+    orderBudget: runtime.Decimal | null
+    cashReserve: runtime.Decimal | null
   }, ExtArgs["result"]["smartAssistantSettings"]>
   composites: {}
 }
@@ -914,6 +988,8 @@ export interface SmartAssistantSettingsFieldRefs {
   readonly enabled: Prisma.FieldRef<"SmartAssistantSettings", 'Boolean'>
   readonly leadTimeDays: Prisma.FieldRef<"SmartAssistantSettings", 'Int'>
   readonly safetyStock: Prisma.FieldRef<"SmartAssistantSettings", 'Decimal'>
+  readonly orderBudget: Prisma.FieldRef<"SmartAssistantSettings", 'Decimal'>
+  readonly cashReserve: Prisma.FieldRef<"SmartAssistantSettings", 'Decimal'>
 }
 
 

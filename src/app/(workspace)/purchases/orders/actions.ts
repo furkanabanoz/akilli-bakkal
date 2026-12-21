@@ -6,12 +6,14 @@ import { Prisma } from "@/generated/prisma/client";
 import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { lockProcurementOrder } from "@/lib/procurement";
+import { verifyDraftProof } from "@/lib/smart-assistant/draft-proof";
 
 const path = "/purchases/orders";
 
 export async function createProcurementDraft(form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
   const supplierId = String(form.get("supplierId") ?? "");
+  const assistantPlan = verifyDraftProof(form.get("assistantProof"), { storeId: user.storeId, userId: user.id }, supplierId);
   const reference = String(form.get("reference") ?? "").trim();
   const productIds = form.getAll("productId").map(String);
   const quantities = form.getAll("quantity").map(item => String(item).trim().replace(",", "."));
@@ -42,6 +44,10 @@ export async function createProcurementDraft(form: FormData) {
       });
       await tx.auditEvent.create({ data: { storeId: user.storeId, actorUserId: user.id,
         action: "PROCUREMENT_DRAFT_CREATED", details: JSON.stringify({ orderId: order.id }) } });
+      if (assistantPlan) {
+        await tx.auditEvent.create({ data: { storeId: user.storeId, actorUserId: user.id,
+          action: "SMART_ASSISTANT_DRAFT_CREATED", details: JSON.stringify({ orderId: order.id, proposed: assistantPlan }) } });
+      }
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") redirect(path + "?error=duplicate");
