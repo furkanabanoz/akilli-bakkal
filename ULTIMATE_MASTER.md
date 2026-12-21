@@ -706,33 +706,19 @@ Mevcut gösterge panelini kapsamlı karar destek merkezine dönüştür.
 - Ortalama müşteri sepeti.
 
 ## 13.3 Akıllı Bakkal Asistanı
-Ücretli yapay zekâ API'si kullanmadan mevcut işletme verilerine dayalı akıllı öneriler üret.
 
-Örnek:
+V1 mevcut kapsamıyla tamamlandı. Uygulanan özellikler ve doğrulama: [V1 ilerleme kaydı](MASTER_PROGRESS.md#akıllı-asistan-v1--tamamlandı-canlı-yayın-bekliyor).
 
-- Kritik stok seviyesine ulaşan ürünler.
-- Son kullanma tarihi yaklaşan ürünler.
-- Uzun süredir satılmayan ürünler.
-- Düşük kâr marjlı ürünler.
-- Maliyet artışına rağmen fiyatı değişmeyen ürünler.
-- Gecikmiş müşteri borçları.
-- Yaklaşan tedarikçi ödemeleri.
-- Olağan dışı gider artışları.
-- Kasa farkları.
-- Başarısız yedeklemeler.
-- Bekleyen offline satışlar.
-- Senkronizasyon sorunları.
-- Maliyeti bilinmeyen ürünler.
-Her öneride:
+### V2 geliştirme listesi
 
-- Sorunun ne olduğunu.
-- Neden önemli olduğunu.
-- İlgili miktarı veya tutarı.
-- İlgili sayfaya hızlı erişimi.
-- Önerilen kullanıcı aksiyonunu.
-göster.
+- **Stok ve tedarik:** Hareketsiz, yavaş, hızlı ve fazla stok; stoksuz günü satışsız günden ayırma; dönemsel ve mevsimsel talep ile daha kapsamlı stok tükenme tahmini. Tüm katalogda bütçe optimizasyonu, doğrulanmış teslim süreleri ve tedarikçi bazlı toplu taslak.
+- **Satış, kârlılık ve kampanya:** Ürün ve kategori sıralamaları, ortalama sepet, saat/gün yoğunluğu, haftalık satış tahmini, çapraz satış ve kampanya öncesi/sonrası ölçüm. Maliyet artışına bağlı fiyat incelemesi ve kâr etkisi; düzenlemeye tabi ürünlerde promosyon kısıtları.
+- **Cari ve finans:** Belge bazında vadesi geçmiş müşteri alacakları, yaklaşan tedarikçi ödemeleri, tahsilat önceliği, avans ve mahsup ayrımı, daha kapsamlı nakit projeksiyonu ve muhasebe/stok/cari mutabakatı.
+- **Anomali ve operasyon:** Satış, iade, indirim, stok, gider ve cari sapmaları; başarısız yedekler, bekleyen offline satışlar ve senkronizasyon sorunları. Veri kapsamı yetersizse durumunu açıkça göster.
+- **Öneri ve arayüz:** Kategori, önem, etki, güven ve açıklanabilir kanıt; çözülen önerinin takibi, geniş mağaza ayarları, daha fazla Türkçe soru kalıbı ve yetki kapsamlı kalıcı sohbet. Offline görünüm eklenirse eski sonuçları açıkça işaretle ve kesinleşmemiş satışları finansal kayda katma.
+- **Performans ve doğrulama:** Mağaza ve yetki kapsamlı TTL önbellek, güncelleme sonrası geçersizleştirme ve mevcut ücretsiz katmanda büyük veri/yük ölçümü.
 
-Asistan kendiliğinden fiyat değiştirmesin, borç silmesin, ödeme yapmasın veya satın alma gerçekleştirmesin.
+V2 de mevcut ücretsiz altyapıda kalır; harici AI servisi kullanmaz. Asistan kendiliğinden fiyat değiştirmez, borç silmez, ödeme veya satın alma gerçekleştirmez. SKT/PARTİ/FEFO kapsam dışıdır.
 
 ## 13.4 Uzaktan işletme takibi
 OWNER rolündeki kullanıcı telefon, tablet veya bilgisayar üzerinden işletmenin durumunu güvenli şekilde takip edebilsin.
