@@ -1,0 +1,67 @@
+import "server-only";
+
+import type { Prisma } from "@/generated/prisma/client";
+import { businessDay } from "@/lib/customer-credit";
+import { prisma } from "@/lib/prisma";
+import { assistantPeriod } from "./conversation";
+
+type DueRow = { supplierId: string; name: string; consistent: boolean; due: Prisma.Decimal; overdue: Prisma.Decimal };
+type PositionRow = { side: string; kind: string; amount: Prisma.Decimal; inconsistent: number };
+type SupplierVolume = { supplierId: string; name: string; documents: number; volume: Prisma.Decimal; share: Prisma.Decimal };
+
+export async function reviewSupplierObligations(storeId: string, now: Date) {
+  const today = businessDay(now);
+  const tradingDay = assistantPeriod("today", now).from;
+  const horizon = new Date(+today + 31 * 86_400_000);
+  return prisma.$transaction(async tx => {
+    const accounts = await tx.$queryRaw<DueRow[]>`
+      WITH sample AS (
+        SELECT id, name, balance FROM "Supplier"
+        WHERE "storeId"=${storeId} AND balance>0 ORDER BY balance DESC, id LIMIT 21
+      ), linked AS (
+        SELECT p.id, p."supplierId", p."dueDate",
+               SUM(e.amount) AS amount,
+               COUNT(*) FILTER (WHERE e.type='PURCHASE' AND e.amount=p.total)=1
+                 AND COUNT(*) FILTER (WHERE e.type='PURCHASE')=1 AS has_origin
+        FROM sample s JOIN "Purchase" p ON p."supplierId"=s.id AND p."storeId"=${storeId}
+        JOIN "SupplierLedgerEntry" e ON e."purchaseId"=p.id AND e."supplierId"=s.id AND e."storeId"=${storeId}
+        GROUP BY p.id
+      ), unlinked AS (
+        SELECT DISTINCT e."supplierId" FROM sample s JOIN "SupplierLedgerEntry" e
+          ON e."supplierId"=s.id AND e."storeId"=${storeId}
+        WHERE e."purchaseId" IS NULL AND e.amount<>0
+      )
+      SELECT s.id AS "supplierId", s.name,
+        (COALESCE(SUM(l.amount),0)=s.balance AND COALESCE(BOOL_AND(l.amount>=0 AND l.has_origin),false)
+          AND u."supplierId" IS NULL) AS consistent,
+        COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate">=${today} AND l."dueDate"<${horizon}),0) AS due,
+        COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate"<${today}),0) AS overdue
+      FROM sample s LEFT JOIN linked l ON l."supplierId"=s.id LEFT JOIN unlinked u ON u."supplierId"=s.id
+      GROUP BY s.id,s.name,s.balance,u."supplierId" ORDER BY s.balance DESC,s.id
+    `;
+    const positions = await tx.$queryRaw<PositionRow[]>`
+      WITH position_totals AS (
+        SELECT p.id, p.kind, CASE WHEN p."supplierId" IS NULL THEN 'customer' ELSE 'supplier' END AS side,
+          SUM(CASE WHEN e.kind='OPEN' THEN e.amount ELSE -e.amount END) AS remaining
+        FROM "PartyPosition" p JOIN "PartyPositionEvent" e ON e."positionId"=p.id
+        WHERE p."storeId"=${storeId} AND e.kind<>'REVERSE' AND e."createdAt"<=${now}
+          AND NOT EXISTS (SELECT 1 FROM "PartyPositionEvent" r WHERE r."positionId"=p.id AND r."reversalOf"=e.id AND r."createdAt"<=${now})
+        GROUP BY p.id
+      )
+      SELECT side, kind, COALESCE(SUM(remaining) FILTER (WHERE remaining>0),0) AS amount,
+        COUNT(*) FILTER (WHERE remaining<0)::int AS inconsistent
+      FROM position_totals GROUP BY side,kind ORDER BY side,kind
+    `;
+    const volume = await tx.$queryRaw<SupplierVolume[]>`
+      WITH totals AS (
+        SELECT s.id AS "supplierId",s.name, COUNT(*)::int AS documents,SUM(p.total) AS volume
+        FROM "Purchase" p JOIN "Supplier" s ON s.id=p."supplierId" AND s."storeId"=p."storeId"
+        WHERE p."storeId"=${storeId} AND p."createdAt">=${new Date(+tradingDay - 90 * 86_400_000)} AND p."createdAt"<${tradingDay}
+        GROUP BY s.id,s.name HAVING SUM(p.total)>0
+      )
+      SELECT *, volume * 100 / NULLIF(SUM(volume) OVER (),0) AS share
+      FROM totals ORDER BY volume DESC,"supplierId" LIMIT 10
+    `;
+    return { accounts: accounts.slice(0, 20), limited: accounts.length > 20, positions, volume };
+  }, { isolationLevel: "RepeatableRead" });
+}

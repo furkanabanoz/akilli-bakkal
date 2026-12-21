@@ -36,7 +36,7 @@ export async function estimatePurchasePlan(
     }
     return { ...candidate, price, estimated, fits };
   });
-  return { lines, total, groups: [...groups.values()] };
+  return { lines, total, remainingBudget: limit === null ? null : limit.minus(total), groups: [...groups.values()] };
 }
 
 export async function planCriticalPurchases(
@@ -45,6 +45,7 @@ export async function planCriticalPurchases(
   policy: { leadTimeDays?: number; safetyStock?: string },
   budget: string | null,
   now: Date,
+  maxRows = 8,
 ) {
   if (!lowStock.length) return { rows: [], plan: null };
   const { rows } = await getInventoryInsights(prisma, storeId, {
@@ -54,7 +55,14 @@ export async function planCriticalPurchases(
   const ranked = lowStock.flatMap(({ product }) => {
     const row = byProduct.get(product.id);
     return row ? [row] : [];
-  });
+  }).sort((a, b) => {
+    const empty = Number(b.product.inventory?.quantity.lte(0) ?? false) - Number(a.product.inventory?.quantity.lte(0) ?? false);
+    if (empty) return empty;
+    const aDays = a.insight?.coverDays;
+    const bDays = b.insight?.coverDays;
+    if (aDays == null || bDays == null) return Number(aDays == null) - Number(bDays == null) || a.product.id.localeCompare(b.product.id);
+    return new Prisma.Decimal(aDays).cmp(bDays) || a.product.id.localeCompare(b.product.id);
+  }).slice(0, maxRows);
   const candidates = ranked.flatMap(({ product, insight }) => {
     const quantity = insight?.recommendedQuantity;
     return quantity && quantity !== "0" ? [{ productId: product.id, quantity }] : [];

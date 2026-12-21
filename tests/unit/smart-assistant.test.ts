@@ -1,5 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { assistantPeriod, parseQuestion } from "../../src/lib/smart-assistant/conversation";
+import { assistantPeriod, parseQuestion, resolveAssistantQuestion } from "../../src/lib/smart-assistant/conversation";
+import { estimateDemand, stockedDays } from "../../src/lib/smart-assistant/demand";
+
+it("keeps only bounded purchase filters in follow-ups", () => {
+  const context = { intent: "purchase", budget: "5000", count: 8 };
+  expect(resolveAssistantQuestion("Peki 10.000 TL olursa?", context)).toMatchObject({ budget: "10000", count: 8 });
+  expect(resolveAssistantQuestion("Bunlardan en acil 5 tanesi hangisi?", context)).toMatchObject({ budget: "5000", count: 5 });
+  expect(resolveAssistantQuestion("Tedarikçilere göre ayır", context)).toMatchObject({ group: true });
+  expect(resolveAssistantQuestion("Peki 10.000 TL olursa?", { ...context, count: 900 })).toBeNull();
+  expect(resolveAssistantQuestion("Tedarikçilere göre ayır", undefined)).toBeNull();
+  expect(resolveAssistantQuestion("Peki dün?", { intent: "expense" })).toEqual({ intent: "expense", period: "yesterday" });
+  expect(parseQuestion("2026-02-29 ile 2026-03-02 arası cirom")).toBeNull();
+  const parsed = parseQuestion("2026-02-01 ile 2026-02-02 arası cirom");
+  expect(parsed).toEqual({ intent: "sales", period: "2026-02-01..2026-02-02" });
+  expect(parseQuestion("10 bin TL bütçeyle hangi ürünleri almalıyım?")).toEqual({ intent: "purchase", budget: "10000" });
+});
+
+it("excludes stockout days and refuses an inconsistent movement chain", () => {
+  const day = 86_400_000;
+  const move = { at: 1, before: "2", after: "0", delta: "-2" };
+  expect(stockedDays(0, day * 2, "2", [
+    move, { at: 2, before: "0", after: "2", delta: "2" },
+  ])).toEqual(new Set([day]));
+  expect(stockedDays(0, day, "5", [move])).toBeNull();
+  expect(estimateDemand(Array<string>(20).fill("2"), true)).toBeNull();
+  expect(estimateDemand(Array<string>(21).fill("2"), true)?.horizons).toEqual([
+    { days: 7, expected: "14", low: "14", high: "14" },
+    { days: 14, expected: "28", low: "28", high: "28" },
+    { days: 30, expected: "60", low: "60", high: "60" },
+  ]);
+});
 import { forecastDailyFlow, forecastFlowHorizon } from "../../src/lib/smart-assistant/forecast";
 import { detectExpenseIncrease } from "../../src/lib/smart-assistant/anomalies";
 import { assistantHealth } from "../../src/lib/smart-assistant/health";

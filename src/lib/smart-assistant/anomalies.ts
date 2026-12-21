@@ -7,12 +7,19 @@ function median(values: readonly Decimal[]) {
 }
 
 export function detectExpenseIncrease(history: readonly string[], actual: string) {
-  if (history.length < 14) return null;
+  const result = detectDeviation(history, actual, 14);
+  return result?.direction === "up" ? result : null;
+}
+
+export function detectDeviation(history: readonly string[], actual: string, minimum: number) {
+  if (history.length < minimum) return null;
   const values = history.map(value => new Decimal(value));
   const observed = new Decimal(actual);
   const baseline = median(values);
   const deviation = median(values.map(value => value.minus(baseline).abs()));
-  if (!deviation.gt(0) || !observed.gt(baseline)) return null;
+  if (!deviation.gt(0)) return null;
   const score = observed.minus(baseline).mul("0.6745").div(deviation);
-  return score.gte("3.5") ? { actual: observed, baseline, deviation, days: history.length } : null;
+  return score.abs().gte("3.5")
+    ? { actual: observed, baseline, deviation, days: history.length, direction: score.gt(0) ? "up" as const : "down" as const }
+    : null;
 }

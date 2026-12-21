@@ -14,6 +14,11 @@ export function assistantPeriod(value: string | undefined, now: Date) {
   const ago = (days: number) => new Date(+today - days * dayMs);
   const month = monthWindow(day.slice(0, 7))!;
   const monday = today.getUTCDay();
+  const custom = value ? parseDateRange(value) : null;
+  if (custom) {
+    const to = new Date(Math.min(+custom.to, +now));
+    return { from: new Date(Math.min(+custom.from, +to)), to, label: `${custom.label}${to < custom.to ? " (şu ana kadar)" : ""}` };
+  }
   switch (value) {
     case "today": return { from: today, to: now, label: "Bugün (şu ana kadar)" };
     case "yesterday": return { from: ago(1), to: today, label: "Dün" };
@@ -23,8 +28,23 @@ export function assistantPeriod(value: string | undefined, now: Date) {
     case "previous-month": return { from: monthWindow(month.previous)!.start, to: month.start, label: "Geçen ay" };
     case "year": return { from: monthWindow(day.slice(0, 4) + "-01")!.start, to: now, label: "Bu yıl (şu ana kadar)" };
     case "7": return { from: ago(7), to: today, label: "Son 7 tamamlanmış gün" };
+    case "90": return { from: ago(90), to: today, label: "Son 90 tamamlanmış gün" };
     default: return { from: ago(30), to: today, label: "Son 30 tamamlanmış gün" };
   }
+}
+
+function parseDateRange(value: string) {
+  const parts = value.match(/^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/);
+  if (!parts) return null;
+  const date = (key: string) => {
+    const target = new Date(key + "T00:00:00Z");
+    return Number.isFinite(+target) && target.toISOString().slice(0, 10) === key
+      ? new Date(key + "T00:00:00+03:00") : null;
+  };
+  const from = date(parts[1]);
+  const until = date(parts[2]);
+  if (!from || !until || +until < +from || +until - +from >= 93 * dayMs) return null;
+  return { from, to: new Date(+until + dayMs), label: `${parts[1]} – ${parts[2]}` };
 }
 
 export const exampleQuestions = [
@@ -38,23 +58,43 @@ export const exampleQuestions = [
   "Bugün işletmem için ne öneriyorsun?",
 ];
 
-export function parseQuestion(question: string) {
-  if (!question.trim() || question.length > 240) return null;
-  const input = question.toLocaleLowerCase("tr-TR").normalize("NFD")
-    .replace(/\p{M}/gu, "").replaceAll("ı", "i").replace(/\s+/g, " ");
-  const period = /gecen ay/.test(input) ? "previous-month"
+function normalizeQuestion(question: string) {
+  return question.toLocaleLowerCase("tr-TR").normalize("NFD")
+    .replace(/\p{M}/gu, "").replaceAll("ı", "i").replace(/\s+/g, " ").trim();
+}
+
+function readBudget(input: string) {
+  const amount = input.match(/(?:^|\s)(\d{1,10}|\d{1,3}(?:\.\d{3}){1,3})(,\d{1,2})?\s*(bin\s+)?tl\b/);
+  if (!amount) return null;
+  const integer = amount[1].replaceAll(".", "") + (amount[3] ? "000" : "");
+  if (integer.length > 10 || (amount[2] && amount[3])) return null;
+  return integer + (amount[2]?.replace(",", ".") ?? "");
+}
+
+function relativePeriod(input: string) {
+  return /gecen ay/.test(input) ? "previous-month"
     : /gecen hafta/.test(input) ? "previous-week"
     : /son 7 gun/.test(input) ? "7"
     : /son 30 gun/.test(input) ? "30"
+    : /son (3 ay|90 gun)/.test(input) ? "90"
     : /bu hafta/.test(input) ? "week"
     : /bu ay/.test(input) ? "month"
     : /bu yil/.test(input) ? "year"
     : /\bdun/.test(input) ? "yesterday"
     : /bugun/.test(input) ? "today" : undefined;
+}
+
+export function parseQuestion(question: string) {
+  if (!question.trim() || question.length > 240) return null;
+  const input = normalizeQuestion(question);
+  const dates = input.match(/\b(\d{4}-\d{2}-\d{2})\s*(?:ile|\.\.)\s*(\d{4}-\d{2}-\d{2})\b/);
+  const range = dates ? dates[1] + ".." + dates[2] : undefined;
+  if (range && !parseDateRange(range)) return null;
+  const period = range ?? relativePeriod(input);
   if (/butce/.test(input) && /hangi urunleri.*al/.test(input)) {
-    const budget = input.match(/(?:^|\s)(\d{1,10}|\d{1,3}(?:\.\d{3}){1,3})(,\d{1,2})?\s*tl\b/);
-    if (!budget || budget[1].replaceAll(".", "").length > 10) return null;
-    return { intent: "purchase", budget: budget[1].replaceAll(".", "") + (budget[2]?.replace(",", ".") ?? "") } as const;
+    const budget = readBudget(input);
+    if (budget === null) return null;
+    return { intent: "purchase", budget } as const;
   }
   if (/hangi urunleri siparis/.test(input)) return { intent: "purchase", budget: null } as const;
   if (/en cok.{0,30}kar/.test(input) && /urun/.test(input)) {
@@ -70,7 +110,35 @@ export function parseQuestion(question: string) {
   if (/st[oa][kg]/.test(input) && /bit|kritik|azal/.test(input)) return { intent: "stock", period } as const;
   if (/gider|masraf/.test(input) && period) return { intent: "expense", period } as const;
   if (/brut kar/.test(input) && period) return { intent: "profit", period } as const;
-  if (/ciro|satis yaptim|satis tutari/.test(input) && period) return { intent: "sales", period } as const;
+  if (/ciro|satis yaptim|satis tutari|satislarim/.test(input) && period) return { intent: "sales", period } as const;
   if (/ne oneriyorsun/.test(input)) return { intent: "recommendations", period } as const;
   return null;
+}
+
+type DateIntent = "sales" | "profit" | "expense" | "card-sales";
+type PurchaseContext = { intent: "purchase"; budget: string | null; count: number };
+export type AssistantContext = PurchaseContext | { intent: DateIntent };
+
+export function resolveAssistantQuestion(question: string, context: unknown) {
+  const parsed = parseQuestion(question);
+  if (parsed?.intent === "purchase") return { ...parsed, count: 8, group: false };
+  if (parsed || question.length > 240 || !context || typeof context !== "object") return parsed;
+  const previous = context as Partial<PurchaseContext> | { intent?: DateIntent };
+  const input = normalizeQuestion(question);
+  if (previous.intent === "sales" || previous.intent === "profit" || previous.intent === "expense" || previous.intent === "card-sales") {
+    if (!/^(?:peki\s+)?(?:dun|bugun|bu hafta|gecen hafta|bu ay|gecen ay|son (?:7|30|90) gun|son 3 ay)[?!.]?$/.test(input)) return null;
+    const period = relativePeriod(input);
+    return period ? { intent: previous.intent, period } : null;
+  }
+  if (previous.intent !== "purchase" || !Number.isInteger(previous.count)
+      || (previous.count ?? 0) < 1 || (previous.count ?? 0) > 8
+      || (previous.budget !== null && (typeof previous.budget !== "string" || !/^\d{1,10}(\.\d{1,2})?$/.test(previous.budget)))) return null;
+
+  const change = input.match(/^(?:butcem\s+|peki\s+)([\d.,]+\s*(?:bin\s+)?tl)(?:\s+olursa)?[?!.]?$/);
+  const count = input.match(/^(?:bunlardan\s+)?en acil\s+(\d{1,2})(?:\s+(?:tanesi|urun))?(?:\s+hangisi)?[?!.]?$/);
+  const group = /^tedarikcilere gore (?:ayir|grupla)[?!.]?$/.test(input);
+  if (!change && !count && !group) return null;
+  const budget = change ? readBudget(change[1]) : previous.budget;
+  if (change && budget === null) return null;
+  return { intent: "purchase" as const, budget: budget ?? null, count: count ? Math.max(1, Math.min(8, Number(count[1]))) : previous.count!, group };
 }

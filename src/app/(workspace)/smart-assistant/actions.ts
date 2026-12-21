@@ -2,7 +2,7 @@
 
 import { requireRole } from "@/lib/auth-guard";
 import { getAssistantOverview, overviewRecommendations } from "@/lib/smart-assistant/engine";
-import { assistantPeriod, assistantPeriodFilter, parseQuestion } from "@/lib/smart-assistant/conversation";
+import { assistantPeriod, assistantPeriodFilter, resolveAssistantQuestion } from "@/lib/smart-assistant/conversation";
 import { getOpenCashEstimate, getTradeExposure } from "@/lib/smart-assistant/finance";
 import { getDashboardStock } from "@/lib/dashboard-stock";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -49,10 +49,14 @@ export async function updateRecommendationState(form: FormData) {
   redirect(back);
 }
 
-export async function askAssistant(question: string) {
+export async function askAssistant(question: string, context?: unknown) {
   const { storeId, id } = await requireRole(["OWNER", "MANAGER"]);
-  const parsed = typeof question === "string" ? parseQuestion(question) : null;
+  const parsed = typeof question === "string" ? resolveAssistantQuestion(question, context) : null;
   if (!parsed) return "Bu soruyu güvenilir biçimde yanıtlayamıyorum. Hazır sorulardan birini deneyin. Kâr ve ciro ayrı hesaplanır.";
+  if ("period" in parsed && parsed.period?.includes("..")) {
+    const range = assistantPeriod(parsed.period, new Date());
+    if (+range.from >= +range.to) return "Bu aralık için henüz gerçekleşmiş gün yok.";
+  }
 
   const settings = await getAssistantSettings(storeId);
   if (settings?.enabled === false) return "Akıllı Asistan bu mağazada kapalı.";
@@ -79,14 +83,21 @@ export async function askAssistant(question: string) {
     const { rows, plan } = await planCriticalPurchases(storeId, stock.lowStock, {
       leadTimeDays: settings.leadTimeDays,
       safetyStock: settings.safetyStock.toString(),
-    }, parsed.budget, new Date());
+    }, parsed.budget, new Date(), parsed.count);
     if (!plan) return "İncelenen kritik ürünlerde doğrulanabilir pozitif sipariş önerisi yok. Stok ve Sipariş Planı bölümünden satış geçmişini ve açık siparişleri inceleyin.";
     const names = new Map(rows.map(({ product }) => [product.id, product.name]));
-    const lines = plan.lines.filter(line => line.fits).map(line =>
-      `${names.get(line.productId)}: ${line.quantity} temel birim, ${tl(line.estimated)}`);
+    const lines = plan.lines.filter(line => line.fits);
     const unknown = plan.lines.filter(line => !line.price).length;
-    const summary = lines.length ? `${lines.join("; ")}. Tahmini toplam ${tl(plan.total)} (KDV hariç).` : "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı.";
-    return `${summary} ${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}Yalnızca ilk 8 kritik ürün ve son 90 günlük alış kayıtları incelendi; sipariş oluşturulmadı.`;
+    const summary = lines.length ? `Tahmini toplam ${tl(plan.total)} (KDV hariç).` : "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı.";
+    return {
+      summary: `${summary} ${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}En fazla ${parsed.count} kritik ürün ve son 90 günlük alış kayıtları incelendi; sipariş oluşturulmadı.`,
+      purchases: lines.map(line => ({
+        id: line.productId, name: names.get(line.productId) ?? "Ürün",
+        quantity: line.quantity, total: tl(line.estimated), supplier: line.price?.supplierName,
+      })),
+      groups: parsed.group ? plan.groups.map(group => ({ id: group.id, name: group.name, count: group.count, total: tl(group.total) })) : [],
+      link: "/smart-assistant#inventory",
+    };
   }
   if (parsed.intent === "stock") {
     const stock = await getDashboardStock(storeId);

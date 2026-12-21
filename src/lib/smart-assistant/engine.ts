@@ -17,10 +17,13 @@ export async function getAssistantOverview(storeId: string, period: string | und
       const lateOrders = await tx.procurementOrder.count({
         where: { storeId, expectedAt: { lt: assistantPeriod("today", now).from }, status: { in: ["APPROVED", "PARTIAL"] } },
       });
-      const cashDifferences = await tx.cashSession.count({
-        where: { storeId, closedAt: dates, difference: { not: 0 } },
-      });
-      return { sales, transactions, expenses: expenses._sum.amount, lateOrders, cashDifferences };
+      const [{ cashDifferences, cashClosures }] = await tx.$queryRaw<{ cashDifferences: number; cashClosures: number }[]>`
+        SELECT COUNT(*) FILTER (WHERE difference<>0)::int AS "cashDifferences",
+               COUNT(difference)::int AS "cashClosures"
+        FROM "CashSession"
+        WHERE "storeId"=${storeId} AND "closedAt">=${range.from} AND "closedAt"<${range.to}
+      `;
+      return { sales, transactions, expenses: expenses._sum.amount, lateOrders, cashDifferences, cashClosures };
     }, { isolationLevel: "RepeatableRead" }),
   ]);
   return { stock, ...financial, range, calculatedAt: now };
@@ -32,6 +35,10 @@ export async function getDailyBrief(storeId: string, now: Date) {
   return prisma.$transaction(async tx => ({
     daily: await getFinancialSalesTotals(tx, storeId, today.from, today.to),
     previous: await getFinancialSalesTotals(tx, storeId, new Date(+today.from - dayMs), new Date(+today.to - dayMs)),
+    baskets: await tx.sale.aggregate({
+      where: { storeId, status: { not: "VOIDED" }, createdAt: { gte: today.from, lt: today.to } },
+      _count: true, _avg: { total: true },
+    }),
   }), { isolationLevel: "RepeatableRead" });
 }
 

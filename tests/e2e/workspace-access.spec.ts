@@ -32,6 +32,22 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         await db.query('INSERT INTO "Sale" (id,"storeId","userId","paymentMethod",total,subtotal) VALUES ($1,$1,$2,\'CASH\',1,1)',
           [store, email]);
         await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$1,$1,1,1,1,0.40)', [store]);
+        const historicSale = randomUUID();
+        await db.query(`UPDATE "Product" SET "createdAt"=NOW()-interval '40 days' WHERE id=$1`, [store]);
+        await db.query(`INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal,"createdAt")
+          VALUES ($1,$2,$3,$2,'CASH',1,1,NOW()-interval '5 days')`, [historicSale, store, email]);
+        await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$2,$2,1,1,1,0.40)', [historicSale, store]);
+        await db.query(`INSERT INTO "Inventory" (id,"productId","storeId",quantity,"updatedAt") VALUES ($1,$1,$1,0,NOW())`, [store]);
+        await db.query(`INSERT INTO "StockMovement" (id,"productId","storeId","saleId",type,"quantityChange","stockBefore","stockAfter","createdAt")
+          VALUES ($1,$2,$2,NULL,'INITIAL',2,0,2,NOW()-interval '35 days'),
+                 ($3,$2,$2,$4,'SALE',-1,2,1,NOW()-interval '5 days'),
+                 ($5,$2,$2,$2,'SALE',-1,1,0,NOW())`, [randomUUID(), store, randomUUID(), historicSale, randomUUID()]);
+        await db.query('UPDATE "Supplier" SET balance=100 WHERE id=$1 AND "storeId"=$1', [store]);
+        const purchase = randomUUID();
+        await db.query(`INSERT INTO "Purchase" (id,"storeId","supplierId","userId",total,"dueDate")
+          VALUES ($1,$2,$2,$3,100,NOW()+interval '2 days')`, [purchase, store, email]);
+        await db.query(`INSERT INTO "SupplierLedgerEntry" (id,"storeId","supplierId","purchaseId",type,amount,"balanceAfter")
+          VALUES ($1,$2,$2,$3,'PURCHASE',100,100)`, [randomUUID(), store, purchase]);
         await db.query('INSERT INTO "StockCount" (id,"storeId","createdById",title,"updatedAt") VALUES ($1,$1,$2,$1,NOW())', [store, email]);
         await db.query(`INSERT INTO "StockCountLine" (id,"stockCountId","productId","expectedQuantity","updatedAt")
           VALUES ($1,$1,$1,1,NOW()), ($2,$1,$2,1,NOW())`, [store, foreign]);
@@ -113,6 +129,13 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
             await page.screenshot({ path: testInfo.outputPath("assistant-mobile.png") });
           }
+          const themeToggle = page.getByRole("button", { name: "Açık ve koyu tema arasında geçiş yap" });
+          await themeToggle.click();
+          await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+          if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.screenshot({ path: testInfo.outputPath("assistant-mobile-dark.png") });
+          }
+          await themeToggle.click();
           await page.getByRole("link", { name: "Fırsatlar ve Kampanyalar", exact: true }).click();
           await expect(page).toHaveURL(/#opportunities$/);
           await expect(page.getByRole("heading", { name: "Fırsatlar ve kampanyalar" })).toBeInViewport();
@@ -121,6 +144,15 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           await expect(page.getByText("Örneklem yetersiz.", { exact: true })).toBeVisible();
           await page.getByRole("link", { name: "Gecikmiş müşteri alacaklarını incele" }).click();
           await expect(page.getByText("İncelenen hesaplarda doğrulanmış gecikme bulunmadı.")).toBeVisible();
+          await page.getByRole("link", { name: "Tedarikçi vadelerini ve belgeli avansları incele" }).click();
+          await expect(page.getByText("Geciken: 0,00 TL · Yaklaşan: 100,00 TL")).toBeVisible();
+          await page.getByRole("link", { name: "Müşteri portföyünü incele" }).click();
+          await expect(page.getByText("1,00 TL net · 1 fiş · ortalama 1,00 TL")).toBeVisible();
+          await page.getByRole("button", { name: "Talep tahminini hesapla" }).click();
+          await expect(page.getByText("30 gün", { exact: true })).toBeVisible();
+          await expect(page.getByText("Sermaye ABC için ürünün pozitif kayıtlı stok değeri gerekli.")).toBeVisible();
+          await page.getByRole("link", { name: "Ödeme dağılımını ve dönem kıyasını incele" }).click();
+          await expect(page.getByRole("heading", { name: "Günlük satış fişi yoğunluğu" })).toBeVisible();
           await page.getByRole("link", { name: "Nakit hareketi tahminini aç" }).click();
           await expect(page.getByText("Nakit tahmini için yeterli tamamlanmış gün veya kayıtlı hareket yok.")).toBeVisible();
           await page.goto(`/smart-assistant?period=today&margin=profit&product=${store}&price=5&cost=10#profitability`);
@@ -137,6 +169,11 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           await page.getByRole("button", { name: "20.000 TL bütçeyle hangi ürünleri almalıyım?" }).click();
           await page.getByRole("button", { name: "Sor", exact: true }).click();
           await expect(page.getByText("Bu değerler bilinmeden miktar hesaplamıyorum.", { exact: false })).toBeVisible();
+          await page.getByRole("button", { name: "Peki 10.000 TL olursa?" }).click();
+          await page.getByRole("button", { name: "Sor", exact: true }).click();
+          await expect(page.getByText("Bu değerler bilinmeden miktar hesaplamıyorum.", { exact: false })).toHaveCount(2);
+          await page.getByRole("button", { name: "Yeni sohbet" }).click();
+          await expect(page.getByRole("log")).toBeEmpty();
           const stockWarning = page.getByRole("article").filter({ hasText: "Stok seviyelerini kontrol edin" });
           await expect(stockWarning).toBeVisible();
           if (role === "OWNER") {
