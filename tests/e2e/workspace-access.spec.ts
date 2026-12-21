@@ -111,6 +111,9 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           await page.getByRole("button", { name: "Bu ay kartlı satışlarım ne kadar?" }).click();
           await page.getByRole("button", { name: "Sor", exact: true }).click();
           await expect(page.getByText("Bu bir banka hesabı bakiyesi değildir.", { exact: false })).toBeVisible();
+          await page.getByRole("button", { name: "20.000 TL bütçeyle hangi ürünleri almalıyım?" }).click();
+          await page.getByRole("button", { name: "Sor", exact: true }).click();
+          await expect(page.getByText("Bu değerler bilinmeden miktar hesaplamıyorum.", { exact: false })).toBeVisible();
           const stockWarning = page.getByRole("article").filter({ hasText: "Stok seviyelerini kontrol edin" });
           await expect(stockWarning).toBeVisible();
           if (role === "OWNER") {

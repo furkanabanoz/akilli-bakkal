@@ -33,6 +33,7 @@ export const exampleQuestions = [
   "Hangi ürünlerin stoğu bitiyor?",
   "Bu hafta ne kadar gider yaptım?",
   "Bu ay kartlı satışlarım ne kadar?",
+  "20.000 TL bütçeyle hangi ürünleri almalıyım?",
   "Bugün işletmem için ne öneriyorsun?",
 ];
 
@@ -49,6 +50,12 @@ export function parseQuestion(question: string) {
     : /bu yil/.test(input) ? "year"
     : /\bdun/.test(input) ? "yesterday"
     : /bugun/.test(input) ? "today" : undefined;
+  if (/butce/.test(input) && /hangi urunleri.*al/.test(input)) {
+    const budget = input.match(/(?:^|\s)(\d{1,10}|\d{1,3}(?:\.\d{3}){1,3})(,\d{1,2})?\s*tl\b/);
+    if (!budget || budget[1].replaceAll(".", "").length > 10) return null;
+    return { intent: "purchase", budget: budget[1].replaceAll(".", "") + (budget[2]?.replace(",", ".") ?? "") } as const;
+  }
+  if (/hangi urunleri siparis/.test(input)) return { intent: "purchase", budget: null } as const;
   if (/gecen aya gore|en (cok|az)|net kar|zarar|siparis|vade/.test(input)) return null;
   if (/kartli satis/.test(input) && period) return { intent: "card-sales", period } as const;
   if (/kart/.test(input)) return null;

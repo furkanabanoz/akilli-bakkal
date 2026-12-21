@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth-guard";
 import { paymentMethodLabel } from "@/lib/payment-labels";
-import { getInventoryInsights } from "@/lib/inventory-insights-query";
-import { prisma } from "@/lib/prisma";
 import { getAssistantOverview, overviewRecommendations } from "@/lib/smart-assistant/engine";
 import { assistantPeriodFilter, assistantPeriods, exampleQuestions } from "@/lib/smart-assistant/conversation";
 import { getCashFlowForecast, getExpenseAnomaly, getOpenCashEstimate, getTradeExposure } from "@/lib/smart-assistant/finance";
 import { getProductMarginReview } from "@/lib/smart-assistant/profitability";
 import { compareCompletedSales, getSalesByPayment } from "@/lib/smart-assistant/sales";
-import { estimatePurchasePlan } from "@/lib/smart-assistant/purchasing";
+import { planCriticalPurchases } from "@/lib/smart-assistant/purchasing";
 import { getAssistantSettings, parseSupplyPolicy, visibleRecommendations } from "@/lib/smart-assistant/preferences";
 import { saveAssistantSettings, updateRecommendationState } from "./actions";
 import QuestionPanel from "./question-panel";
@@ -48,17 +46,9 @@ export default async function SmartAssistantPage({ searchParams }: {
     getOpenCashEstimate(storeId),
     forecast === "cash" ? getCashFlowForecast(storeId, now) : null,
   ]);
-  const inventory = data.stock.lowStock.length ? await getInventoryInsights(prisma, storeId, {
-    page: 1, productIds: data.stock.lowStock.map(({ product }) => product.id), leadTimeDays, safetyStock,
-  }, data.calculatedAt) : null;
   const budgetInput = typeof budget === "string" ? budget.replace(",", ".") : "";
   const validatedBudget = /^\d{1,10}(\.\d{1,2})?$/.test(budgetInput) ? budgetInput : null;
-  const rowsByProduct = new Map(inventory?.rows.map(row => [row.product.id, row]));
-  const candidates = data.stock.lowStock.flatMap(({ product }) => {
-    const quantity = rowsByProduct.get(product.id)?.insight?.recommendedQuantity;
-    return quantity && quantity !== "0" ? [{ productId: product.id, quantity }] : [];
-  });
-  const plan = candidates.length ? await estimatePurchasePlan(storeId, candidates, validatedBudget, now) : null;
+  const { rows, plan } = await planCriticalPurchases(storeId, data.stock.lowStock, { leadTimeDays, safetyStock }, validatedBudget, now);
   const marginReview = margin === "review" ? await getProductMarginReview(storeId, data.range.from, data.range.to) : null;
   const [paymentRows, salesComparison, expenseIncrease] = await Promise.all([
     sales === "review" ? getSalesByPayment(storeId, data.range.from, data.range.to) : null,
@@ -173,8 +163,8 @@ export default async function SmartAssistantPage({ searchParams }: {
         <p role="status" className="text-sm">0–365 gün arasında süre ve sıfır veya pozitif bir güvenlik stoğu girin.</p>}
       {budgetInput !== "" && validatedBudget === null && <p role="status" className="text-sm">Bütçe geçersiz; bütçe sınırı uygulanmadı.</p>}
       {plan && <p className="text-sm">Fiyatı bilinen {plan.lines.filter(line => line.fits).length} uygun kalemin tahmini toplamı: <strong>{money(plan.total)}</strong> (KDV hariç). Son 90 günün karşılaştırılabilir faturaları kullanıldı; fiyat teklifi değildir.</p>}
-      {!inventory?.rows.length && <p className="text-sm text-muted-foreground">Listelenecek kritik ürün yok.</p>}
-      {inventory?.rows.map(({ product, insight, pendingQuantity }) => {
+      {!rows.length && <p className="text-sm text-muted-foreground">Listelenecek kritik ürün yok.</p>}
+      {rows.map(({ product, insight, pendingQuantity }) => {
         const quantity = insight?.recommendedQuantity;
         const cost = plan?.lines.find(line => line.productId === product.id);
         const draftLink = quantity && quantity !== "0"

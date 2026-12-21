@@ -22,6 +22,9 @@ describe("Akıllı Asistan tarihleri ve soru yönlendirmesi", () => {
     expect(parseQuestion("Bugünkü kart cirom?")).toBeNull();
     expect(parseQuestion("Geçen aya göre ciro?")).toBeNull();
     expect(parseQuestion("Bu ay net kârım ne kadar?")).toBeNull();
+    expect(parseQuestion("20.000 TL bütçeyle hangi ürünleri almalıyım?")).toEqual({ intent: "purchase", budget: "20000" });
+    expect(parseQuestion("120,50 TL bütçeyle hangi ürünleri almalıyım?")).toEqual({ intent: "purchase", budget: "120.50" });
+    expect(parseQuestion("-200 TL bütçeyle hangi ürünleri almalıyım?")).toBeNull();
     expect(parseQuestion("a".repeat(241))).toBeNull();
   });
 });

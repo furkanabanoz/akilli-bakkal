@@ -2,6 +2,9 @@ import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
 import { getSupplierPrices } from "@/lib/supplier-prices";
+import type { getDashboardStock } from "@/lib/dashboard-stock";
+import { prisma } from "@/lib/prisma";
+import { getInventoryInsights } from "@/lib/inventory-insights-query";
 
 export async function estimatePurchasePlan(
   storeId: string,
@@ -27,4 +30,28 @@ export async function estimatePurchasePlan(
     return { ...candidate, price, estimated, fits };
   });
   return { lines, total };
+}
+
+export async function planCriticalPurchases(
+  storeId: string,
+  lowStock: Awaited<ReturnType<typeof getDashboardStock>>["lowStock"],
+  policy: { leadTimeDays?: number; safetyStock?: string },
+  budget: string | null,
+  now: Date,
+) {
+  if (!lowStock.length) return { rows: [], plan: null };
+  const { rows } = await getInventoryInsights(prisma, storeId, {
+    page: 1, productIds: lowStock.map(({ product }) => product.id), ...policy,
+  }, now);
+  const byProduct = new Map(rows.map(row => [row.product.id, row]));
+  const ranked = lowStock.flatMap(({ product }) => {
+    const row = byProduct.get(product.id);
+    return row ? [row] : [];
+  });
+  const candidates = ranked.flatMap(({ product, insight }) => {
+    const quantity = insight?.recommendedQuantity;
+    return quantity && quantity !== "0" ? [{ productId: product.id, quantity }] : [];
+  });
+  const plan = candidates.length ? await estimatePurchasePlan(storeId, candidates, budget, now) : null;
+  return { rows: ranked, plan };
 }

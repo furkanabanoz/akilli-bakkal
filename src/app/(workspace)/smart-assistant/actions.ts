@@ -9,6 +9,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { getAssistantSettings, parseSupplyPolicy, recommendationKey, visibleRecommendations } from "@/lib/smart-assistant/preferences";
 import { getSalesByPayment } from "@/lib/smart-assistant/sales";
+import { planCriticalPurchases } from "@/lib/smart-assistant/purchasing";
 import { redirect } from "next/navigation";
 
 export async function saveAssistantSettings(form: FormData) {
@@ -52,11 +53,29 @@ export async function askAssistant(question: string) {
   const parsed = typeof question === "string" ? parseQuestion(question) : null;
   if (!parsed) return "Bu soruyu güvenilir biçimde yanıtlayamıyorum. Hazır sorulardan birini deneyin. Kâr ve ciro ayrı hesaplanır.";
 
-  if ((await getAssistantSettings(storeId))?.enabled === false) return "Akıllı Asistan bu mağazada kapalı.";
+  const settings = await getAssistantSettings(storeId);
+  if (settings?.enabled === false) return "Akıllı Asistan bu mağazada kapalı.";
   const limit = await consumeRateLimit("smart-assistant-question", `${storeId}:${id}`, 15, 60_000);
   if (!limit.allowed) return `Çok sık soru gönderdiniz. ${limit.retryAfterSeconds} saniye sonra yeniden deneyin.`;
   const tl = (amount: { toFixed: (digits: number) => string } | null) =>
     (amount?.toFixed(2) ?? "0.00").replace(".", ",") + " TL";
+  if (parsed.intent === "purchase") {
+    if (settings?.leadTimeDays == null || settings.safetyStock == null) {
+      return "Sipariş önerisi için mağaza ayarlarında tedarik süresi ve güvenlik stoğu tanımlanmalı. Bu değerler bilinmeden miktar hesaplamıyorum.";
+    }
+    const stock = await getDashboardStock(storeId);
+    const { rows, plan } = await planCriticalPurchases(storeId, stock.lowStock, {
+      leadTimeDays: settings.leadTimeDays,
+      safetyStock: settings.safetyStock.toString(),
+    }, parsed.budget, new Date());
+    if (!plan) return "İncelenen kritik ürünlerde doğrulanabilir pozitif sipariş önerisi yok. Stok ve Sipariş Planı bölümünden satış geçmişini ve açık siparişleri inceleyin.";
+    const names = new Map(rows.map(({ product }) => [product.id, product.name]));
+    const lines = plan.lines.filter(line => line.fits).map(line =>
+      `${names.get(line.productId)}: ${line.quantity} temel birim, ${tl(line.estimated)}`);
+    const unknown = plan.lines.filter(line => !line.price).length;
+    const summary = lines.length ? `${lines.join("; ")}. Tahmini toplam ${tl(plan.total)} (KDV hariç).` : "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı.";
+    return `${summary} ${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}Yalnızca ilk 8 kritik ürün ve son 90 günlük alış kayıtları incelendi; sipariş oluşturulmadı.`;
+  }
   if (parsed.intent === "stock") {
     const stock = await getDashboardStock(storeId);
     return stock.lowStockCount
