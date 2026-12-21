@@ -88,9 +88,10 @@ export async function planCriticalPurchases(
 export function coordinatePurchasePlans(
   rows: Awaited<ReturnType<typeof planCriticalPurchases>>["rows"],
   plan: Awaited<ReturnType<typeof estimatePurchasePlan>>,
-  netLimit: Decimal,
+  netLimit: Decimal | null,
   grossLimit: Decimal | null,
   leadTimeDays: number | undefined,
+  catalogRisk?: ReadonlySet<string>,
 ) {
   const risk = new Map(rows.map(({ product, insight }) => [
     product.id,
@@ -99,6 +100,6 @@ export function coordinatePurchasePlans(
   ]));
   return choosePurchaseOptions(plan.lines.flatMap((line, index) => line.budgetCost === null ? [] : [{
     id: line.productId, net: line.budgetCost.toString(), gross: line.gross?.toString() ?? null,
-    priority: plan.lines.length - index, critical: risk.get(line.productId) ?? false,
+    priority: plan.lines.length - index, critical: catalogRisk ? catalogRisk.has(line.productId) : risk.get(line.productId) ?? false,
   }]), netLimit, grossLimit);
 }

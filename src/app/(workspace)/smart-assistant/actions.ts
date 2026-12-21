@@ -3,7 +3,7 @@
 import { requireRole } from "@/lib/auth-guard";
 import { getAssistantOverview, overviewRecommendations } from "@/lib/smart-assistant/engine";
 import { assistantPeriod, assistantPeriodFilter, resolveAssistantQuestion } from "@/lib/smart-assistant/conversation";
-import { getOpenCashEstimate, getTradeExposure } from "@/lib/smart-assistant/finance";
+import { getOpenCashEstimate, getOperatingLiquidity, getTradeExposure } from "@/lib/smart-assistant/finance";
 import { getDashboardStock } from "@/lib/dashboard-stock";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
@@ -46,13 +46,13 @@ export async function updateRecommendationState(form: FormData) {
   const recommendationId = form.get("recommendation");
   const now = new Date();
   const back = "/smart-assistant?period=" + period;
-  if (status !== "READ" && status !== "SNOOZED" && status !== "DISMISSED") redirect(back);
+  if (status !== "READ" && status !== "SNOOZED" && status !== "DISMISSED" && status !== "ACCEPTED") redirect(back);
   if ((await getAssistantSettings(storeId))?.enabled === false) redirect(back);
   const overview = await getAssistantOverview(storeId, period, now);
   const item = overviewRecommendations(overview).find(candidate => candidate.id === recommendationId);
   if (!item || String(item.evidence) !== form.get("evidence")) redirect(back);
   const fingerprint = recommendationKey(item.id, period);
-  const expiresAt = status === "READ" ? null : new Date(+now + (status === "SNOOZED" ? 1 : 30) * 86_400_000);
+  const expiresAt = status === "SNOOZED" ? new Date(+now + 86_400_000) : null;
   const data = { status, evidence: item.evidence, expiresAt };
   await prisma.smartRecommendationState.upsert({
     where: { storeId_userId_fingerprint: { storeId, userId, fingerprint } },
@@ -93,14 +93,21 @@ export async function askAssistant(question: string, context?: unknown) {
       return "Sipariş önerisi için mağaza ayarlarında tedarik süresi ve güvenlik stoğu tanımlanmalı. Bu değerler bilinmeden miktar hesaplamıyorum.";
     }
     const stock = await getDashboardStock(storeId);
+    const now = new Date();
     const budget = readMoney(parsed.budget ?? settings.orderBudget?.toFixed(2) ?? null);
+    const reserve = settings.cashReserve;
+    const drawer = reserve === null ? null : await getOpenCashEstimate(storeId);
+    const liquidity = reserve === null ? null : await getOperatingLiquidity(storeId, now, drawer?.toString() ?? null, true);
+    const gross = liquidity?.available && reserve
+      ? Decimal.max(0, liquidity.available.minus(liquidity.horizons[2].outgoing).minus(liquidity.horizons[2].expenses ?? 0).minus(reserve.toString())) : null;
+    if (reserve !== null && gross === null) return "Nakit rezervi tanımlı ancak doğrulanabilir kasa veya banka tabanı yok. Nakit sınırı olan taslağı hazırlayamıyorum.";
     const { rows, plan } = await planCriticalPurchases(storeId, stock.lowStock, {
       leadTimeDays: settings.leadTimeDays,
       safetyStock: settings.safetyStock.toString(),
-    }, budget?.toFixed(2) ?? null, new Date(), parsed.count, parsed.adjustment);
+    }, budget?.toFixed(2) ?? null, now, parsed.count, parsed.adjustment);
     if (!plan) return "İncelenen kritik ürünlerde doğrulanabilir pozitif sipariş önerisi yok. Stok ve Sipariş Planı bölümünden satış geçmişini ve açık siparişleri inceleyin.";
     const names = new Map(rows.map(({ product }) => [product.id, product.name]));
-    const balanced = budget === null ? null : coordinatePurchasePlans(rows, plan, budget, null, settings.leadTimeDays)[1];
+    const balanced = budget === null && gross === null ? null : coordinatePurchasePlans(rows, plan, budget, gross, settings.leadTimeDays)[1];
     const lines = plan.lines.filter(line => balanced ? balanced.ids.includes(line.productId) : line.fits);
     const priceOf = (line: (typeof lines)[number]) => balanced ? line.budgetCost : line.estimated;
     const groups = new Map<string, { name: string; total: Decimal; lines: { productId: string; quantity: string }[] }>();
@@ -115,7 +122,7 @@ export async function askAssistant(question: string, context?: unknown) {
     const unknown = plan.lines.filter(line => !line.price).length;
     const summary = lines.length ? `Tahmini toplam ${tl(balanced?.net ?? plan.total)} (KDV hariç).` : "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı.";
     return {
-      summary: `${summary} ${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "Bütçe sınırı girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}Kasa senaryosu uygulanmadı; sipariş oluşturulmadı.`,
+      summary: `${summary} ${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "KDV hariç bütçe girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}${gross === null ? "Nakit sınırı uygulanmadı." : `Rezerv ve bilinen ödemeler sonrası KDV dahil sınır: ${tl(gross)}.`} ${liquidity?.incomplete ? "Bazı ödeme vadeleri doğrulanamadı. " : ""}Sipariş oluşturulmadı.`,
       purchases: lines.map(line => ({
         id: line.productId, name: names.get(line.productId) ?? "Ürün",
         quantity: line.quantity, total: tl(priceOf(line)), supplier: line.price?.supplierName,

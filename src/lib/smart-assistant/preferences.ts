@@ -27,8 +27,8 @@ export async function visibleRecommendations(
   });
   return recommendations.flatMap(item => {
     const state = states.find(row => row.fingerprint === recommendationKey(item.id, period) && row.evidence === item.evidence);
-    if (state?.expiresAt && +state.expiresAt > +now) return [];
-    return [{ ...item, read: state?.status === "READ" }];
+    if (state?.status === "DISMISSED" || (state?.status === "SNOOZED" && state.expiresAt && +state.expiresAt > +now)) return [];
+    return [{ ...item, read: state?.status === "READ", accepted: state?.status === "ACCEPTED" }];
   });
 }
 

@@ -8,15 +8,16 @@ type Props = {
   plan: Awaited<ReturnType<typeof estimatePurchasePlan>>;
   names: ReadonlyMap<string, string>;
   actor: { storeId: string; userId: string };
+  catalogScope: boolean;
 };
 
 const money = (amount: { toFixed: (digits: number) => string } | null) =>
   amount === null ? "Hesaplanamadı" : amount.toFixed(2).replace(".", ",") + " TL";
 
-export default function PurchaseDecisions({ options, plan, names, actor }: Props) {
+export default function PurchaseDecisions({ options, plan, names, actor, catalogScope }: Props) {
   return <section className="space-y-2 border-t pt-3" aria-labelledby="alternatives-heading">
     <h3 id="alternatives-heading" className="font-semibold">Karşılaştırmalı satın alma planları</h3>
-    <p className="text-sm text-muted-foreground">İlk sekiz kritik üründen fiyatı doğrulanmış tam ihtiyaç kalemleri karşılaştırılır. KDV dahil sınır kullanıldığında vergisi bilinmeyen kalem alınmaz. Tutarlar yukarı yuvarlanmış tarihsel tahminlerdir, güncel fiyat teklifi değildir.</p>
+    <p className="text-sm text-muted-foreground">{catalogScope ? "Açık katalog grubundaki" : "İlk sekiz kritik üründeki"} fiyatı doğrulanmış tam ihtiyaç kalemleri karşılaştırılır. KDV dahil sınır kullanıldığında vergisi bilinmeyen kalem alınmaz. Tutarlar yukarı yuvarlanmış tarihsel tahminlerdir, güncel fiyat teklifi değildir.</p>
     <div className="grid gap-2 lg:grid-cols-3">
       {options.map((option, index) => {
         const selected = plan.lines.filter(line => option.ids.includes(line.productId));

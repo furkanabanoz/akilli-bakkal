@@ -5,14 +5,15 @@ import { inventoryInsight } from "@/lib/inventory-insights";
 type SalesWindow = { productId: string; sold7: string; sold30: string; sold60: string; sold90: string; invalid: boolean };
 
 export async function getInventoryInsights(db: PrismaClient, storeId: string, input: {
-  q?: string; categoryId?: string; productIds?: readonly string[]; page: number; leadTimeDays?: number; safetyStock?: string;
+  q?: string; categoryId?: string; productIds?: readonly string[]; page: number; pageSize?: number; leadTimeDays?: number; safetyStock?: string;
 }, now = new Date()) {
+  const pageSize = input.pageSize ?? 50;
   const products = await db.product.findMany({ where: { storeId, active: true,
     ...(input.productIds ? { id: { in: [...input.productIds] } } : {}),
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
     ...(input.q ? { OR: [{ name: { contains: input.q, mode: "insensitive" } }, { barcodes: { some: { storeId, barcode: input.q } } }] } : {}),
-  }, include: { inventory: true, category: { select: { name: true } } }, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (input.page - 1) * 50, take: 51 });
-  const visible = products.slice(0, 50);
+  }, include: { inventory: true, category: { select: { name: true } } }, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (input.page - 1) * pageSize, take: pageSize + 1 });
+  const visible = products.slice(0, pageSize);
   const pending = visible.length ? await db.procurementOrderLine.findMany({
     where: { productId: { in: visible.map(product => product.id) },
       order: { storeId, status: { in: ["APPROVED", "PARTIAL"] } } },
@@ -46,7 +47,7 @@ export async function getInventoryInsights(db: PrismaClient, storeId: string, in
       SUM(net.quantity)::text AS "sold90", BOOL_OR(net.quantity < 0) AS invalid
     FROM net CROSS JOIN bounds GROUP BY net."productId"
   ` : [];
-  return { hasNext: products.length > 50, rows: visible.map(product => {
+  return { hasNext: products.length > pageSize, rows: visible.map(product => {
     const sales = stats.find(row => row.productId === product.id) ?? { sold7: "0", sold30: "0", sold60: "0", sold90: "0", invalid: false };
     const since = Math.max(product.createdAt.getTime(), firstSale._min.createdAt?.getTime() ?? now.getTime());
     const historyDays = Math.max(0, Math.floor((now.getTime() - since) / 86_400_000));

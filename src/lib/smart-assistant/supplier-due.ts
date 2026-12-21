@@ -5,12 +5,12 @@ import { businessDay } from "@/lib/customer-credit";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
 
-type DueRow = { supplierId: string; name: string; consistent: boolean; due: Prisma.Decimal; overdue: Prisma.Decimal;
+type DueRow = { supplierId: string; name: string; consistent: boolean; due: Prisma.Decimal; overdue: Prisma.Decimal; undated: Prisma.Decimal;
   schedule: { date: string; amount: string }[] };
 type PositionRow = { side: string; kind: string; amount: Prisma.Decimal; inconsistent: number };
 type SupplierVolume = { supplierId: string; name: string; documents: number; volume: Prisma.Decimal; share: Prisma.Decimal };
 
-export async function reviewSupplierObligations(storeId: string, now: Date) {
+export async function reviewSupplierObligations(storeId: string, now: Date, details = true) {
   const today = businessDay(now);
   const tradingDay = assistantPeriod("today", now).from;
   const horizon = new Date(+today + 31 * 86_400_000);
@@ -41,12 +41,13 @@ export async function reviewSupplierObligations(storeId: string, now: Date) {
           AND u."supplierId" IS NULL) AS consistent,
         COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate">=${today} AND l."dueDate"<${horizon}),0) AS due,
         COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate"<${today}),0) AS overdue,
+        COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate" IS NULL),0) AS undated,
         (SELECT COALESCE(json_agg(json_build_object('date',to_char(d."dueDate",'YYYY-MM-DD'),'amount',d.amount::text)
           ORDER BY d."dueDate"),'[]'::json) FROM scheduled d WHERE d."supplierId"=s.id) AS schedule
       FROM sample s LEFT JOIN linked l ON l."supplierId"=s.id LEFT JOIN unlinked u ON u."supplierId"=s.id
       GROUP BY s.id,s.name,s.balance,u."supplierId" ORDER BY s.balance DESC,s.id
     `;
-    const positions = await tx.$queryRaw<PositionRow[]>`
+    const positions = details ? await tx.$queryRaw<PositionRow[]>`
       WITH position_totals AS (
         SELECT p.id, p.kind, CASE WHEN p."supplierId" IS NULL THEN 'customer' ELSE 'supplier' END AS side,
           SUM(CASE WHEN e.kind='OPEN' THEN e.amount ELSE -e.amount END) AS remaining
@@ -58,8 +59,8 @@ export async function reviewSupplierObligations(storeId: string, now: Date) {
       SELECT side, kind, COALESCE(SUM(remaining) FILTER (WHERE remaining>0),0) AS amount,
         COUNT(*) FILTER (WHERE remaining<0)::int AS inconsistent
       FROM position_totals GROUP BY side,kind ORDER BY side,kind
-    `;
-    const volume = await tx.$queryRaw<SupplierVolume[]>`
+    ` : [];
+    const volume = details ? await tx.$queryRaw<SupplierVolume[]>`
       WITH totals AS (
         SELECT s.id AS "supplierId",s.name, COUNT(*)::int AS documents,SUM(p.total) AS volume
         FROM "Purchase" p JOIN "Supplier" s ON s.id=p."supplierId" AND s."storeId"=p."storeId"
@@ -68,7 +69,7 @@ export async function reviewSupplierObligations(storeId: string, now: Date) {
       )
       SELECT *, volume * 100 / NULLIF(SUM(volume) OVER (),0) AS share
       FROM totals ORDER BY volume DESC,"supplierId" LIMIT 10
-    `;
+    ` : [];
     return { accounts: accounts.slice(0, 20), limited: accounts.length > 20, positions, volume };
   }, { isolationLevel: "RepeatableRead" });
 }

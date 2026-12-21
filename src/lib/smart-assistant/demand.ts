@@ -36,12 +36,17 @@ export function estimateDemand(values: readonly string[], piece: boolean) {
     { name: "7 gözlem ağırlıklı ortalama", estimate: (until: number) => series.slice(until - 7, until)
       .reduce((sum, value, index) => sum.plus(value.mul(index + 1)), new Decimal(0)).div(28) },
   ];
+  if (series.length >= 35) models.push({
+    name: "14 gözlem ortalaması",
+    estimate: until => Decimal.sum(...series.slice(until - 14, until)).div(14),
+  });
   const scored = models.map(model => {
     const start = series.length - 7;
     const MAE = series.slice(start).reduce((sum, actual, index) => sum.plus(actual.minus(model.estimate(start + index)).abs()), new Decimal(0)).div(7);
     return { ...model, MAE };
   });
   const model = scored.sort((first, second) => first.MAE.cmp(second.MAE))[0];
+  const validationStart = series.length - 7;
   const daily = model.estimate(series.length);
   const mean = Decimal.sum(...series).div(series.length);
   const variability = series.reduce((sum, value) => sum.plus(value.minus(mean).pow(2)), new Decimal(0))
@@ -51,6 +56,10 @@ export function estimateDemand(values: readonly string[], piece: boolean) {
     method: model.name,
     daily: daily.toFixed(3),
     error: model.MAE.toFixed(3),
+    validation: {
+      expected: series.slice(validationStart).reduce((sum, _, index) => sum.plus(model.estimate(validationStart + index)), new Decimal(0)).toFixed(3),
+      observed: Decimal.sum(...series.slice(validationStart)).toFixed(3),
+    },
     variability: variability.toFixed(2),
     variabilityClass: variability.lte("0.5") ? "X" : variability.lte(1) ? "Y" : "Z",
     horizons: [7, 14, 30].map(days => ({

@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
 import { forecastDailyFlow, forecastFlowHorizon } from "./forecast";
 import { detectExpenseIncrease } from "./anomalies";
-import { ageCustomerDebt } from "@/lib/customer-credit";
+import { allocateCustomerDebt, businessDay } from "@/lib/customer-credit";
+import { reviewSupplierObligations } from "./supplier-due";
 import Decimal from "decimal.js";
 
 export async function reviewOverdueCustomers(storeId: string, now: Date) {
@@ -25,14 +26,18 @@ export async function reviewOverdueCustomers(storeId: string, now: Date) {
     },
   })], { isolationLevel: "RepeatableRead" });
   let excluded = 0;
+  const schedule: { dueOn: Date; remaining: Decimal }[] = [];
+  const today = businessDay(now);
   const results = customers.slice(0, maximumAccounts).flatMap(customer => {
     if (customer.ledgerEntries.length > maximumEntries) {
       excluded += 1;
       return [];
     }
     const entries = customer.ledgerEntries.map(entry => ({ ...entry, amount: entry.amount.toString() }));
-    const buckets = ageCustomerDebt(entries, customer.balance.toString(), now);
-    const overdue = Decimal.sum(...buckets.slice(1, 5));
+    const dated = allocateCustomerDebt(entries, customer.balance.toString()).invoices
+      .flatMap(row => row.dueOn && row.remaining.gt(0) ? [{ ...row, dueOn: row.dueOn }] : []);
+    schedule.push(...dated);
+    const overdue = dated.filter(row => row.dueOn < today).reduce((sum, row) => sum.plus(row.remaining), new Decimal(0));
     return overdue.gt(0) ? [{ id: customer.id, name: customer.name, overdue }] : [];
   });
   return {
@@ -40,7 +45,62 @@ export async function reviewOverdueCustomers(storeId: string, now: Date) {
     reviewed: Math.min(maximumAccounts, customers.length) - excluded,
     excluded,
     limited: customers.length > maximumAccounts,
+    schedule,
   };
+}
+
+export async function getOperatingLiquidity(storeId: string, now: Date, drawer: string | null, detailed = false, supplierDetails = false) {
+  const today = businessDay(now);
+  const [accounts, payables, receivables, recurring] = await Promise.all([
+    prisma.$queryRaw<{ code: string; amount: string }[]>`
+      SELECT a.code, SUM(l.debit-l.credit)::text AS amount
+      FROM "JournalLine" l JOIN "JournalEntry" j ON j.id=l."journalEntryId"
+      JOIN "ChartOfAccount" a ON a.id=l."accountId"
+      JOIN "Store" s ON s.id=j."storeId" AND s."accountingStatus"='ACTIVE'
+      WHERE j."storeId"=${storeId} AND a."storeId"=${storeId} AND j.status='POSTED'
+        AND j."postedAt"<=${now} AND a.code IN ('100','102','108')
+      GROUP BY a.code
+    `,
+    reviewSupplierObligations(storeId, now, supplierDetails),
+    detailed ? reviewOverdueCustomers(storeId, now) : null,
+    detailed ? prisma.$queryRaw<{ month: string; amount: string }[]>`
+      SELECT b.month, SUM(GREATEST(0,b.amount-COALESCE(e.spent,0)))::text AS amount
+      FROM "ExpenseBudget" b LEFT JOIN LATERAL (
+        SELECT SUM(x.amount) AS spent FROM "Expense" x
+        WHERE x."storeId"=b."storeId" AND x."categoryId"=b."categoryId"
+          AND x."createdAt">=(to_date(b.month||'-01','YYYY-MM-DD')::timestamp - interval '3 hours')
+          AND x."createdAt"<=${now}
+          AND x."createdAt"<(to_date(b.month||'-01','YYYY-MM-DD')::timestamp + interval '1 month' - interval '3 hours')
+      ) e ON true
+      WHERE b."storeId"=${storeId} AND b.fixed AND b.recurring
+        AND b.month BETWEEN to_char(${today}::timestamp,'YYYY-MM') AND to_char(${new Date(+today + 30 * 86400000)}::timestamp,'YYYY-MM')
+      GROUP BY b.month` : [],
+  ]);
+  const balance = (code: string) => {
+    const row = accounts.find(account => account.code === code);
+    return row ? new Decimal(row.amount) : null;
+  };
+  const bookedCash = balance("100");
+  const bank = balance("102");
+  const pos = balance("108");
+  const cash = bookedCash ?? (drawer === null ? null : new Decimal(drawer));
+  const available = cash === null && bank === null ? null : (cash ?? new Decimal(0)).plus(bank ?? 0);
+  const verified = payables.accounts.filter(account => account.consistent);
+  const horizons = ([7, 15, 30] as const).map(days => {
+    const end = new Date(+today + days * 86400000);
+    const endDate = end.toISOString().slice(0, 10);
+    const outgoing = verified.reduce((sum, account) => account.schedule
+      .filter(row => row.date <= endDate).reduce((total, row) => total.plus(row.amount), sum.plus(account.overdue.toString())), new Decimal(0));
+    const incoming = receivables?.schedule.filter(row => row.dueOn <= end)
+      .reduce((sum, row) => sum.plus(row.remaining), new Decimal(0)) ?? null;
+    const expenses = detailed ? recurring.filter(row => row.month <= endDate.slice(0, 7))
+      .reduce((sum, row) => sum.plus(row.amount), new Decimal(0)) : null;
+    const committed = available?.minus(outgoing) ?? null;
+    return { days, outgoing, incoming, expenses, committed,
+      scenario: committed && incoming && expenses ? committed.plus(incoming).minus(expenses) : null };
+  });
+  return { available, bookedCash, bank, pos, payables, horizons,
+    incomplete: payables.limited || verified.length !== payables.accounts.length || verified.some(account => account.undated.gt(0)) };
 }
 
 export async function getTradeExposure(storeId: string) {

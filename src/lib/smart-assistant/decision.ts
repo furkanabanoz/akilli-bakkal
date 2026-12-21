@@ -18,7 +18,7 @@ export function cashAllowance(cash: string | null, reserve: Decimal | null, comm
   return Decimal.max(0, new Decimal(cash).minus(reserve).minus(commitments));
 }
 
-export function choosePurchaseOptions(candidates: readonly Candidate[], netLimit: Decimal, grossLimit: Decimal | null) {
+export function choosePurchaseOptions(candidates: readonly Candidate[], netLimit: Decimal | null, grossLimit: Decimal | null) {
   const shortlist = candidates.slice(0, 8);
   const eligible = shortlist.filter(row => grossLimit === null || row.gross !== null);
   const options = [];
@@ -27,7 +27,7 @@ export function choosePurchaseOptions(candidates: readonly Candidate[], netLimit
     const net = lines.reduce((total, row) => total.plus(row.net), new Decimal(0));
     const gross = lines.some(row => row.gross === null) ? null
       : lines.reduce((total, row) => total.plus(row.gross!), new Decimal(0));
-    if (net.gt(netLimit) || (grossLimit !== null && (gross === null || gross.gt(grossLimit)))) continue;
+    if ((netLimit !== null && net.gt(netLimit)) || (grossLimit !== null && (gross === null || gross.gt(grossLimit)))) continue;
     options.push({ ids: lines.map(row => row.id), net, gross, critical: lines.filter(row => row.critical).length,
       priority: lines.reduce((total, row) => total + row.priority, 0) });
   }

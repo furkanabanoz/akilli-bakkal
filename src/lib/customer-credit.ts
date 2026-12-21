@@ -27,7 +27,7 @@ type Movement = { amount: Decimal.Value; type: string; saleId: string | null; du
 
 // Linked returns reduce their original invoice first. Unallocated credits reduce oldest outstanding debt.
 // The report is derived and never rewrites the ledger or creates due dates for legacy balances.
-export function ageCustomerDebt(entries: Movement[], balance: Decimal.Value, now: Date) {
+export function allocateCustomerDebt(entries: Movement[], balance: Decimal.Value) {
   const accounts = entries.filter(row => row.type === "CREDIT_SALE").map(row => ({ ...row, remaining: new Decimal(row.amount) }));
   const bySale = new Map(accounts.filter(row => row.saleId).map(row => [row.saleId, row]));
   const documentOffsets = new Map<string, Decimal>();
@@ -55,24 +55,32 @@ export function ageCustomerDebt(entries: Movement[], balance: Decimal.Value, now
   }
   const ledger = entries.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
   const difference = new Decimal(balance).minus(ledger);
-  const totals = Array.from({ length: 6 }, () => new Decimal(0));
   const opening = entries.filter(row => row.type === "OPENING")
     .reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
   const reviewed = entries.filter(row => row.type === "OFFSET" && !row.saleId)
     .reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
   const unallocated = difference.plus(opening).plus(reviewed);
-  totals[5] = Decimal.max(0, unallocated);
+  const undatedOpening = Decimal.max(0, unallocated);
   credits = credits.plus(Decimal.max(0, unallocated.negated()));
-  const openingApplied = Decimal.min(credits, totals[5]);
-  totals[5] = totals[5].minus(openingApplied);
+  const openingApplied = Decimal.min(credits, undatedOpening);
   credits = credits.minus(openingApplied);
-  const today = businessDay(now).getTime();
-  for (const account of accounts) {
+  const invoices = accounts.map(account => {
     const applied = Decimal.min(credits, account.remaining);
     credits = credits.minus(applied);
+    return { dueOn: account.dueOn, remaining: account.remaining.minus(applied) };
+  });
+  return { invoices, undatedOpening: undatedOpening.minus(openingApplied) };
+}
+
+export function ageCustomerDebt(entries: Movement[], balance: Decimal.Value, now: Date) {
+  const { invoices, undatedOpening } = allocateCustomerDebt(entries, balance);
+  const totals = Array.from({ length: 6 }, () => new Decimal(0));
+  totals[5] = undatedOpening;
+  const today = businessDay(now).getTime();
+  for (const account of invoices) {
     const days = account.dueOn ? (today - account.dueOn.getTime()) / 86400000 : null;
     const index = days === null ? 5 : days <= 0 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : days <= 90 ? 3 : 4;
-    totals[index] = totals[index].plus(account.remaining.minus(applied));
+    totals[index] = totals[index].plus(account.remaining);
   }
   return totals;
 }

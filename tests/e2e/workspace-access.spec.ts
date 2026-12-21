@@ -156,6 +156,12 @@ test("workspace route permissions and catalog scope follow the signed-in role an
             await expect(page.getByRole("link", { name: "V3 planı", exact: true })).toBeVisible();
             await page.goto("/smart-assistant?calendar=7#calendar");
             await expect(page.getByText("Belgeli tedarikçi ödemesi", { exact: true })).toBeVisible();
+            await page.goto("/smart-assistant?catalog=1&lead=30&safety=5&budget=200&liquidity=review#stock-intelligence");
+            const catalogGroup = page.locator("#stock-intelligence").getByRole("article").filter({ hasText: "Son 7 stoklu gözlem" });
+            await expect(catalogGroup.getByRole("link", { name: store, exact: true })).toBeVisible();
+            await expect(catalogGroup.getByRole("link", { name: foreign, exact: true })).toHaveCount(0);
+            await expect(page.getByRole("heading", { name: "15 günlük görünüm" })).toBeVisible();
+            await expect(page.locator("#finance").getByText("Belgeli ödeme: 100,00 TL")).toHaveCount(3);
             await page.goto("/smart-assistant");
           }
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {

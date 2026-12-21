@@ -25,6 +25,7 @@ import { monthWindow } from "@/lib/monthly-plan";
 import { Prisma } from "@/generated/prisma/client";
 import { getDashboardStock } from "@/lib/dashboard-stock";
 import { getAssistantSettings } from "@/lib/smart-assistant/preferences";
+import { reviewSupplierObligations } from "@/lib/smart-assistant/supplier-due";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,10 @@ export default async function Home() {
   const isManager = user.role === "OWNER" || user.role === "MANAGER";
   const showAssistant = isManager && (await getAssistantSettings(storeId))?.enabled !== false;
   const now = new Date();
+  const assistantPayables = showAssistant ? await reviewSupplierObligations(storeId, now, false) : null;
+  const dueBy = new Date(+now + 7 * 86400000 + 10800000).toISOString().slice(0, 10);
+  const dueSoon = assistantPayables?.accounts.some(account => account.consistent &&
+    (account.overdue.gt(0) || account.schedule.some(item => item.date <= dueBy)));
   const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
   const todayStart = new Date(dayKey.format(now) + "T00:00:00+03:00");
   const tomorrowStart = new Date(todayStart.getTime() + 86_400_000);
@@ -381,6 +386,7 @@ export default async function Home() {
               <Link href="/smart-assistant" className="text-sm underline underline-offset-2">Analizi aç</Link>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">Bugün {salesCount} satış kaydı · {lowStockCount} ürün minimum stokta veya altında</p>
+            {dueSoon && <Link href="/smart-assistant?liquidity=review#finance" prefetch={false} className="mt-1 block text-sm font-medium underline underline-offset-2">Satın almadan önce gecikmiş ve 7 gün içindeki belgeli ödemeleri kontrol edin.</Link>}
             {lowStock.slice(0, 3).map(({ product, quantity }) => <Link key={product.id} className="mt-1 block text-sm underline underline-offset-2" href={`/products/${product.id}`}>{product.name} · {quantity} temel birim</Link>)}
           </section>}
 

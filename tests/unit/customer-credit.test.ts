@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { ageCustomerDebt, creditDecision, creditDueOn } from "../../src/lib/customer-credit";
+import { ageCustomerDebt, allocateCustomerDebt, creditDecision, creditDueOn } from "../../src/lib/customer-credit";
 
 it("checks Decimal limit boundaries and requires explicit approval", () => {
   expect(creditDecision("0.1", "0.2", "0.30", "BLOCK", false)).toBe("ALLOW");
@@ -7,6 +7,18 @@ it("checks Decimal limit boundaries and requires explicit approval", () => {
   expect(creditDecision("0", "1", "0", "APPROVAL", false)).toBe("APPROVAL_REQUIRED");
   expect(creditDecision("0", "1", "0", "APPROVAL", true)).toBe("APPROVED");
   expect(creditDecision("0", "1", "0", "WARN", false)).toBe("WARN");
+});
+
+it("keeps a document offset and linked payment out of projected receipts exactly once", () => {
+  const dueOn = new Date("2026-12-24");
+  const entries = [
+    { type: "CREDIT_SALE", saleId: "sale", amount: "100", dueOn },
+    { type: "OFFSET", saleId: "sale", amount: "-30", dueOn: null },
+    { type: "PAYMENT", saleId: "sale", amount: "-20", dueOn: null },
+  ];
+  const allocated = allocateCustomerDebt(entries, "50");
+  expect(allocated.invoices.map(row => [row.dueOn, row.remaining.toString()])).toEqual([[dueOn, "50"]]);
+  expect(allocated.undatedOpening.toString()).toBe("0");
 });
 
 it("uses Istanbul dates, applies linked returns and distinguishes unknown maturity", () => {
