@@ -81,7 +81,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
         await expect(page).toHaveURL(/\/$/);
         const signedInCookies = await context.cookies();
         const ownerOnly = ["/staff", "/accounting/backups"];
-        const managerRoutes = ["/accounting", "/reports", "/cash/plan", "/insights", "/categories", "/customers",
+        const managerRoutes = ["/smart-assistant", "/accounting", "/reports", "/cash/plan", "/insights", "/categories", "/customers",
           `/customers/${store}`, "/suppliers", `/suppliers/${store}`, "/purchases", "/purchases/orders",
           "/pos-devices/history", "/products/new", "/products/import", "/products/analysis", "/products/labels",
           "/products/counts", `/products/counts/${store}`, "/products/campaigns", "/products/pricing",
@@ -100,6 +100,36 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           await expect(page).toHaveURL(new URL("/sales", baseURL).toString());
         }
         if (role !== "CASHIER") {
+          await page.goto("/smart-assistant");
+          await expect(page.getByRole("heading", { name: "Akıllı Asistan" })).toBeVisible();
+          await expect(page.getByRole("heading", { name: "Kritik stok ve sipariş planı" })).toBeVisible();
+          await expect(page.getByRole("main").getByRole("link", { name: store, exact: true })).toBeVisible();
+          await expect(page.getByRole("main").getByRole("link", { name: foreign, exact: true })).toHaveCount(0);
+          await page.getByRole("button", { name: "Hangi ürünlerin stoğu bitiyor?" }).click();
+          await page.getByRole("button", { name: "Sor", exact: true }).click();
+          await expect(page.getByText("Kaynak: güncel stok kayıtları.", { exact: false })).toContainText(store);
+          await page.getByRole("button", { name: "Bu ay kartlı satışlarım ne kadar?" }).click();
+          await page.getByRole("button", { name: "Sor", exact: true }).click();
+          await expect(page.getByText("Bu bir banka hesabı bakiyesi değildir.", { exact: false })).toBeVisible();
+          const stockWarning = page.getByRole("article").filter({ hasText: "Stok seviyelerini kontrol edin" });
+          await expect(stockWarning).toBeVisible();
+          if (role === "OWNER") {
+            await stockWarning.getByRole("button", { name: "Okundu işaretle" }).click();
+            await expect(stockWarning.getByText("Okundu", { exact: true })).toBeVisible();
+            await stockWarning.getByRole("button", { name: "1 gün ertele" }).click();
+            await expect(stockWarning).toHaveCount(0);
+            await page.reload();
+            await expect(stockWarning).toHaveCount(0);
+            await page.getByText("Mağaza ayarları", { exact: true }).click();
+            await page.getByLabel("Asistan etkin").uncheck();
+            await page.getByRole("button", { name: "Ayarları kaydet" }).click();
+            await expect(page.getByText("Bu mağazada Akıllı Asistan kapalı.")).toBeVisible();
+            await page.getByLabel("Asistan etkin").check();
+            await page.getByRole("button", { name: "Ayarları kaydet" }).click();
+            await expect(page.getByRole("heading", { name: "Kritik stok ve sipariş planı" })).toBeVisible();
+          } else {
+            await expect(page.getByText("Mağaza ayarları", { exact: true })).toHaveCount(0);
+          }
           for (const path of [`/products/${foreign}`, `/customers/${foreign}`, `/suppliers/${foreign}`]) {
             await page.goto(path);
             // Next can stream the not-found UI after the HTTP response has started.

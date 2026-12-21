@@ -49,6 +49,11 @@ import { initializeStockValuation } from "@/lib/accounting/opening-stock";
 import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
 import { applyPartyPosition, openPartyPosition, remainingPosition, reversePartyPosition, settlePartyPosition } from "@/lib/accounting/party-positions";
 import { getInventoryInsights } from "@/lib/inventory-insights-query";
+import { getAssistantOverview } from "@/lib/smart-assistant/engine";
+import { getExpenseAnomaly, getOpenCashEstimate, getTradeExposure } from "@/lib/smart-assistant/finance";
+import { getProductMarginReview } from "@/lib/smart-assistant/profitability";
+import { compareCompletedSales, getSalesByPayment } from "@/lib/smart-assistant/sales";
+import { estimatePurchasePlan } from "@/lib/smart-assistant/purchasing";
 import { removeStock, setStockCount } from "@/lib/stock";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import SalesHistoryPage from "@/app/(workspace)/sales/history/page";
@@ -1657,6 +1662,59 @@ describe("PostgreSQL commerce workflows", () => {
     })).toBe(1);
   });
 
+
+  it("scopes assistant aggregates, recognizes missing cost and does not treat credits as debt", async () => {
+    const data = await createFixture();
+    const foreign = await createFixture();
+    for (const fixture of [data, foreign]) {
+      await prisma.sale.create({
+        data: {
+          storeId: fixture.store.id, userId: fixture.owner.id, paymentMethod: "CASH", total: 25,
+          items: { create: { productId: fixture.product.id, productName: fixture.product.name, quantity: 1, unitPrice: 25, lineTotal: 25 } },
+        },
+      });
+    }
+    await prisma.customer.createMany({ data: [
+      { storeId: data.store.id, name: "Limit", balance: 95, creditLimit: 100 },
+      { storeId: data.store.id, name: "Alacak", balance: -90 },
+      { storeId: foreign.store.id, name: "Other", balance: 500, creditLimit: 100 },
+    ] });
+    const result = await getAssistantOverview(data.store.id, "today");
+    expect(result.sales.netSales.toString()).toBe("25");
+    expect(result.sales.unknownCostCount).toBe(1);
+    expect(result.transactions).toBe(1);
+
+    const trade = await getTradeExposure(data.store.id);
+    expect(trade.customers._sum.balance?.toString()).toBe("95");
+    expect(trade.limits).toEqual({ approaching: 1, exceeded: 0 });
+    expect(await getOpenCashEstimate(data.store.id)).toBeNull();
+    expect(await getExpenseAnomaly(data.store.id, result.calculatedAt)).toBeNull();
+    expect(await getProductMarginReview(data.store.id, result.range.from, result.range.to))
+      .toMatchObject([{ id: data.product.id, grossProfit: null }]);
+    const methods = await getSalesByPayment(data.store.id, result.range.from, result.range.to);
+    expect(methods.map(row => [row.method, row.total.toString()])).toEqual([["CASH", "25"]]);
+    const comparison = await compareCompletedSales("7", data.store.id, new Date(+result.calculatedAt + 86_400_000));
+    expect(comparison.current.toString()).toBe("25");
+    expect(comparison.change).toBeNull();
+    for (const [daysAgo, net] of [[2, 8], [1, 10]]) {
+      await prisma.purchase.create({ data: {
+        storeId: data.store.id, userId: data.owner.id, supplierId: data.supplier.id, total: net,
+        createdAt: new Date(+result.calculatedAt - daysAgo * 86_400_000),
+        items: { create: {
+          productId: data.product.id, productName: data.product.name, unit: data.product.unit,
+          quantity: 2, unitCost: net / 2, netAmount: net, lineTotal: net,
+        } },
+      } });
+    }
+    const plan = await estimatePurchasePlan(data.store.id, [
+      { productId: data.product.id, quantity: "3" },
+      { productId: foreign.product.id, quantity: "1" },
+    ], "14.00", result.calculatedAt);
+    expect(plan.total.toString()).toBe("0");
+    expect(plan.lines[0]).toMatchObject({ price: { netUnitCost: "5.000000", costChanged: true }, fits: false });
+    expect(plan.lines[0].estimated?.toString()).toBe("15");
+    expect(plan.lines[1].price).toBeNull();
+  });
 
   it("renders store-scoped dashboard metrics and limits cashier finance data", async () => {
     const data = await createFixture();

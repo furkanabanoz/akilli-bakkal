@@ -1,0 +1,39 @@
+import "server-only";
+
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+
+type SupplierPrice = {
+  productId: string;
+  supplierId: string;
+  supplierName: string;
+  invoiceNumber: string | null;
+  recordedAt: Date;
+  netUnitCost: string;
+  costChanged: boolean;
+};
+
+export async function getSupplierPrices(storeId: string, productIds: readonly string[], since?: Date) {
+  if (!productIds.length) return [];
+  return prisma.$queryRaw<SupplierPrice[]>`
+    WITH prices AS (
+      SELECT p.id AS "productId", supplier.id AS "supplierId", supplier.name AS "supplierName",
+        purchase."invoiceNumber", purchase."createdAt" AS "recordedAt",
+        item."netAmount" / item.quantity AS cost,
+        LAG(item."netAmount" / item.quantity) OVER by_supplier AS previous_cost,
+        ROW_NUMBER() OVER (PARTITION BY p.id, supplier.id ORDER BY purchase."createdAt" DESC, item.id DESC) AS position
+      FROM "PurchaseItem" item
+      JOIN "Purchase" purchase ON purchase.id = item."purchaseId"
+      JOIN "Supplier" supplier ON supplier.id = purchase."supplierId" AND supplier."storeId" = ${storeId}
+      JOIN "Product" p ON p.id = item."productId" AND p."storeId" = ${storeId}
+      WHERE p.id IN (${Prisma.join(productIds)}) AND purchase."storeId" = ${storeId}
+        AND item.unit = p.unit AND item."netAmount" IS NOT NULL AND item.quantity > 0
+        ${since ? Prisma.sql`AND purchase."createdAt" >= ${since} AND supplier.active` : Prisma.empty}
+      WINDOW by_supplier AS (PARTITION BY p.id, supplier.id ORDER BY purchase."createdAt", item.id)
+    )
+    SELECT "productId", "supplierId", "supplierName", "invoiceNumber", "recordedAt",
+           round(cost, 6)::text AS "netUnitCost", COALESCE(cost > previous_cost, false) AS "costChanged"
+    FROM prices WHERE position = 1
+    ORDER BY "productId", cost, "supplierId"
+  `;
+}

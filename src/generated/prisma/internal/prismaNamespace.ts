@@ -398,6 +398,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   Store: 'Store',
+  SmartAssistantSettings: 'SmartAssistantSettings',
+  SmartRecommendationState: 'SmartRecommendationState',
   PartyPosition: 'PartyPosition',
   PartyPositionEvent: 'PartyPositionEvent',
   PosFavoriteSet: 'PosFavoriteSet',
@@ -461,7 +463,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "store" | "partyPosition" | "partyPositionEvent" | "posFavoriteSet" | "user" | "posDevice" | "posDeviceStaff" | "offlineCredential" | "offlineReceipt" | "category" | "product" | "stockCount" | "stockCountLine" | "campaign" | "inventory" | "productBarcode" | "productPackage" | "stockMovement" | "productLotTracking" | "inventoryLot" | "lotAllocation" | "sale" | "salePayment" | "saleItem" | "saleReturn" | "saleReturnPayment" | "saleReturnItem" | "passwordResetToken" | "emailVerificationToken" | "rateLimitBucket" | "auditEvent" | "customer" | "customerLedgerEntry" | "supplier" | "procurementOrder" | "procurementOrderLine" | "procurementReceipt" | "purchase" | "purchaseItem" | "supplierLedgerEntry" | "cashSession" | "cashMovement" | "expenseCategory" | "monthlyPlan" | "expenseBudget" | "expense" | "chartOfAccount" | "journalEntry" | "journalLine"
+    modelProps: "store" | "smartAssistantSettings" | "smartRecommendationState" | "partyPosition" | "partyPositionEvent" | "posFavoriteSet" | "user" | "posDevice" | "posDeviceStaff" | "offlineCredential" | "offlineReceipt" | "category" | "product" | "stockCount" | "stockCountLine" | "campaign" | "inventory" | "productBarcode" | "productPackage" | "stockMovement" | "productLotTracking" | "inventoryLot" | "lotAllocation" | "sale" | "salePayment" | "saleItem" | "saleReturn" | "saleReturnPayment" | "saleReturnItem" | "passwordResetToken" | "emailVerificationToken" | "rateLimitBucket" | "auditEvent" | "customer" | "customerLedgerEntry" | "supplier" | "procurementOrder" | "procurementOrderLine" | "procurementReceipt" | "purchase" | "purchaseItem" | "supplierLedgerEntry" | "cashSession" | "cashMovement" | "expenseCategory" | "monthlyPlan" | "expenseBudget" | "expense" | "chartOfAccount" | "journalEntry" | "journalLine"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -536,6 +538,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.StoreCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.StoreCountAggregateOutputType> | number
+        }
+      }
+    }
+    SmartAssistantSettings: {
+      payload: Prisma.$SmartAssistantSettingsPayload<ExtArgs>
+      fields: Prisma.SmartAssistantSettingsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SmartAssistantSettingsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SmartAssistantSettingsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>
+        }
+        findFirst: {
+          args: Prisma.SmartAssistantSettingsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SmartAssistantSettingsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>
+        }
+        findMany: {
+          args: Prisma.SmartAssistantSettingsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>[]
+        }
+        create: {
+          args: Prisma.SmartAssistantSettingsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>
+        }
+        createMany: {
+          args: Prisma.SmartAssistantSettingsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SmartAssistantSettingsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>[]
+        }
+        delete: {
+          args: Prisma.SmartAssistantSettingsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>
+        }
+        update: {
+          args: Prisma.SmartAssistantSettingsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>
+        }
+        deleteMany: {
+          args: Prisma.SmartAssistantSettingsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SmartAssistantSettingsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SmartAssistantSettingsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>[]
+        }
+        upsert: {
+          args: Prisma.SmartAssistantSettingsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartAssistantSettingsPayload>
+        }
+        aggregate: {
+          args: Prisma.SmartAssistantSettingsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSmartAssistantSettings>
+        }
+        groupBy: {
+          args: Prisma.SmartAssistantSettingsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SmartAssistantSettingsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SmartAssistantSettingsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SmartAssistantSettingsCountAggregateOutputType> | number
+        }
+      }
+    }
+    SmartRecommendationState: {
+      payload: Prisma.$SmartRecommendationStatePayload<ExtArgs>
+      fields: Prisma.SmartRecommendationStateFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SmartRecommendationStateFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SmartRecommendationStateFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>
+        }
+        findFirst: {
+          args: Prisma.SmartRecommendationStateFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SmartRecommendationStateFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>
+        }
+        findMany: {
+          args: Prisma.SmartRecommendationStateFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>[]
+        }
+        create: {
+          args: Prisma.SmartRecommendationStateCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>
+        }
+        createMany: {
+          args: Prisma.SmartRecommendationStateCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SmartRecommendationStateCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>[]
+        }
+        delete: {
+          args: Prisma.SmartRecommendationStateDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>
+        }
+        update: {
+          args: Prisma.SmartRecommendationStateUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>
+        }
+        deleteMany: {
+          args: Prisma.SmartRecommendationStateDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SmartRecommendationStateUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SmartRecommendationStateUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>[]
+        }
+        upsert: {
+          args: Prisma.SmartRecommendationStateUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmartRecommendationStatePayload>
+        }
+        aggregate: {
+          args: Prisma.SmartRecommendationStateAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSmartRecommendationState>
+        }
+        groupBy: {
+          args: Prisma.SmartRecommendationStateGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SmartRecommendationStateGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SmartRecommendationStateCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SmartRecommendationStateCountAggregateOutputType> | number
         }
       }
     }
@@ -4144,6 +4294,29 @@ export const StoreScalarFieldEnum = {
 export type StoreScalarFieldEnum = (typeof StoreScalarFieldEnum)[keyof typeof StoreScalarFieldEnum]
 
 
+export const SmartAssistantSettingsScalarFieldEnum = {
+  storeId: 'storeId',
+  enabled: 'enabled',
+  leadTimeDays: 'leadTimeDays',
+  safetyStock: 'safetyStock'
+} as const
+
+export type SmartAssistantSettingsScalarFieldEnum = (typeof SmartAssistantSettingsScalarFieldEnum)[keyof typeof SmartAssistantSettingsScalarFieldEnum]
+
+
+export const SmartRecommendationStateScalarFieldEnum = {
+  storeId: 'storeId',
+  userId: 'userId',
+  fingerprint: 'fingerprint',
+  evidence: 'evidence',
+  status: 'status',
+  expiresAt: 'expiresAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SmartRecommendationStateScalarFieldEnum = (typeof SmartRecommendationStateScalarFieldEnum)[keyof typeof SmartRecommendationStateScalarFieldEnum]
+
+
 export const PartyPositionScalarFieldEnum = {
   id: 'id',
   storeId: 'storeId',
@@ -4963,6 +5136,27 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+
+
+
+/**
+ * Reference to a field of type 'Int'
+ */
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+
+
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+
+
+
+/**
  * Reference to a field of type 'Decimal'
  */
 export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
@@ -4987,27 +5181,6 @@ export type EnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
  * Reference to a field of type 'UserRole[]'
  */
 export type ListEnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserRole[]'>
-
-
-
-/**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
-
-
-
-/**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-
-
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
 
 
 
@@ -5386,6 +5559,8 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
   store?: Prisma.StoreOmit
+  smartAssistantSettings?: Prisma.SmartAssistantSettingsOmit
+  smartRecommendationState?: Prisma.SmartRecommendationStateOmit
   partyPosition?: Prisma.PartyPositionOmit
   partyPositionEvent?: Prisma.PartyPositionEventOmit
   posFavoriteSet?: Prisma.PosFavoriteSetOmit

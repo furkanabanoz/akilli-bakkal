@@ -5,9 +5,10 @@ import { inventoryInsight } from "@/lib/inventory-insights";
 type SalesWindow = { productId: string; sold7: string; sold30: string; sold60: string; sold90: string; invalid: boolean };
 
 export async function getInventoryInsights(db: PrismaClient, storeId: string, input: {
-  q?: string; categoryId?: string; page: number; leadTimeDays?: number; safetyStock?: string;
+  q?: string; categoryId?: string; productIds?: readonly string[]; page: number; leadTimeDays?: number; safetyStock?: string;
 }, now = new Date()) {
   const products = await db.product.findMany({ where: { storeId, active: true,
+    ...(input.productIds ? { id: { in: [...input.productIds] } } : {}),
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
     ...(input.q ? { OR: [{ name: { contains: input.q, mode: "insensitive" } }, { barcodes: { some: { storeId, barcode: input.q } } }] } : {}),
   }, include: { inventory: true, category: { select: { name: true } } }, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (input.page - 1) * 50, take: 51 });

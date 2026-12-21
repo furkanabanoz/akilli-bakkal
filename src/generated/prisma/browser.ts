@@ -23,6 +23,16 @@ export * from './enums';
  */
 export type Store = Prisma.StoreModel
 /**
+ * Model SmartAssistantSettings
+ *
+ */
+export type SmartAssistantSettings = Prisma.SmartAssistantSettingsModel
+/**
+ * Model SmartRecommendationState
+ *
+ */
+export type SmartRecommendationState = Prisma.SmartRecommendationStateModel
+/**
  * Model PartyPosition
  *
  */

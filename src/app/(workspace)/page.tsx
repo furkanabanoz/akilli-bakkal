@@ -24,6 +24,7 @@ import { paymentMethodLabel } from "@/lib/payment-labels";
 import { monthWindow } from "@/lib/monthly-plan";
 import { Prisma } from "@/generated/prisma/client";
 import { getDashboardStock } from "@/lib/dashboard-stock";
+import { getAssistantSettings } from "@/lib/smart-assistant/preferences";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ export default async function Home() {
   const user = await requireWorkspaceUser("/");
   const storeId = user.storeId;
   const isManager = user.role === "OWNER" || user.role === "MANAGER";
+  const showAssistant = isManager && (await getAssistantSettings(storeId))?.enabled !== false;
   const now = new Date();
   const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
   const todayStart = new Date(dayKey.format(now) + "T00:00:00+03:00");
@@ -373,6 +375,14 @@ export default async function Home() {
         </header>
 
         <div className="mx-auto max-w-[1500px] space-y-4 p-3 sm:p-5">
+          {showAssistant && <section className="rounded-xl border border-border bg-card p-4 text-card-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">Akıllı Asistan</h2>
+              <Link href="/smart-assistant" className="text-sm underline underline-offset-2">Analizi aç</Link>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">Bugün {salesCount} satış kaydı · {lowStockCount} ürün minimum stokta veya altında</p>
+            {lowStock.slice(0, 3).map(({ product, quantity }) => <Link key={product.id} className="mt-1 block text-sm underline underline-offset-2" href={`/products/${product.id}`}>{product.name} · {quantity} temel birim</Link>)}
+          </section>}
 
             {/* İSTATİSTİKLER */}
             <section

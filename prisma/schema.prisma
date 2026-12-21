@@ -93,6 +93,8 @@ enum AccountingStatus {
 }
 
 model Store {
+  smartAssistantSettings SmartAssistantSettings?
+  smartRecommendationStates SmartRecommendationState[]
   partyPositions PartyPosition[]
   monthlyPlans MonthlyPlan[]
   campaigns Campaign[]
@@ -138,6 +140,29 @@ model Store {
   offlineReceipts       OfflineReceipt[]
 }
 
+model SmartAssistantSettings {
+  storeId      String   @id
+  enabled      Boolean  @default(true)
+  leadTimeDays Int?
+  safetyStock  Decimal? @db.Decimal(11, 3)
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+model SmartRecommendationState {
+  storeId     String
+  userId      String
+  fingerprint String
+  evidence    Int
+  status      String
+  expiresAt   DateTime?
+  updatedAt   DateTime @updatedAt
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storeId, userId, fingerprint])
+  @@index([userId])
+}
+
 model PartyPosition {
   id         String   @id @default(cuid())
   storeId    String
@@ -180,6 +205,7 @@ model PosFavoriteSet {
 }
 
 model User {
+  smartRecommendationStates SmartRecommendationState[]
   stockCountsCreated      StockCount[] @relation("StockCountCreator")
   stockCountsApproved     StockCount[] @relation("StockCountApprover")
   id                      String                   @id @default(cuid())
