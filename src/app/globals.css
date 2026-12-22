@@ -364,6 +364,16 @@ html[data-theme-switching] :is(*, *::before, *::after) {
 [data-ui-topbar] .text-slate-500 {
   color: var(--muted-foreground);
 }
+[data-ui-command] > div {
+  box-shadow: 0 24px 80px color-mix(in srgb, #020617 24%, transparent);
+}
+[data-ui-command] section {
+  border-color: var(--border);
+}
+[data-ui-command] .text-gray-500,
+[data-ui-command] .text-gray-400 {
+  color: var(--muted-foreground);
+}
 ::selection {
   background: color-mix(in srgb, var(--brand-500) 28%, transparent);
   color: var(--foreground);

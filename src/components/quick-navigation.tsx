@@ -154,7 +154,7 @@ export default function QuickNavigation({
         aria-keyshortcuts="Control+k Meta+k"
         title="Sayfalar ve işlemler içinde ara (Ctrl+K)"
         onClick={startSearch}
-        className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-gray-200 px-3 text-left text-sm text-gray-500 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:flex"
+        className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-border px-3 text-left text-sm text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:flex"
       >
         <Search size={16} aria-hidden="true" />
         <span className="flex-1">Sayfalar ve işlemler içinde ara</span>
@@ -165,7 +165,7 @@ export default function QuickNavigation({
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+k Meta+k"
         onClick={startSearch}
-        className="flex size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:hidden"
+        className="flex size-10 items-center justify-center rounded-lg border border-border text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:hidden"
       >
         <Search size={18} aria-hidden="true" />
       </button>
@@ -197,13 +197,14 @@ export default function QuickNavigation({
         onClick={(event) => {
           if (event.target === dialogRef.current) close();
         }}
+        data-ui-command
         className="fixed inset-0 m-0 h-full max-h-full w-full max-w-none bg-transparent p-4 backdrop:bg-slate-950/50 sm:p-8"
       >
-        <div className="mx-auto mt-[5dvh] flex max-h-[80dvh] max-w-xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+        <div className="mx-auto mt-[5dvh] flex max-h-[80dvh] max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl">
           <div className="flex h-14 shrink-0 items-center focus-within:ring-2 focus-within:ring-inset focus-within:ring-emerald-600 gap-3 border-b border-gray-200 px-4">
             <Search
               size={18}
-              className="shrink-0 text-gray-500"
+              className="shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
             <label htmlFor="quick-navigation-search" className="sr-only">
@@ -221,13 +222,13 @@ export default function QuickNavigation({
                 setSearchError("");
               }}
               placeholder="Sayfa veya işlem ara..."
-              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400"
+              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
             <button
               type="button"
               aria-label="Aramayı kapat"
               onClick={close}
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <X size={17} aria-hidden="true" />
             </button>
@@ -235,12 +236,12 @@ export default function QuickNavigation({
 
           <div className="min-h-0 overflow-y-auto overscroll-contain">
             {searching && (
-              <p role="status" className="px-4 pt-3 text-xs text-gray-500">
+              <p role="status" className="px-4 pt-3 text-xs text-muted-foreground">
                 Aranıyor...
               </p>
             )}
             {searchError && (
-              <p role="alert" className="px-4 pt-3 text-sm text-rose-700">
+              <p role="alert" className="px-4 pt-3 text-sm text-destructive">
                 {searchError}
               </p>
             )}
@@ -252,7 +253,7 @@ export default function QuickNavigation({
                     <Link
                       href={item.href}
                       onClick={close}
-                      className="flex min-h-11 sm:min-h-9 items-center rounded-lg px-3 text-sm text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      className="flex min-h-11 items-center rounded-lg px-3 text-sm text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:min-h-9"
                     >
                       <item.icon size={16} aria-hidden="true" className="mr-3 text-emerald-700" />
                       {item.label}
@@ -273,7 +274,7 @@ export default function QuickNavigation({
                       <Link
                         href={`/products/${product.id}`}
                         onClick={close}
-                        className="flex min-h-11 sm:min-h-9 items-center justify-between gap-3 rounded-lg px-3 text-sm text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                        className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-sm text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:min-h-9"
                       >
                         <span className="min-w-0 truncate">
                           {product.name}
@@ -304,7 +305,7 @@ export default function QuickNavigation({
                       <Link
                         href={`/customers/${customer.id}`}
                         onClick={close}
-                        className="flex min-h-11 sm:min-h-9 items-center rounded-lg px-3 text-sm text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                        className="flex min-h-11 items-center rounded-lg px-3 text-sm text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:min-h-9"
                       >
                         {customer.name}
                       </Link>
@@ -320,7 +321,7 @@ export default function QuickNavigation({
               filteredItems.length === 0 &&
               products.length === 0 &&
               customers.length === 0 && (
-                <p role="status" className="p-8 text-center text-sm text-gray-500">
+                <p role="status" className="p-8 text-center text-sm text-muted-foreground">
                   {searchRecords
                     ? "Eşleşen kayıt bulunamadı."
                     : "Eşleşen sayfa veya işlem bulunamadı."}
@@ -328,7 +329,7 @@ export default function QuickNavigation({
               )}
 
           </div>
-          <p className="hidden shrink-0 sm:block border-t border-gray-100 px-4 py-2 text-xs text-gray-500">
+          <p className="hidden shrink-0 border-t border-border px-4 py-2 text-xs text-muted-foreground sm:block">
             ↑ ↓ Seç · Enter Aç · Esc Kapat
           </p>
         </div>

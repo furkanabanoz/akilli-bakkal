@@ -15,8 +15,8 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 |---|---|---|---|
 | 1 — Discovery | Tamamlandı | Route/component envanteri, tasarım riskleri ve UI kapsam matrisi | Kod taraması, mevcut UI raporları |
 | 2 — Foundation | Tamamlandı | Renk tokenları, yüzey/odak/tema/typography temeli | TypeScript, ESLint, light/dark browser |
-| 3 — Application Shell | İlk tur tamamlandı | Sidebar, topbar, breadcrumb, mobil navigasyon ve profil yüzeyi | 390/1440 px screenshot; keyboard/regression polish sürüyor |
-| 4 — Core Operations | Bekliyor | Dashboard, POS, satış geçmişi, müşteri ve tedarikçi akışları | E2E + görsel matris |
+| 3 — Application Shell | Tamamlandı | Sidebar, topbar, breadcrumb, mobil navigasyon, profil ve command palette yüzeyi | 390/1440 px screenshot, E2E ve token regresyonu |
+| 4 — Core Operations | İlk tur tamamlandı | Dashboard ana yüzeyi ortak tokenlara taşındı; POS/satış geçmişi sonraki turda | İzole procurement E2E geçti; dashboard light/dark screenshot |
 | 5 — Inventory | Bekliyor | Ürün, stok, sayım, analiz, etiket, kampanya ve fiyat yüzeyleri | E2E + responsive |
 | 6 — Business Operations | Bekliyor | Satın alma, sipariş, teslim, kasa ve gider deneyimleri | E2E + rol matrisi |
 | 7 — Finance | Bekliyor | Muhasebe, rapor, cari ve backup yüzeyleri | Finansal regresyon + görsel kontrol |
@@ -57,12 +57,15 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 ### 22 Aralık 2026 — Faz 1–3 başlangıcı
 
 - Mevcut route/component envanteri çıkarıldı.
-- Foundation tokenları ve uygulama kabuğu için `data-ui-sidebar`, `data-ui-topbar` ve aktif navigasyon yüzeyleri eklendi.
+- Foundation tokenları ve uygulama kabuğu için `data-ui-sidebar`, `data-ui-topbar`, `data-ui-command` ve aktif navigasyon yüzeyleri eklendi.
 - Sidebar artık light/dark temada ortak sidebar tokenlarını kullanıyor; topbar ve seçim/odak yüzeyleri ortak tokenlara bağlandı.
 - İzole Chromium koşusunda procurement akışı geçti; UI_MATRIX 390/1440 px açık/koyu ekran görüntüleri üretildi ve incelendi (`test-results/ui/dashboard-1440-light.png`, `test-results/ui/dashboard-390-dark.png`).
 - Mobilde iki kolonlu KPI yüzeyi, menü/topbar ve dar ekran aksiyonları; masaüstünde sidebar, mağaza bağlamı ve aktif navigasyon doğrulandı.
 - E2E kabul metni yeni aktarım özeti (`1 işlendi, 0 atlandı`) ile hizalandı. Prisma Dev `portal "" does not exist` hatası ayrı teknik takipte kaldı.
+- Command palette içindeki sabit beyaz/gri yüzeyler tema tokenlarına taşındı; sonuç, hata, boş durum ve klavye yönlendirme yüzeyleri korunarak dark mode ile uyumlandı.
+- Dashboard ana arka planı ve kritik aksiyon/istatistik metinleri ortak `background`, `foreground`, `border` ve `muted` tokenlarına taşındı; finansal hesaplama ve route davranışı değişmedi.
+- İkinci izole Chromium turu: `tests/e2e/procurement.spec.ts` 1/1 geçti; UI_MATRIX screenshot paketi yeniden üretildi.
 
 ## Sonraki güvenli iş
 
-Foundation ve shell değişikliklerini gerçek Chromium'da 390/768/1440 px, açık/koyu tema ve klavye ile doğrula; ardından Faz 4'te dashboard ve POS yüzeylerini aynı görsel sisteme taşı.
+Faz 4'te POS terminali, satış geçmişi ve müşteri/tedarikçi özetlerini aynı iş akışı hiyerarşisine taşı; ardından Faz 5 ürün/stok yüzeylerine geç.

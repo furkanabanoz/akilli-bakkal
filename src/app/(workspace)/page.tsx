@@ -347,7 +347,7 @@ export default async function Home() {
 
 
   return (
-    <main className="min-h-screen min-w-0 [overflow-wrap:anywhere] [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-inset [&_a:focus-visible]:ring-blue-600 bg-[#f7f8fa] text-[#202923]">
+    <main data-ui-page="dashboard" className="min-h-screen min-w-0 bg-background text-foreground [overflow-wrap:anywhere] [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-inset [&_a:focus-visible]:ring-brand-600">
       <section className="min-w-0">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-card px-4 py-4 text-card-foreground sm:px-5">
           <div>
@@ -364,7 +364,7 @@ export default async function Home() {
             {isManager && (
               <Link
                 href="/products/new"
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-gray-200 px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 Ürün ekle
               </Link>
@@ -405,7 +405,7 @@ export default async function Home() {
                     className="min-w-0 rounded-xl border border-border bg-card p-3 text-card-foreground transition-colors hover:border-brand-500"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm text-gray-600">
+                      <p className="text-sm text-muted-foreground">
                         {stat.label}
                       </p>
 
@@ -418,7 +418,7 @@ export default async function Home() {
                       {stat.value}
                     </p>
 
-                    <p className="mt-1 text-xs leading-5 text-gray-600">
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       {stat.description}
                     </p>
                   </Link>
