@@ -53,7 +53,15 @@ test("retries a direct purchase after the save response is lost without posting 
     const beforeCommit = page.waitForEvent("requestfailed", request => request.method() === "POST");
     await submit.click();
     await beforeCommit;
-    expect((await db.query('SELECT count(*)::int AS n FROM "Purchase" WHERE "storeId"=$1', [id])).rows[0].n).toBe(0);
+    expect((await db.query(`SELECT
+      (SELECT count(*)::int FROM "Purchase" WHERE "storeId"=$1) AS invoices,
+      (SELECT quantity::int FROM "Inventory" WHERE "storeId"=$1) AS stock,
+      (SELECT count(*)::int FROM "StockMovement" WHERE "storeId"=$1) AS stock_movements,
+      (SELECT balance::text FROM "Supplier" WHERE "storeId"=$1) AS supplier,
+      (SELECT count(*)::int FROM "SupplierLedgerEntry" WHERE "storeId"=$1) AS supplier_entries,
+      (SELECT count(*)::int FROM "CashMovement" WHERE "storeId"=$1) AS cash_entries,
+      (SELECT count(*)::int FROM "JournalEntry" WHERE "storeId"=$1) AS journals`, [id])).rows)
+      .toEqual([{ invoices: 0, stock: 0, stock_movements: 0, supplier: "0.00", supplier_entries: 0, cash_entries: 0, journals: 0 }]);
     await page.unroute(intercept);
     await page.goto("/purchases");
     await expect(page.locator("input[name=idempotencyKey]")).toHaveValue(requestKey);
@@ -93,7 +101,7 @@ test("retries a direct purchase after the save response is lost without posting 
     await page.goto("/purchases");
     await expect(page.getByText("Önceki gönderimin sonucu bilinmiyor.", { exact: false })).toHaveCount(0);
     await fillInvoice("INV-1");
-    await submit.click();
+    await submit.dblclick();
     await expect(page).toHaveURL(/created=/);
     expect((await db.query(`SELECT count(*)::int AS invoices, count(DISTINCT "idempotencyKey")::int AS keys,
       count(DISTINCT "requestFingerprint")::int AS fingerprints FROM "Purchase" WHERE "storeId"=$1`, [id])).rows)

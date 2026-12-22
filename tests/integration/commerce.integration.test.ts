@@ -2133,7 +2133,7 @@ describe("PostgreSQL commerce workflows", () => {
     );
     expect(customerAccount).toContain("Toplam veresiye satış");
     expect(customerAccount).toContain("Toplam tahsilat");
-    expect(customerAccount).toContain("Kalan bakiye");
+    expect(customerAccount).toContain("Açık bakiye yok₺0,00");
     expect(customerAccount).toContain("12,50");
   });
 
@@ -3130,7 +3130,7 @@ describe("PostgreSQL commerce workflows", () => {
     );
     expect(supplierDetail).toContain("Toplam alış");
     expect(supplierDetail).toContain("Toplam ödeme");
-    expect(supplierDetail).toContain("Kalan borç");
+    expect(supplierDetail).toContain("Tedarikçiye borç₺5,00");
     expect(supplierDetail).toContain(data.product.name);
   });
 
