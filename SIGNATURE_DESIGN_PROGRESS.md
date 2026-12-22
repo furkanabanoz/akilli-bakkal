@@ -20,7 +20,7 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/pos-devices` | Chromium | — | — | — | — | — | — | — | — | — | Satışa yönlendi | — | Ayrı ekran sunulmuyor |
 | `/pos-devices/history` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/pos-offline` | Chromium | — | — | — | — | — | — | — | — | — | Satışa yönlendi | — | Ayrı ekran sunulmuyor |
-| `/products` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products` | Kod / Chromium | Evet | Yoğun liste düzeni | Durum kartları yerine kompakt filtre şeridi | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra incelendi | Filtre durumları ve klavye işlemi kabulü |
 | `/products/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/[id]/edit` | Kod / Chromium | Evet | Kısmi | Form bölüm bağlantıları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/[id]/packages` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
@@ -39,7 +39,7 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/register` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
 | `/reports` | Kod / Chromium | Evet | Kısmi | Dönem öncelikli rapor | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
 | `/reset-password` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
-| `/sales` | Kod / Chromium | Evet | Kısmi | Sepet ve ödeme bölgesi | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/sales` | Kod / Chromium | Evet | Yeni ödeme hiyerarşisi | Barkod odağı, çalışma yüzeyi, belirgin genel toplam | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Dört ödeme yöntemi ve tekrar deneme | 1024 px çoklu ödeme incelendi | Tüm ödeme durumlarında görsel kabul |
 | `/sales/history` | Kod / Chromium | Evet | Kısmi | Dar ekranda iade ve iptal formları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/sales/history/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/smart-assistant` | Chromium | Evet | Kısmi | Planlama ve bütçe ayar grupları | 390 px | — | 1440 px | Ekran görüntüleri | — | — | OWNER ekranı açıldı | Genel ekran görüntüsü | Tam görsel kabul |

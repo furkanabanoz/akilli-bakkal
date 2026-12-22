@@ -6,8 +6,6 @@ import {
   Package,
   Search,
   LayoutGrid,
-  Boxes,
-  AlertTriangle,
   X,
   ChevronRight,
   ArrowLeft,
@@ -18,7 +16,6 @@ import {
 
 import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
-import LogoutButton from "@/components/logout-button";
 
 export const dynamic = "force-dynamic";
 
@@ -238,7 +235,7 @@ export default async function ProductsPage({
           </div>
 
           <div>
-            <h1 className="text-xl font-bold">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Ürün yönetimi
             </h1>
             <p className="text-xs text-gray-600">
@@ -285,7 +282,6 @@ export default async function ProductsPage({
               </nav>
             </details>
           )}
-          <LogoutButton />
 
         </div>
       </header>
@@ -335,109 +331,20 @@ export default async function ProductsPage({
 
         {/* İSTATİSTİKLER */}
 
-        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-
-          <Link
-            href={filterUrl({ stock: "", status: "" })}
-            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-emerald-300 hover:shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">
-                Toplam ürün
-              </span>
-              <Package size={21} className="text-emerald-700" />
-            </div>
-
-            <p className="mt-1 text-xl font-bold">
-              {allProducts.length}
-            </p>
-
-            <p className="mt-1 text-xs text-gray-600">
-              Mağazadaki tüm ürünler
-            </p>
-          </Link>
-
-          <Link
-            href={filterUrl({ status: "active", stock: "" })}
-            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-blue-300 hover:shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">
-                Aktif ürün
-              </span>
-              <Boxes size={21} className="text-blue-600" />
-            </div>
-
-            <p className="mt-1 text-xl font-bold">
-              {activeCount}
-            </p>
-
-            <p className="mt-1 text-xs text-gray-600">
-              Satışa açık ürünler
-            </p>
-          </Link>
-
-          <Link
-            href={filterUrl({ status: "passive", stock: "" })}
-            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-gray-400 hover:shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">
-                Pasif ürün
-              </span>
-              <Package size={21} className="text-gray-600" />
-            </div>
-
-            <p className="mt-1 text-xl font-bold">
-              {passiveCount}
-            </p>
-
-            <p className="mt-1 text-xs text-gray-600">
-              Satışa kapalı ürünler
-            </p>
-          </Link>
-
-          <Link
-            href={filterUrl({ stock: "low" })}
-            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">
-                Azalan stok
-              </span>
-              <AlertTriangle size={21} className="text-orange-500" />
-            </div>
-
-            <p className="mt-1 text-xl font-bold">
-              {lowCount}
-            </p>
-
-            <p className="mt-1 text-xs text-gray-600">
-              Minimum stok seviyesinde
-            </p>
-          </Link>
-
-          <Link
-            href={filterUrl({ stock: "empty" })}
-            className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-red-300 hover:shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">
-                Stokta yok
-              </span>
-              <Package size={21} className="text-red-500" />
-            </div>
-
-            <p className="mt-1 text-xl font-bold">
-              {emptyCount}
-            </p>
-
-            <p className="mt-1 text-xs text-gray-600">
-              Stoğu tükenen ürünler
-            </p>
-          </Link>
-
-        </section>
+        <nav aria-label="Ürün ve stok durumu filtreleri" className="flex flex-wrap divide-x divide-border overflow-hidden rounded-xl border border-border bg-card">
+          {[
+            { label: "Toplam ürün", count: allProducts.length, href: filterUrl({ stock: "", status: "" }) },
+            { label: "Aktif ürün", count: activeCount, href: filterUrl({ status: "active", stock: "" }) },
+            { label: "Pasif ürün", count: passiveCount, href: filterUrl({ status: "passive", stock: "" }) },
+            { label: "Azalan stok", count: lowCount, href: filterUrl({ stock: "low" }) },
+            { label: "Stokta yok", count: emptyCount, href: filterUrl({ stock: "empty" }) },
+          ].map(({ label, count, href }) => (
+            <Link key={label} href={href} className="flex min-h-11 flex-1 items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm hover:bg-muted sm:px-4">
+              <span className="whitespace-nowrap text-muted-foreground">{label}</span>
+              <span className="font-semibold tabular-nums">{count}</span>
+            </Link>
+          ))}
+        </nav>
 
         {/* KATEGORİLER */}
 

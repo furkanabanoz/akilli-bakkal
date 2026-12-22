@@ -1805,35 +1805,33 @@ if (items.length === 0) {
         </form>
       </div>}
 
-      <div className="grid items-start gap-3 tabular-nums lg:grid-cols-[minmax(0,1fr)_minmax(22rem,42%)]">
+      <div className="grid items-start gap-4 tabular-nums lg:grid-cols-[minmax(0,1fr)_minmax(22rem,42%)]">
 
         {/* ÜRÜN SEÇİM ALANI */}
 
-        <section className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <section aria-labelledby="pos-catalog-title" className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
 
-          <div className="border-b border-gray-100 p-3 sm:p-4">
+          <div className="border-b border-border bg-muted/40 p-3 sm:p-4">
             <a href="#pos-cart" className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground lg:hidden"><span>Sepete git · {cart.length} kalem</span><span className="tabular-nums">{currency(payableTotal)}</span></a>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">
+                <h3 id="pos-catalog-title" className="text-lg font-semibold tracking-tight">
                   Ürün seçimi
                 </h3>
 
               </div>
 
-              <span className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
-                {products.length} aktif ürün
-              </span>
+              <kbd className="hidden rounded border border-border bg-card px-2 py-1 text-xs text-muted-foreground lg:inline">F2 · Arama</kbd>
             </div>
 
             {/* BARKOD VE ÜRÜN ARAMA */}
 
             <div className="my-2">
               <div
-                className={`relative rounded-2xl border-2 transition ${
+                className={`relative rounded-xl border-2 bg-background transition-colors ${
                   scannerFocused
-                    ? "border-emerald-500 bg-emerald-50/30"
-                    : "border-gray-200"
+                    ? "border-primary"
+                    : "border-border"
                 }`}
               >
                 <ScanLine
@@ -2352,11 +2350,11 @@ if (items.length === 0) {
 
         {/* SEPET ALANI */}
 
-        <section id="pos-cart" aria-label="Satış sepeti" tabIndex={-1} className="min-w-0 rounded-2xl border border-gray-200 bg-white scroll-mt-24 p-3 shadow-sm sm:p-4 lg:sticky lg:top-16">
+        <section id="pos-cart" aria-label="Satış sepeti" tabIndex={-1} className="min-w-0 scroll-mt-24 rounded-xl border border-border bg-card p-3 sm:p-4 lg:sticky lg:top-16">
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
             <div>
-              <h3 className="text-lg font-bold text-gray-900">
+              <h3 className="text-lg font-semibold tracking-tight">
                 Satış sepeti
               </h3>
 
@@ -2366,8 +2364,8 @@ if (items.length === 0) {
               </button>
             </div>
 
-            <span className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
-              <ShoppingCart size={16} />
+            <span className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-sm font-medium">
+              <ShoppingCart size={16} aria-hidden="true" />
               {cart.length} ürün
             </span>
           </div>
@@ -2812,20 +2810,20 @@ if (items.length === 0) {
                   timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", second: "2-digit",
                 }).format(currentCampaign.expiresAt)}
               </p>}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+              <div className="rounded-xl bg-[#10382e] p-4 text-[#effbf4]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
 
                   <div>
-                    <p className="text-sm font-medium text-emerald-800">
+                    <p className="text-sm font-medium">
                       Genel toplam
                     </p>
 
-                    <p className="mt-1 text-xs text-emerald-700">
+                    <p className="mt-1 text-xs text-[#c2e0d0]">
                       KDV dahil
                     </p>
                   </div>
 
-                  <p className="break-all text-3xl font-extrabold tracking-tight text-emerald-900">
+                  <p className="min-w-0 break-words text-[clamp(1.75rem,4vw,2.4rem)] font-semibold leading-none tracking-tight tabular-nums">
                     {currency(payableTotal)}
                   </p>
 

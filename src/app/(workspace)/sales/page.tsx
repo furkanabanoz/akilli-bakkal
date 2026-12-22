@@ -72,9 +72,9 @@ export default async function SalesPage() {
   return (
     <main data-ui-page="pos" className="flex min-h-screen flex-col bg-background text-foreground">
       <div className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col px-3 py-3 sm:px-5 lg:px-6">
-        <header className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 pt-1">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Satış noktası
             </h1>
           </div>
