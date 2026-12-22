@@ -226,7 +226,7 @@ export default async function ProductsPage({
 
 
   return (
-    <main className="[&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-[#f6f8f7] text-gray-900">
+    <main data-ui-page="products" className="[&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-background text-foreground">
 
       {/* ÜST BAŞLIK */}
 

@@ -29,7 +29,7 @@ export default async function BulkPricingPage({ searchParams }: { searchParams: 
     stale: "Önizlemeden sonra ürün bilgileri değişti. Yeniden önizleyin.", confirm: "Onay ve değişiklik nedeni zorunludur.",
     save: "Fiyatlar kaydedilemedi.",
   };
-  return <main className="mx-auto max-w-5xl space-y-4 p-4">
+  return <main data-ui-page="products" className="mx-auto max-w-5xl space-y-4 bg-background p-4 text-foreground">
     <Link href="/products" className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 hover:underline">← Ürünlere dön</Link>
     <h1 className="text-xl font-semibold">Toplu satış fiyatı</h1>
     {Object.hasOwn(messages, error) && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{messages[error]}</p>}

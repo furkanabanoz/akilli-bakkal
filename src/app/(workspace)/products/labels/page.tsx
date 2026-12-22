@@ -33,7 +33,7 @@ export default async function ProductLabels({ searchParams }: Props) {
       ] } : {}) },
     orderBy: [{ name: "asc" }, { id: "asc" }], take: 100, select,
   });
-  return <main className="mx-auto max-w-5xl space-y-4 p-4 print:p-0">
+  return <main data-ui-page="products" className="mx-auto max-w-5xl space-y-4 bg-background p-4 text-foreground print:p-0">
     <div className="space-y-3 print:hidden">
       <Link href="/products" className="underline">Ürünlere dön</Link>
       <h1 className="text-xl font-semibold">Raf etiketleri</h1>

@@ -17,7 +17,7 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 | 2 — Foundation | Tamamlandı | Renk tokenları, yüzey/odak/tema/typography temeli | TypeScript, ESLint, light/dark browser |
 | 3 — Application Shell | Tamamlandı | Sidebar, topbar, breadcrumb, mobil navigasyon, profil ve command palette yüzeyi | 390/1440 px screenshot, E2E ve token regresyonu |
 | 4 — Core Operations | İlk tur tamamlandı | Dashboard ve POS ana yüzeyleri ortak tokenlara taşındı; satış geçmişi/müşteri/tedarikçi sonraki turda | İzole procurement E2E 1/1 geçti; dashboard/POS regresyonu |
-| 5 — Inventory | Bekliyor | Ürün, stok, sayım, analiz, etiket, kampanya ve fiyat yüzeyleri | E2E + responsive |
+| 5 — Inventory | İlk tur tamamlandı | Ürün listesi, analiz, etiket ve fiyat yüzeyleri ortak token kapsamına alındı; sayım/kampanya detayları sonraki turda | İzole Chromium 1/1 geçti; light/dark route screenshot |
 | 6 — Business Operations | Bekliyor | Satın alma, sipariş, teslim, kasa ve gider deneyimleri | E2E + rol matrisi |
 | 7 — Finance | Bekliyor | Muhasebe, rapor, cari ve backup yüzeyleri | Finansal regresyon + görsel kontrol |
 | 8 — Intelligence and Administration | Bekliyor | Akıllı Asistan, personel, ayarlar ve güvenlik durumları | Rol/mağaza izolasyonu + axe |
@@ -66,7 +66,9 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 - Dashboard ana arka planı ve kritik aksiyon/istatistik metinleri ortak `background`, `foreground`, `border` ve `muted` tokenlarına taşındı; finansal hesaplama ve route davranışı değişmedi.
 - İkinci izole Chromium turu: `tests/e2e/procurement.spec.ts` 1/1 geçti; UI_MATRIX screenshot paketi yeniden üretildi.
 - POS route'u `data-ui-page="pos"` ile token kapsamına alındı; sepet/ürün/ödeme yüzeylerinde sabit beyaz-gri sınıflar açık/koyu kart, border ve metin tokenlarına eşlendi. Üçüncü izole Chromium turu 1/1 geçti.
+- Ürün listesi, stok analizi, etiket ve fiyat sayfaları `data-ui-page="products"` ile ortak kart, border, metin ve muted yüzeylerine bağlandı. Filtreler, fiyat/stock hesapları ve action davranışları değiştirilmedi.
+- Dördüncü izole Chromium turu: `tests/e2e/procurement.spec.ts` 1/1 geçti; ürün route ekran görüntüleri yeniden üretildi.
 
 ## Sonraki güvenli iş
 
-Faz 4'te POS terminali, satış geçmişi ve müşteri/tedarikçi özetlerini aynı iş akışı hiyerarşisine taşı; ardından Faz 5 ürün/stok yüzeylerine geç.
+Faz 4'te satış geçmişi ve müşteri/tedarikçi özetlerini tamamla; Faz 5'te sayım, stok analizi, etiket, fiyat ve kampanya etkileşimlerini ekran bazında sonlandır.

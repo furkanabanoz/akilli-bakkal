@@ -21,7 +21,7 @@ export default async function InventoryAnalysisPage({ searchParams }: { searchPa
   ]);
   const href = (next: number) => `/products/analysis?${new URLSearchParams({ q, category: categoryId, lead, safety, page: String(next) })}`;
   const money = (value: string) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(Number(value));
-  return <main className="mx-auto max-w-7xl space-y-4 p-4">
+  return <main data-ui-page="products" className="mx-auto max-w-7xl space-y-4 bg-background p-4 text-foreground">
     <Link href="/products" className="text-sm underline">Ürünlere dön</Link>
     <h1 className="text-xl font-semibold">Stok ve satış hızı</h1>
     <p className="text-sm text-muted-foreground">Son 7/30/90 takvim günü, Türkiye gün sınırlarına göre; iadeler kendi satış satırından düşülür, iptaller hariçtir. Yalnızca kayıtlı veriler kullanılır. Bu ekran stok veya satın alma işlemi oluşturmaz.</p>
