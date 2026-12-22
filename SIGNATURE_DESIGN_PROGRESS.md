@@ -4,51 +4,59 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 
 | Route | İnceleme | Token | Redesign | UX | Mobil | Tablet | Desktop | Dark | Boş | Yükleme | İşlev | Görsel | Açık iş |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `/` | Kod | Evet | Kısmi | Ana satış metriği ve haftalık trend | — | — | — | — | — | — | — | — | Oturumlu tarayıcı kabulü |
-| `/accounting` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/accounting/backups` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/cash` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/cash/plan` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/categories` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/customers` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/customers/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/` | Kod / Chromium | Evet | Kısmi | Ana satış metriği ve haftalık trend | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu incelendi | Ekran bazlı görsel ve işlem kabulü |
+| `/accounting` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/accounting/backups` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/cash` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/cash/plan` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/categories` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/customers` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/customers/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/forgot-password` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
-| `/insights` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/insights` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/login` | Chromium | — | — | Form görünür | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve parola alanı | Tablet koyu | Oturum açma işlemi denenmedi |
 | `/offline` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
-| `/offline-setup` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/pos-devices` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/pos-devices/history` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/pos-offline` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/[id]/edit` | Kod | Evet | Kısmi | Form bölüm bağlantıları | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/[id]/packages` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/[id]/stock` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/[id]/supplier-prices` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/analysis` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/campaigns` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/counts` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/counts/[id]` | Kod | Evet | Yeni düzen | İlerleme, filtre, CSV | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/import` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/labels` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/new` | Kod | Evet | Kısmi | Üç form bölümü, tek ana başlık | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/pricing` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/purchases` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/purchases/orders` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/offline-setup` | Chromium | — | — | — | — | — | — | — | — | — | Satışa yönlendi | — | Ayrı ekran sunulmuyor |
+| `/pos-devices` | Chromium | — | — | — | — | — | — | — | — | — | Satışa yönlendi | — | Ayrı ekran sunulmuyor |
+| `/pos-devices/history` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/pos-offline` | Chromium | — | — | — | — | — | — | — | — | — | Satışa yönlendi | — | Ayrı ekran sunulmuyor |
+| `/products` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/[id]/edit` | Kod / Chromium | Evet | Kısmi | Form bölüm bağlantıları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/[id]/packages` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/[id]/stock` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/[id]/supplier-prices` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/analysis` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/campaigns` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/counts` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/counts/[id]` | Kod / Chromium | Evet | Yeni düzen | İlerleme, filtre, CSV | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/import` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/labels` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/new` | Kod / Chromium | Evet | Kısmi | Üç form bölümü, tek ana başlık | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/pricing` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/purchases` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/purchases/orders` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/register` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
-| `/reports` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/reports` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/reset-password` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
-| `/sales` | Kod | Evet | Kısmi | Sepet ve ödeme bölgesi | — | — | — | — | — | — | — | — | Oturumlu tarayıcı kabulü |
-| `/sales/history` | Kod | Evet | Kısmi | Dar ekranda iade ve iptal formları | — | — | — | — | — | — | — | — | Oturumlu tarayıcı kabulü |
-| `/sales/history/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/smart-assistant` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/staff` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/suppliers` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/suppliers/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/sales` | Kod / Chromium | Evet | Kısmi | Sepet ve ödeme bölgesi | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/sales/history` | Kod / Chromium | Evet | Kısmi | Dar ekranda iade ve iptal formları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/sales/history/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/smart-assistant` | Chromium | — | — | Brifing ve karar modülleri | 390 px | — | 1440 px | Ekran görüntüleri | — | — | OWNER ekranı açıldı | Görüntü alındı | Tam görsel kabul |
+| `/staff` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/suppliers` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/suppliers/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/urun-ara` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Mobil koyu | Form gönderimi denenmedi |
 | `/verify-email` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
 
 Önceki kanıtlar ve ayrı Prisma Dev portal sorunu: [UI/UX ilerleme kaydı](./UI_UX_MASTER_PROGRESS.md). Tüm ekran kabulü açık.
 
-Genel erişimli altı ek sayfa: 36 Chromium kontrolü, 24 [ekran görüntüsü](./test-results/signature-public/). Mevcut E2E çalıştırıcısı migration uyguladığı için bu turda çalıştırılmadı. Oturumlu ekranlar bu tarayıcı kanıtına dahil değildir.
+Genel erişimli altı ek sayfa: 36 Chromium kontrolü, 24 [ekran görüntüsü](./test-results/signature-public/).
+
+İzole OWNER satın alma ve Chromium matrisi geçti: 390, 768, 1024, 1366 ve 1920 px; her boyutta açık/koyu tema ve yatay taşma kontrolü. [Ekran görüntüleri](./test-results/ui/after/). HTTP ve düzen kontrolü, tam görsel veya işlevsel kabul yerine geçmez.
+
+İzole kabul paketi 3/3 geçti: dört çevrimiçi ödeme yöntemi, kayıp satış yanıtı sonrası toparlanma ve parola sıfırlama. Çoklu ödeme sepeti 1024 ve 1440 px'de yakalandı ([ekran görüntüleri](./test-results/signature-acceptance/)).
+
+Workspace erişim testi geçti: OWNER, MANAGER ve CASHIER izinli/izinsiz ekranları, mağaza kapsamı ve oturum durumları doğrulandı. Satın alma ve erişim paketi toplam 2/2 geçti. Migration öncesinde her geçici kümenin adı, loopback adresi, portu ve veri dizini doğrulandı.
+
+Açık kabul: ekran başına ayrıntılı görsel inceleme ve düzeltme, aynı veriyle önce/sonra karşılaştırmaları, kapsamlı erişilebilirlik ve kalan ekran bazlı yeniden tasarım. Bu çalıştırmalar 57 bölümün tamamlandığını göstermez.

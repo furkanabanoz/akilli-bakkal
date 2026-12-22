@@ -7,6 +7,7 @@ test("owner completes all online payment methods and recovers a lost sale respon
   page,
 }) => {
   const connectionString = process.env.DATABASE_URL;
+  if (process.env.UI_CAPTURE) test.setTimeout(120000);
   if (!connectionString) throw new Error("DATABASE_URL is required.");
 
   const databaseUrl = new URL(connectionString);
@@ -218,6 +219,17 @@ test("owner completes all online payment methods and recovers a lost sale respon
     await page.getByLabel("Nakit ödeme tutarı").fill("5.00");
     await page.getByLabel("Kart ödeme tutarı").fill("7.50");
     await page.getByLabel("Alınan nakit").fill("6.00");
+    if (process.env.UI_CAPTURE) {
+      for (const [width, height] of [[1024, 768], [1440, 900]]) {
+        await page.setViewportSize({ width, height });
+        await expect(page.getByRole("form", { name: "Ödeme yöntemi" })).toBeVisible();
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.locator("#pos-cart").screenshot({
+          path: test.info().outputPath(`checkout-${width}.png`),
+          animations: "disabled",
+        });
+      }
+    }
     await page.getByRole("button", { name: "Satışı tamamla" }).click();
     await page.getByRole("button", { name: "Ödemeyi simüle et ve onayla" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible();

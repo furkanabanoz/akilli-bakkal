@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createServer } from "node:net";
 import { once } from "node:events";
 
@@ -18,6 +18,7 @@ const key = randomBytes(32).toString("hex");
 const name = "akilli_bakkal_acceptance_test_" + randomBytes(6).toString("hex");
 const url = "postgresql://tester:" + key + "@127.0.0.1:" + port + "/" + name;
 const env = { ...process.env, DATABASE_URL: url, DIRECT_URL: url, PGPASSWORD: key, PROCUREMENT_TEST_APP: app,
+  BACKUP_DIRECTORY: join(dir, "backups"), BACKUP_MIRROR_DIRECTORY: "", RESET_DATABASE_URL: "",
   PLAYWRIGHT_BASE_URL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100", AUTH_SECRET: randomBytes(32).toString("hex") };
 function run(bin, args, stdio = "inherit") {
   const result = spawnSync(bin, args, { stdio, env, windowsHide: true });
@@ -34,6 +35,16 @@ try {
   run(pg("pg_ctl"), ["-D", data, "-l", join(dir, "pg.log"), "-o", "-h 127.0.0.1 -p " + port, "-w", "start"], "ignore");
   started = true;
   run(pg("createdb"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", name]);
+  const identity = spawnSync(pg("psql"), [
+    "-XAt", "-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", name,
+    "-c", "SELECT current_database(), inet_server_addr(), inet_server_port(), current_setting('data_directory')",
+  ], { env, windowsHide: true, encoding: "utf8" });
+  const [database, host, listeningPort, directory] = (identity.stdout ?? "").trim().split("|");
+  if (identity.status !== 0 || database !== name || host !== "127.0.0.1" ||
+      listeningPort !== String(port) || !directory || resolve(directory) !== resolve(data)) {
+    throw new Error("Temporary database identity could not be verified; refusing to run migrations or tests.");
+  }
+  console.log("Verified temporary PostgreSQL cluster on loopback before migration.");
   const migrationCompatibility = process.argv.includes("--migration-compatibility");
   if (!migrationCompatibility) run(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"]);
   if (process.argv.includes("--build")) {
