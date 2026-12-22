@@ -14,6 +14,24 @@ Taban: `6cf271e`. Agent A (02/03), B (05/06), C (07/08) ayrı yerleşik alt ajan
 
 Olumlu kontrol: [dönem kapatma](../src/app/(workspace)/accounting/actions.ts#L42) ve [yevmiye yazımı](../src/lib/accounting/journal.ts#L82) aynı mağaza bazlı işlem kilidini kullanır; ilk yarış şüphesi çağrı zinciri doğrulanınca geri çekildi.
 
-## Güncel izole trace doğrulaması
+## Sprint öncesi izole trace doğrulaması
 
-Taban commit'in yalnızca Git'te izlenen kaynaklarından, ayrı bir kopyada varsayılan Turbopack derlemesi yapıldı. Gerçek veritabanı bağlantısı ve yedekler kopyalanmadı; sahte PostgreSQL adresi ve iki sentetik yedek işareti kullanıldı. Güncel derleme **9 uyarı** bildirdi. 68 NFT manifestinin taramasında `backups/encrypted` işareti muhasebe yedek sayfasının manifestine girdi; `.local-backups` işareti girmedi. Bu, REL-01'i güncel kaynakta doğrular; gerçek dağıtım tespiti değildir.
+Taban commit'in yalnızca Git'te izlenen kaynaklarından, ayrı bir kopyada varsayılan Turbopack derlemesi yapıldı. Gerçek veritabanı bağlantısı ve yedekler kopyalanmadı; sahte PostgreSQL adresi ve iki sentetik yedek işareti kullanıldı. Taban derleme **9 uyarı** bildirdi. 68 NFT manifestinin taramasında `backups/encrypted` işareti muhasebe yedek sayfasının manifestine girdi; `.local-backups` işareti girmedi. Bu, REL-01'i taban kaynakta doğruladı; gerçek dağıtım tespiti değildir.
+
+## Kritik sprint sonrası yedi pilot kartı
+
+| Kart | Risk | Durum / sonraki kabul |
+|---|---|---|
+| REL-01 | P0 | Yerel olarak düzeltildi ve doğrulandı (`363ee6a`, `d7fa8cd`). Yedi sentetik girdiyle birleşik production build: 9 → 0 yedek uyarısı, 68 manifestte 0 işaret; public negatif testi sürümü engelledi. Hosted paket/geçmiş deployment incelenmedi. |
+| FIN-01 | P0 | Yerel olarak düzeltildi ve doğrulandı (`27693cd)). PostgreSQL/Chromium: yanıt kaybı sonrası iki kayıttan birine; ayrı başlatılan aynı içerik iki farklı komuttur. Sınır: aynı tarayıcı sekmesinde yeniden yükleme/oturum, tarayıcı verileri silinirse veya başka cihaz kullanılırsa otomatik kurtarma yok. |
+| FIN-02 | P1 | Açık. Kesinleşmiş defter satırlarının yazma savunması; ön koşul meşru ters kayıt, bakım ve restore sözleşmesinin doğrulanması. |
+| REL-02 | P1 | Açık. Ayna kısmi hata ve kayıt durumu; REL-01 yerel onarımı tamamlandı, ayna hata/retry provası yapılmadı. |
+| UI-01 | P2 | Açık. POS miktar/tahsilat klavye odak yönetimi; bu sprintin akış testleri modal odağını kabul etmez. |
+| UI-02 | P2 | Açık. Signature ortak yükleme/boş/hata ve ekran bazlı kabul kapsamı. |
+| PERF-01 | P2 | Açık. Rate-limit temizliğinin sıcak yoldan ayrılması; bu sprint performans düzeltmesi yapmadı. |
+
+## Sprintte kaydedilen ek bulgular (yedi pilot kartı dışında)
+
+- **P0 adayı — Finansal komut kimliği:** [Gider](../src/app/(workspace)/cash/page.tsx#L230), [kasa düzeltmesi](../src/app/(workspace)/cash/page.tsx#L263), [müşteri tahsilatı](../src/app/(workspace)/customers/[id]/page.tsx#L229) ve [tedarikçi ödemesi](../src/app/(workspace)/suppliers/[id]/page.tsx#L239) için gizli anahtar sayfa render'ında yeniden oluşturuluyor. Sunucular aynı anahtarın tekrarına karşı korumalı, fakat yeni anahtarla gönderilen aynı mantıksal işlem ayrı işlemdir. Bulgular kod incelemesidir; bu akışlarda yanıt kaybı senaryosu çalıştırılmadı. 04/06/10: FIN-01 yaklaşımını her komutun kendi başarılı sonuç kanıtına göre uyarlayıp izole mutabakat, kayıp yanıt ve yenileme testleri ekle.
+- **Satış ve iade ayrımı:** [POS](../src/app/(workspace)/sales/pos-terminal.tsx#L1527) kayıp yanıtı kurtarmak için mevcut checkout kaydını kullanır; [Chromium kabul testi](../tests/e2e/acceptance.spec.ts#L6) bu akışı kapsar. [Satış iadesi/iptali](../src/app/(workspace)/sales/actions.ts#L1095) aynı sürümün tekrarını engeller; sayfa yenilemesinden sonra kalan miktara girilen ikinci kısmi iade yeni sürümdür, doğrulama ve kullanıcı geri bildirimi ayrı takip edilmeli. [Tedarikçi iadesi](../src/lib/supplier-return.ts#L29) aynı ürün kalemi ve normalize edilmiş belge referansı üzerinden koruma sağlar.
+- **P1 — Asistan öneri durumları:** Kasa önerisinde Reddet ve Takibe al HTTP 500 izole ortamda doğrulandı. [V4 teknik görev paketi](./smart-assistant-v4-discovery.md) migration, kanıt kimliği, durum görünürlüğü, kapsam ve kabul testlerini ayırıyor. Uygulama bu sprintin dışında.
