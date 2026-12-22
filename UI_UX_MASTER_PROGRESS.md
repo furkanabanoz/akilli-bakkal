@@ -21,7 +21,7 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 | 6 — Business Operations | İlk tur tamamlandı | Satın alma, sipariş, teslim, kasa ve gider yüzeyleri ortak business token kapsamına alındı | TypeScript + hedefli E2E |
 | 7 — Finance | İlk tur tamamlandı | Muhasebe, rapor ve backup yüzeyleri finance token kapsamına alındı | TypeScript + hedefli E2E |
 | 8 — Intelligence and Administration | İlk tur tamamlandı | Akıllı Asistan, personel, kategori ve POS cihazı yüzeyleri admin token kapsamına alındı | TypeScript + hedefli E2E |
-| 9 — Final Polish | Bekliyor | Loading/error/empty states, print, reduced motion, son responsive polish | Full build + browser screenshot paketi |
+| 9 — Final Polish | İlk tur tamamlandı | Ortak token kapsamı, mevcut loading/error/empty/print/reduced-motion kontrolleri tarandı; son kabul turu açık | Production build geçti; geniş browser matrisi ve manuel DoD açık |
 
 ## Route ve component matrisi
 
@@ -41,6 +41,9 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 | API/offline | `/api/**`, `/pos-offline`, `/offline-setup`, manifest/service worker | No visual redesign of contracts; status surfaces only | Faz 9 regression |
 
 ## Definition of Done checklist
+
+- `pnpm build` geçti; TypeScript ve hedefli ESLint kontrolleri temiz. Backup modülündeki mevcut dinamik filesystem erişimi yalnızca Turbopack uyarısı olarak kaldı.
+- İzole procurement Chromium E2E: 1/1 geçti. Önceki UI_MATRIX light/dark desktop/mobile çıktıları korunuyor; canlı DB, migration, deploy ve GitHub push yapılmadı.
 
 ## Change log — 22 December 2026 continuation
 
