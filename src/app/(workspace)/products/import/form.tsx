@@ -7,7 +7,11 @@ import { importProducts } from "./actions";
 const fields = ["Barkod", "Ürün adı", "Satış fiyatı", "KDV %"];
 const template = [fields, ["2000000000015", "Örnek ürün", "12,50", "10"]];
 
-export default function ImportForm() {
+export default function ImportForm({ categories }: {
+  categories: { id: string; name: string }[];
+}) {
+  const [categoryId, setCategoryId] = useState("");
+  const [onlyNew, setOnlyNew] = useState(true);
   const [table, setTable] = useState<string[][]>([]);
   const [mapping, setMapping] = useState([0,1,2,3]);
   const [result, setResult] = useState<Awaited<ReturnType<typeof importProducts>>>();
@@ -38,13 +42,13 @@ export default function ImportForm() {
   async function submit(token?: string) {
     setBusy(true); setMessage("");
     try {
-      const next = await importProducts(table.slice(1).map(row => mapping.map(i => row[i])), token);
+      const next = await importProducts(table.slice(1).map(row => mapping.map(i => row[i])), token, { categoryId, onlyNew });
       setResult(next);
       if (token && !next.saved) setMessage("Veriler değişti. Güncel önizlemeyi inceleyin.");
     } catch { setResult(undefined); setMessage("Sonuç doğrulanamadı. Yeniden denemeden önce ürün listesini kontrol edin."); }
     finally { setBusy(false); }
   }
-  const invalid = result?.preview.filter(p => p.error).length ?? 0;
+  const invalid = result?.preview.filter(p => p.error && !p.skipped).length ?? 0;
   return <fieldset disabled={busy} aria-busy={busy} className="min-w-0 space-y-4 rounded-xl border bg-card p-4 text-sm [&_button]:rounded [&_button]:border [&_button]:p-2 [&_button:disabled]:opacity-50">
     <div className="flex flex-wrap items-center gap-4"><span className="w-full font-semibold">1. Şablon indirin veya kendi dosyanızı hazırlayın</span>
       <a className="underline" download="urun.csv" href={"data:text/csv;charset=utf-8," + encodeURIComponent("\uFEFF" + Papa.unparse(template,{ delimiter:";" }))}>CSV şablonu</a>
@@ -58,6 +62,30 @@ export default function ImportForm() {
         event.target.value = "";
       }} /></label>
     </div>
+    <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
+      <label className="grid gap-2">
+        Yeni ürünlerin kategorisi
+        <select className="rounded border bg-background p-2"
+          value={categoryId}
+          onChange={e => {
+            setCategoryId(e.target.value);
+            setResult(undefined);
+          }}>
+          <option value="">Kategori seçilmedi</option>
+          {categories.map(c =>
+            <option key={c.id} value={c.id}>{c.name}</option>
+          )}
+        </select>
+      </label>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={onlyNew}
+          onChange={e => {
+            setOnlyNew(e.target.checked);
+            setResult(undefined);
+          }} />
+        Yalnızca yeni ürünleri ekle
+      </label>
+    </div>
     {message && <p role="alert">{message}</p>}
     {table.length > 0 && !result?.saved && <div className="flex flex-wrap gap-3">
       {fields.map((field,i) => <label key={field}>{field} <select className="border p-1" value={mapping[i]}
@@ -67,9 +95,9 @@ export default function ImportForm() {
       <button disabled={new Set(mapping).size !== 4} onClick={() => submit()}>Önizle</button>
     </div>}
     {result && <>
-      <p role="status">{result.saved ? result.preview.length + " başarılı, 0 başarısız" : invalid + " hatalı satır · Henüz kayıt yapılmadı"}</p>
+      <p role="status">{result.saved ? result.preview.filter(p => !p.skipped).length + " işlendi, " + result.preview.filter(p => p.skipped).length + " atlandı" : invalid + " hatalı satır · Henüz kayıt yapılmadı"}</p>
       {result.preview.map((p,i) => <p key={i} className="border-b py-1 text-sm">
-        {i+2}. {p.barcode} · {p.previous || "Yeni"} → {p.name} · {p.salePrice} TL · %{p.vatRate} <strong>{p.error}</strong>
+        {i+2}. {p.barcode} · {p.previous || "Yeni"} → {p.name} · {p.salePrice} TL · %{p.vatRate} <strong>{p.skipped ? "Atlandı — mevcut barkod" : p.error}</strong>
       </p>)}
       {!invalid && !result.saved && <button className="bg-emerald-700 font-semibold text-white" onClick={() => submit(result.token)}>Tüm satırları onayla ve kaydet</button>}
     </>}

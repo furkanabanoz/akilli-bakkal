@@ -73,3 +73,5 @@ backup_schema.sql
 !.env.example.env.local
 *.bak-*
 scripts/.tmp-*
+
+/.local-backups/
