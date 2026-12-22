@@ -325,3 +325,9 @@ POS düzeltmesi: Değişmemiş sepetin ikinci sekmede açılması artık kayıt 
 - Nakit konumu; başlangıç tutarını, belgeli ödemelerden sonraki konumu, gider/tahsilat senaryosunu ve varsa rezervi ayrı işaretler ve TL değerleriyle gösterir. Veri yoksa grafik çizilmez. Sohbetin gerçek yanıt, veri tablosu, kopyalama, yeniden deneme ve takip soruları korunur.
 - Analiz, muhasebe ve işlem onay mantığı değişmedi; migration, canlı veri yazımı, push, deploy, ücretli servis veya harici AI API yok. Bilinen 10 kasa performans sorunu çözülmüş sayılmadı.
 - Doğrulama: TypeScript, hedefli lint, izole production build ve Chromium geçti. Nakit grafiğinde kayıtlı başlangıç ve belgeli ödeme, sipariş önizlemesi/onayı, sohbet, rol/mağaza izolasyonu ve 320–1920 px yatay taşma kontrol edildi. Önce/sonra ekran görüntüleri aynı masaüstü ve mobil genişliklerinde; ayrıca 1440 × 900 açık/koyu, sohbet, satın alma, taslak ve finans kaydedildi. Yedekleme modülüne ait mevcut derleme izleme uyarıları değişmedi.
+
+### 22 Aralık 2026 — ürün aktarımı doğrulaması
+
+- Ürün aktarımındaki mevcut çalışma ağacı geliştirmesi korunarak yeni ürünler için mağaza kategorisi seçimi ve mevcut barkodları değiştirmeden yalnızca yeni ürün ekleme seçeneği doğrulandı.
+- `tests/integration/commerce.integration.test.ts` içine izole PostgreSQL senaryosu eklendi: mevcut ürün adı/stoku korunuyor, yeni ürün seçilen kategoriye bağlanıyor ve sıfır stokla oluşuyor.
+- TypeScript ve hedefli ESLint başarılı. Migration, canlı veri yazımı ve deployment yapılmadı. Tam PostgreSQL paketinde 71/72 commerce testi geçti; mevcut dashboard testi Prisma Dev üzerinde tekrarlanabilir `portal "" does not exist` bağlantı hatasıyla kaldı. Bu test altyapısı uyarısı yeni ürün aktarımı senaryosunu etkilemedi.

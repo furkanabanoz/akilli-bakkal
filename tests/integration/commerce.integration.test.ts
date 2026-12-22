@@ -574,6 +574,30 @@ it("PostgreSQL imports require current preview and preserve stock", async () => 
   expect(await prisma.product.count({ where: { storeId, name: "Test insert" } })).toBe(1);
 });
 
+it("PostgreSQL imports can skip existing products and categorize new products", async () => {
+  const { owner, store, product } = await createFixture();
+  signIn(owner);
+  const category = await prisma.category.create({
+    data: { storeId: store.id, name: "Imported beverages" },
+  });
+  await prisma.productBarcode.create({
+    data: { storeId: store.id, productId: product.id, barcode: "004123" },
+  });
+
+  const rows = [["004123", "Do not update", "99.99", "1"], ["005123", "New drink", "15.25", "20"]];
+  const preview = await importProducts(rows, undefined, { categoryId: category.id, onlyNew: true });
+  expect(preview.saved).toBe(false);
+  expect(preview.preview[0]).toMatchObject({ skipped: true, error: "" });
+  expect(preview.preview[1]).toMatchObject({ skipped: false, error: "" });
+
+  const saved = await importProducts(rows, preview.token, { categoryId: category.id, onlyNew: true });
+  expect(saved.saved).toBe(true);
+  expect((await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).name).toContain("Integration product");
+  const created = await prisma.product.findFirstOrThrow({ where: { storeId: store.id, name: "New drink" } });
+  expect(created.categoryId).toBe(category.id);
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: created.id } })).quantity.toString()).toBe("0");
+});
+
 it("PostgreSQL monthly plans do not create cash, expense or journal records", async () => {
   const { owner, store } = await createFixture();
   signIn(owner);
