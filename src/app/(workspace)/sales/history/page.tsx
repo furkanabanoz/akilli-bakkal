@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ReceiptText,
-  ShoppingBag,
   CalendarDays,
   UserRound,
 } from "lucide-react";
@@ -11,7 +10,6 @@ import {
 import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { paymentMethodLabel } from "@/lib/payment-labels";
-import LogoutButton from "@/components/logout-button";
 import { cancelSale, returnSale } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -262,7 +260,9 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
           </div>
         </div>
 
-        <LogoutButton />
+        <Link href="/sales" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
+          Yeni satış
+        </Link>
       </header>
 
       <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
@@ -277,6 +277,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
           </p>
         )}
         <form
+          aria-label="Satış kayıtlarını filtrele"
           method="GET"
           action="/sales/history"
           className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
@@ -362,56 +363,16 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
           </div>
         </form>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
-            <div className="flex items-center gap-3">
-              <span className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
-                <ReceiptText size={21} />
-              </span>
-
-              <div>
-                <p className="text-sm text-gray-500">
-                  Filtreye uyan toplam satış kaydı
-                </p>
-
-                <p className="text-2xl font-bold">
-                  {totalCount}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
-            <div className="flex items-center gap-3">
-              <span className="rounded-xl bg-blue-50 p-3 text-blue-700">
-                <ShoppingBag size={21} />
-              </span>
-
-              <div>
-                <p className="text-sm text-gray-500">
-                  Filtrelenmiş satışların net toplamı
-                </p>
-
-                <p className="text-2xl font-bold">
-                  {currency(totalSales)}
-                </p>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-gray-500">
-            {totalCount} toplam kayıt · Sayfa {page} / {totalPages}
-          </p>
-
-          <Link
-            href="/sales"
-            className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
-          >
-            Yeni satış
-          </Link>
-        </div>
+        <section aria-label="Filtrelenmiş satış özeti" className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3 sm:px-5">
+          <div>
+            <h2 className="font-semibold">İşlem kayıtları</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{totalCount} toplam kayıt · Sayfa {page} / {totalPages}</p>
+          </div>
+          <dl className="border-l border-border pl-4 text-left sm:text-right">
+            <dt className="text-xs text-muted-foreground">Filtrelenmiş net satış</dt>
+            <dd className="text-xl font-semibold tracking-tight tabular-nums">{currency(totalSales)}</dd>
+          </dl>
+        </section>
 
         {sales.length === 0 ? (
           <section className="rounded-2xl border border-gray-200 bg-white p-12 text-center">

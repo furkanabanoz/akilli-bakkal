@@ -5,10 +5,8 @@ import Link from "next/link";
 import {
   Banknote,
   ShoppingCart,
-  TrendingUp,
   Wallet,
   Package,
-  Boxes,
   CircleAlert,
 } from "lucide-react";
 import { paymentMethodLabel } from "@/lib/payment-labels";
@@ -150,19 +148,11 @@ export default function ReportDashboard({
       label: "Toplam satış",
       value: String(summary.salesCount),
       description: "Gerçekleşen işlem sayısı",
-      icon: ShoppingCart,
-    },
-    {
-      label: "Net ciro (KDV dahil)",
-      value: currency.format(summary.netRevenue),
-      description: "İade ve iptaller düşüldükten sonra",
-      icon: Banknote,
     },
     {
       label: "Net satış geliri",
       value: currency.format(summary.netSales),
       description: "KDV hariç satış geliri",
-      icon: Banknote,
     },
     {
       label: "Satılan malın maliyeti",
@@ -170,7 +160,6 @@ export default function ReportDashboard({
         ? "Maliyet eksik"
         : currency.format(summary.costOfGoods),
       description: "İade maliyetleri düşüldükten sonra",
-      icon: Package,
     },
     {
       label: "Brüt kâr",
@@ -180,7 +169,6 @@ export default function ReportDashboard({
       description: summary.unknownCostCount > 0
         ? `${summary.unknownCostCount} kalemde maliyet eksik`
         : "KDV hariç gelir eksi satış maliyeti",
-      icon: TrendingUp,
     },
     {
       label: "Brüt kâr marjı",
@@ -191,7 +179,6 @@ export default function ReportDashboard({
             maximumFractionDigits: 2,
           })}`,
       description: "Brüt kârın net satış gelirine oranı",
-      icon: TrendingUp,
     },
     {
       label: "Tahmini faaliyet sonucu",
@@ -199,25 +186,21 @@ export default function ReportDashboard({
         ? "Hesaplanamadı"
         : currency.format(summary.netProfit),
       description: `${currency.format(summary.expenses)} kayıtlı gider düşüldü`,
-      icon: Wallet,
     },
     {
       label: "İndirim",
       value: currency.format(summary.discounts),
       description: "Seçilen dönemde satışlarda uygulanan indirim",
-      icon: ShoppingCart,
     },
     {
       label: "Gider",
       value: currency.format(summary.expenses),
       description: `${summary.expenseCount} gider kaydı`,
-      icon: Banknote,
     },
     {
       label: "Toplam stok",
       value: quantityFormat.format(totalStock),
       description: `${inventory.length} aktif ürün`,
-      icon: Boxes,
     },
     {
       label: "Stok değeri",
@@ -229,13 +212,11 @@ export default function ReportDashboard({
         : estimatedStockCount > 0
           ? `${estimatedStockCount} ürün tahmini maliyet içeriyor`
           : "Finansal stok değeri",
-      icon: Package,
     },
     {
       label: "Kritik stok",
       value: `${lowStock.length} ürün`,
       description: "Minimum stok seviyesinde veya altında",
-      icon: CircleAlert,
     },
   ];
 
@@ -244,35 +225,28 @@ export default function ReportDashboard({
 
       {/* İSTATİSTİK KARTLARI */}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-
-          return (
-            <article
-              key={stat.label}
-              className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-600">
-                  {stat.label}
-                </p>
-
-                <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700">
-                  <Icon size={20} />
-                </span>
-              </div>
-
-              <p className="mt-2 break-words text-xl font-bold">
-                {stat.value}
-              </p>
-
-              <p className="mt-2 text-xs text-gray-600">
-                {stat.description}
-              </p>
-            </article>
-          );
-        })}
+      <section aria-labelledby="report-summary-title" className="overflow-hidden rounded-xl border border-border bg-card">
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border bg-muted/50 px-4 py-4 sm:px-6">
+          <div>
+            <h2 id="report-summary-title" className="font-semibold">Dönem performansı</h2>
+            <p className="mt-1 text-sm text-muted-foreground">İade ve iptaller düşüldükten sonra</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Net ciro · KDV dahil</p>
+            <p className="break-words text-3xl font-semibold tracking-tight tabular-nums">{currency.format(summary.netRevenue)}</p>
+          </div>
+        </header>
+        <dl className="divide-y divide-border">
+          {stats.map((stat) => (
+            <div key={stat.label} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-center gap-3 px-4 py-3 sm:px-6">
+              <dt className="text-sm font-medium">
+                {stat.label}
+                <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{stat.description}</span>
+              </dt>
+              <dd className="text-right text-base font-semibold tabular-nums">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       {/* ÖDEME YÖNTEMLERİ */}
