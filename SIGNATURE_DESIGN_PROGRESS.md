@@ -4,7 +4,7 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 
 | Route | İnceleme | Token | Redesign | UX | Mobil | Tablet | Desktop | Dark | Boş | Yükleme | İşlev | Görsel | Açık iş |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `/` | Kod / Chromium | Evet | Kısmi | Ana satış metriği ve haftalık trend | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu incelendi | Ekran bazlı görsel ve işlem kabulü |
+| `/` | Kod / Chromium | Evet | Yeni ana kompozisyon | Net ciro ve trend tek panelde; ikincil değerler ayırıcılarla gruplanır | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu ve masaüstü açık incelendi | Kasiyer ve boş veri görsel kabulü |
 | `/accounting` | Kod / Chromium | Evet | Kısmi | Muhasebe bölümleri ve mizan | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
 | `/accounting/backups` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/cash` | Kod / Chromium | Evet | Kısmi | Beklenen nakit ve görev kısayolları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Kapalı kasa, mobil koyu önce/sonra | Aktif kasa ve gider işlemi görsel kabulü |

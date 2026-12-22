@@ -352,10 +352,10 @@ export default async function Home() {
   return (
     <main data-ui-page="dashboard" className="min-h-screen min-w-0 bg-background text-foreground [overflow-wrap:anywhere] [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-inset [&_a:focus-visible]:ring-brand-600">
       <section className="min-w-0">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-card px-4 py-4 text-card-foreground sm:px-5">
+        <header className="mx-auto flex max-w-[1500px] flex-wrap items-end justify-between gap-5 px-4 pb-2 pt-6 sm:px-6 sm:pt-9">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">Gösterge paneli</h1>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <h1 className="text-[clamp(1.75rem,4vw,2.65rem)] font-semibold leading-tight tracking-[-0.05em]">Gösterge paneli</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
               {user.storeName} · {dateFormat.format(todayStart)}
             </p>
           </div>
@@ -382,24 +382,24 @@ export default async function Home() {
           </div>
         </header>
 
-        <div className="mx-auto max-w-[1500px] space-y-4 p-3 sm:p-5">
-          <section aria-label="Bugünün satış özeti" className="grid gap-3 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
-            <div className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card p-5 sm:p-6">
+        <div className="mx-auto max-w-[1500px] space-y-5 px-4 pb-8 pt-4 sm:px-6">
+          <section aria-label="Bugünün satış özeti" className="grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[minmax(16rem,1fr)_minmax(0,1.65fr)]">
+            <div className="relative flex min-w-0 flex-col justify-between bg-[#10382e] p-5 text-[#effbf4] sm:p-7">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{headline.label}</p>
-                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{headline.value}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{headline.description}</p>
+                <p className="text-sm font-medium text-[#c2e0d0]">{headline.label}</p>
+                <p className="mt-2 text-[clamp(2rem,4.4vw,4rem)] font-semibold leading-none tracking-[-0.06em] tabular-nums">{headline.value}</p>
+                <p className="mt-3 max-w-[34ch] text-sm leading-6 text-[#c2e0d0]">{headline.description}</p>
               </div>
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm">
-                {financialData && previousDay && <p className="text-muted-foreground">Dünkü net ciro: <span className="font-medium tabular-nums text-foreground">{currency(previousDay.revenue)}</span></p>}
-                <Link href={headline.href} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Satış ayrıntıları</Link>
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 border-t border-white/25 pt-2 text-sm">
+                {financialData && previousDay && <p className="text-[#c2e0d0]">Dün <span className="ml-1 font-semibold tabular-nums text-[#effbf4]">{currency(previousDay.revenue)}</span></p>}
+                <Link href={headline.href} className="inline-flex min-h-11 items-center font-semibold text-[#effbf4] underline decoration-white/50 underline-offset-4">Satış ayrıntıları <span aria-hidden="true" className="ml-2">↗</span></Link>
               </div>
             </div>
             {financialData && (
               <section
                 id="sales-trend"
                 aria-label="Son yedi günlük net satış"
-                className="min-w-0 scroll-mt-24 rounded-xl border border-border bg-card p-4"
+                className="min-w-0 scroll-mt-24 p-5 sm:p-7"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -422,7 +422,7 @@ export default async function Home() {
                   <div
                     role="list"
                     aria-label="Son yedi günün günlük net satışları"
-                    className="mt-3 grid divide-y divide-gray-100 sm:grid-cols-7 sm:gap-2 sm:divide-y-0"
+                    className="mt-4 grid divide-y divide-border sm:grid-cols-7 sm:gap-2 sm:divide-y-0"
                   >
                     {weeklySales.map((item) => {
                       const height =
@@ -448,7 +448,7 @@ export default async function Home() {
                           <span className="max-w-full text-right text-sm font-medium tabular-nums text-gray-700 sm:text-center sm:text-xs">
                             {currency(item.revenue)}
                           </span>
-                          <div className="relative hidden h-28 sm:flex w-full flex-col overflow-hidden rounded-lg bg-gray-100 px-1">
+                          <div aria-hidden="true" className="relative hidden h-28 w-full flex-col overflow-hidden rounded-md bg-muted px-1 sm:flex">
                             <div className="flex h-1/2 items-end">
                               {item.revenue > 0 && (
                                 <div
@@ -495,7 +495,7 @@ export default async function Home() {
             {/* İSTATİSTİKLER */}
             <section
               aria-label="İşletme istatistikleri"
-              className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4"
+              className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-border bg-border min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             >
               {secondaryStats.map((stat) => {
                 const Icon = stat.icon;
@@ -504,7 +504,7 @@ export default async function Home() {
                   <Link
                     key={stat.label}
                     href={stat.href}
-                    className="min-w-0 rounded-xl border border-border bg-card p-3 text-card-foreground transition-colors hover:border-brand-500"
+                    className="min-w-0 bg-card p-4 text-card-foreground transition-colors hover:bg-muted sm:p-5"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-sm text-muted-foreground">
