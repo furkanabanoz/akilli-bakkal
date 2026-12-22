@@ -36,7 +36,7 @@ export default async function OrdersPage({ searchParams }: {
   const preview = candidatePreview.every(row => products.some(product => product.id === row.productId)) ? candidatePreview : [];
   const estimate = preview.length ? await estimatePurchasePlan(user.storeId, preview, null, new Date()) : null;
   const pricedPreview = estimate?.lines.every(line => line.price?.supplierId === supplierPreview?.id && line.price !== null);
-  return <main className={`${preview.length ? signature.workspace : ""} mx-auto max-w-5xl space-y-3 p-3 text-sm sm:p-4 [&_button]:min-h-10 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_select]:min-h-10 [&_input]:min-h-10 [overflow-wrap:anywhere] [&_label]:min-w-0 [&_input]:min-w-0 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:p-2`}>
+  return <main data-ui-page="business" className={`${preview.length ? signature.workspace : ""} mx-auto max-w-5xl space-y-3 bg-background p-3 text-sm text-foreground sm:p-4 [&_button]:min-h-10 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_select]:min-h-10 [&_input]:min-h-10 [overflow-wrap:anywhere] [&_label]:min-w-0 [&_input]:min-w-0 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:p-2`}>
     <Link href="/purchases" className="font-medium text-emerald-700 hover:underline">← Alış faturaları</Link>
     <h1 className="text-2xl font-bold">Satın alma siparişleri</h1>
     {params.error && <p role="alert">{params.error === "duplicate" ? "Bu sipariş numarası zaten kullanıldı." : "Sipariş bilgileri veya durumu geçersiz."}</p>}

@@ -65,7 +65,7 @@ export default async function CustomersPage({ searchParams }: Props) {
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl min-w-0 space-y-4 px-3 py-5 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
+    <main data-ui-page="business" className="mx-auto min-h-screen max-w-6xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
       <header>
         <p className="text-sm font-semibold text-emerald-700">Müşteriler</p>
         <h1 className="mt-1 text-2xl font-bold text-gray-950">Müşteri hesapları</h1>

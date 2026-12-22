@@ -12,7 +12,7 @@ export default async function StockCountsPage({ searchParams }: { searchParams: 
     prisma.category.findMany({ where: { storeId: user.storeId }, orderBy: { name: "asc" } }),
     prisma.stockCount.findMany({ where: { storeId: user.storeId }, orderBy: { createdAt: "desc" }, take: 100, include: { createdBy: { select: { name: true } }, _count: { select: { lines: true } } } }),
   ]);
-  return <main className="mx-auto max-w-5xl space-y-4 p-4">
+  return <main data-ui-page="products" className="mx-auto max-w-5xl space-y-4 bg-background p-4 text-foreground">
     <Link href="/products" className="text-sm underline">Ürünlere dön</Link>
     <h1 className="text-xl font-semibold">Stok sayımları</h1>
     <p className="text-sm text-muted-foreground">Taslak sayım stok, kasa, müşteri veya muhasebe hareketi oluşturmaz. Onay anında stok değişmişse yeniden sayım gerekir.</p>

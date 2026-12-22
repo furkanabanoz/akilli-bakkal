@@ -37,7 +37,7 @@ export default async function OfflineHistoryPage({
   });
   const names = new Map(products.map((product) => [product.id, product.name]));
   return (
-    <main className="mx-auto max-w-5xl space-y-4 p-6">
+    <main data-ui-page="admin" className="mx-auto max-w-5xl space-y-4 bg-background p-6 text-foreground">
       <h1 className="text-2xl font-semibold">Offline işlem geçmişi</h1>
       <nav className="flex gap-4">
         <Link href="/pos-devices/history">Tüm işlemler</Link>

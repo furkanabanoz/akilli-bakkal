@@ -240,7 +240,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
   };
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa] text-[#202923]">
+    <main data-ui-page="pos" className="min-h-screen bg-background text-foreground">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
         <div className="flex items-center gap-3">
           <Link

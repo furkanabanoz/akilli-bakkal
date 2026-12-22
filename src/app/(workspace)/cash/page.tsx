@@ -112,7 +112,7 @@ export default async function CashPage({ searchParams }: Props) {
   };
 
   return (
-    <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto min-h-screen max-w-7xl space-y-4 px-4 py-5 sm:px-6 lg:px-8">
+    <main data-ui-page="business" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto min-h-screen max-w-7xl space-y-4 px-4 py-5 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-emerald-700">Kasa</p>

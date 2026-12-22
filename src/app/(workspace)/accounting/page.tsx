@@ -328,7 +328,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
   ];
 
   return (
-    <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-6">
+    <main data-ui-page="finance" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

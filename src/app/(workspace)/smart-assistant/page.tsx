@@ -58,7 +58,7 @@ export default async function SmartAssistantPage({ searchParams }: {
     {settingsResult === "invalid" && <p role="status" className="text-sm">İki sipariş varsayımını birlikte girin; bütçe ve rezerv boş veya geçerli, negatif olmayan TL tutarı olmalı.</p>}
     {settingsResult === "saved" && <p role="status" className="text-sm">Mağaza ayarları kaydedildi.</p>}
   </details>;
-  if (settings?.enabled === false) return <main className="mx-auto max-w-6xl space-y-4 p-4">
+  if (settings?.enabled === false) return <main data-ui-page="admin" className="mx-auto max-w-6xl space-y-4 bg-background p-4 text-foreground">
     <h1 className="text-2xl font-semibold">Akıllı Asistan</h1>
     <p>Bu mağazada Akıllı Asistan kapalı.</p>
     {settingsPanel}
@@ -169,7 +169,7 @@ export default async function SmartAssistantPage({ searchParams }: {
     : preferred?.ids.length ? "Dengeli sipariş planını inceleyin."
       : recommendations[0]?.label ?? "Şu anda acil bir aksiyon yok.";
   const primaryHref = dueThisWeek.gt(0) ? "#finance" : preferred?.ids.length ? "#inventory" : recommendations[0]?.destination;
-  return <main className={`${signature.workspace} mx-auto max-w-[1700px] min-w-0 space-y-4 px-3 pb-10 pt-5 sm:px-6 lg:px-8 lg:pt-6`}>
+  return <main data-ui-page="admin" className={`${signature.workspace} mx-auto max-w-[1700px] min-w-0 space-y-4 px-3 pb-10 pt-5 sm:px-6 lg:px-8 lg:pt-6`}>
     <header id="overview" className={`${signature.masthead} flex scroll-mt-24 flex-wrap items-center justify-between gap-3 pb-4`}>
       <div className="flex min-w-0 items-center gap-3">
         <span className={`${signature.brand} grid size-11 shrink-0 place-items-center`}><Activity className="size-5" aria-hidden="true" /></span>

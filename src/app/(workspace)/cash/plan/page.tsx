@@ -30,7 +30,7 @@ export default async function PlanPage({ searchParams }: {
   const actual = totals.reduce((s,t) => s.plus(t._sum.amount ?? 0), zero);
   const target = breakEven(fixed.toString(), plan?.contributionPct?.toString());
   const fields = "flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm";
-  return <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto max-w-5xl space-y-4 p-4 [&_input]:rounded [&_input]:border [&_input]:px-2 [&_select]:min-h-10 [&_select]:rounded-lg [&_select]:border [&_select]:px-2 [&_button]:rounded-lg [&_button]:bg-emerald-700 [&_button]:px-3 [&_button]:py-2.5 [&_button]:font-semibold [&_button]:text-white [&_input:not([type=checkbox])]:min-h-10 [&_label]:min-w-0">
+  return <main data-ui-page="business" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto max-w-5xl space-y-4 p-4 [&_input]:rounded [&_input]:border [&_input]:px-2 [&_select]:min-h-10 [&_select]:rounded-lg [&_select]:border [&_select]:px-2 [&_button]:rounded-lg [&_button]:bg-emerald-700 [&_button]:px-3 [&_button]:py-2.5 [&_button]:font-semibold [&_button]:text-white [&_input:not([type=checkbox])]:min-h-10 [&_label]:min-w-0">
     <Link href="/cash">← Kasa</Link>
     <h1 className="text-xl font-semibold">Aylık gider planı · {month}</h1>
     <form className={fields}>

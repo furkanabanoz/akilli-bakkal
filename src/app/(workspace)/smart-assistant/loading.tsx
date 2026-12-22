@@ -1,5 +1,5 @@
 export default function LoadingAssistant() {
-  return <main className="mx-auto max-w-[1700px] space-y-5 px-3 py-5 sm:px-6" aria-busy="true">
+  return <main data-ui-page="admin" className="mx-auto max-w-[1700px] space-y-5 bg-background px-3 py-5 text-foreground sm:px-6" aria-busy="true">
     <h1 className="text-2xl font-semibold">Akıllı Asistan</h1>
     <p role="status" className="sr-only">İşletme özeti yükleniyor.</p>
     <div aria-hidden="true" className="space-y-4 motion-safe:animate-pulse">

@@ -115,7 +115,7 @@ export default async function CustomerAccountPage({
           : "";
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 px-3 py-5 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
+    <main data-ui-page="business" className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link href="/customers" className="inline-flex min-h-9 items-center text-sm font-medium text-emerald-700 hover:underline">

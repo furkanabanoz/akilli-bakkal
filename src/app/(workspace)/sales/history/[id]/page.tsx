@@ -66,7 +66,7 @@ export default async function SaleReceiptPage({ params }: Props) {
   ).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 
   return (
-    <main className="mx-auto min-h-screen max-w-xl bg-white px-5 py-8 text-gray-950 print:max-w-none print:px-0 print:py-0">
+    <main data-ui-page="pos" className="mx-auto min-h-screen max-w-xl bg-background px-5 py-8 text-foreground print:max-w-none print:px-0 print:py-0">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href="/sales/history" className="inline-flex min-h-11 items-center text-sm font-medium text-emerald-700 hover:underline">
           ← Satış geçmişi

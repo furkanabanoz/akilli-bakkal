@@ -18,9 +18,9 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 | 3 — Application Shell | Tamamlandı | Sidebar, topbar, breadcrumb, mobil navigasyon, profil ve command palette yüzeyi | 390/1440 px screenshot, E2E ve token regresyonu |
 | 4 — Core Operations | İlk tur tamamlandı | Dashboard ve POS ana yüzeyleri ortak tokenlara taşındı; satış geçmişi/müşteri/tedarikçi sonraki turda | İzole procurement E2E 1/1 geçti; dashboard/POS regresyonu |
 | 5 — Inventory | İlk tur tamamlandı | Ürün listesi, analiz, etiket ve fiyat yüzeyleri ortak token kapsamına alındı; sayım/kampanya detayları sonraki turda | İzole Chromium 1/1 geçti; light/dark route screenshot |
-| 6 — Business Operations | Bekliyor | Satın alma, sipariş, teslim, kasa ve gider deneyimleri | E2E + rol matrisi |
-| 7 — Finance | Bekliyor | Muhasebe, rapor, cari ve backup yüzeyleri | Finansal regresyon + görsel kontrol |
-| 8 — Intelligence and Administration | Bekliyor | Akıllı Asistan, personel, ayarlar ve güvenlik durumları | Rol/mağaza izolasyonu + axe |
+| 6 — Business Operations | İlk tur tamamlandı | Satın alma, sipariş, teslim, kasa ve gider yüzeyleri ortak business token kapsamına alındı | TypeScript + hedefli E2E |
+| 7 — Finance | İlk tur tamamlandı | Muhasebe, rapor ve backup yüzeyleri finance token kapsamına alındı | TypeScript + hedefli E2E |
+| 8 — Intelligence and Administration | İlk tur tamamlandı | Akıllı Asistan, personel, kategori ve POS cihazı yüzeyleri admin token kapsamına alındı | TypeScript + hedefli E2E |
 | 9 — Final Polish | Bekliyor | Loading/error/empty states, print, reduced motion, son responsive polish | Full build + browser screenshot paketi |
 
 ## Route ve component matrisi
@@ -29,18 +29,25 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 |---|---|---|---|
 | Kimlik ve bağımsız | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/offline`, `/urun-ara` | Login/register forms, offline shell, product search | Mevcut UI korunuyor; final polish bekliyor |
 | Uygulama kabuğu | `/`, `/insights`, tüm workspace route'ları | `AppShell`, `QuickNavigation`, `ThemeToggle`, loading/error | Faz 2–3 aktif |
-| Satış | `/sales`, `/sales/history`, `/sales/history/[id]` | `PosTerminal`, collection/debt/favorites panels, print button | Faz 4 bekliyor |
+| Satış | `/sales`, `/sales/history`, `/sales/history/[id]` | `PosTerminal`, collection/debt/favorites panels, print button | Faz 4 ilk tur tamamlandı |
 | Ürün ve stok | `/products`, `/products/new`, `/products/[id]`, edit/stock/packages/supplier-prices | product table, identity fields, import form, stock/count screens | Faz 5 bekliyor |
-| Ürün araçları | `/products/import`, `/products/analysis`, `/products/labels`, `/products/pricing`, `/products/campaigns`, `/products/counts` | bulk workflows, filters, previews, tables | Faz 5 bekliyor |
+| Ürün araçları | `/products/import`, `/products/analysis`, `/products/labels`, `/products/pricing`, `/products/campaigns`, `/products/counts` | bulk workflows, filters, previews, tables | Faz 5 ilk tur tamamlandı |
 | Cari | `/customers`, `/customers/[id]` | customer list, statement, payment reminder | Faz 4/7 bekliyor |
-| Tedarik ve satın alma | `/suppliers`, `/suppliers/[id]`, `/purchases`, `/purchases/orders` | supplier detail, purchase form, order form | Faz 6 bekliyor |
-| Kasa | `/cash`, `/cash/plan` | close form, expense and budget surfaces | Faz 6 bekliyor |
-| Muhasebe | `/accounting`, `/accounting/backups`, `/accounting/books`, `/accounting/trial-balance` | accounting pages, backup state, export routes | Faz 7 bekliyor |
-| Rapor ve zeka | `/reports`, `/smart-assistant` | report dashboard, assistant decisions/chat/cash | Faz 8 bekliyor |
-| Yönetim | `/staff`, `/categories`, `/pos-devices/history` | staff/category/admin surfaces | Faz 8 bekliyor |
+| Tedarik ve satın alma | `/suppliers`, `/suppliers/[id]`, `/purchases`, `/purchases/orders` | supplier detail, purchase form, order form | Faz 6 ilk tur tamamlandı |
+| Kasa | `/cash`, `/cash/plan` | close form, expense and budget surfaces | Faz 6 ilk tur tamamlandı |
+| Muhasebe | `/accounting`, `/accounting/backups`, `/accounting/books`, `/accounting/trial-balance` | accounting pages, backup state, export routes | Faz 7 ilk tur tamamlandı; books/trial-balance API route |
+| Rapor ve zeka | `/reports`, `/smart-assistant` | report dashboard, assistant decisions/chat/cash | Faz 7/8 ilk tur tamamlandı |
+| Yönetim | `/staff`, `/categories`, `/pos-devices/history` | staff/category/admin surfaces | Faz 8 ilk tur tamamlandı |
 | API/offline | `/api/**`, `/pos-offline`, `/offline-setup`, manifest/service worker | No visual redesign of contracts; status surfaces only | Faz 9 regression |
 
 ## Definition of Done checklist
+
+## Change log — 22 December 2026 continuation
+
+- Sales history, receipt, stock counts and campaigns were brought into the shared `pos` / `products` theme surfaces without changing actions or print behavior.
+- Procurement, orders, cash, budget, customers and suppliers were brought into the shared `business` surface tokens.
+- Accounting, reports and backup screens were brought into `finance`; staff, categories, POS device history and Smart Assistant were brought into `admin`.
+- Shared card, border and text token mappings were added for finance and administration surfaces. Backend/API contracts were not changed.
 
 - [ ] Her route mevcut davranışını koruyarak ortak görsel sistemle uyumlu.
 - [ ] Desktop/tablet/mobile ve light/dark kontrolleri gerçek Chromium ile yapıldı.

@@ -95,7 +95,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
         : "";
 
   return (
-    <main className="[&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-[#f7f8fa] text-[#202923]">
+    <main data-ui-page="admin" className="[&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen bg-background text-foreground">
       {/* HEADER */}
       <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-2.5 sm:px-5">
         <div className="flex items-center gap-3">

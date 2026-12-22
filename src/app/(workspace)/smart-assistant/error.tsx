@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 export default function AssistantError({ retry }: { retry: () => void }) {
-  return <main className="mx-auto max-w-6xl space-y-3 p-4">
+  return <main data-ui-page="admin" className="mx-auto max-w-6xl space-y-3 bg-background p-4 text-foreground">
     <h1 className="text-xl font-semibold">Akıllı Asistan</h1>
     <p role="alert">Analiz verileri şu anda alınamadı. Bu ekrandaki hata satış işlemlerini durdurmaz.</p>
     <div className="flex flex-wrap gap-3">

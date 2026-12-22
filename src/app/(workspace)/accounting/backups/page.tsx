@@ -9,7 +9,7 @@ export default async function BackupStatusPage() {
   const [history, failures] = await Promise.all([backupHistory(), backupFailures()]);
   const date = (value: string) => new Date(value).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
   return (
-    <main className="min-w-0 tabular-nums [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto max-w-4xl space-y-4 p-4">
+    <main data-ui-page="finance" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto max-w-4xl space-y-4 p-4">
       <Link href="/accounting" className="text-sm underline">Muhasebeye dön</Link>
       <h1 className="text-xl font-semibold">Veritabanı yedekleme durumu</h1>
       <p className="text-sm leading-relaxed text-gray-600">
