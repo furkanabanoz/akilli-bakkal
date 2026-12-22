@@ -4,14 +4,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   FolderOpen,
-  Layers3,
-  Package,
   Plus,
   Search,
-  Tag,
   Trash2,
   Pencil,
-  Boxes,
   Info,
 } from "lucide-react";
 
@@ -141,63 +137,19 @@ export default async function CategoriesPage({ searchParams }: Props) {
         )}
 
         {/* STATISTICS */}
-        <section className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-gray-600">
-                Toplam kategori
-              </p>
-              <span className="rounded-lg bg-blue-50 p-1.5 text-blue-700">
-                <Layers3 size={21} />
-              </span>
+        <dl aria-label="Kategori kapsamı" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-4">
+          {[
+            ["Toplam kategori", totalCategories],
+            ["Kategorili ürün", categorizedProducts],
+            ["Kategorisiz ürün", uncategorizedCount],
+            ["Toplam ürün", totalProducts],
+          ].map(([label, count]) => (
+            <div key={label} className="bg-card px-4 py-3">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{count}</dd>
             </div>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {totalCategories}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-gray-600">
-                Kategorili ürün
-              </p>
-              <span className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700">
-                <Package size={21} />
-              </span>
-            </div>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {categorizedProducts}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-gray-600">
-                Kategorisiz ürün
-              </p>
-              <span className="rounded-lg bg-amber-50 p-1.5 text-amber-700">
-                <Boxes size={21} />
-              </span>
-            </div>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {uncategorizedCount}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-gray-600">
-                Toplam ürün
-              </p>
-              <span className="rounded-lg bg-purple-50 p-1.5 text-purple-700">
-                <Tag size={21} />
-              </span>
-            </div>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {totalProducts}
-            </p>
-          </div>
-        </section>
+          ))}
+        </dl>
 
         {/* CREATE CATEGORY */}
         <section

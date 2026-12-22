@@ -9,11 +9,11 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/accounting/backups` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/cash` | Kod / Chromium | Evet | Kısmi | Beklenen nakit ve görev kısayolları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Kapalı kasa, mobil koyu önce/sonra | Aktif kasa ve gider işlemi görsel kabulü |
 | `/cash/plan` | Kod / Chromium | Evet | Yeni plan özeti | Bütçe ve gerçekleşen ayrı; gider geçmişi satırları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Hedef kaydı ve sayfa açılışı | Mobil koyu önce/sonra | Dolu gider geçmişi ve bütçe aşımı görsel kabulü |
-| `/categories` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/categories` | Kod / Chromium | Evet | Yeni düzen | Tek kategori kapsam özeti | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu incelendi | Ekran bazlı görsel ve işlem kabulü |
 | `/customers` | Kod / Chromium | Evet | Dizin öncelikli | Kayıt formu isteğe bağlı açılır | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra, masaüstü açık | Kayıt formu ve klavye işlemi kabulü |
 | `/customers/[id]` | Kod / Chromium | Evet | Yeni cari başlık | Açık bakiye, yön ve işlem toplamları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Pozitif/negatif bakiye ve tahsilat etkileşimi |
 | `/forgot-password` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
-| `/insights` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/insights` | Kod / Chromium | Evet | Yeni düzen | Hafta ve ay karşılaştırmaları eşleştirildi | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu incelendi | Ekran bazlı görsel ve işlem kabulü |
 | `/login` | Chromium | — | — | Form görünür | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve parola alanı | Tablet koyu | Oturum açma işlemi denenmedi |
 | `/offline` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
 | `/offline-setup` | Chromium | — | — | — | — | — | — | — | — | — | Satışa yönlendi | — | Ayrı ekran sunulmuyor |
@@ -23,12 +23,12 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/products` | Kod / Chromium | Evet | Yoğun liste düzeni | Durum kartları yerine kompakt filtre şeridi | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra incelendi | Filtre durumları ve klavye işlemi kabulü |
 | `/products/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/[id]/edit` | Kod / Chromium | Evet | Kısmi | Form bölüm bağlantıları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
-| `/products/[id]/packages` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/[id]/packages` | Kod / Chromium | Evet | Yeni düzen | Temel birim, tanım formu ve kayıt listesi | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu incelendi | Ekran bazlı görsel ve işlem kabulü |
 | `/products/[id]/stock` | Kod / Chromium | Evet | Kısmi | Stok işlem kısayolları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
 | `/products/[id]/supplier-prices` | Kod / Chromium | Evet | Kısmi | Fiyat tablosu ve boş durum | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra; net maliyet görünür | Boş durum ve klavye işlemi kabulü |
 | `/products/analysis` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/campaigns` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
-| `/products/counts` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/counts` | Kod / Chromium | Evet | Yeni düzen | Taslak formu ve durumlu sayım listesi | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu incelendi | Ekran bazlı görsel ve işlem kabulü |
 | `/products/counts/[id]` | Kod / Chromium | Evet | Yeni düzen | İlerleme, filtre, CSV | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/import` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/labels` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
@@ -60,6 +60,8 @@ Genel erişimli altı ek sayfa: 36 Chromium kontrolü, 24 [ekran görüntüsü](
 Workspace erişim testi geçti: OWNER, MANAGER ve CASHIER izinli/izinsiz ekranları, mağaza kapsamı ve oturum durumları doğrulandı. Satın alma ve erişim paketi toplam 2/2 geçti. Migration öncesinde her geçici kümenin adı, loopback adresi, portu ve veri dizini doğrulandı.
 
 Açık kabul: ekran başına ayrıntılı görsel inceleme ve düzeltme, aynı veriyle önce/sonra karşılaştırmaları, kapsamlı erişilebilirlik ve kalan ekran bazlı yeniden tasarım. Bu çalıştırmalar 57 bölümün tamamlandığını göstermez.
+
+Ortak yükleme yüzeyi bölüm başlığı ve kayıt satırlarını taklit eden, hareket azaltma tercihine uyan bir iskelete dönüştürüldü. Ortak hata yüzeyinde uyarı ile yeniden deneme ve ana sayfa aksiyonları ayrıldı. Hata durumunun sentetik tarayıcı doğrulaması açık.
 
 Finans ve yönetim turunda satın alma/ekran matrisi ve üç rolü kapsayan erişim testi 2/2 geçti. Muhasebe, raporlar, personel ve stok mobil koyu önce/sonra görüntüleri incelendi. Aynı test senaryoları korunmakla birlikte geçici kayıt kimlikleri farklıdır. Tedarikçi fiyatında ilk tasarımın mobilde maliyeti görünüm dışında bıraktığı görüldü; minimum tablo genişliği kaldırılıp satır içi sarmalama eklendi.
 

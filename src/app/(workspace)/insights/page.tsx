@@ -50,10 +50,10 @@ export default async function Insights() {
   const ranked = products.filter(p => p.profit !== null).sort((a,b) => b.profit!.cmp(a.profit!));
   const categories = new Map<string,Prisma.Decimal>();
   for (const p of products) categories.set(p.category,p.total.plus(categories.get(p.category) ?? 0));
-  const panel = "min-w-0 rounded-xl border border-gray-200 bg-white p-3 sm:p-4 [&_h2]:font-semibold";
-  const row = "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-gray-100 py-2";
-  const action = "block rounded-lg bg-gray-50 px-3 py-2.5 text-blue-800 underline underline-offset-4 hover:bg-blue-50";
-  return <main className="mx-auto min-h-screen max-w-[1500px] space-y-4 bg-[#f7f8fa] p-3 text-sm text-gray-900 tabular-nums [overflow-wrap:anywhere] sm:p-5 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-blue-700">
+  const panel = "min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4 [&_h2]:font-semibold";
+  const row = "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border py-2";
+  const action = "block rounded-lg bg-muted px-3 py-2.5 text-foreground underline underline-offset-4 hover:bg-accent";
+  return <main className="mx-auto min-h-screen max-w-[1500px] space-y-4 bg-background p-3 text-sm text-foreground tabular-nums [overflow-wrap:anywhere] sm:p-5 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2">
     <header>
       <Link className="inline-flex min-h-10 items-center font-medium text-blue-700 hover:underline" href="/">← Gösterge paneli</Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -62,10 +62,24 @@ export default async function Insights() {
       </div>
       <p className="mt-1 text-xs leading-5 text-gray-600">Satış hacmine iptaller dahil değildir. İadeler düşülmemiştir. İstanbul saatine göre bugün ve bu ay henüz tamamlanmadı. Tahmini kâr muhasebe sonucu değildir.</p>
     </header>
-    <div className="grid gap-2 min-[360px]:grid-cols-2 sm:gap-3 xl:grid-cols-4">
-      {([["Son 7 gün",week],["Önceki 7 gün",priorWeek],["Bu ay",currentMonth],["Geçen ay",priorMonth]] as const).map(([label,data]) =>
-        <section key={label} className={panel + " odd:border-blue-200 odd:bg-blue-50"}><h2>{label}</h2><strong className="my-1 block text-lg tracking-tight sm:text-xl">{data._sum.total ? money(data._sum.total) : "Satış yok"}</strong>
-          <p className="text-xs leading-5 text-gray-600">{data._count} satış · Ort. sepet: {data._avg.total ? money(data._avg.total) : "—"}</p></section>)}
+    <div className="grid gap-3 md:grid-cols-2">
+      {([
+        ["Haftalık karşılaştırma", [["Son 7 gün", week], ["Önceki 7 gün", priorWeek]]],
+        ["Aylık karşılaştırma", [["Bu ay", currentMonth], ["Geçen ay", priorMonth]]],
+      ] as const).map(([heading, periods]) => (
+        <section key={heading} className="overflow-hidden rounded-xl border border-border bg-card">
+          <h2 className="border-b border-border bg-muted px-4 py-3 font-semibold">{heading}</h2>
+          <dl className="grid grid-cols-2 divide-x divide-border">
+            {periods.map(([label, data]) => (
+              <div key={label} className="min-w-0 p-4">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="mt-1 text-lg font-semibold tracking-tight sm:text-xl">{data._sum.total ? money(data._sum.total) : "Satış yok"}</dd>
+                <dd className="mt-1 text-xs leading-5 text-muted-foreground">{data._count} satış · Ort. sepet: {data._avg.total ? money(data._avg.total) : "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
     </div>
     <section className={panel}><h2>Kontrol önerileri</h2>
       <div className="mt-2 grid gap-2 lg:grid-cols-2">
