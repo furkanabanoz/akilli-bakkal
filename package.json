@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/build-offline-pos.mjs && next dev",
-    "build": "node scripts/build-offline-pos.mjs && prisma generate && next build",
+    "build": "node scripts/build-offline-pos.mjs && prisma generate && next build && node scripts/check-backup-traces.mjs",
     "build:offline": "node scripts/build-offline-pos.mjs",
     "seed": "tsx prisma/seed.ts",
     "start": "next start",

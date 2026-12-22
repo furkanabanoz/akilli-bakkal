@@ -1,8 +1,17 @@
 /.local-backups/
+/public/.local-backups/
 /backups/
+/public/backups/
 **/*.akbackup
 **/*.backup
 **/*.dump
 **/backup_data.sql
 **/backup_schema.sql
 **/key.dpapi
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx

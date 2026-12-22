@@ -1,21 +1,29 @@
 import type { NextConfig } from "next";
 
-const privateBackupFiles = [
+const privateDeploymentFiles = [
   "backups/**/*",
+  "public/backups/**/*",
   ".local-backups/**/*",
+  "public/.local-backups/**/*",
   "**/*.akbackup",
   "**/*.backup",
   "**/*.dump",
   "**/backup_data.sql",
   "**/backup_schema.sql",
   "**/key.dpapi",
+  "**/.env",
+  "**/.env.!(example)",
+  "**/*.pem",
+  "**/*.key",
+  "**/*.p12",
+  "**/*.pfx",
 ];
 
 const nextConfig: NextConfig = {
-  // Operator files are never runtime dependencies of a deployable build.
+  // Backups and secret files are never runtime dependencies of a deployable build.
   outputFileTracingExcludes: {
-    "/*": privateBackupFiles,
-    "next-server": privateBackupFiles,
+    "/*": privateDeploymentFiles,
+    "next-server": privateDeploymentFiles,
   },
   turbopack: {
     rules: {
