@@ -10,8 +10,14 @@ export default async function BackupStatusPage() {
   const date = (value: string) => new Date(value).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
   return (
     <main data-ui-page="finance" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto max-w-4xl space-y-4 p-4">
-      <Link href="/accounting" className="text-sm underline">Muhasebeye dön</Link>
-      <h1 className="text-xl font-semibold">Veritabanı yedekleme durumu</h1>
+      <header className="border-b border-border pb-4">
+        <Link href="/accounting" className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline">← Muhasebeye dön</Link>
+        <h1 className="text-2xl font-semibold tracking-tight">Veritabanı yedekleme durumu</h1>
+      </header>
+      <dl className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+        <div className="bg-card p-4"><dt className="text-sm text-muted-foreground">Kayıtlı şifreli arşiv</dt><dd className="mt-1 text-xl font-semibold">{history.length}</dd></div>
+        <div className="bg-card p-4"><dt className="text-sm text-muted-foreground">İzole geri yüklemesi doğrulanan</dt><dd className="mt-1 text-xl font-semibold">{history.filter(item => item.restoreVerifiedAt).length}</dd></div>
+      </dl>
       <p className="text-sm leading-relaxed text-gray-600">
         Şifreli arşiv doğrulaması, izole veritabanına geri yükleme testinden farklıdır.
         Bu ekran hiçbir veritabanına geri yükleme yapmaz. Yerel tarayıcıdaki bekleyen offline satışlar veritabanı yedeğine dahil değildir.

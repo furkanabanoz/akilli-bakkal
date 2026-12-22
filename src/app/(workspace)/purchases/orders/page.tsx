@@ -37,8 +37,13 @@ export default async function OrdersPage({ searchParams }: {
   const estimate = preview.length ? await estimatePurchasePlan(user.storeId, preview, null, new Date()) : null;
   const pricedPreview = estimate?.lines.every(line => line.price?.supplierId === supplierPreview?.id && line.price !== null);
   return <main data-ui-page="business" className={`${preview.length ? signature.workspace : ""} mx-auto max-w-5xl space-y-3 bg-background p-3 text-sm text-foreground sm:p-4 [&_button]:min-h-10 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_select]:min-h-10 [&_input]:min-h-10 [overflow-wrap:anywhere] [&_label]:min-w-0 [&_input]:min-w-0 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:p-2`}>
-    <Link href="/purchases" className="font-medium text-emerald-700 hover:underline">← Alış faturaları</Link>
-    <h1 className="text-2xl font-bold">Satın alma siparişleri</h1>
+    <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+      <div>
+        <Link href="/purchases" className="font-medium underline-offset-4 hover:underline">← Alış faturaları</Link>
+        <h1 className="text-2xl font-semibold tracking-tight">Satın alma siparişleri</h1>
+      </div>
+      <a href="#procurement-orders" className="rounded-lg border border-border px-3 font-medium hover:bg-muted">Sipariş kayıtlarına git</a>
+    </header>
     {params.error && <p role="alert">{params.error === "duplicate" ? "Bu sipariş numarası zaten kullanıldı." : "Sipariş bilgileri veya durumu geçersiz."}</p>}
     {params.saved && <p role="status">Sipariş kaydedildi.</p>}
     <form action={createProcurementDraft} className="grid gap-4 rounded-2xl border bg-card p-4 md:grid-cols-3 sm:p-6 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:bg-background [&_input]:p-2 [&_select]:bg-background">
@@ -68,7 +73,8 @@ export default async function OrdersPage({ searchParams }: {
         {preview.length > 0 && <><p className="text-muted-foreground">Sipariş onayı ayrı bir adımdır.</p><Link className="underline underline-offset-4" href="/smart-assistant#inventory">Planlayıcıya dön</Link></>}
       </footer>
     </form>
-    <form role="search" className="flex flex-wrap gap-2">
+    <h2 id="procurement-orders" className="scroll-mt-24 border-t border-border pt-4 text-lg font-semibold">Sipariş kayıtları</h2>
+    <form role="search" aria-label="Sipariş kayıtlarını ara" className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-3">
       <input type="search" className="min-w-0 flex-1 rounded-lg border p-2" aria-label="Sipariş veya tedarikçi" name="q" defaultValue={q} placeholder="Sipariş veya tedarikçi" />
       <button className="rounded border px-3">Ara</button>
       {q && <Link href="/purchases/orders" className="underline">Temizle</Link>}
@@ -78,8 +84,13 @@ export default async function OrdersPage({ searchParams }: {
       const lastReceipt = order.receipts.reduce((last, receipt) => Math.max(last, receipt.purchase.createdAt.getTime()), 0);
       const deliveredDays = order.status === "RECEIVED" && order.approvedAt && lastReceipt >= order.approvedAt.getTime()
         ? (lastReceipt - order.approvedAt.getTime()) / 86_400_000 : null;
-      return <section key={order.id} className="space-y-2 rounded-xl border bg-white p-4 [&_button]:min-h-10 [&_summary]:cursor-pointer">
-      <h2 className="font-semibold">{order.reference} · {order.supplier.name} <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs">{labels[order.status]}</span></h2>
+      return <section key={order.id} className="space-y-2 rounded-xl border border-border bg-card p-4 [&_button]:min-h-10 [&_summary]:cursor-pointer">
+      <header className="border-b border-border pb-2">
+        <h3 className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+          <span>{order.reference} · {order.supplier.name}</span>{" "}
+          <span className="rounded-md bg-muted px-2.5 py-1 text-xs font-medium">{labels[order.status]}</span>
+        </h3>
+      </header>
       {order.expectedAt && <p>Beklenen teslim: {order.expectedAt.toLocaleDateString("tr-TR", { timeZone: "UTC" })}</p>}
       <p className="text-xs font-medium text-gray-600">Teslim alınan / Sipariş edilen</p>
       <ul>{order.lines.map(line => <li key={line.productId}>

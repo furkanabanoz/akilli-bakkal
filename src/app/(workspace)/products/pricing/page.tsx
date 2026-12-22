@@ -30,11 +30,15 @@ export default async function BulkPricingPage({ searchParams }: { searchParams: 
     save: "Fiyatlar kaydedilemedi.",
   };
   return <main data-ui-page="products" className="mx-auto max-w-5xl space-y-4 bg-background p-4 text-foreground">
-    <Link href="/products" className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 hover:underline">← Ürünlere dön</Link>
-    <h1 className="text-xl font-semibold">Toplu satış fiyatı</h1>
+    <header className="border-b border-border pb-4">
+      <Link href="/products" className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">← Ürünlere dön</Link>
+      <h1 className="text-2xl font-semibold tracking-tight">Toplu satış fiyatı</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Önizleme fiyatları değiştirmez. Sonuçları kontrol edip ayrı adımda onaylayın.</p>
+    </header>
     {Object.hasOwn(messages, error) && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{messages[error]}</p>}
     {query.saved === "1" && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Fiyat değişiklikleri kaydedildi.</p>}
-    <form className="grid items-end gap-4 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 sm:p-5">
+    <form aria-labelledby="price-rule-title" className="grid items-end gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 sm:p-5">
+      <h2 id="price-rule-title" className="font-semibold sm:col-span-2">Ürün kapsamı ve fiyat kuralı</h2>
       <p id="price-scope" className="text-sm text-muted-foreground sm:col-span-2">
         Kategori veya tedarikçi seçin. İkisini de seçerseniz yalnızca her iki koşula uyan ürünler listelenir. En fazla 100 ürünü önizleyebilirsiniz.
       </p>
@@ -48,8 +52,8 @@ export default async function BulkPricingPage({ searchParams }: { searchParams: 
         Fiyatı düşürmek için negatif oran girin (ör. -10). Hedef brüt marj 0 veya daha yüksek ve 100’den küçük olmalıdır.
       </p>
     </form>
-    {preview && <section className="space-y-3">
-      <h2 className="font-semibold">Önizleme · {preview.rows.length} ürün</h2>
+    {preview && <section aria-labelledby="price-preview-title" className="space-y-3 rounded-xl border border-border bg-card p-4">
+      <h2 id="price-preview-title" className="border-b border-border pb-3 font-semibold">Fiyat önizlemesi · {preview.rows.length} ürün</h2>
       {preview.rows.length === 0 ? (
         <p role="status" className="rounded-xl border border-dashed p-4 text-sm">Bu filtrelere uyan ürün bulunamadı.</p>
       ) : (
