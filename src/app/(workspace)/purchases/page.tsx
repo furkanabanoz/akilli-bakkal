@@ -89,18 +89,18 @@ export default async function PurchasesPage({ searchParams }: Props) {
 
   return (
     <main data-ui-page="business" className="mx-auto min-h-screen max-w-7xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
         <div>
-          <p className="text-sm font-semibold text-emerald-700">Alış</p>
-          <h1 className="mt-1 text-2xl font-bold text-gray-950">Alış faturaları</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Alış faturaları</h1>
           <p className="mt-2 text-sm text-gray-600">
             Fatura kaydı stokları artırır, maliyetleri günceller ve tedarikçi ekstresine işler.
           </p>
         </div>
-        <Link href="/purchases/orders" className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 hover:underline">Satın alma siparişleri</Link>
-        <Link href="/suppliers" className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 hover:underline">
-          Tedarikçi hesapları
-        </Link>
+        <nav aria-label="Satın alma kısayolları" className="flex flex-wrap gap-2 text-sm font-medium">
+          <Link href="/purchases/orders" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Siparişler</Link>
+          <a href="#purchase-history" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Fatura geçmişi</a>
+          <Link href="/suppliers" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Tedarikçi hesapları</Link>
+        </nav>
       </header>
 
       {params.error && (
@@ -120,11 +120,11 @@ export default async function PurchasesPage({ searchParams }: Props) {
         </section>
       ) : (
         params.order && !order ? <p role="alert">Sipariş teslim almaya açık değil.</p> : <>
-          {order && <section className="rounded border p-3">
+          {order && <section className="space-y-2 rounded-xl border border-border bg-card p-4">
             <h2 className="font-semibold">Teslim al: {order.reference}</h2>
             <p>Kısmi teslim için miktarı azaltın veya gelmeyen kalemi formdan kaldırın.</p>
             {deliverable.length !== openLines.length && <p role="alert">Pasif veya birimi değişmiş ürünler faturaya eklenmedi.</p>}
-            <ul>{openLines.map(line => <li key={line.productId}>
+            <ul className="divide-y divide-border text-sm tabular-nums">{openLines.map(line => <li key={line.productId} className="py-2">
               {line.product.name}: {line.quantity.minus(line.received).toString()} temel birim bekliyor
             </li>)}</ul>
           </section>}
@@ -153,7 +153,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
         </>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+      <section id="purchase-history" className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card">
         <div className="border-b border-gray-100 p-5">
           <h2 className="font-semibold">Son alış faturaları ({count})</h2>
           <p className="mt-1 text-xs text-gray-500">

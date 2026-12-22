@@ -113,19 +113,18 @@ export default async function CashPage({ searchParams }: Props) {
 
   return (
     <main data-ui-page="business" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto min-h-screen max-w-7xl space-y-4 px-4 py-5 sm:px-6 lg:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
         <div>
-          <p className="text-sm font-semibold text-emerald-700">Kasa</p>
-          <h1 className="mt-1 text-2xl font-bold text-gray-900">Kasa ve giderler</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Kasa ve giderler</h1>
           <p className="mt-2 text-sm text-gray-600">
             Vardiya açılış/kapanışını, kasa hareketlerini ve giderleri yönetin.
           </p>
         </div>
-        {isManager && (
-          <Link href="/reports" className="text-sm font-semibold text-emerald-700 hover:underline">
-            Finans raporları
-          </Link>
-        )}
+        <nav aria-label="Kasa kısayolları" className="flex flex-wrap gap-2 text-sm font-medium">
+          <a href="#cash-history" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Hareket geçmişi</a>
+          {isManager && <a href="#cash-expense" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Gider kaydı</a>}
+          {isManager && <Link href="/reports" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Finans raporları</Link>}
+        </nav>
       </header>
 
       {params.error && (
@@ -148,7 +147,7 @@ export default async function CashPage({ searchParams }: Props) {
       )}
 
       {activeSession ? (
-        <section className="grid gap-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-[1fr_1fr_2fr]">
+        <section aria-label="Aktif kasa oturumu" className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_2fr]">
           <div>
             <p className="inline-flex rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">Açık kasa</p>
             <p className="mt-1 font-semibold text-gray-900">
@@ -157,7 +156,7 @@ export default async function CashPage({ searchParams }: Props) {
           </div>
           <div>
             <p className="text-sm text-gray-600">Beklenen nakit</p>
-            <p className="mt-1 text-xl font-bold text-emerald-800">
+            <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground">
               {money(expectedCash)}
             </p>
             <p className="text-xs text-gray-600">Açılış tutarı ve nakit hareketleri</p>
@@ -229,7 +228,7 @@ export default async function CashPage({ searchParams }: Props) {
 
           <form action={recordExpense} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
 <input type="hidden" name="idempotencyKey" value={randomUUID()} />
-            <h2 className="font-semibold">Gider kaydı</h2>
+            <h2 id="cash-expense" className="scroll-mt-24 font-semibold">Gider kaydı</h2>
             <Link href="/cash/plan" className="block text-sm underline">Aylık bütçe, hedefler ve gider geçmişi</Link>
             <label className="block text-sm">
               Kategori
@@ -323,9 +322,9 @@ export default async function CashPage({ searchParams }: Props) {
         </section>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <section id="cash-history" aria-labelledby="cash-history-title" className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card">
         <div className="border-b border-gray-100 p-4">
-          <h2 className="font-semibold">Kasa hareket geçmişi</h2>
+          <h2 id="cash-history-title" className="font-semibold">Kasa hareket geçmişi</h2>
           <p className="mt-1 text-sm text-gray-600">Finansal kayıtlar saklanır; silinemez.</p>
         </div>
         {movements.length === 0 ? (

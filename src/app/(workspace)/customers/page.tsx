@@ -66,12 +66,12 @@ export default async function CustomersPage({ searchParams }: Props) {
 
   return (
     <main data-ui-page="business" className="mx-auto min-h-screen max-w-6xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
-      <header>
-        <p className="text-sm font-semibold text-emerald-700">Müşteriler</p>
-        <h1 className="mt-1 text-2xl font-bold text-gray-950">Müşteri hesapları</h1>
-        <p className="mt-2 text-sm text-gray-600">
-          Müşteri bilgilerini, veresiye bakiyelerini ve hesap ekstrelerini yönetin.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Müşteri hesapları</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Veresiye bakiyelerini ve hesap ekstrelerini inceleyin.</p>
+        </div>
+        <a href="#customer-directory" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Hesaplara git</a>
       </header>
 
       {params.error && (
@@ -82,9 +82,9 @@ export default async function CustomersPage({ searchParams }: Props) {
         </p>
       )}
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="font-semibold text-gray-900">Müşteri ekle</h2>
-        <form action={createCustomer} className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <details open={Boolean(params.error)} className="rounded-xl border border-border bg-card">
+        <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold hover:bg-muted">Müşteri ekle</summary>
+        <form action={createCustomer} className="grid items-end gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block min-w-0 text-sm font-medium">
             Ad soyad
             <input
@@ -119,9 +119,9 @@ export default async function CustomersPage({ searchParams }: Props) {
             Müşteriyi kaydet
           </button>
         </form>
-      </section>
+      </details>
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <section id="customer-directory" aria-label="Müşteri dizini" className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-semibold text-gray-900">{count} müşteri</h2>
           <form action="/customers" method="GET" role="search" className="flex gap-2">

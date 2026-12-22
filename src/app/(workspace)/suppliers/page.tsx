@@ -80,10 +80,9 @@ export default async function SuppliersPage({ searchParams }: Props) {
 
   return (
     <main data-ui-page="business" className="mx-auto min-h-screen max-w-6xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
         <div>
-          <p className="text-sm font-semibold text-emerald-700">Tedarikçiler</p>
-          <h1 className="mt-1 text-2xl font-bold text-gray-950">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Tedarikçi hesapları
           </h1>
           <p className="mt-2 text-sm text-gray-600">
@@ -113,9 +112,9 @@ export default async function SuppliersPage({ searchParams }: Props) {
       {params.created && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Tedarikçi oluşturuldu.</p>}
 
       {tab === "active" && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-gray-900">Tedarikçi ekle</h2>
-          <form action={createSupplier} className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <details open={Boolean(params.error)} className="rounded-xl border border-border bg-card">
+          <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold hover:bg-muted">Tedarikçi ekle</summary>
+          <form action={createSupplier} className="grid items-end gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block min-w-0 text-sm font-medium">
               Tedarikçi adı
               <input name="name" required minLength={2} maxLength={100} aria-label="Tedarikçi adı" className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm" />
@@ -132,7 +131,7 @@ export default async function SuppliersPage({ searchParams }: Props) {
               Tedarikçiyi kaydet
             </button>
           </form>
-        </section>
+        </details>
       )}
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
