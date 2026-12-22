@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ArrowUpRight, Boxes, ChartNoAxesCombined, LayoutDashboard, ListChecks, MessagesSquare, Sparkles, UsersRound, Wallet } from "lucide-react";
+import { Activity, ArrowUpRight, Boxes, ChartNoAxesCombined, LayoutDashboard, ListChecks, MessagesSquare, PanelRight, RefreshCw, Settings2, Sparkles, UsersRound, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/auth-guard";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import { getAssistantOverview, getDailyBrief, overviewRecommendations } from "@/lib/smart-assistant/engine";
@@ -34,15 +34,15 @@ const sections = [
   ["sales", "Satış ve Kârlılık", ChartNoAxesCombined], ["finance", "Finans ve Nakit Akışı", Wallet],
   ["parties", "Müşteriler ve Tedarikçiler", UsersRound], ["opportunities", "Fırsatlar ve Kampanyalar", Sparkles],
 ] as const;
-const panel = "scroll-mt-24 space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-5";
+const panel = "scroll-mt-36 space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-6";
 
 export default async function SmartAssistantPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { storeId, id, role } = await requireRole(["OWNER", "MANAGER"]);
+  const { storeId, id, role, name, storeName } = await requireRole(["OWNER", "MANAGER"]);
   const { period, lead, safety, budget, reserve, commitments, cashGuard, calendar, memory, hold, forecast, margin, sales, expense, baskets, ageing, obligations, portfolio, demand, stockQuery, catalog, catalogFilter, campaigns, liquidity: liquidityMode, product: scenarioProduct, price, cost, volume, settings: settingsResult } = await searchParams;
   const settings = await getAssistantSettings(storeId);
-  const settingsPanel = role === "OWNER" && <details open={settings?.enabled === false || settingsResult === "invalid"} className="space-y-2 rounded-xl border bg-card p-4">
+  const settingsPanel = role === "OWNER" && <details id="assistant-settings" open={settings?.enabled === false || settingsResult === "invalid" || settingsResult === "saved"} className={panel}>
     <summary className="cursor-pointer font-semibold">Mağaza ayarları</summary>
     <form action={saveAssistantSettings} className="flex flex-wrap items-end gap-3 text-sm">
       <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={settings?.enabled ?? true} /> Asistan etkin</label>
@@ -156,30 +156,63 @@ export default async function SmartAssistantPage({ searchParams }: {
     comparableSales: { current: brief.daily.netSales.toString(), previous: brief.previous.netSales.toString() },
     cashClosures: { total: data.cashClosures, discrepancies: data.cashDifferences },
   });
-  return <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
-    <header id="overview" className="flex scroll-mt-24 flex-wrap items-end justify-between gap-3 rounded-xl border bg-card p-4 sm:p-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Activity className="size-5 text-primary" aria-hidden="true" /> Akıllı Asistan</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{data.range.label} · Son analiz: <time dateTime={data.calculatedAt.toISOString()}>{data.calculatedAt.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</time></p>
+  const localHour = Number(new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", hourCycle: "h23" }).format(now));
+  const greeting = localHour < 12 ? "Günaydın" : localHour < 18 ? "Merhaba" : "İyi akşamlar";
+  const firstName = name?.includes("@") ? null : name?.trim().split(/\s+/, 1)[0];
+  const dueThisWeek = liquidity.horizons[0].outgoing;
+  const maximumFlow = Decimal.max(0, ...liquidity.horizons.flatMap(item => [item.outgoing, item.incoming ?? 0, item.expenses ?? 0]));
+  return <main className="mx-auto max-w-[1700px] min-w-0 space-y-5 px-3 py-5 sm:px-6 lg:py-7">
+    <header id="overview" className="flex scroll-mt-24 flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><Activity className="size-6" aria-hidden="true" /></span>
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Akıllı Asistan</h1>
+          <p className="text-sm text-muted-foreground">İşletmenizin dijital yöneticisi</p>
+        </div>
       </div>
-      <form className="flex flex-wrap items-center gap-2">
-        <label htmlFor="assistant-period" className="text-sm">Dönem</label>
-        <select id="assistant-period" name="period" defaultValue={selected} className="rounded-lg border bg-background p-2 text-sm">
+      <form className="flex flex-wrap items-center gap-2 text-sm">
+        <label htmlFor="assistant-period" className="sr-only">Dönem</label>
+        <select id="assistant-period" name="period" defaultValue={selected} className="min-h-11 max-w-full rounded-xl border bg-card px-3 text-sm">
           {Object.entries(assistantPeriods).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
         {leadTimeDays !== undefined && <input type="hidden" name="lead" value={leadTimeDays} />}
         {safetyStock !== undefined && <input type="hidden" name="safety" value={safetyStock} />}
         {validatedBudget !== null && <input type="hidden" name="budget" value={validatedBudget} />}
-        <button className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Yenile</button>
+        <button className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 font-medium hover:bg-muted"><RefreshCw className="size-4" aria-hidden="true" /> Yenile</button>
+        {role === "OWNER" && <a href="#assistant-settings" aria-label="Asistan ayarları" className="grid size-11 place-items-center rounded-xl border bg-card hover:bg-muted"><Settings2 className="size-4" aria-hidden="true" /></a>}
       </form>
     </header>
-    <nav aria-label="Asistan bölümleri" className="flex flex-wrap gap-1 rounded-xl border bg-card p-1.5">
-      {sections.map(([key, label, Icon]) => <a key={key} href={`#${key}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary">
+    <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_15rem]">
+    <div className="min-w-0 space-y-5">
+    <nav aria-label="Asistan bölümleri" className="sticky top-14 z-10 flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain rounded-xl border bg-card p-1.5 shadow-sm lg:static lg:flex-wrap">
+      {sections.map(([key, label, Icon]) => <a key={key} href={`#${key}`} className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary">
         <Icon className="size-4 text-muted-foreground" aria-hidden="true" />{label}
       </a>)}
     </nav>
-    <section className={panel} aria-labelledby="daily-brief">
-      <h2 id="daily-brief" className="font-semibold">Günlük yönetici özeti</h2>
+    <section className="overflow-hidden rounded-2xl border bg-card" aria-labelledby="daily-brief">
+      <div className="space-y-3 border-b bg-primary/[0.04] p-5 sm:p-7">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground"><span className="max-w-full break-all">{storeName}</span><span aria-hidden="true">·</span><time dateTime={data.calculatedAt.toISOString()}>Son analiz {data.calculatedAt.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" })}</time></p>
+        <h2 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-[2rem]">{greeting}{firstName ? `, ${firstName}` : ""}.</h2>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{dueThisWeek.gt(0)
+          ? `Önce bu haftanın ${money(dueThisWeek)} tutarındaki belgeli ödemelerine nakit ayırın.`
+          : data.stock.lowStockCount ? "Bugün önceliğiniz kritik stokları ve açık teslimatları kontrol etmek." : "Kayıtlarda acil stok veya belgeli ödeme önceliği görünmüyor."}</p>
+        <div className="flex flex-wrap gap-2">
+          <a href={dueThisWeek.gt(0) ? "#finance" : "#inventory"} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">{dueThisWeek.gt(0) ? "Finansı incele" : "Satın almayı incele"}<ArrowUpRight className="size-4" aria-hidden="true" /></a>
+          <a href="#chat" className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium hover:bg-muted"><MessagesSquare className="size-4" aria-hidden="true" /> Asistana sor</a>
+        </div>
+      </div>
+      <div className="space-y-4 p-5 sm:p-7">
+      <div className="space-y-2 pb-4 text-sm">
+        <h3 className="text-base font-semibold">Bugün ne yapmalıyız?</h3>
+        {recommendations.slice(0, 3).map((item, index) => <div key={item.id} className={`min-w-0 rounded-xl border p-3 sm:p-4 ${index === 0 ? "border-primary/30 bg-primary/[0.05]" : "bg-card"}`}>
+          <p className="text-xs font-medium text-muted-foreground">{item.category} · {item.priority === 3 ? "Yüksek öncelik" : item.priority === 2 ? "Bugün" : "Bu hafta"}</p>
+          <Link className="mt-1 inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline" href={item.destination}>{item.label}<ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" /></Link>
+          <p className="mt-1 text-muted-foreground">{item.reason} {item.id.startsWith("stock") || item.id.startsWith("purchase") ? "Gecikme stok açığına yol açabilir." : "Kontrol edilmezse rapor veya kasa farkı açıklanamayabilir."}</p>
+          <a className="mt-2 inline-flex min-h-8 items-center text-xs font-medium underline underline-offset-4" href="#recommendations">Görev seçenekleri</a>
+        </div>)}
+        {!recommendations.length && <span className="text-muted-foreground">Özetlenen kurallarda açık aksiyon yok.</span>}
+      </div>
+      <h2 id="daily-brief" className="border-t pt-4 text-base font-semibold">Günlük yönetici özeti</h2>
       <p className="text-sm text-muted-foreground">
         {brief.daily.netSales.eq(brief.previous.netSales) ? "Net satış, dün aynı saate kadarki tutarla eşit."
           : brief.daily.netSales.gt(brief.previous.netSales) ? "Net satış, dün aynı saate göre arttı."
@@ -187,7 +220,7 @@ export default async function SmartAssistantPage({ searchParams }: {
           ? `${data.stock.lowStockCount} ürün kritik stokta; siparişleri planlamadan önce açık teslimatları kontrol edin.`
           : "Minimum seviyede veya altında aktif ürün bulunmuyor."}
       </p>
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 rounded-xl bg-muted/50 p-3 sm:grid-cols-3 sm:p-4">
         <div><dt className="text-xs text-muted-foreground">Bugünkü net satış · KDV hariç</dt><dd className="text-xl font-semibold tabular-nums">{money(brief.daily.netSales)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Bugünkü brüt kâr</dt><dd className="text-xl font-semibold tabular-nums">{brief.daily.unknownCostCount ? "Maliyet eksik" : money(brief.daily.grossProfit)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Dün aynı saate kadar net satış</dt><dd className="text-xl font-semibold tabular-nums">{money(brief.previous.netSales)}</dd></div>
@@ -204,14 +237,12 @@ export default async function SmartAssistantPage({ searchParams }: {
         Siparişten önce, bugün 7 günlük vade listesini kontrol edin: {money(liquidity.horizons[0].outgoing)} belgeli ödeme var.
         Ödemeye nakit ayırmazsanız tedarikçi bakiyesi gecikebilir.{" "}
       </>}<Link className="underline" prefetch={false} href={{ query: { period: selected, liquidity: "review" }, hash: "finance" }}>Nakit kararını incele</Link></p>}
-      <div className="flex flex-wrap gap-2 border-t pt-3 text-sm">
-        {recommendations.slice(0, 3).map(item => <div key={item.id} className="min-w-0 flex-1 basis-52 rounded-lg bg-muted p-3">
-          <Link className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline" href={item.destination}>{item.label}<ArrowUpRight aria-hidden="true" className="size-3.5" /></Link>
-          <p>{item.reason} {item.id.startsWith("stock") || item.id.startsWith("purchase") ? "Bugün kontrol edin; gecikme stok açığına yol açabilir." : "Bu hafta doğrulayın; kontrol edilmezse rapor veya kasa farkı açıklanamayabilir."}</p>
-        </div>)}
-        {!recommendations.length && <span className="text-muted-foreground">Özetlenen kurallarda açık aksiyon yok.</span>}
       </div>
     </section>
+    <div id="chat" className="scroll-mt-36"><QuestionPanel key={`${storeId}:${id}`} examples={exampleQuestions}
+      proactive={preferred?.ids.length
+        ? `${preferred.ids.length} kalem, seçili sınırlar içinde dengeli plana uyuyor.`
+        : recommendations[0]?.reason} /></div>
     <section id="calendar" className={panel}>
       <h2 className="font-semibold">İşletme takvimi</h2>
       <nav aria-label="Takvim aralığı" className="flex flex-wrap gap-2 text-sm">
@@ -340,24 +371,32 @@ export default async function SmartAssistantPage({ searchParams }: {
       </div>}
     </section>
     <section id="finance" className={panel}>
-      <details open={liquidityMode === "review"} className="space-y-2 border-b pb-3 text-sm">
+      <h2 className="text-xl font-semibold tracking-tight">Finans ve nakit akışı</h2>
+      <dl className="grid gap-2 sm:grid-cols-3">
+        {([["Defter kasası", liquidity.bookedCash], ["Banka", liquidity.bank], ["Bekleyen POS", liquidity.pos]] as const).map(([label, amount]) =>
+          <div className="rounded-xl bg-muted/50 p-3" key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{amount === null ? "Kayıt yok" : money(amount)}</dd></div>)}
+      </dl>
+      <details open={liquidityMode === "review"} className="space-y-3 rounded-xl border p-3 text-sm sm:p-4">
         <summary className="cursor-pointer font-semibold">Kasa, banka ve 7/15/30 günlük nakit görünümü</summary>
-        <p>Defter kasası: {liquidity.bookedCash === null ? "Kayıt yok" : money(liquidity.bookedCash)} · Banka: {liquidity.bank === null ? "Kayıt yok" : money(liquidity.bank)} · Bekleyen POS: {liquidity.pos === null ? "Kayıt yok" : money(liquidity.pos)}.</p>
         <p className="text-muted-foreground">Aktif muhasebenin kesinleşmiş bakiyeleri kullanılır; defter kasası yoksa açık kasa tahmini kullanılır, ikisi toplanmaz. Banka teyidi yerine geçmez. Bankaya aktarımı deftere geçen POS zaten banka bakiyesindedir; bekleyen 108 bakiyesi kullanılabilir nakit değildir.</p>
         {liquidityMode !== "review" ? <Link className="underline" prefetch={false} href={{ query: { period: selected, liquidity: "review" }, hash: "finance" }}>Belgeli tahsilat ve gider senaryosunu aç</Link> : <>
-          <div className="grid gap-2 sm:grid-cols-3">{liquidity.horizons.map(item => <article key={item.days} className="rounded border p-3">
-            <h3 className="font-medium">{item.days} günlük görünüm</h3>
-            <p>Belgeli ödeme: {money(item.outgoing)}</p>
-            <p>Belgeli tahsilat beklentisi: {money(item.incoming)}</p>
-            <p>Kalan sabit gider bütçesi: {money(item.expenses)}</p>
-            <p>Yalnız belgeli ödemeler sonrası: {item.committed === null ? "Hesaplanamadı" : money(item.committed)}</p>
-            <p>Beklentiler gerçekleşirse: {item.scenario === null ? "Hesaplanamadı" : money(item.scenario)}</p>
+          <div className="grid gap-3 xl:grid-cols-3">{liquidity.horizons.map(item => <article key={item.days} className="min-w-0 space-y-3 rounded-xl border p-3">
+            <h3 className="font-semibold">{item.days} günlük görünüm</h3>
+            <div className="space-y-2 tabular-nums">
+              {([["Belgeli ödeme", item.outgoing, "bg-foreground/60"], ["Belgeli tahsilat beklentisi", item.incoming, "bg-primary"], ["Kalan sabit gider bütçesi", item.expenses, "bg-muted-foreground/50"]] as const).map(([label, value, color]) => <div key={label}>
+                <p>{label}: {money(value)}</p>
+                {maximumFlow.gt(0) && value?.gt(0) && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className={`h-full rounded-full ${color}`} style={{ width: `${value.div(maximumFlow).mul(100).toNumber()}%` }} /></div>}
+              </div>)}
+            </div>
+            <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+              <p>Belgeli ödemeler sonrası: <strong className="text-foreground">{item.committed === null ? "Hesaplanamadı" : money(item.committed)}</strong></p>
+              <p>Beklentiler gerçekleşirse: <strong className="text-foreground">{item.scenario === null ? "Hesaplanamadı" : money(item.scenario)}</strong></p>
+            </div>
           </article>)}</div>
           <p>Gider bütçesinin ödeme günü bilinmediğinden, dönemin değdiği aylarda kalan bütçenin tamamı senaryoya alınır. Kayıtlı giderler bütçeden düşülür. Vadesiz ve kapsam dışı belgeler bu toplamlarda yoktur; tahsilat garantisi değildir.</p>
         </>}
         {liquidity.incomplete && <p>Ödeme kapsamı eksik: uzlaştırılamayan veya örneklem dışındaki tedarikçi bakiyelerini ayrıca kontrol edin.</p>}
       </details>
-      <h2 className="font-semibold">Finans ve nakit akışı</h2>
       <p className="text-sm">Açık kasada beklenen nakit: <strong>{cash === null ? "Açık kasa yok" : money(cash)}</strong></p>
       <p className="text-sm text-muted-foreground">Beklenen kasa nakdi fiziksel sayım değildir ve kartı içermez.</p>
       {expense !== "review" ? <Link className="block text-sm underline" prefetch={false} href={{ query: { period: selected, expense: "review" } }}>Dünkü gider sapmasını incele</Link>
@@ -415,7 +454,10 @@ export default async function SmartAssistantPage({ searchParams }: {
       </details>}
     </section>
     <section id="recommendations" className={panel}>
-      <h2 className="font-semibold">İncelenecek konular</h2>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-semibold tracking-tight">Görev merkezi</h2>
+        <a href="#calendar" className="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm font-medium hover:bg-muted">Yaklaşan işler</a>
+      </header>
       {recommendationMemory === null ? <Link className="text-sm underline" prefetch={false} href={{
         query: { period: selected, memory: "review" }, hash: "recommendations",
       }}>Öneri kararlarını incele</Link> : <details open className="space-y-2 rounded-lg border p-3 text-sm">
@@ -449,14 +491,14 @@ export default async function SmartAssistantPage({ searchParams }: {
         <p className="text-muted-foreground">Teslim kaydı satış etkisini veya önerinin başarısını kanıtlamaz.</p>
       </details>}
       {!recommendations.length && <p className="text-sm text-muted-foreground">Gösterilecek açık uyarı yok.</p>}
-      {recommendations.map(item => <article key={item.id} className="border-t py-2 text-sm">
-        <Link className="font-medium underline underline-offset-2" href={item.destination}>{item.label}</Link>
-        <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">{item.category} · {item.priority === 3 ? "Yüksek" : item.priority === 2 ? "Orta" : "İnceleme"}</span>
+      {recommendations.map(item => <article key={item.id} className="rounded-xl border bg-background/50 p-3 text-sm sm:p-4">
+        <p className="mb-1.5 text-xs font-medium text-muted-foreground">{item.category} · {item.priority === 3 ? "Yüksek öncelik" : item.priority === 2 ? "Bugün" : "Bu hafta"}</p>
+        <Link className="font-semibold underline underline-offset-4" href={item.destination}>{item.label}</Link>
         {item.read && <span className="ml-2 text-muted-foreground">Okundu</span>}
         {item.accepted && <span className="ml-2 text-muted-foreground">Takipte</span>}
         <p className="mt-1 text-muted-foreground">{item.reason}</p>
         <details className="mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer">Nasıl hesaplandı?</summary><p>{item.method}</p></details>
-        <form action={updateRecommendationState} className="mt-1 flex flex-wrap gap-2">
+        <form action={updateRecommendationState} className="mt-3 flex flex-wrap gap-1.5 [&_button]:min-h-10 [&_button]:rounded-lg [&_button:hover]:bg-muted">
           <input type="hidden" name="period" value={selected} />
           <input type="hidden" name="recommendation" value={item.id} />
           <input type="hidden" name="evidence" value={item.evidence} />
@@ -468,7 +510,8 @@ export default async function SmartAssistantPage({ searchParams }: {
       </article>)}
     </section>
     <section id="stock-intelligence" className={panel}>
-      <details open={catalogPage !== null} className="space-y-3 border-b pb-3 text-sm">
+      <h2 className="text-xl font-semibold tracking-tight">Stok zekâsı</h2>
+      <details open={catalogPage !== null} className="space-y-3 rounded-xl border p-3 text-sm sm:p-4">
         <summary className="cursor-pointer font-semibold">Tüm aktif kataloğu değerlendir</summary>
         <form action="/smart-assistant#stock-intelligence" className="flex flex-wrap gap-2">
           <input type="hidden" name="catalog" value="1" />
@@ -482,11 +525,15 @@ export default async function SmartAssistantPage({ searchParams }: {
         {catalogResult && <>
           <p className="text-muted-foreground">Grup {catalogPage} · İstek başına en fazla altı ürün. Stoksuz günler tahminde sıfır satış sayılmaz. Ölçülemeyen ürün atlanmaz, veri eksikliği gösterilir.</p>
           {!catalogResult.rows.length && <p>Bu grupta ürün yok.</p>}
-          {catalogResult.rows.map(row => <article key={row.product.id} className="border-t py-2">
-            <Link href={`/products/${row.product.id}`} className="font-medium underline">{row.product.name}</Link>
-            <p>{row.decision}</p>
-            <p>Stok: {row.product.inventory?.quantity.toString() ?? "Kayıt yok"} · Tedarik aralığında beklenen: {row.pendingInHorizon} · Stok karşılama: {row.cover === null ? "Bilinmiyor" : row.cover.toFixed(1) + " gün"}</p>
-            {row.demand?.forecast && <p>{row.demand.forecast.horizons.map(item => `${item.days}g: ${item.expected}`).join(" · ")} temel birim · Son 7 stoklu gözlem: tahmin {row.demand.forecast.validation.expected}, gerçekleşen {row.demand.forecast.validation.observed} · Mutlak hata {row.demand.forecast.error}/gün</p>}
+          {catalogResult.rows.map(row => <article key={row.product.id} className="space-y-2 border-t py-3 [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap items-start justify-between gap-2"><Link href={`/products/${row.product.id}`} className="font-semibold underline underline-offset-4">{row.product.name}</Link>
+              <span className={`rounded-lg px-2 py-1 text-xs font-medium ${row.critical ? "bg-primary/10 text-primary" : "bg-muted"}`}>{row.decision}</span></div>
+            <dl className="grid gap-1.5 rounded-lg bg-muted/50 p-2 text-xs tabular-nums sm:grid-cols-3">
+              <div><dt className="text-muted-foreground">Mevcut stok</dt><dd className="font-semibold">{row.product.inventory?.quantity.toString() ?? "Kayıt yok"}</dd></div>
+              <div><dt className="text-muted-foreground">Tedarik süresinde beklenen</dt><dd className="font-semibold">{row.pendingInHorizon}</dd></div>
+              <div><dt className="text-muted-foreground">Stok karşılama</dt><dd className="font-semibold">{row.cover === null ? "Bilinmiyor" : row.cover.toFixed(1) + " gün"}</dd></div>
+            </dl>
+            {row.demand?.forecast && <p className="text-xs text-muted-foreground">{row.demand.forecast.horizons.map(item => `${item.days}g: ${item.expected}`).join(" · ")} temel birim · Son 7 stoklu gözlem: tahmin {row.demand.forecast.validation.expected}, gerçekleşen {row.demand.forecast.validation.observed} · Mutlak hata {row.demand.forecast.error}/gün</p>}
           </article>)}
           <nav aria-label="Katalog grupları" className="flex gap-3">
             {[...(catalogPage! > 1 ? [catalogPage! - 1] : []), ...(catalogResult.hasNext ? [catalogPage! + 1] : [])].map(next =>
@@ -499,7 +546,6 @@ export default async function SmartAssistantPage({ searchParams }: {
           {catalogPlan && <a className="underline" href="#inventory">Bu grubun satın alma alternatiflerini aç</a>}
         </>}
       </details>
-      <h2 className="font-semibold">Stok zekâsı</h2>
       <form action="#stock-intelligence" className="flex flex-wrap items-end gap-2 text-sm" role="search">
         <input type="hidden" name="period" value={selected} />
         <label>Katalogda ürün ara<input name="stockQuery" defaultValue={catalogQuery} maxLength={60} className="block rounded border bg-background p-2" /></label>
@@ -637,10 +683,19 @@ export default async function SmartAssistantPage({ searchParams }: {
         </article>)}
       </>}
     </section>
-    <div id="chat" className="scroll-mt-24"><QuestionPanel key={`${storeId}:${id}`} examples={exampleQuestions}
-      proactive={preferred?.ids.length
-        ? `${preferred.ids.length} kalem, seçili sınırlar içinde dengeli plana uyuyor.`
-        : recommendations[0]?.reason} /></div>
     {settingsPanel}
+    </div>
+    <aside className="sticky top-24 hidden min-w-0 2xl:block" aria-label="İşletme bağlamı">
+      <details open className="rounded-2xl border bg-card p-4">
+        <summary className="cursor-pointer text-sm font-semibold"><PanelRight className="mr-2 inline size-4" aria-hidden="true" /> İşletme bağlamı</summary>
+        <dl className="mt-4 divide-y text-sm">
+          <div className="pb-3"><dt className="text-xs text-muted-foreground">Kritik stok</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{data.stock.lowStockCount} ürün</dd></div>
+          <div className="py-3"><dt className="text-xs text-muted-foreground">7 günlük belgeli ödeme</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{money(dueThisWeek)}</dd></div>
+          <div className="pt-3"><dt className="text-xs text-muted-foreground">Açık öncelik</dt><dd className="mt-1 font-medium">{recommendations.length} görev</dd></div>
+        </dl>
+        <a href="#calendar" className="mt-4 inline-flex min-h-9 items-center text-sm underline underline-offset-4">İşletme takvimi</a>
+      </details>
+    </aside>
+    </div>
   </main>;
 }

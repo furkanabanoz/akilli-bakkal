@@ -16,7 +16,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
   try {
     const passwordHash = await hash(password, 10);
     for (const id of [store, foreign]) {
-      await db.query('INSERT INTO "Store" (id, name, "updatedAt") VALUES ($1,$1,NOW())', [id]);
+      await db.query('INSERT INTO "Store" (id, name, "updatedAt") VALUES ($1,$2,NOW())', [id, id === store ? "Test Mağazası" : "Diğer Mağaza"]);
       await db.query('INSERT INTO "Product" (id, "storeId", name, "salePrice", "updatedAt") VALUES ($1,$1,$1,12.50,NOW())', [id]);
       await db.query('INSERT INTO "ProductBarcode" (id,"productId","storeId",barcode) VALUES ($1,$1,$1,$1)', [id]);
       await db.query('INSERT INTO "Customer" (id,"storeId",name,"updatedAt") VALUES ($1,$1,$1,NOW())', [id]);
@@ -25,8 +25,8 @@ test("workspace route permissions and catalog scope follow the signed-in role an
     for (const role of roles) {
       const email = `${role.toLowerCase()}-${store}@integration.invalid`;
       await db.query(
-        'INSERT INTO "User" (id, name, email, "passwordHash", role, "emailVerified", "storeId", "updatedAt") VALUES ($1,$1,$1,$2,$3,TRUE,$4,NOW())',
-        [email, passwordHash, role, store],
+        'INSERT INTO "User" (id, name, email, "passwordHash", role, "emailVerified", "storeId", "updatedAt") VALUES ($1,$5,$1,$2,$3,TRUE,$4,NOW())',
+        [email, passwordHash, role, store, role === "OWNER" ? "Deniz" : role === "MANAGER" ? "Ece" : "Mert"],
       );
       if (role === "OWNER") {
         await db.query('INSERT INTO "CashSession" (id,"storeId","openedByUserId","openingAmount") VALUES ($1,$1,$2,150)', [store, email]);
@@ -138,10 +138,18 @@ test("workspace route permissions and catalog scope follow the signed-in role an
             const balanced = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) });
             await expect(balanced.getByText("1 kalem · 1 stok riski yüksek")).toBeVisible();
             await balanced.locator("summary").click();
+            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+              await page.getByRole("heading", { name: "Karşılaştırmalı satın alma planları" }).locator("xpath=ancestor::section[1]").screenshot({
+                path: testInfo.outputPath("assistant-purchase.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }",
+              });
+            }
             await balanced.getByRole("link", { name: "Taslak önizlemesini aç" }).click();
             await expect(page.getByRole("combobox", { name: "Tedarikçi", exact: true })).toHaveValue(store);
             await expect(page.getByRole("combobox", { name: "Ürün 1", exact: true })).toHaveValue(store);
             await expect(page.getByText("Henüz hiçbir kayıt oluşturulmadı.", { exact: false })).toBeVisible();
+            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+              await page.getByRole("heading", { name: "Satın alma taslağını incele" }).locator("xpath=ancestor::form").screenshot({ path: testInfo.outputPath("assistant-draft.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }" });
+            }
             const orders = await db.query('SELECT COUNT(*)::int AS count FROM "ProcurementOrder" WHERE "storeId"=$1', [store]);
             expect(orders.rows[0].count).toBe(0);
             await page.getByLabel("Sipariş numarası").fill("V3 planı");
@@ -162,6 +170,11 @@ test("workspace route permissions and catalog scope follow the signed-in role an
             await expect(catalogGroup.getByRole("link", { name: foreign, exact: true })).toHaveCount(0);
             await expect(page.getByRole("heading", { name: "15 günlük görünüm" })).toBeVisible();
             await expect(page.locator("#finance").getByText("Belgeli ödeme: 100,00 TL")).toHaveCount(3);
+            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+              for (const [section, file] of [["finance", "finance"], ["stock-intelligence", "stock"]] as const) {
+                await page.locator(`#${section}`).screenshot({ path: testInfo.outputPath(`assistant-${file}.png`), style: "nextjs-portal { display: none; }" });
+              }
+            }
             await page.goto("/smart-assistant");
           }
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
@@ -171,6 +184,17 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           const viewport = page.viewportSize()!;
           await page.setViewportSize({ width: 390, height: 844 });
           await expect(page.getByRole("navigation", { name: "Asistan bölümleri" })).toBeVisible();
+          if (role === "OWNER") {
+            for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+              await page.setViewportSize({ width, height: 844 });
+              expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            }
+            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+              await page.evaluate(() => window.scrollTo(0, 0));
+              await page.screenshot({ path: testInfo.outputPath("assistant-wide.png"), style: "nextjs-portal { display: none; }" });
+            }
+            await page.setViewportSize({ width: 390, height: 844 });
+          }
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
             await page.screenshot({ path: testInfo.outputPath("assistant-mobile.png"), style: "nextjs-portal { display: none; }" });
           }
@@ -217,6 +241,10 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           await page.getByRole("button", { name: "Peki 10.000 TL olursa?" }).click();
           await page.getByRole("button", { name: "Sor", exact: true }).click();
           await expect(page.getByText("Bu değerler bilinmeden miktar hesaplamıyorum.", { exact: false })).toHaveCount(2);
+          if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.locator("#chat").screenshot({ path: testInfo.outputPath("assistant-chat.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }" });
+            await page.locator("#recommendations").screenshot({ path: testInfo.outputPath("assistant-tasks.png"), style: "nextjs-portal { display: none; }" });
+          }
           await page.getByRole("button", { name: "Yeni sohbet" }).click();
           await expect(page.getByRole("log")).toBeEmpty();
           const stockWarning = page.getByRole("article").filter({ hasText: "Stok seviyelerini kontrol edin" });

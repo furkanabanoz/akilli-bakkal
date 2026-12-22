@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClipboardCheck } from "lucide-react";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { changeProcurementStatus, createProcurementDraft } from "./actions";
@@ -36,23 +37,29 @@ export default async function OrdersPage({ searchParams }: {
     <h1 className="text-2xl font-bold">Satın alma siparişleri</h1>
     {params.error && <p role="alert">{params.error === "duplicate" ? "Bu sipariş numarası zaten kullanıldı." : "Sipariş bilgileri veya durumu geçersiz."}</p>}
     {params.saved && <p role="status">Sipariş kaydedildi.</p>}
-    <form action={createProcurementDraft} className="grid gap-2 rounded-xl border bg-white p-4 md:grid-cols-3 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:p-2">
-      <h2 className="font-semibold md:col-span-3">Yeni sipariş taslağı</h2>
+    <form action={createProcurementDraft} className="grid gap-4 rounded-2xl border bg-card p-4 md:grid-cols-3 sm:p-6 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:bg-background [&_input]:p-2 [&_select]:bg-background">
+      <header className="flex items-start gap-3 border-b pb-4 md:col-span-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ClipboardCheck className="size-5" aria-hidden="true" /></span>
+        <div><h2 className="text-lg font-semibold tracking-tight">{preview.length ? "Satın alma taslağını incele" : "Yeni sipariş taslağı"}</h2>
+        {preview.length > 0 && <p className="mt-1 text-muted-foreground">Asistan önizlemesi: miktarları ve tedarikçiyi doğrulayın. Henüz hiçbir kayıt oluşturulmadı.</p>}</div>
+      </header>
       <label>Sipariş numarası <input name="reference" required maxLength={100} className="rounded border p-1" /></label>
-      {preview.length > 0 && <p className="text-muted-foreground md:col-span-3">Asistan önizlemesi: miktarları ve tedarikçiyi doğrulayın. Henüz hiçbir kayıt oluşturulmadı.</p>}
       {preview.length > 0 && signedPreview && <input type="hidden" name="assistantProof" value={params.assistantProof} />}
       <label>Tedarikçi <select name="supplierId" defaultValue={preview.length ? supplierPreview?.id : ""} required><option value="">Seçin</option>
         {suppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
       </select></label>
       <label>Beklenen teslim tarihi <input name="expectedAt" type="date" /></label>
-      {Array.from({ length: Math.max(5, preview.length) }, (_, index) => <div key={index} className="grid grid-cols-[minmax(0,1fr)_8rem] items-end gap-2 md:col-span-3">
+      {Array.from({ length: Math.max(5, preview.length) }, (_, index) => <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,32%)] items-end gap-3 border-t pt-3 md:col-span-3">
         <label>Ürün {index + 1} <select name="productId" defaultValue={preview[index]?.productId ?? (index === 0 ? params.product : undefined)}>
           <option value="">Seçin</option>
           {products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
         </select></label>
         <label>Temel birim miktarı <span className="sr-only">Ürün {index + 1}</span> <input name="quantity" inputMode="decimal" defaultValue={preview[index]?.quantity ?? (index === 0 ? params.quantity : undefined)} /></label>
       </div>)}
-      <button className="justify-self-start rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white">Taslak oluştur</button>
+      <footer className="flex flex-wrap items-center gap-3 border-t pt-4 md:col-span-3">
+        <button className="rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground">Taslak oluştur</button>
+        {preview.length > 0 && <><p className="text-muted-foreground">Sipariş onayı ayrı bir adımdır.</p><Link className="underline underline-offset-4" href="/smart-assistant#inventory">Planlayıcıya dön</Link></>}
+      </footer>
     </form>
     <form role="search" className="flex flex-wrap gap-2">
       <input type="search" className="min-w-0 flex-1 rounded-lg border p-2" aria-label="Sipariş veya tedarikçi" name="q" defaultValue={q} placeholder="Sipariş veya tedarikçi" />
