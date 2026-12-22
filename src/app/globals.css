@@ -85,13 +85,13 @@
   --chart-4: oklch(0.62 0.19 305);
   --chart-5: oklch(0.64 0.18 25);
   --radius: 0.55rem;
-  --sidebar: oklch(0.19 0.035 255);
-  --sidebar-foreground: oklch(0.94 0.01 255);
-  --sidebar-primary: oklch(0.59 0.19 255);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #172b24;
+  --sidebar-primary: #13795b;
   --sidebar-primary-foreground: oklch(0.99 0.003 255);
-  --sidebar-accent: oklch(0.27 0.035 255);
-  --sidebar-accent-foreground: oklch(0.94 0.01 255);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-accent: #edf3ef;
+  --sidebar-accent-foreground: #172b24;
+  --sidebar-border: #e2e8e4;
   --sidebar-ring: oklch(0.66 0.15 255);
 }
 

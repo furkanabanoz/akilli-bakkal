@@ -1,0 +1,52 @@
+# Signature Edition — Ekran kabul matrisi
+
+Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `—`: bu turda doğrulanmadı. Ortak kabuk veya renk uyarlaması tek başına yeniden tasarım kabulü değildir.
+
+| Route | İnceleme | Token | Redesign | UX | Mobil | Tablet | Desktop | Dark | Boş | Yükleme | İşlev | Görsel | Açık iş |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `/` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/accounting` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/accounting/backups` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/cash` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/cash/plan` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/categories` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/customers` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/customers/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/forgot-password` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/insights` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/login` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/offline` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/offline-setup` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/pos-devices` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/pos-devices/history` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/pos-offline` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/[id]/edit` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/[id]/packages` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/[id]/stock` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/[id]/supplier-prices` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/analysis` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/campaigns` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/counts` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/counts/[id]` | Kod | Evet | Yeni düzen | İlerleme, filtre, CSV | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/import` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/labels` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/new` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/pricing` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/purchases` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/purchases/orders` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/register` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/reports` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/reset-password` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/sales` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/sales/history` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/sales/history/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/smart-assistant` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/staff` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/suppliers` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/suppliers/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/urun-ara` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/verify-email` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+
+Önceki kanıtlar ve ayrı Prisma Dev portal sorunu: [UI/UX ilerleme kaydı](./UI_UX_MASTER_PROGRESS.md). Tüm ekran kabulü açık.
