@@ -1,0 +1,8 @@
+/.local-backups/
+/backups/
+**/*.akbackup
+**/*.backup
+**/*.dump
+**/backup_data.sql
+**/backup_schema.sql
+**/key.dpapi

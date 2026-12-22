@@ -1,6 +1,22 @@
 import type { NextConfig } from "next";
 
+const privateBackupFiles = [
+  "backups/**/*",
+  ".local-backups/**/*",
+  "**/*.akbackup",
+  "**/*.backup",
+  "**/*.dump",
+  "**/backup_data.sql",
+  "**/backup_schema.sql",
+  "**/key.dpapi",
+];
+
 const nextConfig: NextConfig = {
+  // Operator files are never runtime dependencies of a deployable build.
+  outputFileTracingExcludes: {
+    "/*": privateBackupFiles,
+    "next-server": privateBackupFiles,
+  },
   turbopack: {
     rules: {
       "*.css": {

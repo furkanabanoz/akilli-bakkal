@@ -9,7 +9,7 @@ Yedekler satış/kasa/muhasebe kayıtlarına yazmaz. Roller, sahiplik/ACL ve Sup
 ## Yapılandırma
 
 - `DIRECT_URL`: mevcut doğrudan PostgreSQL bağlantısı. Komut argümanlarına veya loga yazılmaz.
-- `BACKUP_DIRECTORY`: herkese açık olmayan, erişimi işletim sistemi izinleriyle sınırlandırılmış dizin. Varsayılan `backups/encrypted`.
+- `BACKUP_DIRECTORY`: herkese açık olmayan, erişimi işletim sistemi izinleriyle sınırlandırılmış dizin. Varsayılan `backups/encrypted`. Yeni kurulumlarda kaynak ve dağıtım klasörü dışında mutlak bir yol kullanın. Mevcut yapılandırılmış yollar ve yerel varsayılan otomatik olarak taşınmaz.
 - `POSTGRES_BIN_DIRECTORY`: uyumlu `pg_dump`, `pg_restore`, izole test için `initdb`, `pg_ctl`, `psql` dizini. PostgreSQL istemcisi sunucu sürümünden eski olmamalıdır.
 - `BACKUP_ENCRYPTION_KEY`: bağımsız, kriptografik rastgele 32 baytın Base64 değeri. Anahtarı parola yöneticisi/güvenli secret deposunda ayrı tutun; Git'e veya loga koymayın. Kaybolursa yedek açılamaz. Anahtarı değiştirmeden önce eski yedekleri açmak için eski anahtarı koruyun.
 - `BACKUP_MIRROR_DIRECTORY`: isteğe bağlı ayrı, özel ve erişilebilir konum. Şifreli kopya SHA-256 ile kontrol edilir. Aynı disk üzerindeki ikinci klasör disk arızasına karşı koruma sağlamaz.
@@ -31,7 +31,9 @@ Mevcut sunucu/CI için örnek cron (çalışma dizini ve secret ortamını kurul
 15 3 1 * * cd /absolute/project && ./node_modules/.bin/tsx scripts/backup-database.ts monthly
 ```
 
-Windows Task Scheduler: günlük 02:15, haftalık Pazar 02:45, aylık ayın 1'i 03:15 için ayrı görevler; eylem `powershell.exe -NoProfile -WindowStyle Hidden -File "C:/.../scripts/backup-windows.ps1" -Kind daily` (diğer görevlerde weekly/monthly). Bu belge görevleri kurmaz. Uyuyan/kapalı bilgisayarda planlanan saatte çalışması garanti değildir. Uygulama farklı sunucudaysa OWNER ekranının aynı özel yedek dizinine erişmesi gerekir.
+Windows Task Scheduler: günlük 02:15, haftalık Pazar 02:45, aylık ayın 1'i 03:15 için ayrı görevler; eylem `powershell.exe -NoProfile -WindowStyle Hidden -File "C:/.../scripts/backup-windows.ps1" -Kind daily` (diğer görevlerde weekly/monthly). Bu belge görevleri kurmaz. Uyuyan/kapalı bilgisayarda planlanan saatte çalışması garanti değildir. Kendi sunucunuzda OWNER ekranının durumu gösterebilmesi için bölümün aynı özel yedek dizinine okuma erişimi gerekir. Vercel işlevleri operatör dizinini görmez ve kalıcı yedek deposu olarak kullanılmaz; Vercel üzerindeki OWNER ekranı yerel durumun oradan doğrulanamayacağını belirtir. Yedek işleri uygulama dağıtımından ayrı çalıştırılır.
+
+Dağıtım için yalnızca temiz bir checkout kullanın. Yerel yedekler, dökümler ve anahtar dosyaları uygulama ile yüklenmemelidir. Next.js dosya izleme ve Vercel yükleme kuralları bilinen varsayılan yolları ve yedek dosya türlerini hariç tutar; yeni bir dosya adı veya konum eklenirse bu sınırı koruyun. Yerel yayın öncesi kontrolde üretim derlemesinden sonra `node scripts/check-backup-traces.mjs` çalıştırın; komut yalnızca iz manifestlerini denetler, yedeklerin içeriğini okumaz.
 
 ## İzole geri yükleme
 

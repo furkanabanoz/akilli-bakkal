@@ -1,34 +1,21 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { copyFile, mkdir, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, open, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Transform, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { spawn } from "node:child_process";
+import { backupDirectory, type BackupKind, type BackupManifest } from "./metadata";
+
+export { backupDirectory, backupHistory, type BackupKind, type BackupManifest } from "./metadata";
 
 const MAGIC = Buffer.from("AKBKP001");
 const HEADER_SIZE = MAGIC.length + 12;
-export type BackupKind = "manual" | "daily" | "weekly" | "monthly";
-export type BackupManifest = {
-  version: 1; id: string; createdAt: string; kind: BackupKind;
-  bytes: number; sha256: string; plaintextSha256: string;
-  encryption: "AES-256-GCM"; archiveVerifiedAt: string; restoreVerifiedAt?: string;
-};
-
 export function encryptionKey(value = process.env.BACKUP_ENCRYPTION_KEY): Buffer {
   if (!value || !/^[A-Za-z0-9+/]{43}=$/.test(value)) throw new Error("BACKUP_KEY_REQUIRED");
   const key = Buffer.from(value, "base64");
   if (key.length !== 32) throw new Error("BACKUP_KEY_REQUIRED");
   return key;
-}
-
-export function backupDirectory(value = process.env.BACKUP_DIRECTORY): string {
-  const directory = path.resolve(value || path.join(process.cwd(), "backups", "encrypted"));
-  const relative = path.relative(path.join(process.cwd(), "public"), directory);
-  if (!relative || (!relative.startsWith("..") && !path.isAbsolute(relative))) {
-    throw new Error("BACKUP_PUBLIC_DIRECTORY_FORBIDDEN");
-  }
-  return directory;
 }
 
 function checksum() {
@@ -151,28 +138,4 @@ export async function createBackup(kind: BackupKind = "manual") {
     await rm(temporary, { force: true });
     await rm(lock, { recursive: true, force: true });
   }
-}
-
-export async function backupHistory(limit = 30) {
-  const directory = backupDirectory();
-  let names: string[];
-  try { names = await readdir(directory); }
-  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return []; throw error; }
-  const entries: BackupManifest[] = [];
-  for (const name of names.filter(name => /^[\dTZ-]+-[a-f0-9]{12}\.json$/.test(name)).sort().reverse().slice(0, limit)) {
-    try { entries.push(JSON.parse(await readFile(path.join(directory, name), "utf8")) as BackupManifest); }
-    catch { /* An incomplete metadata file must not crash the owner status page. */ }
-  }
-  return entries;
-}
-
-export async function backupFailures() {
-  const directory = backupDirectory();
-  try {
-    const names = (await readdir(directory)).filter(name => /^[\dTZ-]+-[a-f0-9]{12}\.failure\.json$/.test(name)).sort().reverse().slice(0, 10);
-    return await Promise.all(names.map(async name => {
-      const entry = JSON.parse(await readFile(path.join(directory, name), "utf8"));
-      return { createdAt: String(entry.createdAt), code: /^BACKUP_[A-Z_]+$/.test(entry.code) ? String(entry.code) : "BACKUP_FAILED" };
-    }));
-  } catch { return []; }
 }
