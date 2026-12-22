@@ -1812,7 +1812,7 @@ if (items.length === 0) {
         <section className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
           <div className="border-b border-gray-100 p-3 sm:p-4">
-            <a href="#pos-cart" className="mb-2 flex min-h-11 items-center justify-between rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white lg:hidden"><span>Sepete git · {cart.length} ürün</span><span>{currency(payableTotal)}</span></a>
+            <a href="#pos-cart" className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground lg:hidden"><span>Sepete git · {cart.length} kalem</span><span className="tabular-nums">{currency(payableTotal)}</span></a>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-lg font-bold text-gray-900">
@@ -2416,7 +2416,7 @@ if (items.length === 0) {
               </p>
             </div>
           ) : (
-            <div role="region" aria-label="Sepetteki ürünler" tabIndex={0} className="mt-2 max-h-[clamp(12rem,40dvh,32rem)] divide-y divide-gray-100 overflow-y-auto rounded-lg px-1 tabular-nums dark:divide-gray-700">
+            <div role="region" aria-label="Sepetteki ürünler" tabIndex={0} className="mt-2 max-h-[clamp(8rem,32dvh,32rem)] divide-y divide-border overflow-y-auto overscroll-contain rounded-lg px-1 tabular-nums">
               {!visibleCart.length && (
                 <div className="py-3 text-center text-sm">
                   Sepette eşleşen ürün yok.
@@ -2581,15 +2581,16 @@ if (items.length === 0) {
           <form
             ref={checkoutFormRef}
             onSubmit={handleSubmit}
-            className="mt-3 space-y-3 border-t border-gray-100 pt-3"
+            aria-labelledby="pos-checkout-title"
+            className="mt-3 space-y-3 border-t border-border pt-3"
           >
 
             {/* ÖDEME YÖNTEMİ */}
 
             <div>
-              <p className="mb-3 text-sm font-semibold text-gray-800">
+              <h3 id="pos-checkout-title" className="mb-3 text-sm font-semibold text-foreground">
                 Ödeme yöntemi
-              </p>
+              </h3>
 
               {isOffline && <p className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-950">Kart ve çoklu ödeme için bağlantı gerekir. Nakit ve veresiye satışlar bu cihazda saklanır ve bağlantı kurulunca sunucuya aktarılır.</p>}
               <div role="group" aria-label="Ödeme yöntemi" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
@@ -2656,8 +2657,8 @@ if (items.length === 0) {
             </div>
 
             {paymentMethod === "MIXED" && (
-              <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-3">
-                <p className="text-sm font-semibold text-blue-950">
+              <div className="space-y-3 rounded-xl border border-border bg-muted p-3">
+                <p className="text-sm font-semibold text-foreground">
                   Ödeme dağılımı
                 </p>
                 {([
@@ -2674,7 +2675,7 @@ if (items.length === 0) {
                       onChange={(event) => editMixedSplit(method, event.target.value)}
                       disabled={busy}
                       aria-label={`${label} ödeme tutarı`}
-                      className="w-32 rounded-lg border border-gray-200 bg-white px-3 py-2 text-right"
+                      className="min-h-11 w-32 min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-right tabular-nums"
                     />
                   </label>
                 ))}

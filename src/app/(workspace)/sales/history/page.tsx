@@ -595,7 +595,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
                             <summary className="cursor-pointer font-semibold text-amber-800">
                               İade kaydet
                             </summary>
-                            <form action={returnSale} className="mt-3 min-w-72 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                            <form action={returnSale} className="mt-3 w-full max-w-sm space-y-2 rounded-xl border border-border bg-muted p-3">
                               <input type="hidden" name="saleId" value={sale.id} />
                               <input type="hidden" name="returnVersion" value={sale.returnVersion} />
                               <input type="hidden" name="page" value={page} />
@@ -633,7 +633,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
                             <summary className="cursor-pointer font-semibold text-red-700">
                               Satışı iptal et
                             </summary>
-                            <form action={cancelSale} className="mt-3 min-w-64 space-y-2 rounded-xl border border-red-200 bg-red-50 p-3">
+                            <form action={cancelSale} className="mt-3 w-full max-w-sm space-y-2 rounded-xl border border-border bg-muted p-3">
                               <input type="hidden" name="saleId" value={sale.id} />
                               <input type="hidden" name="returnVersion" value={sale.returnVersion} />
                               <input type="hidden" name="page" value={page} />

@@ -346,6 +346,9 @@ export default async function Home() {
   ];
 
 
+  const [headline, ...secondaryStats] = stats;
+  const previousDay = weeklySales.at(-2);
+
   return (
     <main data-ui-page="dashboard" className="min-h-screen min-w-0 bg-background text-foreground [overflow-wrap:anywhere] [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-inset [&_a:focus-visible]:ring-brand-600">
       <section className="min-w-0">
@@ -380,56 +383,23 @@ export default async function Home() {
         </header>
 
         <div className="mx-auto max-w-[1500px] space-y-4 p-3 sm:p-5">
-          {showAssistant && <section className="rounded-xl border border-border bg-card p-4 text-card-foreground">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">Akıllı Asistan</h2>
-              <Link href="/smart-assistant" className="text-sm underline underline-offset-2">Analizi aç</Link>
+          <section aria-label="Bugünün satış özeti" className="grid gap-3 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
+            <div className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">{headline.label}</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{headline.value}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{headline.description}</p>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm">
+                {financialData && previousDay && <p className="text-muted-foreground">Dünkü net ciro: <span className="font-medium tabular-nums text-foreground">{currency(previousDay.revenue)}</span></p>}
+                <Link href={headline.href} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Satış ayrıntıları</Link>
+              </div>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">Bugün {salesCount} satış kaydı · {lowStockCount} ürün minimum stokta veya altında</p>
-            {dueSoon && <Link href="/smart-assistant?liquidity=review#finance" prefetch={false} className="mt-1 block text-sm font-medium underline underline-offset-2">Satın almadan önce gecikmiş ve 7 gün içindeki belgeli ödemeleri kontrol edin.</Link>}
-            {lowStock.slice(0, 3).map(({ product, quantity }) => <Link key={product.id} className="mt-1 block text-sm underline underline-offset-2" href={`/products/${product.id}`}>{product.name} · {quantity} temel birim</Link>)}
-          </section>}
-
-            {/* İSTATİSTİKLER */}
-            <section
-              aria-label="İşletme istatistikleri"
-              className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4"
-            >
-              {stats.map((stat) => {
-                const Icon = stat.icon;
-
-                return (
-                  <Link
-                    key={stat.label}
-                    href={stat.href}
-                    className="min-w-0 rounded-xl border border-border bg-card p-3 text-card-foreground transition-colors hover:border-brand-500"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm text-muted-foreground">
-                        {stat.label}
-                      </p>
-
-                      <span className="hidden rounded-lg bg-emerald-50 p-1.5 text-emerald-700 sm:inline-flex">
-                        <Icon size={20} aria-hidden="true" />
-                      </span>
-                    </div>
-
-                    <p className="mt-1 text-lg font-bold tracking-tight tabular-nums sm:text-xl">
-                      {stat.value}
-                    </p>
-
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {stat.description}
-                    </p>
-                  </Link>
-                );
-              })}
-            </section>
-
             {financialData && (
               <section
+                id="sales-trend"
                 aria-label="Son yedi günlük net satış"
-                className="rounded-2xl border border-gray-200 bg-white p-4"
+                className="min-w-0 scroll-mt-24 rounded-xl border border-border bg-card p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -511,6 +481,53 @@ export default async function Home() {
                 )}
               </section>
             )}
+          </section>
+          {showAssistant && <section className="rounded-xl border border-border bg-card p-4 text-card-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">Akıllı Asistan</h2>
+              <Link href="/smart-assistant" className="text-sm underline underline-offset-2">Analizi aç</Link>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">Bugün {salesCount} satış kaydı · {lowStockCount} ürün minimum stokta veya altında</p>
+            {dueSoon && <Link href="/smart-assistant?liquidity=review#finance" prefetch={false} className="mt-1 block text-sm font-medium underline underline-offset-2">Satın almadan önce gecikmiş ve 7 gün içindeki belgeli ödemeleri kontrol edin.</Link>}
+            {lowStock.slice(0, 3).map(({ product, quantity }) => <Link key={product.id} className="mt-1 block text-sm underline underline-offset-2" href={`/products/${product.id}`}>{product.name} · {quantity} temel birim</Link>)}
+          </section>}
+
+            {/* İSTATİSTİKLER */}
+            <section
+              aria-label="İşletme istatistikleri"
+              className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4"
+            >
+              {secondaryStats.map((stat) => {
+                const Icon = stat.icon;
+
+                return (
+                  <Link
+                    key={stat.label}
+                    href={stat.href}
+                    className="min-w-0 rounded-xl border border-border bg-card p-3 text-card-foreground transition-colors hover:border-brand-500"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm text-muted-foreground">
+                        {stat.label}
+                      </p>
+
+                      <span className="hidden rounded-lg bg-emerald-50 p-1.5 text-emerald-700 sm:inline-flex">
+                        <Icon size={20} aria-hidden="true" />
+                      </span>
+                    </div>
+
+                    <p className="mt-1 text-lg font-bold tracking-tight tabular-nums sm:text-xl">
+                      {stat.value}
+                    </p>
+
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {stat.description}
+                    </p>
+                  </Link>
+                );
+              })}
+            </section>
+
 
             <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
               <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
