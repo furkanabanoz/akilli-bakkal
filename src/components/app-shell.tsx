@@ -262,6 +262,7 @@ export default function AppShell({
 
       <aside
         id="app-navigation"
+        data-ui-sidebar
         role={mobileOpen ? "dialog" : undefined}
         aria-modal={mobileOpen || undefined}
         onKeyDown={(event) => {
@@ -333,6 +334,7 @@ export default function AppShell({
         {/* Mağaza bilgisi */}
         <div className="px-3 pb-2 pt-3">
           <div
+            data-ui-store
             className={`flex min-h-[43px] items-center gap-2.5 rounded-lg border border-slate-100 bg-slate-50/80 px-2.5 ${
               collapsed ? "lg:justify-center lg:px-0" : ""
             }`}
@@ -374,6 +376,7 @@ export default function AppShell({
                       <Link
                         href={item.href}
                         aria-current={active ? "page" : undefined}
+                        data-ui-active={active ? "true" : undefined}
                         aria-label={collapsed ? item.label : undefined}
                         title={collapsed ? item.label : undefined}
                         onClick={() => setMobileOpen(false)}
@@ -438,7 +441,7 @@ export default function AppShell({
 
       {/* Ana çalışma alanı */}
       <div inert={mobileOpen} className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200/70 bg-card/95 px-3 backdrop-blur-md sm:px-5 lg:px-7">
+        <header data-ui-topbar className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200/70 bg-card/95 px-3 backdrop-blur-md sm:px-5 lg:px-7">
           {/* Masaüstü sayfa yolu */}
           <div className="hidden min-w-0 flex-1 items-center lg:flex">
             <nav aria-label="Sayfa konumu">

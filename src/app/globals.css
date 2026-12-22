@@ -304,6 +304,70 @@
 html[data-theme-switching] :is(*, *::before, *::after) {
   transition: none !important;
 }
+
+/* Signature shell: a quiet navigation rail and a readable work surface. */
+[data-ui-sidebar] {
+  background: var(--sidebar);
+  border-color: var(--sidebar-border);
+  color: var(--sidebar-foreground);
+}
+[data-ui-sidebar] .text-slate-900,
+[data-ui-sidebar] .text-slate-800,
+[data-ui-sidebar] .text-slate-700,
+[data-ui-sidebar] .text-slate-600,
+[data-ui-sidebar] .text-slate-500,
+[data-ui-sidebar] .text-muted-foreground {
+  color: var(--sidebar-foreground);
+}
+[data-ui-sidebar] .text-slate-500,
+[data-ui-sidebar] .text-slate-600 {
+  opacity: .68;
+}
+[data-ui-sidebar] .border-slate-100,
+[data-ui-sidebar] .border-slate-200 {
+  border-color: var(--sidebar-border);
+}
+[data-ui-sidebar] .bg-white,
+[data-ui-sidebar] .bg-slate-50\/80 {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
+}
+[data-ui-sidebar] .bg-emerald-50,
+[data-ui-sidebar] .bg-brand-100,
+[data-ui-sidebar] [data-ui-active="true"] {
+  background-color: color-mix(in srgb, var(--sidebar-primary) 20%, transparent);
+  color: var(--sidebar-foreground);
+}
+[data-ui-sidebar] [data-ui-active="true"] {
+  box-shadow: inset 3px 0 0 var(--sidebar-primary);
+}
+[data-ui-sidebar] [data-ui-store] {
+  border-color: var(--sidebar-border);
+}
+[data-ui-sidebar] a:hover,
+[data-ui-sidebar] button:hover {
+  color: var(--sidebar-foreground);
+}
+[data-ui-sidebar] .text-emerald-700,
+[data-ui-sidebar] .text-emerald-800,
+[data-ui-sidebar] .text-brand-800 {
+  color: var(--sidebar-primary);
+}
+[data-ui-topbar] {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+}
+[data-ui-topbar] .text-slate-800,
+[data-ui-topbar] .text-slate-700,
+[data-ui-topbar] .text-slate-600 {
+  color: var(--foreground);
+}
+[data-ui-topbar] .text-slate-500 {
+  color: var(--muted-foreground);
+}
+::selection {
+  background: color-mix(in srgb, var(--brand-500) 28%, transparent);
+  color: var(--foreground);
+}
 @media screen {
   .dark :is([class~="bg-slate-50/80"],[class~="bg-white/70"],[class~="bg-white/95"]) { background-color: var(--muted); }
   .dark :is([class~="bg-emerald-50/30"],[class~="bg-emerald-50/50"],[class~="bg-emerald-50/60"]) { background-color: #12362f; }

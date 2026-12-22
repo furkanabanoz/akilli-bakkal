@@ -1,0 +1,68 @@
+# Akıllı Bakkal — Ultimate Signature UI/UX Progress
+
+Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROGRESS.md` içindeki backend işleri korunur; bu görev yalnızca mevcut frontend deneyimini dönüştürür. Backend, Prisma, muhasebe, yetkilendirme, stok hareketleri, offline POS ve idempotency davranışları değiştirilmez.
+
+## Aktif kapsam ve güvenlik sınırları
+
+- 9 faz sırası: Discovery → Foundation → Application Shell → Core Operations → Inventory → Business Operations → Finance → Intelligence and Administration → Final Polish.
+- Yerel geliştirme ve izole test yapılır. GitHub push, Vercel deploy, canlı veritabanı yazımı, migration ve ücretli servis yoktur.
+- Kullanıcı değişiklikleri korunur. Her UI commit'i ayrı ve geri alınabilir tutulur.
+- Prisma Dev `portal "" does not exist` sorunu bağımsız teknik engel olarak izlenir; UI geliştirmesini durdurmaz.
+
+## Faz matrisi
+
+| Faz | Durum | Çıktı | Doğrulama |
+|---|---|---|---|
+| 1 — Discovery | Tamamlandı | Route/component envanteri, tasarım riskleri ve UI kapsam matrisi | Kod taraması, mevcut UI raporları |
+| 2 — Foundation | Tamamlandı | Renk tokenları, yüzey/odak/tema/typography temeli | TypeScript, ESLint, light/dark browser |
+| 3 — Application Shell | İlk tur tamamlandı | Sidebar, topbar, breadcrumb, mobil navigasyon ve profil yüzeyi | 390/1440 px screenshot; keyboard/regression polish sürüyor |
+| 4 — Core Operations | Bekliyor | Dashboard, POS, satış geçmişi, müşteri ve tedarikçi akışları | E2E + görsel matris |
+| 5 — Inventory | Bekliyor | Ürün, stok, sayım, analiz, etiket, kampanya ve fiyat yüzeyleri | E2E + responsive |
+| 6 — Business Operations | Bekliyor | Satın alma, sipariş, teslim, kasa ve gider deneyimleri | E2E + rol matrisi |
+| 7 — Finance | Bekliyor | Muhasebe, rapor, cari ve backup yüzeyleri | Finansal regresyon + görsel kontrol |
+| 8 — Intelligence and Administration | Bekliyor | Akıllı Asistan, personel, ayarlar ve güvenlik durumları | Rol/mağaza izolasyonu + axe |
+| 9 — Final Polish | Bekliyor | Loading/error/empty states, print, reduced motion, son responsive polish | Full build + browser screenshot paketi |
+
+## Route ve component matrisi
+
+| Alan | Route'lar | Ana component/özel yüzey | Durum |
+|---|---|---|---|
+| Kimlik ve bağımsız | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/offline`, `/urun-ara` | Login/register forms, offline shell, product search | Mevcut UI korunuyor; final polish bekliyor |
+| Uygulama kabuğu | `/`, `/insights`, tüm workspace route'ları | `AppShell`, `QuickNavigation`, `ThemeToggle`, loading/error | Faz 2–3 aktif |
+| Satış | `/sales`, `/sales/history`, `/sales/history/[id]` | `PosTerminal`, collection/debt/favorites panels, print button | Faz 4 bekliyor |
+| Ürün ve stok | `/products`, `/products/new`, `/products/[id]`, edit/stock/packages/supplier-prices | product table, identity fields, import form, stock/count screens | Faz 5 bekliyor |
+| Ürün araçları | `/products/import`, `/products/analysis`, `/products/labels`, `/products/pricing`, `/products/campaigns`, `/products/counts` | bulk workflows, filters, previews, tables | Faz 5 bekliyor |
+| Cari | `/customers`, `/customers/[id]` | customer list, statement, payment reminder | Faz 4/7 bekliyor |
+| Tedarik ve satın alma | `/suppliers`, `/suppliers/[id]`, `/purchases`, `/purchases/orders` | supplier detail, purchase form, order form | Faz 6 bekliyor |
+| Kasa | `/cash`, `/cash/plan` | close form, expense and budget surfaces | Faz 6 bekliyor |
+| Muhasebe | `/accounting`, `/accounting/backups`, `/accounting/books`, `/accounting/trial-balance` | accounting pages, backup state, export routes | Faz 7 bekliyor |
+| Rapor ve zeka | `/reports`, `/smart-assistant` | report dashboard, assistant decisions/chat/cash | Faz 8 bekliyor |
+| Yönetim | `/staff`, `/categories`, `/pos-devices/history` | staff/category/admin surfaces | Faz 8 bekliyor |
+| API/offline | `/api/**`, `/pos-offline`, `/offline-setup`, manifest/service worker | No visual redesign of contracts; status surfaces only | Faz 9 regression |
+
+## Definition of Done checklist
+
+- [ ] Her route mevcut davranışını koruyarak ortak görsel sistemle uyumlu.
+- [ ] Desktop/tablet/mobile ve light/dark kontrolleri gerçek Chromium ile yapıldı.
+- [ ] Klavye odağı, skip link, dialog, form label ve reduced motion kontrolleri tamamlandı.
+- [ ] Loading, error, empty, success ve destructive action durumları görünür.
+- [ ] POS hızlı kullanım ve offline nakit/veresiye kısıtları korunuyor.
+- [ ] Finansal değerler ve backend iş kuralları UI çalışmasıyla değişmedi.
+- [ ] TypeScript, ESLint, Prisma validate, production build ve hedefli E2E geçti.
+- [ ] Ekran görüntüleri yalnızca izole/test verisiyle kaydedildi.
+- [ ] Bilinen teknik engeller ve manuel kabul maddeleri tamamlanma raporunda açıkça listelendi.
+
+## Değişiklik günlüğü
+
+### 22 Aralık 2026 — Faz 1–3 başlangıcı
+
+- Mevcut route/component envanteri çıkarıldı.
+- Foundation tokenları ve uygulama kabuğu için `data-ui-sidebar`, `data-ui-topbar` ve aktif navigasyon yüzeyleri eklendi.
+- Sidebar artık light/dark temada ortak sidebar tokenlarını kullanıyor; topbar ve seçim/odak yüzeyleri ortak tokenlara bağlandı.
+- İzole Chromium koşusunda procurement akışı geçti; UI_MATRIX 390/1440 px açık/koyu ekran görüntüleri üretildi ve incelendi (`test-results/ui/dashboard-1440-light.png`, `test-results/ui/dashboard-390-dark.png`).
+- Mobilde iki kolonlu KPI yüzeyi, menü/topbar ve dar ekran aksiyonları; masaüstünde sidebar, mağaza bağlamı ve aktif navigasyon doğrulandı.
+- E2E kabul metni yeni aktarım özeti (`1 işlendi, 0 atlandı`) ile hizalandı. Prisma Dev `portal "" does not exist` hatası ayrı teknik takipte kaldı.
+
+## Sonraki güvenli iş
+
+Foundation ve shell değişikliklerini gerçek Chromium'da 390/768/1440 px, açık/koyu tema ve klavye ile doğrula; ardından Faz 4'te dashboard ve POS yüzeylerini aynı görsel sisteme taşı.

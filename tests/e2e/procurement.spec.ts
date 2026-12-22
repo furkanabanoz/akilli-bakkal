@@ -138,7 +138,7 @@ test("owner approves, receives partially, cancels remaining and returns invoiced
     });
     await page.getByText("Önizle", { exact: true }).click({ timeout: 15000 });
     await page.getByText("Tüm satırları onayla ve kaydet").click({ timeout: 15000 });
-    await expect(page.getByText("1 başarılı, 0 başarısız")).toBeVisible();
+    await expect(page.getByText("1 işlendi, 0 atlandı")).toBeVisible();
     await page.goto("/products");
     const selectAll = page.getByTestId("products-select-all");
     await expect(async () => {
