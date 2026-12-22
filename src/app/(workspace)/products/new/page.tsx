@@ -2,13 +2,11 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Boxes,
-  PackagePlus,
   Save,
   Ruler,
 } from "lucide-react";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
-import LogoutButton from "@/components/logout-button";
 import { createProduct } from "./actions";
 import ProductIdentityFields from "./identity-fields";
 
@@ -59,7 +57,7 @@ export default async function NewProductPage({
   });
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa] text-[#202923]">
+    <main data-ui-page="products" className="min-h-screen bg-background text-foreground">
       <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
         <div className="flex items-center gap-3">
           <Link
@@ -71,31 +69,21 @@ export default async function NewProductPage({
           </Link>
 
           <div>
-            <h1 className="text-lg font-bold">Yeni ürün</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Yeni ürün</h1>
             <p className="text-xs text-gray-500">
               Ürün bilgilerini ve başlangıç stoğunu gir
             </p>
           </div>
         </div>
 
-        <LogoutButton />
+        <nav aria-label="Ürün formu bölümleri" className="flex flex-wrap gap-x-4 text-sm">
+          <a className="inline-flex min-h-11 items-center hover:underline" href="#identity">Genel bilgiler</a>
+          <a className="inline-flex min-h-11 items-center hover:underline" href="#pricing">Fiyatlandırma</a>
+          <a className="inline-flex min-h-11 items-center hover:underline" href="#stock">Stok</a>
+        </nav>
       </header>
 
       <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-8">
-        <section>
-          <div className="flex items-center gap-3">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-              <PackagePlus size={25} />
-            </span>
-            <div>
-              <h2 className="text-2xl font-bold">Ürün bilgileri</h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Kaydedilen ürün mağazanın ürün listesine eklenir.
-              </p>
-            </div>
-          </div>
-        </section>
-
         {error && (
           <div
             role="alert"
@@ -108,7 +96,7 @@ export default async function NewProductPage({
         <form action={createProduct} className="space-y-6">
           <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
             <div>
-              <h3 className="font-semibold">Genel bilgiler</h3>
+              <h2 id="identity" className="scroll-mt-24 font-semibold">Genel bilgiler</h2>
               <p className="mt-1 text-sm text-gray-500">
                 Ürünün adını, barkodunu, kategorisini ve satış birimini belirle.
               </p>
@@ -166,7 +154,7 @@ export default async function NewProductPage({
 
           <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
             <div>
-              <h3 className="font-semibold">Fiyatlandırma</h3>
+              <h2 id="pricing" className="scroll-mt-24 font-semibold">Fiyatlandırma</h2>
               <p className="mt-1 text-sm text-gray-500">
                 Fiyatlar seçtiğin ürün birimine göre kaydedilir.
               </p>
@@ -233,7 +221,7 @@ export default async function NewProductPage({
             <div className="flex items-center gap-3">
               <Boxes size={22} className="text-emerald-700" />
               <div>
-                <h3 className="font-semibold">Stok bilgileri</h3>
+                <h2 id="stock" className="scroll-mt-24 font-semibold">Stok bilgileri</h2>
                 <p className="mt-1 text-sm text-gray-500">
                   İlk stok miktarını ve kritik stok seviyesini belirle.
                 </p>

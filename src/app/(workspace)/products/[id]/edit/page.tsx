@@ -14,7 +14,6 @@ import { notFound } from "next/navigation";
 
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
-import LogoutButton from "@/components/logout-button";
 import ProductPriceFields from "@/components/product-price-fields";
 import { updateProduct } from "./actions";
 
@@ -95,7 +94,7 @@ export default async function EditProductPage({
   const error = getError(query.error);
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa] text-[#202923]">
+    <main data-ui-page="products" className="min-h-screen bg-background text-foreground">
       <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
         <div className="flex items-center gap-3">
           <Link
@@ -114,7 +113,10 @@ export default async function EditProductPage({
           </div>
         </div>
 
-        <LogoutButton />
+        <nav aria-label="Ürün düzenleme bölümleri" className="flex flex-wrap gap-x-4 text-sm">
+          <a className="inline-flex min-h-11 items-center hover:underline" href="#identity">Genel bilgiler</a>
+          <a className="inline-flex min-h-11 items-center hover:underline" href="#stock">Stok uyarısı</a>
+        </nav>
       </header>
 
       <div className="mx-auto max-w-5xl space-y-6 p-4 pb-12 sm:p-8">
@@ -178,7 +180,7 @@ export default async function EditProductPage({
                 <Package size={20} />
               </span>
               <div>
-                <h3 className="font-semibold">Genel bilgiler</h3>
+                <h2 id="identity" className="scroll-mt-24 font-semibold">Genel bilgiler</h2>
                 <p className="mt-1 text-sm text-gray-500">
                   Ürün adı, barkod, kategori ve ölçü birimini düzenle.
                 </p>
@@ -291,7 +293,7 @@ export default async function EditProductPage({
                 <AlertTriangle size={20} />
               </span>
               <div>
-                <h3 className="font-semibold">Stok uyarı seviyesi</h3>
+                <h2 id="stock" className="scroll-mt-24 font-semibold">Stok uyarı seviyesi</h2>
                 <p className="mt-1 text-sm text-gray-500">
                   Stok bu miktara düştüğünde sistem düşük stok uyarısı verebilir.
                 </p>

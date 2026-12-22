@@ -14,7 +14,7 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/customers/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/forgot-password` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/insights` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/login` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/login` | Chromium | — | — | Form görünür | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve parola alanı | Tablet koyu | Oturum açma işlemi denenmedi |
 | `/offline` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/offline-setup` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/pos-devices` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
@@ -22,7 +22,7 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/pos-offline` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/products` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/products/[id]` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/[id]/edit` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/[id]/edit` | Kod | Evet | Kısmi | Form bölüm bağlantıları | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/products/[id]/packages` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/products/[id]/stock` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/products/[id]/supplier-prices` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
@@ -32,7 +32,7 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/products/counts/[id]` | Kod | Evet | Yeni düzen | İlerleme, filtre, CSV | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/products/import` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/products/labels` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
-| `/products/new` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
+| `/products/new` | Kod | Evet | Kısmi | Üç form bölümü, tek ana başlık | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/products/pricing` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/purchases` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
 | `/purchases/orders` | Envanter | — | — | — | — | — | — | — | — | — | — | — | Tarayıcı kabulü |
