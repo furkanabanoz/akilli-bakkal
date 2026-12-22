@@ -110,13 +110,13 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
   );
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 px-3 py-5 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+    <main data-ui-page="business" className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 px-3 py-5 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
+      <header className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(14rem,1fr)] sm:items-stretch sm:p-5">
+        <div className="min-w-0">
           <Link href="/suppliers" className="inline-flex min-h-9 items-center text-sm font-medium text-emerald-700 hover:underline">
             ← Tedarikçiler
           </Link>
-          <h1 className="mt-2 text-2xl font-bold text-gray-950">{supplier.name}</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{supplier.name}</h1>
           {query.returned && <p role={query.returned === "ok" ? "status" : "alert"}>
             {query.returned === "ok" ? "İade kayıtlı. Stok ve cari hesap hareketlerini kontrol edebilirsiniz."
               : query.returned === "duplicate" ? "Bu belge numarası aynı kalemde farklı miktarla kullanılmış."
@@ -124,15 +124,6 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
               : query.returned === "positionOffset" ? "İadeden önce bu alışa bağlı cari mahsubu muhasebeden tersleyin."
               : "İade kaydedilmedi. Miktarı, ürün birimini, değerlemeyi ve muhasebe kayıtlarını kontrol edin."}
           </p>}
-          {supplier.balance.lt(0) && <p>Tedarikçiden alacak: {money(supplier.balance.abs())}</p>}
-          <section className="mt-3 rounded-xl border p-3 text-sm">
-            <h2 className="font-semibold">Teslim performansı · Son 100 tamamlanan sipariş</h2>
-            <p>Onaydan son fatura kaydına ortalama süre: {performance.averageDays === null
-              ? "Veri yok" : performance.averageDays.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " gün (" + performance.timed + " sipariş)"}</p>
-            <p>Beklenen tarihe kadar kaydedilen: {performance.dated
-              ? performance.onTime + " / " + performance.dated + " tarihli sipariş"
-              : "Karşılaştırılabilir kayıt yok"}</p>
-          </section>
           <p className="mt-1 text-sm text-gray-600">
             {supplier.phone && <a className="inline-block py-1 underline underline-offset-4" href={`tel:${supplier.phone}`}>{supplier.phone}</a>}
             {supplier.phone && supplier.email && " · "}
@@ -141,6 +132,10 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
             {!supplier.active && " · Arşivlendi"}
           </p>
         </div>
+        <section aria-label="Cari bakiye" className="rounded-xl bg-[#10382e] p-4 text-[#effbf4] sm:p-5">
+          <p className="text-sm font-medium text-[#c2e0d0]">{supplier.balance.lt(0) ? "Tedarikçiden alacak" : supplier.balance.gt(0) ? "Tedarikçiye borç" : "Açık bakiye yok"}</p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{money(supplier.balance.abs())}</p>
+        </section>
       </header>
       <nav aria-label="Cari hesap işlemleri" className="flex flex-wrap gap-2 text-sm font-semibold">
         <a href="#odeme" className="rounded-lg bg-emerald-700 px-4 py-2.5 text-white hover:bg-emerald-800">Ödeme kaydet</a>
@@ -172,25 +167,28 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
         </p>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        <article className="rounded-xl border border-gray-200 bg-white p-5">
+      <section aria-label="Tedarik toplamları" className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+        <article className="bg-card p-4">
           <p className="text-sm text-gray-500">Toplam alış</p>
           <p className="mt-2 text-xl font-bold tabular-nums">
             {money(purchaseTotals._sum.total ?? 0)}
           </p>
         </article>
-        <article className="rounded-xl border border-gray-200 bg-white p-5">
+        <article className="bg-card p-4">
           <p className="text-sm text-gray-500">Toplam ödeme</p>
           <p className="mt-2 text-xl font-bold tabular-nums">
             {money(paymentTotal)}
           </p>
         </article>
-        <article className="rounded-xl border border-amber-200 bg-amber-50 p-5">
-          <p className="text-sm text-amber-800">Kalan borç</p>
-          <p className="mt-2 text-xl font-bold tabular-nums text-amber-950 dark:text-amber-200">
-            {money(supplier.balance)}
-          </p>
-        </article>
+      </section>
+      <section className="space-y-1 rounded-xl border border-border bg-card p-4 text-sm">
+        <h2 className="font-semibold">Teslim performansı</h2>
+        <p className="text-muted-foreground">Son 100 tamamlanan sipariş</p>
+        <p>Onaydan son fatura kaydına ortalama süre: {performance.averageDays === null
+          ? "Veri yok" : performance.averageDays.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " gün (" + performance.timed + " sipariş)"}</p>
+        <p>Beklenen tarihe kadar kaydedilen: {performance.dated
+          ? performance.onTime + " / " + performance.dated + " tarihli sipariş"
+          : "Karşılaştırılabilir kayıt yok"}</p>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">

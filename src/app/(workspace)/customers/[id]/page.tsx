@@ -116,12 +116,12 @@ export default async function CustomerAccountPage({
 
   return (
     <main data-ui-page="business" className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+      <header className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(14rem,1fr)] sm:items-stretch sm:p-5">
+        <div className="min-w-0">
           <Link href="/customers" className="inline-flex min-h-9 items-center text-sm font-medium text-emerald-700 hover:underline">
             ← Müşteri listesi
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-gray-950">{customer.name}</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{customer.name}</h1>
           <p className="mt-1 text-sm text-gray-600">
             {customer.phone && <a className="inline-block py-1 underline underline-offset-4" href={`tel:${customer.phone}`}>{customer.phone}</a>}
             {customer.phone && customer.email && " · "}
@@ -130,10 +130,10 @@ export default async function CustomerAccountPage({
             {!customer.active && " · Arşivlendi"}
           </p>
         </div>
-        <section className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
-          <p className="text-xs font-medium text-emerald-800">Güncel borç bakiyesi</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-950 dark:text-emerald-200">
-            {money(customer.balance)}
+        <section aria-label="Cari bakiye" className="rounded-xl bg-[#10382e] p-4 text-[#effbf4] sm:p-5">
+          <p className="text-sm font-medium text-[#c2e0d0]">{customer.balance.lt(0) ? "Müşteri alacağı" : customer.balance.gt(0) ? "Müşteri borcu" : "Açık bakiye yok"}</p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
+            {money(customer.balance.abs())}
           </p>
         </section>
       </header>
@@ -175,22 +175,18 @@ export default async function CustomerAccountPage({
         <PaymentReminder phone={whatsappPhone} initialMessage={`Merhaba ${customer.name}, açık hesap bakiyeniz ${money(customer.balance)}. Ödeme hakkında bizimle iletişime geçebilirsiniz.`} />
       )}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-xl border border-gray-200 bg-white p-4">
+      <section aria-label="Cari hareket toplamları" className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+        <article className="bg-card p-4">
           <p className="text-sm text-gray-500">Toplam veresiye satış</p>
           <p className="mt-2 text-xl font-bold tabular-nums">{money(totalCredit)}</p>
         </article>
-        <article className="rounded-xl border border-gray-200 bg-white p-4">
+        <article className="bg-card p-4">
           <p className="text-sm text-gray-500">Toplam tahsilat</p>
           <p className="mt-2 text-xl font-bold tabular-nums text-emerald-700">{money(totalPayments)}</p>
         </article>
-        <article className="rounded-xl border border-gray-200 bg-white p-4">
+        <article className="bg-card p-4">
           <p className="text-sm text-gray-500">İade / iptal düzeltmesi</p>
           <p className="mt-2 text-xl font-bold tabular-nums">{money(totalReturns)}</p>
-        </article>
-        <article className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm text-amber-800">Kalan bakiye</p>
-          <p className="mt-2 text-xl font-bold tabular-nums text-amber-950 dark:text-amber-200">{money(customer.balance)}</p>
         </article>
       </section>
 

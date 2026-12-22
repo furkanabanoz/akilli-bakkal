@@ -31,8 +31,13 @@ export default async function PlanPage({ searchParams }: {
   const target = breakEven(fixed.toString(), plan?.contributionPct?.toString());
   const fields = "flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm";
   return <main data-ui-page="business" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto max-w-5xl space-y-4 p-4 [&_input]:rounded [&_input]:border [&_input]:px-2 [&_select]:min-h-10 [&_select]:rounded-lg [&_select]:border [&_select]:px-2 [&_button]:rounded-lg [&_button]:bg-emerald-700 [&_button]:px-3 [&_button]:py-2.5 [&_button]:font-semibold [&_button]:text-white [&_input:not([type=checkbox])]:min-h-10 [&_label]:min-w-0">
-    <Link href="/cash">← Kasa</Link>
-    <h1 className="text-xl font-semibold">Aylık gider planı · {month}</h1>
+    <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+      <div>
+        <Link href="/cash" className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline">← Kasa</Link>
+        <h1 className="text-2xl font-semibold tracking-tight">Aylık gider planı</h1>
+      </div>
+      <a href="#expense-history" className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted">Gider geçmişine git</a>
+    </header>
     <form className={fields}>
       <label>Ay <input type="month" name="month" min="2020-01" max="2099-12" defaultValue={month} required /></label>
       <select aria-label="Geçmiş kategorisi" name="category" defaultValue={categoryId}>
@@ -42,7 +47,16 @@ export default async function PlanPage({ searchParams }: {
     </form>
     {query.error && <p role="alert">Kategori, tutar ve oranı kontrol edin.</p>}
     {query.saved && <p role="status">Plan kaydedildi. Ödeme yapılmadı.</p>}
-    <p>Ay bütçesi: {lines.length ? planned.toFixed(2) + " TL" : "Tanımsız"} · Gerçekleşen: {actual.toFixed(2)} TL</p>
+    <dl aria-label={`${month} gider özeti`} className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+      <div className="bg-card p-4">
+        <dt className="text-sm text-muted-foreground">Ay bütçesi</dt>
+        <dd className="mt-1 text-2xl font-semibold">{lines.length ? planned.toFixed(2) + " TL" : "Tanımsız"}</dd>
+      </div>
+      <div className="bg-[#10382e] p-4 text-[#effbf4]">
+        <dt className="text-sm text-[#c2e0d0]">Gerçekleşen gider</dt>
+        <dd className="mt-1 text-2xl font-semibold">{actual.toFixed(2)} TL</dd>
+      </div>
+    </dl>
     {!!lines.length && actual.gt(planned) && <p role="alert" className="rounded-md bg-red-50 px-2 py-1 font-semibold text-red-800">Bütçe {actual.minus(planned).toFixed(2)} TL aşıldı.</p>}
     <form action={savePlan} aria-label="Satış hedefleri" className="grid items-end gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm sm:grid-cols-2 lg:grid-cols-4 [&_input]:mt-1 [&_input]:block [&_input]:w-full" key={month}>
       <input type="hidden" name="month" value={month} />
@@ -72,8 +86,20 @@ export default async function PlanPage({ searchParams }: {
         <button>Bütçeyi kaydet</button>
       </form>;
     })}
-    <h2 className="font-semibold">Gider geçmişi {history.length > 100 && "· son 100 kayıt"}</h2>
-    {history.slice(0,100).map(e => <p key={e.id}>{e.createdAt.toLocaleDateString("tr-TR",{ timeZone:"Europe/Istanbul" })} · {e.category.name} · {e.amount.toFixed(2)} TL · {e.note}</p>)}
-    {!history.length && <p>Seçilen dönemde kayıt yok.</p>}
+    <section aria-labelledby="expense-history" className="overflow-hidden rounded-xl border border-border bg-card">
+      <h2 id="expense-history" className="scroll-mt-24 border-b border-border px-4 py-3 font-semibold">Gider geçmişi {history.length > 100 && "· son 100 kayıt"}</h2>
+      {history.length ? (
+        <ul className="divide-y divide-border">
+          {history.slice(0,100).map(e => (
+            <li key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3 text-sm">
+              <span className="font-medium">{e.category.name}</span>
+              <span className="text-right font-semibold">{e.amount.toFixed(2)} TL</span>
+              <time dateTime={e.createdAt.toISOString()} className="text-xs text-muted-foreground">{e.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</time>
+              {e.note && <p className="col-span-full text-muted-foreground">{e.note}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="p-4 text-sm text-muted-foreground">Seçilen dönemde kayıt yok.</p>}
+    </section>
   </main>;
 }

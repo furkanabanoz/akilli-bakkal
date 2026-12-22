@@ -8,10 +8,10 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/accounting` | Kod / Chromium | Evet | Kısmi | Muhasebe bölümleri ve mizan | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
 | `/accounting/backups` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/cash` | Kod / Chromium | Evet | Kısmi | Beklenen nakit ve görev kısayolları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Kapalı kasa, mobil koyu önce/sonra | Aktif kasa ve gider işlemi görsel kabulü |
-| `/cash/plan` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/cash/plan` | Kod / Chromium | Evet | Yeni plan özeti | Bütçe ve gerçekleşen ayrı; gider geçmişi satırları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Hedef kaydı ve sayfa açılışı | Mobil koyu önce/sonra | Dolu gider geçmişi ve bütçe aşımı görsel kabulü |
 | `/categories` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/customers` | Kod / Chromium | Evet | Dizin öncelikli | Kayıt formu isteğe bağlı açılır | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra, masaüstü açık | Kayıt formu ve klavye işlemi kabulü |
-| `/customers/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/customers/[id]` | Kod / Chromium | Evet | Yeni cari başlık | Açık bakiye, yön ve işlem toplamları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Pozitif/negatif bakiye ve tahsilat etkileşimi |
 | `/forgot-password` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
 | `/insights` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/login` | Chromium | — | — | Form görünür | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve parola alanı | Tablet koyu | Oturum açma işlemi denenmedi |
@@ -45,7 +45,7 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/smart-assistant` | Chromium | Evet | Kısmi | Planlama ve bütçe ayar grupları | 390 px | — | 1440 px | Ekran görüntüleri | — | — | OWNER ekranı açıldı | Genel ekran görüntüsü | Tam görsel kabul |
 | `/staff` | Kod / Chromium | Evet | Kısmi | Personel listesi öncelikli | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
 | `/suppliers` | Kod / Chromium | Evet | Dizin öncelikli | Kayıt formu isteğe bağlı açılır | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra, masaüstü açık | Kayıt formu ve klavye işlemi kabulü |
-| `/suppliers/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/suppliers/[id]` | Kod / Chromium | Evet | Yeni cari başlık | Bakiye birincil; teslim performansı ayrı | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Satın alma ve stok iadesi E2E | Mobil koyu önce/sonra | Negatif bakiye ve ödeme etkileşimi |
 | `/urun-ara` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Mobil koyu | Form gönderimi denenmedi |
 | `/verify-email` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
 
