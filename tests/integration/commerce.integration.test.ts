@@ -398,6 +398,7 @@ it("PostgreSQL posts classified balances, partial and full document offsets, and
   if (!sale.success) throw new Error(sale.error);
   await expectRedirect(createPurchase(formData({
     supplierId: data.supplier.id, invoiceNumber: "AVANS-TEST", paymentChannel: "BANK_TRANSFER", paidAmount: "0",
+    idempotencyKey: randomUUID(),
     items: JSON.stringify([{ productId: data.product.id, quantity: "1", unitCost: "10", vatRate: "20", priceIncludesVat: false }]),
   })), /purchases\?created=/);
   const purchase = await prisma.purchase.findFirstOrThrow({ where: { storeId } });
@@ -534,6 +535,7 @@ it("PostgreSQL closes a store period once and rejects backdated journal writes",
   await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "4", inventoryValue: "40" } });
   await expectRedirect(createPurchase(formData({
     supplierId: data.supplier.id, invoiceNumber: "CLOSED-PERIOD", invoiceDate: "2020-01-31",
+    idempotencyKey: randomUUID(),
     paymentChannel: "CASH", paidAmount: "0",
     items: JSON.stringify([{ productId: data.product.id, quantity: "1", unitCost: "6", vatRate: "20", priceIncludesVat: false }]),
   })), "/purchases?error=closedPeriod");
@@ -624,6 +626,7 @@ it("PostgreSQL supplier returns roll back on journal failure and post once under
   await prisma.store.update({ where: { id: storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
   await expectRedirect(createPurchase(formData({
     supplierId: supplier.id, invoiceNumber: "SRC", paymentChannel: "CASH", paidAmount: "0",
+    idempotencyKey: randomUUID(),
     items: JSON.stringify([{ productId, quantity: "10", unitCost: "6", vatRate: "20", priceIncludesVat: false }]),
   })), /purchases\?created=/);
   const item = await prisma.purchaseItem.findFirstOrThrow({ where: { productId } });
@@ -759,6 +762,7 @@ it("PostgreSQL reconciles a fresh store through purchase, sales, return, payment
   })), "/cash?movement=created");
   await expectRedirect(createPurchase(formData({
     supplierId: data.supplier.id, invoiceNumber: "FRESH-001", paidAmount: "0", method: "CASH",
+    idempotencyKey: randomUUID(),
     items: JSON.stringify([{ productId: data.product.id, quantity: "10", unitCost: "6",
       vatRate: "20", priceIncludesVat: false }]),
   })), /NEXT_REDIRECT:\/purchases\?created=/);
@@ -1036,6 +1040,7 @@ it("PostgreSQL resets a legacy store, posts verified opening balances and record
   })).toEqual(postingsBefore);
   await expectRedirect(createPurchase(formData({
     supplierId: supplier.id, invoiceNumber: "AFTER-ACTIVATION", paymentChannel: "CASH", paidAmount: "0",
+    idempotencyKey: randomUUID(),
     items: JSON.stringify([{ productId: product.id, quantity: "1", unitCost: "10", vatRate: "20", priceIncludesVat: false }]),
   })), /purchases\?created=/);
   const supplierCorrection = formData({
@@ -3043,6 +3048,7 @@ describe("PostgreSQL commerce workflows", () => {
         formData({
           supplierId: data.supplier.id,
           invoiceNumber: "TEST-INVOICE-01",
+          idempotencyKey: randomUUID(),
           method: "CASH",
           paidAmount: "5.00",
           items: JSON.stringify([
@@ -3164,12 +3170,13 @@ describe("PostgreSQL commerce workflows", () => {
         ]),
       };
 
-      for (let attempt = 0; attempt < 2; attempt++) {
-        await expectRedirect(
-          createPurchase(formData(payload)),
-          /NEXT_REDIRECT:\/purchases\?created=/,
-        );
-      }
+      const missingKey = formData(payload);
+      missingKey.delete("idempotencyKey");
+      await expectRedirect(createPurchase(missingKey), "/purchases?error=validation");
+      await Promise.all([
+        expectRedirect(createPurchase(formData(payload)), "/purchases?created="),
+        expectRedirect(createPurchase(formData(payload)), "/purchases?created="),
+      ]);
 
       const purchases = await prisma.purchase.findMany({
         where: { storeId: data.store.id },
@@ -3210,6 +3217,11 @@ describe("PostgreSQL commerce workflows", () => {
       expect(supplier.balance.toFixed(2)).toBe("580.00");
       expect(inventory.quantity.toFixed(3)).toBe("20.000");
       expect(product.purchasePrice.toFixed(2)).toBe("90.00");
+      const stockMoves = await prisma.stockMovement.findMany({
+        where: { storeId: data.store.id, purchaseId: purchase.id },
+      });
+      expect(stockMoves).toHaveLength(1);
+      expect(stockMoves[0].quantityChange.toFixed(3)).toBe("10.000");
 
       const ledger = await prisma.supplierLedgerEntry.findMany({
         where: {
@@ -3493,28 +3505,27 @@ describe("PostgreSQL commerce workflows", () => {
     })).toBe(0);
   });
 
-  it("rolls back purchase accounting when cash session is missing", async () => {
+  it("rolls back an unpayable purchase and accepts its key after recovery and in another store", async () => {
     const data = await createFixture();
     signIn(data.manager);
+    const makePurchase = (fixture: typeof data, payment: string) => formData({
+      supplierId: fixture.supplier.id,
+      invoiceNumber: "ROLLBACK-INVOICE",
+      idempotencyKey: "rollback-purchase-master-01",
+      paymentChannel: "CASH",
+      paidAmount: payment,
+      items: JSON.stringify([{
+        productId: fixture.product.id,
+        quantity: "5",
+        unitCost: "100",
+        vatRate: "20",
+        priceIncludesVat: false,
+        discountAmount: "0",
+      }]),
+    });
 
     await expectRedirect(
-      createPurchase(formData({
-        supplierId: data.supplier.id,
-        invoiceNumber: "ROLLBACK-INVOICE",
-        idempotencyKey: "rollback-purchase-master-01",
-        paymentChannel: "CASH",
-        paidAmount: "100",
-        items: JSON.stringify([
-          {
-            productId: data.product.id,
-            quantity: "5",
-            unitCost: "100",
-            vatRate: "20",
-            priceIncludesVat: false,
-            discountAmount: "0",
-          },
-        ]),
-      })),
+      createPurchase(makePurchase(data, "100")),
       /NEXT_REDIRECT:\/purchases\?error=session/,
     );
 
@@ -3556,6 +3567,38 @@ describe("PostgreSQL commerce workflows", () => {
     expect(await prisma.cashMovement.count({
       where: { storeId: data.store.id },
     })).toBe(0);
+
+    await openTill(data.owner);
+    signIn(data.manager);
+    await expectRedirect(createPurchase(makePurchase(data, "100")), "/purchases?created=");
+    const other = await createFixture();
+    await openTill(other.owner);
+    signIn(other.manager);
+    await expectRedirect(createPurchase(makePurchase(other, "200")), "/purchases?created=");
+
+    const fingerprints = [];
+    for (const [fixture, paid, due] of [[data, "100.00", "500.00"], [other, "200.00", "400.00"]] as const) {
+      const where = { storeId: fixture.store.id };
+      const invoices = await prisma.purchase.findMany({ where });
+      expect(invoices).toHaveLength(1);
+      expect(invoices[0].idempotencyKey).toBe("rollback-purchase-master-01");
+      fingerprints.push(invoices[0].requestFingerprint);
+      expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: fixture.product.id } })).quantity.toFixed(3)).toBe("15.000");
+      const stock = await prisma.stockMovement.findMany({ where });
+      expect(stock).toHaveLength(1);
+      expect(stock[0].quantityChange.toFixed(3)).toBe("5.000");
+      expect((await prisma.supplier.findUniqueOrThrow({ where: { id: fixture.supplier.id } })).balance.toFixed(2)).toBe(due);
+      const ledger = await prisma.supplierLedgerEntry.findMany({ where, orderBy: { amount: "asc" } });
+      expect(ledger.map(entry => entry.amount.toFixed(2))).toEqual([`-${paid}`, "600.00"]);
+      const cash = await prisma.cashMovement.findMany({ where });
+      expect(cash.map(entry => entry.amount.toFixed(2))).toEqual([`-${paid}`]);
+      const journals = await prisma.journalEntry.findMany({ where, include: { lines: true } });
+      expect(journals).toHaveLength(2);
+      for (const journal of journals) {
+        expect(journal.lines.reduce((net, line) => net.plus(line.debit).minus(line.credit), new Prisma.Decimal(0)).isZero()).toBe(true);
+      }
+    }
+    expect(new Set(fingerprints).size).toBe(2);
   });
 
   it("rejects cross-store purchases and invalid payments", async () => {

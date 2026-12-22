@@ -56,33 +56,57 @@ function PurchaseSubmitButton({
   );
 }
 
+function StartNewPurchaseButton({ onClick }: { onClick: () => void }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="button" disabled={pending} className="min-h-11 rounded-lg border border-border px-3" onClick={onClick}>
+      Geçmişi kontrol ettim, yeni fatura başlat
+    </button>
+  );
+}
+
 export default function PurchaseForm({
   suppliers,
   order,
+  draftScope,
+  confirmedRequestKey,
 }: {
   suppliers: SupplierOption[];
   order?: { id: string; supplierId: string; lines: DeliveryLine[] };
+  draftScope?: string;
+  confirmedRequestKey?: string | null;
 }) {
   const [supplierId, setSupplierId] = useState(order?.supplierId ?? "");
   const [paidAmount, setPaidAmount] = useState("0");
   const [paymentChannel, setPaymentChannel] = useState("CASH");
 
   const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [retrying, setRetrying] = useState(false);
+  const [storageError, setStorageError] = useState(false);
   const [invoiceDate, setInvoiceDate] = useState("");
   const [dueDate, setDueDate] = useState("");
 
   useEffect(() => {
     let active = true;
-    const key = crypto.randomUUID();
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
     const part = (name: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === name)?.value || "";
     queueMicrotask(() => {
       if (!active) return;
-      setIdempotencyKey(key);
+      try {
+        let pendingKey = draftScope ? sessionStorage.getItem(draftScope) : null;
+        if (draftScope && pendingKey && pendingKey === confirmedRequestKey) {
+          sessionStorage.removeItem(draftScope);
+          pendingKey = null;
+        }
+        setRetrying(Boolean(pendingKey));
+        setIdempotencyKey(pendingKey ?? crypto.randomUUID());
+      } catch {
+        setStorageError(true);
+      }
       setInvoiceDate(`${part("year")}-${part("month")}-${part("day")}`);
     });
     return () => { active = false; };
-  }, []);
+  }, [draftScope, confirmedRequestKey]);
 
   const [query, setQuery] = useState("");
   const [products, setProducts] = useState<ProductOption[]>([]);
@@ -231,7 +255,16 @@ export default function PurchaseForm({
     : null;
 
   return (
-    <form action={createPurchase} className="space-y-4 [&_label]:min-w-0 [&_select]:max-w-full">
+    <form action={createPurchase} onSubmit={(event) => {
+      if (!draftScope) return;
+      try {
+        // Keep only the request identity, not supplier, invoice, or payment data.
+        sessionStorage.setItem(draftScope, idempotencyKey);
+      } catch {
+        event.preventDefault();
+        setStorageError(true);
+      }
+    }} className="space-y-4 [&_label]:min-w-0 [&_select]:max-w-full">
       {order && <input type="hidden" name="orderId" value={order.id} />}
       {order && <input type="hidden" name="supplierId" value={order.supplierId} />}
       <input
@@ -239,6 +272,23 @@ export default function PurchaseForm({
         name="idempotencyKey"
         value={idempotencyKey}
       />
+
+      {storageError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">
+        Yeniden deneme anahtarı saklanamadığı için fatura gönderilemedi. Bu sekmede oturum depolamasına izin verip sayfayı yeniden yükleyin.
+      </p>}
+      {retrying && <div className="space-y-2 rounded-xl border border-border bg-card p-3">
+        <p role="status">Önceki gönderimin sonucu bilinmiyor. Tekrar göndermek için aynı faturanın bilgilerini girin.</p>
+        <StartNewPurchaseButton onClick={() => {
+          if (!draftScope) return;
+          try {
+            sessionStorage.removeItem(draftScope);
+            setIdempotencyKey(crypto.randomUUID());
+            setRetrying(false);
+          } catch {
+            setStorageError(true);
+          }
+        }} />
+      </div>}
 
       <section className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-2 md:grid-cols-3">
         <label className="text-sm font-medium text-gray-700">
@@ -617,6 +667,7 @@ export default function PurchaseForm({
               !supplierId ||
               !invoiceDate ||
               !idempotencyKey ||
+              storageError ||
               lines.length === 0 ||
               !totals ||
               !validPayment ||

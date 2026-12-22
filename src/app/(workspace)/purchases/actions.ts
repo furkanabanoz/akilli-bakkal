@@ -5,7 +5,7 @@ import { recordValuedPurchaseStock } from "@/lib/accounting/stock-service";
 
 
 import "server-only";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { requireOperationalAccounting } from "@/lib/accounting/status";
 import { applyProcurementReceipt, lockProcurementOrder } from "@/lib/procurement";
 
@@ -230,20 +230,10 @@ export async function createPurchase(formData: FormData) {
     redirect(purchaseErrorPath("validation"));
   }
 
-  const keyInput = formData.get("idempotencyKey");
-
-  if (
-    keyInput !== null &&
-    (
-      typeof keyInput !== "string" ||
-      !/^[a-zA-Z0-9_-]{16,128}$/.test(keyInput)
-    )
-  ) {
+  const idempotencyKey = formData.get("idempotencyKey");
+  if (typeof idempotencyKey !== "string" || !/^[a-zA-Z0-9_-]{16,128}$/.test(idempotencyKey)) {
     redirect(purchaseErrorPath("validation"));
   }
-
-  const idempotencyKey =
-    typeof keyInput === "string" ? keyInput : randomUUID();
 
   const requestFingerprint = createHash("sha256")
     .update(JSON.stringify({

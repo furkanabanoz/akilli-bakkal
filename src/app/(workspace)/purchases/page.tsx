@@ -29,6 +29,7 @@ function invoiceDateLabel(value: Date | null) {
 
 export default async function PurchasesPage({ searchParams }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/purchases");
+  const purchaseScope = `akilli-bakkal:purchase:${user.storeId}:${user.id}`;
   const params = await searchParams;
   const order = typeof params.order === "string" && params.order ? await prisma.procurementOrder.findFirst({ where: {
     id: params.order, storeId: user.storeId, status: { in: ["APPROVED", "PARTIAL"] }, supplier: { active: true },
@@ -43,7 +44,8 @@ export default async function PurchasesPage({ searchParams }: Props) {
   const deliverable = openLines.filter(line => line.product.active && line.product.unit === line.unit);
   const requestedPage = Number.parseInt(first(params.page), 10);
   const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
-  const [suppliers, purchases, count] = await Promise.all([
+  const createdId = first(params.created);
+  const [suppliers, purchases, count, createdPurchase] = await Promise.all([
     prisma.supplier.findMany({
       where: { storeId: user.storeId, active: true, id: order?.supplierId },
       select: { id: true, name: true },
@@ -62,6 +64,10 @@ export default async function PurchasesPage({ searchParams }: Props) {
       take: PAGE_SIZE,
     }),
     prisma.purchase.count({ where: { storeId: user.storeId } }),
+    createdId && createdId.length <= 200 ? prisma.purchase.findFirst({
+      where: { id: createdId, storeId: user.storeId, userId: user.id },
+      select: { id: true, idempotencyKey: true, procurementReceipt: { select: { orderId: true } } },
+    }) : null,
   ]);
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const errorMessages: Record<string, string> = {
@@ -108,7 +114,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
           {errorMessages[first(params.error)] || "İşlem tamamlanamadı."}
         </p>
       )}
-      {params.created && (
+      {createdPurchase && (
         <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
           Alış faturası kaydedildi. Stok ve tedarikçi bakiyesi güncellendi.
         </p>
@@ -129,7 +135,9 @@ export default async function PurchasesPage({ searchParams }: Props) {
             </li>)}</ul>
           </section>}
           <PurchaseForm
-            key={order?.id ?? "standalone"}
+            key={`${purchaseScope}:${order?.id ?? createdPurchase?.id ?? "standalone"}`}
+            draftScope={order ? undefined : purchaseScope}
+            confirmedRequestKey={createdPurchase?.procurementReceipt ? null : createdPurchase?.idempotencyKey}
             suppliers={suppliers}
             order={order ? {
               id: order.id,
