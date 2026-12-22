@@ -45,16 +45,22 @@ export default async function SmartAssistantPage({ searchParams }: {
   const { period, lead, safety, budget, reserve, commitments, cashGuard, calendar, memory, hold, forecast, margin, sales, expense, baskets, ageing, obligations, portfolio, demand, stockQuery, catalog, catalogFilter, campaigns, liquidity: liquidityMode, product: scenarioProduct, price, cost, volume, settings: settingsResult } = await searchParams;
   const settings = await getAssistantSettings(storeId);
   const settingsPanel = role === "OWNER" && <details id="assistant-settings" open={settings?.enabled === false || settingsResult === "invalid" || settingsResult === "saved"} className={panel}>
-    <summary className="cursor-pointer font-semibold">Mağaza ayarları</summary>
-    <form action={saveAssistantSettings} className="flex flex-wrap items-end gap-3 text-sm">
-      <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={settings?.enabled ?? true} /> Asistan etkin</label>
-      <label>Varsayılan tedarik (gün)<input className="block rounded border bg-background p-2" name="lead" type="number" min={0} max={365} defaultValue={settings?.leadTimeDays ?? undefined} /></label>
-      <label>Varsayılan güvenlik stoğu<input className="block rounded border bg-background p-2" name="safety" inputMode="decimal" maxLength={12} defaultValue={settings?.safetyStock?.toString()} /></label>
-      <label>Varsayılan plan bütçesi (KDV hariç TL)<input className="block rounded border bg-background p-2" name="orderBudget" inputMode="decimal" maxLength={13} defaultValue={settings?.orderBudget?.toFixed(2)} /></label>
-      <label>Asgari kasa rezervi (TL)<input className="block rounded border bg-background p-2" name="cashReserve" inputMode="decimal" maxLength={13} defaultValue={settings?.cashReserve?.toFixed(2)} /></label>
-      <button className="rounded border px-3 py-2">Ayarları kaydet</button>
+    <summary className="min-h-11 cursor-pointer py-3 font-semibold">Mağaza ayarları</summary>
+    <form action={saveAssistantSettings} className="grid gap-4 border-t border-border pt-3 text-sm [&_input:not([type=checkbox])]:mt-1 [&_input:not([type=checkbox])]:min-h-11 [&_input:not([type=checkbox])]:w-full">
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={settings?.enabled ?? true} /> Asistan etkin</label>
+      <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <legend className="mb-2 font-semibold">Sipariş planlama</legend>
+        <label>Varsayılan tedarik (gün)<input className="block rounded border bg-background p-2" name="lead" type="number" min={0} max={365} defaultValue={settings?.leadTimeDays ?? undefined} aria-describedby="assistant-order-defaults" /></label>
+        <label>Varsayılan güvenlik stoğu<input className="block rounded border bg-background p-2" name="safety" inputMode="decimal" maxLength={12} defaultValue={settings?.safetyStock?.toString()} aria-describedby="assistant-order-defaults" /></label>
+        <p id="assistant-order-defaults" className="text-sm text-muted-foreground sm:col-span-2">Sipariş varsayımlarını kaldırmak için iki alanı da boş bırakın.</p>
+      </fieldset>
+      <fieldset className="grid min-w-0 gap-3 border-t border-border pt-3 sm:grid-cols-2">
+        <legend className="pr-2 font-semibold">Bütçe ve kasa</legend>
+        <label>Varsayılan plan bütçesi (KDV hariç TL)<input className="block rounded border bg-background p-2" name="orderBudget" inputMode="decimal" maxLength={13} defaultValue={settings?.orderBudget?.toFixed(2)} /></label>
+        <label>Asgari kasa rezervi (TL)<input className="block rounded border bg-background p-2" name="cashReserve" inputMode="decimal" maxLength={13} defaultValue={settings?.cashReserve?.toFixed(2)} /></label>
+      </fieldset>
+      <button className="min-h-11 justify-self-start rounded-lg bg-primary px-4 font-semibold text-primary-foreground">Ayarları kaydet</button>
     </form>
-    <p className="text-sm text-muted-foreground">Sipariş varsayımlarını kaldırmak için iki alanı da boş bırakın.</p>
     {settingsResult === "invalid" && <p role="status" className="text-sm">İki sipariş varsayımını birlikte girin; bütçe ve rezerv boş veya geçerli, negatif olmayan TL tutarı olmalı.</p>}
     {settingsResult === "saved" && <p role="status" className="text-sm">Mağaza ayarları kaydedildi.</p>}
   </details>;

@@ -5,7 +5,7 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | Route | İnceleme | Token | Redesign | UX | Mobil | Tablet | Desktop | Dark | Boş | Yükleme | İşlev | Görsel | Açık iş |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `/` | Kod / Chromium | Evet | Kısmi | Ana satış metriği ve haftalık trend | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu incelendi | Ekran bazlı görsel ve işlem kabulü |
-| `/accounting` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/accounting` | Kod / Chromium | Evet | Kısmi | Muhasebe bölümleri ve mizan | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
 | `/accounting/backups` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/cash` | Kod / Chromium | Evet | Kısmi | Beklenen nakit ve görev kısayolları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Kapalı kasa, mobil koyu önce/sonra | Aktif kasa ve gider işlemi görsel kabulü |
 | `/cash/plan` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
@@ -24,8 +24,8 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/products/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/[id]/edit` | Kod / Chromium | Evet | Kısmi | Form bölüm bağlantıları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/[id]/packages` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
-| `/products/[id]/stock` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
-| `/products/[id]/supplier-prices` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/products/[id]/stock` | Kod / Chromium | Evet | Kısmi | Stok işlem kısayolları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
+| `/products/[id]/supplier-prices` | Kod / Chromium | Evet | Kısmi | Fiyat tablosu ve boş durum | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra; net maliyet görünür | Boş durum ve klavye işlemi kabulü |
 | `/products/analysis` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/campaigns` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/products/counts` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
@@ -37,13 +37,13 @@ Kaynak: App Router sayfa dosyaları. İndirme ve API uçları ekran değildir. `
 | `/purchases` | Kod / Chromium | Evet | Kısmi | Sipariş, geçmiş ve tedarikçi kısayolları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Satın alma E2E geçti | Mobil koyu önce/sonra, masaüstü açık | Fatura formunun ayrıntılı görsel kabulü |
 | `/purchases/orders` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/register` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
-| `/reports` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/reports` | Kod / Chromium | Evet | Kısmi | Dönem öncelikli rapor | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
 | `/reset-password` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Görüntü alındı | Form gönderimi denenmedi |
 | `/sales` | Kod / Chromium | Evet | Kısmi | Sepet ve ödeme bölgesi | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/sales/history` | Kod / Chromium | Evet | Kısmi | Dar ekranda iade ve iptal formları | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/sales/history/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
-| `/smart-assistant` | Chromium | — | — | Brifing ve karar modülleri | 390 px | — | 1440 px | Ekran görüntüleri | — | — | OWNER ekranı açıldı | Görüntü alındı | Tam görsel kabul |
-| `/staff` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
+| `/smart-assistant` | Chromium | Evet | Kısmi | Planlama ve bütçe ayar grupları | 390 px | — | 1440 px | Ekran görüntüleri | — | — | OWNER ekranı açıldı | Genel ekran görüntüsü | Tam görsel kabul |
+| `/staff` | Kod / Chromium | Evet | Kısmi | Personel listesi öncelikli | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra | Ekran bazlı görsel ve işlem kabulü |
 | `/suppliers` | Kod / Chromium | Evet | Dizin öncelikli | Kayıt formu isteğe bağlı açılır | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Mobil koyu önce/sonra, masaüstü açık | Kayıt formu ve klavye işlemi kabulü |
 | `/suppliers/[id]` | Kod / Chromium | — | — | — | 390 px | 768 / 1024 px | 1366 / 1920 px | Beş genişlik | — | — | Sayfa açılışı | Görüntü alındı | Ekran bazlı görsel ve işlem kabulü |
 | `/urun-ara` | Chromium | — | — | Açılış | 390 px | 768 px | 1440 px | Üç genişlik | — | — | HTTP ve taşma | Mobil koyu | Form gönderimi denenmedi |
@@ -60,5 +60,7 @@ Genel erişimli altı ek sayfa: 36 Chromium kontrolü, 24 [ekran görüntüsü](
 Workspace erişim testi geçti: OWNER, MANAGER ve CASHIER izinli/izinsiz ekranları, mağaza kapsamı ve oturum durumları doğrulandı. Satın alma ve erişim paketi toplam 2/2 geçti. Migration öncesinde her geçici kümenin adı, loopback adresi, portu ve veri dizini doğrulandı.
 
 Açık kabul: ekran başına ayrıntılı görsel inceleme ve düzeltme, aynı veriyle önce/sonra karşılaştırmaları, kapsamlı erişilebilirlik ve kalan ekran bazlı yeniden tasarım. Bu çalıştırmalar 57 bölümün tamamlandığını göstermez.
+
+Finans ve yönetim turunda satın alma/ekran matrisi ve üç rolü kapsayan erişim testi 2/2 geçti. Muhasebe, raporlar, personel ve stok mobil koyu önce/sonra görüntüleri incelendi. Aynı test senaryoları korunmakla birlikte geçici kayıt kimlikleri farklıdır. Tedarikçi fiyatında ilk tasarımın mobilde maliyeti görünüm dışında bıraktığı görüldü; minimum tablo genişliği kaldırılıp satır içi sarmalama eklendi.
 
 Cari ve satın alma için [önce](./test-results/ui/before/) ve [sonra](./test-results/ui/after/) görüntüleri aynı mevcut E2E senaryosuyla üretildi. Tutarlar ve iş akışı aynı; geçici veritabanları ayrı olduğundan rastgele kayıt kimlikleri ve kimlikten türetilen adlar farklı. Başarılı E2E testi değiştirilmedi.

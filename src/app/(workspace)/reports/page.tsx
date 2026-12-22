@@ -371,7 +371,7 @@ export default async function ReportsPage({ searchParams }: Props) {
   return (
     <main data-ui-page="finance" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 min-h-screen p-4 sm:p-5">
       <div className="mx-auto max-w-[1500px] space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
           <div className="flex items-center gap-3">
             <span className="flex size-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
               <ChartNoAxesCombined size={24} />
@@ -381,7 +381,14 @@ export default async function ReportsPage({ searchParams }: Props) {
               <p className="mt-1 text-sm text-gray-600">Günlük ve aylık satış, kâr, gider, kasa ve ürün performansı</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted print:hidden">
+            <ArrowLeft size={17} aria-hidden="true" /> Ana sayfa
+          </Link>
+        </header>
+
+        <details className="rounded-xl border border-border bg-card print:hidden">
+          <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold hover:bg-muted">Seçili dönemi dışa aktar</summary>
+          <div className="flex flex-wrap items-center gap-2 border-t border-border p-3">
             <a href={exportUrl("activity")} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
               İşlem CSV
             </a>
@@ -394,11 +401,8 @@ export default async function ReportsPage({ searchParams }: Props) {
             <a href={exportUrl("financial")} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">
               Finansal Özet CSV
             </a>
-            <Link href="/" className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium hover:bg-gray-50">
-              <ArrowLeft size={17} /> Ana sayfa
-            </Link>
           </div>
-        </header>
+        </details>
 
         <form action="/reports" method="GET" aria-label="Rapor dönemi" className="grid items-end gap-3 sm:grid-cols-3 print:hidden rounded-xl border border-gray-200 bg-white p-4">
           <label className="text-sm font-medium">
@@ -410,9 +414,11 @@ export default async function ReportsPage({ searchParams }: Props) {
             <input type="date" name="to" defaultValue={toDate.toISOString().slice(0, 10)} className="mt-1 block min-w-0 w-full rounded-lg border px-3 py-2" />
           </label>
           <button className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Raporu görüntüle</button>
-          <Link href={todayUrl} className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Bugün</Link>
-          <Link href={monthUrl} className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Bu ay</Link>
-          <p className="text-xs text-gray-600">En fazla {MAX_RANGE_DAYS} günlük aralık gösterilir.</p>
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+            <Link href={todayUrl} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Bugün</Link>
+            <Link href={monthUrl} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Bu ay</Link>
+            <p className="text-xs text-muted-foreground">En fazla {MAX_RANGE_DAYS} gün</p>
+          </div>
         </form>
 
         <p className="text-sm text-gray-700">

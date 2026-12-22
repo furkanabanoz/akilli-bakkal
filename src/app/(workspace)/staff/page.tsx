@@ -61,9 +61,8 @@ export default async function StaffPage({ searchParams }: Props) {
 
   return (
     <main data-ui-page="admin" className="min-w-0 tabular-nums bg-background text-foreground [overflow-wrap:anywhere] [&_input]:max-w-full [&_select]:max-w-full [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-700 mx-auto min-h-screen max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
-      <header className="mb-4">
-        <p className="text-sm font-semibold text-emerald-700">Yönetim</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-950">
+      <header className="mb-4 border-b border-border pb-4">
+        <h1 className="text-2xl font-semibold tracking-tight">
           Personel
         </h1>
         <p className="mt-2 text-sm text-gray-600">
@@ -92,11 +91,11 @@ export default async function StaffPage({ searchParams }: Props) {
         </p>
       )}
 
-      <section className="mb-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-4">
-        <h2 className="text-lg font-semibold text-gray-900">
+      <details open={Boolean(error)} className="mb-4 rounded-xl border border-border bg-card">
+        <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold hover:bg-muted">
           Yeni personel hesabı
-        </h2>
-        <form action={createStaff} className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        </summary>
+        <form action={createStaff} className="grid gap-3 border-t border-border p-4 sm:grid-cols-2 xl:grid-cols-4">
           <label className="grid gap-1.5 text-sm font-medium text-gray-700">
             Ad soyad
             <input
@@ -151,7 +150,7 @@ export default async function StaffPage({ searchParams }: Props) {
             </button>
           </div>
         </form>
-      </section>
+      </details>
 
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="border-b border-gray-100 px-5 py-4 sm:px-6">

@@ -16,9 +16,13 @@ export default async function SupplierPricesPage({ params }: { params: Promise<{
       <h1 className="text-xl font-semibold">Tedarikçi fiyatları</h1>
       <p className="break-words text-sm text-muted-foreground">{product.name} · Son alış faturaları, KDV hariç</p>
     </header>
-    {!rows.length ? <p className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">Bu birimde KDV ayrıştırılmış alış kaydı yok.</p> : <div className="overflow-auto rounded-lg border bg-card">
-      <table className="w-full text-left text-sm">
-        <thead><tr><th scope="col">Tedarikçi</th><th scope="col">Fatura</th><th scope="col">Kayıt tarihi</th><th scope="col" className="text-right">Net maliyet / {product.unit}</th></tr></thead>
+    {!rows.length ? <section className="rounded-xl border border-dashed bg-card p-5">
+      <h2 className="font-semibold">Karşılaştırılacak alış kaydı yok</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Bu satış birimi için KDV ayrıştırılmış bir alış faturası gerekir.</p>
+      <Link href="/purchases" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Alış faturalarını aç</Link>
+    </section> : <div role="region" aria-label="Tedarikçi fiyat karşılaştırması" tabIndex={0} className="overflow-x-auto rounded-xl border bg-card">
+      <table className="w-full table-fixed text-left text-sm [overflow-wrap:anywhere] [&_td]:px-2 [&_th]:px-2 [&_th]:py-3 sm:table-auto sm:[&_td]:px-3 sm:[&_th]:px-3">
+        <thead className="bg-muted"><tr><th scope="col">Tedarikçi</th><th scope="col">Fatura</th><th scope="col">Kayıt tarihi</th><th scope="col" className="text-right">Net maliyet / {product.unit}</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.supplierId} className="border-t">
           <td className="py-2"><Link className="underline" href={`/suppliers/${row.supplierId}`}>{row.supplierName}</Link></td>
           <td>{row.invoiceNumber ?? "—"}</td>

@@ -346,7 +346,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
             </div>
           </div>
 
-          <form action={initializeAccounting}>
+          <form action={initializeAccounting} className="print:hidden">
             <button
               type="submit"
               className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800"
@@ -357,9 +357,15 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
             </button>
           </form>
         </header>
-        {user.role === "OWNER" && <Link href="/accounting/backups" className="inline-block text-sm underline">Yedekleme ve kurtarma durumu</Link>}
-        <form action="/accounting/trial-balance" aria-labelledby="accounting-exports" className="grid grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-3 xl:grid-cols-4 print:hidden">
-          <h2 id="accounting-exports" className="col-span-full font-semibold">Dönem raporlarını indir</h2>
+        <nav aria-label="Muhasebe bölümleri" className="flex flex-wrap gap-2 border-y border-border py-3 text-sm font-medium print:hidden">
+          <a href="#accounting-balances" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Hesap planı ve mizan</a>
+          <a href="#accounting-journal" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Yevmiye kayıtları</a>
+          {canUsePositions && <a href="#accounting-positions" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Avans ve mahsuplar</a>}
+          <a href="#accounting-exports" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Dönem raporları</a>
+          {user.role === "OWNER" && <Link href="/accounting/backups" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Yedekleme ve kurtarma durumu</Link>}
+        </nav>
+        <form action="/accounting/trial-balance" aria-labelledby="accounting-exports" className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-3 xl:grid-cols-4 print:hidden">
+          <h2 id="accounting-exports" className="col-span-full scroll-mt-24 font-semibold">Dönem raporlarını indir</h2>
           <label className="min-w-0 text-sm font-medium xl:col-span-2">Başlangıç tarihi <input name="from" type="date" required className="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-1 text-xs sm:px-2 sm:text-sm" /></label>
           <label className="min-w-0 text-sm font-medium xl:col-span-2">Bitiş tarihi <input name="to" type="date" required className="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-1 text-xs sm:px-2 sm:text-sm" /></label>
           <button type="submit" className="min-h-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 hover:underline underline-offset-4">Dönem mizanı CSV</button>
@@ -369,7 +375,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
         </form>
 
         {canUsePositions && <section className="space-y-3 rounded-xl border bg-card p-4">
-          <h2 className="text-xl font-bold">Cari avans ve mahsuplar</h2>
+          <h2 id="accounting-positions" className="scroll-mt-24 text-xl font-semibold">Cari avans ve mahsuplar</h2>
           <div className="grid gap-3 lg:grid-cols-3">
             <PositionForm operation="open" requestKey={randomUUID()} preparing={canValueStock} owner={user.role === "OWNER"} />
             {!canValueStock && <PositionForm operation="apply" requestKey={randomUUID()} preparing={false} owner={user.role === "OWNER"} />}
@@ -1090,7 +1096,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
 
         <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
           <div className="border-b border-gray-100 p-4">
-            <h2 className="font-semibold">Hesap planı ve mizan</h2>
+            <h2 id="accounting-balances" className="scroll-mt-24 font-semibold">Hesap planı ve mizan</h2>
             <p className="mt-1 text-sm text-gray-600">
               {accounts.length} hesap · Tüm dönemler
             </p>
@@ -1103,8 +1109,8 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
                   <th scope="col" className="p-4">Kod</th>
                   <th scope="col" className="p-4">Hesap adı</th>
                   <th scope="col" className="p-4">Tür</th>
-                  <th scope="col" className="p-3 text-right text-blue-800">Borç</th>
-                  <th scope="col" className="border-l border-gray-200 p-3 text-right text-emerald-900">Alacak</th>
+                  <th scope="col" className="p-3 text-right text-foreground">Borç</th>
+                  <th scope="col" className="border-l border-border p-3 text-right text-foreground">Alacak</th>
                   <th scope="col" className="p-3 text-right">Bakiye</th>
                 </tr>
               </thead>
@@ -1148,7 +1154,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
           <div className="border-b border-gray-100 p-4">
             <div className="flex items-center gap-2">
               <BookOpen size={20} />
-              <h2 className="font-semibold">
+              <h2 id="accounting-journal" className="scroll-mt-24 font-semibold">
                 Son yevmiye kayıtları
               </h2>
             </div>

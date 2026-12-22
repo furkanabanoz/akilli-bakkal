@@ -17,7 +17,6 @@ import {
 
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
-import LogoutButton from "@/components/logout-button";
 import {
   formatMoney,
   formatQty,
@@ -140,7 +139,7 @@ export default async function StockPage({ params, searchParams }: Props) {
     }).format(date);
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa] text-[#202923]">
+    <main data-ui-page="products" className="min-h-screen bg-background text-foreground">
       {/* HEADER */}
       <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
         <div className="flex items-center gap-3">
@@ -158,7 +157,12 @@ export default async function StockPage({ params, searchParams }: Props) {
           </div>
         </div>
 
-        <LogoutButton />
+        <nav aria-label="Stok yönetimi bölümleri" className="flex flex-wrap gap-2 text-sm font-medium">
+          <a href="#stock-in" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Stok ekle</a>
+          <a href="#stock-out" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Stok çıkar</a>
+          <a href="#stock-count" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Fiziksel sayım</a>
+          <a href="#stock-history" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Hareket geçmişi</a>
+        </nav>
       </header>
 
       <div className="mx-auto max-w-7xl space-y-4 p-3 sm:p-5">
@@ -222,13 +226,6 @@ export default async function StockPage({ params, searchParams }: Props) {
         )}
 
         {/* STOCK SUMMARY */}
-        <nav aria-label="Stok kısayolları" className="grid grid-cols-2 gap-2 text-center text-sm font-semibold sm:grid-cols-4 [&_a]:rounded-lg [&_a]:border [&_a]:bg-card [&_a]:py-3 [&_a:hover]:underline">
-          <a href="#stock-in">Stok ekle</a>
-          <a href="#stock-out">Stok çıkar</a>
-          <a href="#stock-count">Fiziksel sayım</a>
-          <a href="#stock-history">Hareket geçmişi</a>
-        </nav>
-
         <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -387,7 +384,7 @@ export default async function StockPage({ params, searchParams }: Props) {
         {/* STOCK OPERATIONS */}
         <section>
           <div className="mb-4">
-            <h2 className="text-lg font-bold">Stok işlemleri</h2>
+            <h2 className="text-lg font-semibold">Stok işlemleri</h2>
             <p className="mt-1 text-sm text-gray-600">
               Stok girişi, satış dışı stok çıkışı ve fiziksel sayım işlemleri.
             </p>
@@ -716,7 +713,7 @@ export default async function StockPage({ params, searchParams }: Props) {
               </span>
 
               <div>
-                <h2 className="font-bold">Stok hareket geçmişi</h2>
+                <h2 className="font-semibold">Stok hareket geçmişi</h2>
                 <p className="mt-1 text-xs text-gray-600">
                   Bu ürüne ait son 20 stok hareketi.
                 </p>
