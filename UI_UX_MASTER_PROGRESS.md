@@ -16,7 +16,7 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 | 1 — Discovery | Tamamlandı | Route/component envanteri, tasarım riskleri ve UI kapsam matrisi | Kod taraması, mevcut UI raporları |
 | 2 — Foundation | Tamamlandı | Renk tokenları, yüzey/odak/tema/typography temeli | TypeScript, ESLint, light/dark browser |
 | 3 — Application Shell | Tamamlandı | Sidebar, topbar, breadcrumb, mobil navigasyon, profil ve command palette yüzeyi | 390/1440 px screenshot, E2E ve token regresyonu |
-| 4 — Core Operations | İlk tur tamamlandı | Dashboard ana yüzeyi ortak tokenlara taşındı; POS/satış geçmişi sonraki turda | İzole procurement E2E geçti; dashboard light/dark screenshot |
+| 4 — Core Operations | İlk tur tamamlandı | Dashboard ve POS ana yüzeyleri ortak tokenlara taşındı; satış geçmişi/müşteri/tedarikçi sonraki turda | İzole procurement E2E 1/1 geçti; dashboard/POS regresyonu |
 | 5 — Inventory | Bekliyor | Ürün, stok, sayım, analiz, etiket, kampanya ve fiyat yüzeyleri | E2E + responsive |
 | 6 — Business Operations | Bekliyor | Satın alma, sipariş, teslim, kasa ve gider deneyimleri | E2E + rol matrisi |
 | 7 — Finance | Bekliyor | Muhasebe, rapor, cari ve backup yüzeyleri | Finansal regresyon + görsel kontrol |
@@ -65,6 +65,7 @@ Bu dosya aktif UI/UX görevini takip eder. Eski ERP özellikleri ve `MASTER_PROG
 - Command palette içindeki sabit beyaz/gri yüzeyler tema tokenlarına taşındı; sonuç, hata, boş durum ve klavye yönlendirme yüzeyleri korunarak dark mode ile uyumlandı.
 - Dashboard ana arka planı ve kritik aksiyon/istatistik metinleri ortak `background`, `foreground`, `border` ve `muted` tokenlarına taşındı; finansal hesaplama ve route davranışı değişmedi.
 - İkinci izole Chromium turu: `tests/e2e/procurement.spec.ts` 1/1 geçti; UI_MATRIX screenshot paketi yeniden üretildi.
+- POS route'u `data-ui-page="pos"` ile token kapsamına alındı; sepet/ürün/ödeme yüzeylerinde sabit beyaz-gri sınıflar açık/koyu kart, border ve metin tokenlarına eşlendi. Üçüncü izole Chromium turu 1/1 geçti.
 
 ## Sonraki güvenli iş
 

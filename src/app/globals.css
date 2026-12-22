@@ -374,6 +374,27 @@ html[data-theme-switching] :is(*, *::before, *::after) {
 [data-ui-command] .text-gray-400 {
   color: var(--muted-foreground);
 }
+[data-ui-page="pos"] .bg-white {
+  background-color: var(--card);
+}
+[data-ui-page="pos"] .border-gray-100,
+[data-ui-page="pos"] .border-gray-200,
+[data-ui-page="pos"] .border-gray-300 {
+  border-color: var(--border);
+}
+[data-ui-page="pos"] .text-gray-900,
+[data-ui-page="pos"] .text-gray-800,
+[data-ui-page="pos"] .text-gray-700 {
+  color: var(--foreground);
+}
+[data-ui-page="pos"] .text-gray-600,
+[data-ui-page="pos"] .text-gray-500 {
+  color: var(--muted-foreground);
+}
+[data-ui-page="pos"] .bg-gray-50,
+[data-ui-page="pos"] .bg-gray-100 {
+  background-color: var(--muted);
+}
 ::selection {
   background: color-mix(in srgb, var(--brand-500) 28%, transparent);
   color: var(--foreground);
