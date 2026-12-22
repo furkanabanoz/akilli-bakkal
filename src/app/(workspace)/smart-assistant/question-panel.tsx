@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUp, Copy, MessageSquarePlus, Sparkles } from "lucide-react";
 import { askAssistant } from "./actions";
 import { resolveAssistantQuestion, type AssistantContext } from "@/lib/smart-assistant/conversation";
+import signature from "./signature.module.css";
 
 type Answer = Awaited<ReturnType<typeof askAssistant>>;
 
@@ -40,19 +41,12 @@ export default function QuestionPanel({ examples, proactive }: { examples: reado
       }
     });
   }
-  return <section className="overflow-hidden rounded-2xl border bg-card">
-    <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-4 sm:px-6">
-      <h2 className="flex items-center gap-2 font-semibold"><Sparkles className="size-4 text-primary" aria-hidden="true" /> İşletmene sor</h2>
+  return <section className={`${signature.rail} overflow-hidden`}>
+    <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-5">
+      <h2 className={`${signature.editorial} flex items-center gap-2 text-2xl`}><Sparkles className="size-4 text-primary" aria-hidden="true" /> İşletmene sor</h2>
       <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm hover:bg-muted disabled:opacity-50" disabled={pending || !messages.length}
         onClick={() => { setMessages([]); setContext(undefined); setQuestion(""); setFailed(""); setCopyStatus(""); composer.current?.focus(); }}><MessageSquarePlus aria-hidden="true" className="size-4" /> Yeni sohbet</button>
     </header>
-    {!messages.length && <div className="mx-auto max-w-3xl px-4 pb-2 pt-6 sm:px-7">
-      <p className="text-xl font-semibold tracking-tight">Bugün hangi kararı birlikte inceleyelim?</p>
-      {proactive && <div className="mt-2 text-sm leading-6 text-muted-foreground">
-        <p>{proactive}</p>
-        <button type="button" className="min-h-10 font-medium text-foreground underline underline-offset-4" onClick={() => suggest("Bugün ne yapalım?")}>Bugünkü aksiyonları sor</button>
-      </div>}
-    </div>}
     <div role="log" aria-label="Sohbet mesajları" className="mx-auto max-w-3xl space-y-6 px-4 pt-3 text-sm [overflow-wrap:anywhere] sm:px-7">
       {messages.map((message, index) => <div key={index} className="space-y-5 border-b pb-5">
         <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-muted px-4 py-2.5 font-medium">{message.question}</p>
@@ -94,22 +88,23 @@ export default function QuestionPanel({ examples, proactive }: { examples: reado
         </div>
       </div>)}
     </div>
-    <div className="mx-auto max-w-3xl space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-7">
-    <div className="flex flex-wrap gap-1.5">
+    <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-5">
+    <div className="order-2 flex flex-wrap gap-1.5">
+      {!messages.length && proactive && <button title={proactive} type="button" className="min-h-9 rounded-md px-2 text-xs font-medium text-primary underline underline-offset-4" onClick={() => suggest("Bugün ne yapalım?")}>Bugünkü aksiyonları sor</button>}
       {(context?.intent === "purchase" ? ["Bunlardan en acil 5 tanesi hangisi?", "Tedarikçilere göre ayır", "Peki 10.000 TL olursa?", "Taslağı hazırla"]
         : context ? [...examples, "Peki dün?"] : examples)
         .map(example => <button key={example} type="button" disabled={pending} className="min-h-10 rounded-xl border px-3 py-1 text-left text-xs font-medium hover:bg-muted" onClick={() => suggest(example)}>{example}</button>)}
     </div>
-    <form className="flex min-w-0 items-end gap-2 rounded-2xl border bg-background p-2 shadow-sm focus-within:ring-2 focus-within:ring-primary/40" onSubmit={submit}>
+    <form className="order-1 flex min-w-0 items-end gap-2 rounded-lg border bg-background p-1.5 focus-within:ring-2 focus-within:ring-primary/40" onSubmit={submit}>
       <label className="sr-only" htmlFor="assistant-question">Sorunuz</label>
       <textarea ref={composer} id="assistant-question" rows={1} placeholder="Bir soru yazın…" className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base outline-none [field-sizing:content]" required maxLength={240} value={question} disabled={pending} onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); } }} />
       <button aria-label="Sor" className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground disabled:opacity-60" disabled={pending}><ArrowUp className="size-5" aria-hidden="true" /></button>
     </form>
-    {failed && <p role="alert" className="text-sm text-destructive">{failed} <button type="button" className="underline" onClick={() => submit()}>Tekrar dene</button></p>}
-    {copyStatus && <p role="status" className="text-xs text-muted-foreground">{copyStatus}</p>}
-    {pending && <p role="status" className="text-xs text-muted-foreground">Yanıt hazırlanıyor…</p>}
-    {!pending && <p className="hidden text-xs text-muted-foreground sm:block">Enter ile gönder · Shift+Enter ile yeni satır</p>}
+    {failed && <p role="alert" className="order-3 text-sm text-destructive">{failed} <button type="button" className="underline" onClick={() => submit()}>Tekrar dene</button></p>}
+    {copyStatus && <p role="status" className="order-3 text-xs text-muted-foreground">{copyStatus}</p>}
+    {pending && <p role="status" className="order-3 text-xs text-muted-foreground">Yanıt hazırlanıyor…</p>}
+    {!pending && messages.length > 0 && <p className="order-3 hidden text-xs text-muted-foreground sm:block">Enter ile gönder · Shift+Enter ile yeni satır</p>}
     </div>
   </section>;
 }

@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { changeProcurementStatus, createProcurementDraft } from "./actions";
 import { readDraftPreview } from "@/lib/smart-assistant/draft-preview";
 import { verifyDraftProof } from "@/lib/smart-assistant/draft-proof";
+import { estimatePurchasePlan } from "@/lib/smart-assistant/purchasing";
+import signature from "../../smart-assistant/signature.module.css";
 
 const labels = {
   DRAFT: "Taslak", APPROVED: "Onaylandı", PARTIAL: "Kısmen teslim alındı", RECEIVED: "Tamamlandı", CANCELLED: "İptal edildi",
@@ -32,16 +34,21 @@ export default async function OrdersPage({ searchParams }: {
   const signedPreview = supplierPreview ? verifyDraftProof(params.assistantProof, { storeId: user.storeId, userId: user.id }, supplierPreview.id) : null;
   const candidatePreview = signedPreview ?? (supplierPreview ? readDraftPreview(params.lines) : []);
   const preview = candidatePreview.every(row => products.some(product => product.id === row.productId)) ? candidatePreview : [];
-  return <main className="mx-auto max-w-5xl space-y-3 p-3 text-sm sm:p-4 [&_button]:min-h-10 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_select]:min-h-10 [&_input]:min-h-10 [overflow-wrap:anywhere] [&_label]:min-w-0 [&_input]:min-w-0 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:p-2">
+  const estimate = preview.length ? await estimatePurchasePlan(user.storeId, preview, null, new Date()) : null;
+  const pricedPreview = estimate?.lines.every(line => line.price?.supplierId === supplierPreview?.id && line.price !== null);
+  return <main className={`${preview.length ? signature.workspace : ""} mx-auto max-w-5xl space-y-3 p-3 text-sm sm:p-4 [&_button]:min-h-10 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_select]:min-h-10 [&_input]:min-h-10 [overflow-wrap:anywhere] [&_label]:min-w-0 [&_input]:min-w-0 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:p-2`}>
     <Link href="/purchases" className="font-medium text-emerald-700 hover:underline">← Alış faturaları</Link>
     <h1 className="text-2xl font-bold">Satın alma siparişleri</h1>
     {params.error && <p role="alert">{params.error === "duplicate" ? "Bu sipariş numarası zaten kullanıldı." : "Sipariş bilgileri veya durumu geçersiz."}</p>}
     {params.saved && <p role="status">Sipariş kaydedildi.</p>}
     <form action={createProcurementDraft} className="grid gap-4 rounded-2xl border bg-card p-4 md:grid-cols-3 sm:p-6 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:bg-background [&_input]:p-2 [&_select]:bg-background">
-      <header className="flex items-start gap-3 border-b pb-4 md:col-span-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ClipboardCheck className="size-5" aria-hidden="true" /></span>
-        <div><h2 className="text-lg font-semibold tracking-tight">{preview.length ? "Satın alma taslağını incele" : "Yeni sipariş taslağı"}</h2>
-        {preview.length > 0 && <p className="mt-1 text-muted-foreground">Asistan önizlemesi: miktarları ve tedarikçiyi doğrulayın. Henüz hiçbir kayıt oluşturulmadı.</p>}</div>
+      <header className={`${preview.length ? signature.hero : "border-b"} flex flex-wrap items-start justify-between gap-3 p-4 md:col-span-3`}>
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-current/25"><ClipboardCheck className="size-5" aria-hidden="true" /></span>
+          <div><h2 className={`${signature.editorial} text-2xl`}>{preview.length ? "Satın alma taslağını incele" : "Yeni sipariş taslağı"}</h2>
+          {preview.length > 0 && <p className={`${signature.heroMuted} mt-1`}>Asistan önizlemesi: miktarları ve tedarikçiyi doğrulayın. Henüz hiçbir kayıt oluşturulmadı.</p>}</div>
+        </div>
+        {estimate && <div className={signature.heroMuted}><p className="text-xs">İlk öneri · {preview.length} kalem · KDV hariç</p><p className="mt-1 text-xl font-semibold tabular-nums">{pricedPreview ? `${estimate.total.toFixed(2).replace(".", ",")} TL` : "Fiyat doğrulanamadı"}</p><p className="text-xs">Tarihsel tahmin; düzenlenen miktarları içermez.</p></div>}
       </header>
       <label>Sipariş numarası <input name="reference" required maxLength={100} className="rounded border p-1" /></label>
       {preview.length > 0 && signedPreview && <input type="hidden" name="assistantProof" value={params.assistantProof} />}

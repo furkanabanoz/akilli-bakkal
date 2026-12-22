@@ -133,6 +133,12 @@ test("workspace route permissions and catalog scope follow the signed-in role an
             await expect(page.getByText("0,00 TL KDV dahil alış sınırı.", { exact: false })).toBeVisible();
             await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) })
               .getByText("Bu sınırlar içinde aktarılabilir kalem yok.")).toBeVisible();
+            await page.goto("/smart-assistant?liquidity=review&reserve=40#finance");
+            await expect(page.getByText("Nakit konumu · TL", { exact: true })).toBeVisible();
+            await expect(page.getByText("Başlangıç: 150,00 TL", { exact: true })).toBeVisible();
+            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+              await page.locator("#finance").screenshot({ path: testInfo.outputPath("assistant-finance.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }" });
+            }
             await db.query('DELETE FROM "CashSession" WHERE id=$1 AND "storeId"=$1', [store]);
             await page.goto("/smart-assistant?lead=30&safety=5&budget=200#inventory");
             const balanced = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) });
@@ -171,9 +177,7 @@ test("workspace route permissions and catalog scope follow the signed-in role an
             await expect(page.getByRole("heading", { name: "15 günlük görünüm" })).toBeVisible();
             await expect(page.locator("#finance").getByText("Belgeli ödeme: 100,00 TL")).toHaveCount(3);
             if (process.env.CAPTURE_ASSISTANT_UI === "1") {
-              for (const [section, file] of [["finance", "finance"], ["stock-intelligence", "stock"]] as const) {
-                await page.locator(`#${section}`).screenshot({ path: testInfo.outputPath(`assistant-${file}.png`), style: "nextjs-portal { display: none; }" });
-              }
+              await page.locator("#stock-intelligence").screenshot({ path: testInfo.outputPath("assistant-stock.png"), style: "nextjs-portal { display: none; }" });
             }
             await page.goto("/smart-assistant");
           }
@@ -182,6 +186,10 @@ test("workspace route permissions and catalog scope follow the signed-in role an
             await page.screenshot({ path: testInfo.outputPath("assistant-desktop.png"), style: "nextjs-portal { display: none; }" });
           }
           const viewport = page.viewportSize()!;
+          if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await page.screenshot({ path: testInfo.outputPath("assistant-editorial.png"), style: "nextjs-portal { display: none; }" });
+          }
           await page.setViewportSize({ width: 390, height: 844 });
           await expect(page.getByRole("navigation", { name: "Asistan bölümleri" })).toBeVisible();
           if (role === "OWNER") {
@@ -203,6 +211,9 @@ test("workspace route permissions and catalog scope follow the signed-in role an
           await expect(page.locator("html")).toHaveClass(/\bdark\b/);
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
             await page.screenshot({ path: testInfo.outputPath("assistant-mobile-dark.png"), style: "nextjs-portal { display: none; }" });
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await page.screenshot({ path: testInfo.outputPath("assistant-desktop-dark.png"), style: "nextjs-portal { display: none; }" });
+            await page.setViewportSize({ width: 390, height: 844 });
           }
           await themeToggle.click();
           await page.getByRole("link", { name: "Fırsatlar ve Kampanyalar", exact: true }).click();

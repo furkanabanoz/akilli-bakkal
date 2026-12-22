@@ -1,0 +1,116 @@
+.workspace {
+  --signature-ink: #17241f;
+  --signature-muted: #52635b;
+  --signature-line: #dce5dd;
+  --signature-paper: #f7f7f3;
+  --signature-surface: #fffefa;
+  --signature-forest: #142e26;
+  --signature-emerald: #16785d;
+  --signature-hero-text: #f6f7ed;
+  --signature-hero-muted: #c6dbcd;
+  --signature-hero-line: #557269;
+  --signature-serif: Georgia, "Times New Roman", serif;
+  background: var(--signature-paper);
+  color: var(--signature-ink);
+}
+
+:global(.dark) .workspace {
+  --signature-ink: #e3ede6;
+  --signature-muted: #aec1b6;
+  --signature-line: #32473e;
+  --signature-paper: #101b17;
+  --signature-surface: #192821;
+  --signature-forest: #16392f;
+  --signature-emerald: #82dbb6;
+  --signature-hero-text: #f4fbf6;
+  --signature-hero-muted: #c5dfd1;
+  --signature-hero-line: #568475;
+}
+
+.masthead {
+  border-bottom: 1px solid var(--signature-line);
+}
+
+.brand {
+  border-radius: 0.4rem 0.95rem 0.4rem 0.4rem;
+  background: var(--signature-forest);
+  color: var(--signature-hero-text);
+}
+
+.navigation {
+  border-bottom: 1px solid var(--signature-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--signature-line) transparent;
+}
+
+.navigation a {
+  color: var(--signature-muted);
+}
+
+.navigation a:hover {
+  background: var(--signature-surface);
+  color: var(--signature-ink);
+}
+
+.editorial {
+  font-family: var(--signature-serif);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+.hero {
+  background: var(--signature-forest);
+  color: var(--signature-hero-text);
+  border-radius: 0.6rem 1.65rem 0.6rem 0.6rem;
+}
+
+.heroMuted {
+  color: var(--signature-hero-muted);
+}
+
+.heroLedger {
+  border-color: var(--signature-hero-line);
+}
+
+.heroButton {
+  background: var(--signature-hero-text);
+  color: var(--signature-forest);
+}
+
+.heroButton:hover {
+  background: var(--signature-hero-muted);
+}
+
+.rail {
+  border-top: 2px solid var(--signature-emerald);
+  border-bottom: 1px solid var(--signature-line);
+  background: var(--signature-surface);
+}
+
+.railSection,
+.railRow {
+  border-top: 1px solid var(--signature-line);
+}
+
+.eyebrow {
+  color: var(--signature-muted);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.workspace :is(a, button, summary, select):focus-visible {
+  outline: 2px solid var(--signature-emerald);
+  outline-offset: 3px;
+}
+
+.hero a:focus-visible {
+  outline-color: var(--signature-hero-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace :is(a, button, summary) {
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  }
+}
