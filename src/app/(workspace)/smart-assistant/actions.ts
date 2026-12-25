@@ -158,9 +158,18 @@ export async function askAssistant(question: string, context?: unknown, scenario
       safetyStock: supply.safetyStock,
     }, budget?.toFixed(2) ?? null, now, parsed.count, parsed.adjustment);
     if (!plan) return "İncelenen kritik ürünlerde doğrulanabilir pozitif sipariş önerisi yok. Stok ve Sipariş Planı bölümünden satış geçmişini ve açık siparişleri inceleyin.";
-    const names = new Map(rows.map(({ product }) => [product.id, product.name]));
+    const names = new Map(rows.map(({ product }) => [
+      product.id,
+      product.name,
+    ]));
+    const lowConfidence = new Set(rows.filter(
+      row => row.demandSource.source === "RECORDED_SALES"
+    ).map(row => row.product.id));
     const balanced = budget === null && gross === null ? null : coordinatePurchasePlans(rows, plan, budget, gross, supply.leadTimeDays)[1];
     const lines = plan.lines.filter(line => balanced ? balanced.ids.includes(line.productId) : line.fits);
+    const lowConfidenceCount = lines.filter(
+      line => lowConfidence.has(line.productId)
+    ).length;
     const priceOf = (line: (typeof lines)[number]) => balanced ? line.budgetCost : line.estimated;
     const groups = new Map<string, { name: string; total: Decimal; lines: { productId: string; quantity: string }[] }>();
     for (const line of lines) {
@@ -182,7 +191,7 @@ export async function askAssistant(question: string, context?: unknown, scenario
     }
     planQuery.set("budget", budget?.toFixed(2) ?? "");
     return {
-      summary: `${summary} ${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "KDV hariç bütçe girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}${gross === null ? "Nakit sınırı uygulanmadı." : `Rezerv ve bilinen ödemeler sonrası KDV dahil sınır: ${tl(gross)}.`} ${liquidity?.incomplete ? "Bazı ödeme vadeleri doğrulanamadı. " : ""}Sipariş oluşturulmadı.`,
+      summary: `${summary} ${lowConfidenceCount ? `${lowConfidenceCount} kalem düşük güvenli kayıtlı satış ortalamasına dayanıyor. ` : ""}${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "KDV hariç bütçe girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}${gross === null ? "Nakit sınırı uygulanmadı." : `Rezerv ve bilinen ödemeler sonrası KDV dahil sınır: ${tl(gross)}.`} ${liquidity?.incomplete ? "Bazı ödeme vadeleri doğrulanamadı. " : ""}Sipariş oluşturulmadı.`,
       purchases: lines.map(line => ({
         id: line.productId, name: names.get(line.productId) ?? "Ürün",
         quantity: line.quantity, total: tl(priceOf(line)), supplier: line.price?.supplierName,

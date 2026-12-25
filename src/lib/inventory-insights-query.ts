@@ -4,7 +4,7 @@ import { inventoryInsight } from "@/lib/inventory-insights";
 
 type SalesWindow = { productId: string; sold7: string; sold30: string; sold60: string; sold90: string; invalid: boolean };
 
-export async function getInventoryInsights(db: PrismaClient, storeId: string, input: {
+export async function getInventoryInsights(db: PrismaClient | Prisma.TransactionClient, storeId: string, input: {
   q?: string; categoryId?: string; productIds?: readonly string[]; page: number; pageSize?: number; leadTimeDays?: number; safetyStock?: string;
 }, now = new Date()) {
   const pageSize = input.pageSize ?? 50;

@@ -3,29 +3,42 @@ import "server-only";
 import Decimal from "decimal.js";
 import { getInventoryInsights } from "@/lib/inventory-insights-query";
 import { prisma } from "@/lib/prisma";
-import { getProductDemand } from "./demand-query";
+import { getProductsDemand } from "./demand-query";
+import { resolveProductDecision } from "./product-decision";
 
 export async function reviewCatalog(storeId: string, page: number, q: string, supply: {
   leadTimeDays?: number; safetyStock?: string;
 }, now: Date) {
-  const batch = await getInventoryInsights(prisma, storeId, { page, pageSize: 6, q, ...supply }, now);
-  const rows = await Promise.all(batch.rows.map(async row => {
-    const demand = await getProductDemand(storeId, row.product.id, now);
-    const daily = demand?.forecast ? new Decimal(demand.forecast.daily) : null;
+  const { batch, demands } = await prisma.$transaction(async tx => {
+    const batch = await getInventoryInsights(
+      tx, storeId, { page, pageSize: 6, q, ...supply }, now,
+    );
+    const demands = await getProductsDemand(
+      storeId, batch.rows.map(row => row.product.id), now, tx,
+    );
+    return { batch, demands };
+  }, { isolationLevel: "RepeatableRead" });
+
+  const rows = batch.rows.map(row => {
+    const demand = demands.get(row.product.id) ?? null;
     const stock = row.product.inventory?.quantity;
     const available = stock ? new Decimal(stock.toString()) : null;
-    const cover = available && daily?.gt(0) ? available.div(daily) : null;
-    const position = available?.plus(row.pendingInHorizon);
-    const target = daily?.gt(0) && supply.leadTimeDays !== undefined && supply.safetyStock !== undefined
-      ? daily.mul(supply.leadTimeDays).plus(supply.safetyStock) : null;
-    const required = position && target ? Decimal.max(0, target.minus(position)) : null;
-    const proposed = required?.toDecimalPlaces(row.product.unit === "PIECE" ? 0 : 3, Decimal.ROUND_CEIL);
-    const critical = cover !== null && supply.leadTimeDays !== undefined && cover.lte(supply.leadTimeDays);
+    const resolved = resolveProductDecision(row, demand, supply);
+    const shared = resolved.decision;
+    const consistentStock = resolved.consistent &&
+      demand?.integrity !== "INVALID";
+
+    const cover = shared?.coverDays != null
+      ? new Decimal(shared.coverDays) : null;
+    const position = shared ? new Decimal(shared.stockPosition) : null;
+    const target = shared?.targetStock != null
+      ? new Decimal(shared.targetStock) : null;
+    const critical = shared?.critical ?? false;
     let decision = "Tahmin için yeterli doğrulanmış veri yok";
-    if (available?.gt(0) && demand && demand.covered >= 60 && !row.sales.invalid && new Decimal(row.sales.sold90).eq(0)) {
+    if (!resolved.purchaseQuantity && consistentStock && available?.gt(0) && demand && demand.covered >= 60 && !row.sales.invalid && new Decimal(row.sales.sold90).eq(0)) {
       decision = "Almayın · 60+ stoklu gün, 90 günlük kayıtta net satış yok; ölü stok adayı";
     } else if (position && target && position.lt(target)) {
-      decision = cover && supply.leadTimeDays !== undefined && cover.lte(supply.leadTimeDays)
+      decision = critical
         ? "Bugün inceleyin · teslimattan önce stok tükenebilir" : "Yakında sipariş ihtiyacını inceleyin";
     } else if (position && target && row.pendingInHorizon !== "0" && available?.lt(target) && position.gte(target)) {
       decision = "Bekleyin · zamanında beklenen açık sipariş hedefi karşılıyor";
@@ -36,8 +49,17 @@ export async function reviewCatalog(storeId: string, page: number, q: string, su
     } else if (cover) {
       decision = "Sipariş kararı için tedarik süresi ve güvenlik stoğu girin";
     }
-    return { ...row, demand, cover, decision, critical,
-      purchaseQuantity: proposed?.gt(0) && proposed.lt("100000000") ? proposed.toString() : null };
-  }));
+    if (resolved.source.source === "RECORDED_SALES") {
+      decision += " · Düşük güven: kayıtlı satış ortalaması";
+    } else if (resolved.source.source === "STOCK_ADJUSTED") {
+      decision += " · Stok geçmişine dayalı tahmin";
+    }
+
+    return {
+      ...row, demand, cover, decision, critical,
+      demandSource: resolved.source,
+      purchaseQuantity: resolved.purchaseQuantity,
+    };
+  });
   return { ...batch, rows };
 }

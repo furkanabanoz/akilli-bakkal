@@ -6,6 +6,8 @@ import type { getDashboardStock } from "@/lib/dashboard-stock";
 import { prisma } from "@/lib/prisma";
 import { getInventoryInsights } from "@/lib/inventory-insights-query";
 import { choosePurchaseOptions } from "./decision";
+import { getProductsDemand } from "./demand-query";
+import { resolveProductDecision } from "./product-decision";
 import type Decimal from "decimal.js";
 
 export async function estimatePurchasePlan(
@@ -99,23 +101,45 @@ export async function planCriticalPurchases(
   adjustment = 0,
 ) {
   if (!lowStock.length) return { rows: [], plan: null };
-  const { rows } = await getInventoryInsights(prisma, storeId, {
-    page: 1, productIds: lowStock.map(({ product }) => product.id), ...policy,
-  }, now);
-  const byProduct = new Map(rows.map(row => [row.product.id, row]));
+  const { rows, demands } = await prisma.$transaction(async tx => {
+    const { rows } = await getInventoryInsights(tx, storeId, {
+      page: 1, productIds: lowStock.map(({ product }) => product.id), ...policy,
+    }, now);
+    const demands = await getProductsDemand(
+      storeId, rows.map(row => row.product.id), now, tx,
+    );
+    return { rows, demands };
+  }, { isolationLevel: "RepeatableRead" });
+
+  const resolvedRows = rows.map(row => {
+    const resolved = resolveProductDecision(
+      row, demands.get(row.product.id) ?? null, policy,
+    );
+
+    return {
+      ...row,
+      demandSource: resolved.source,
+      stockDecision: resolved.decision,
+      purchaseQuantity: resolved.purchaseQuantity,
+    };
+  });
+
+  const byProduct = new Map(
+    resolvedRows.map(row => [row.product.id, row])
+  );
   const ranked = lowStock.flatMap(({ product }) => {
     const row = byProduct.get(product.id);
     return row ? [row] : [];
   }).sort((a, b) => {
     const empty = Number(b.product.inventory?.quantity.lte(0) ?? false) - Number(a.product.inventory?.quantity.lte(0) ?? false);
     if (empty) return empty;
-    const aDays = a.insight?.coverDays;
-    const bDays = b.insight?.coverDays;
+    const aDays = a.stockDecision?.coverDays;
+    const bDays = b.stockDecision?.coverDays;
     if (aDays == null || bDays == null) return Number(aDays == null) - Number(bDays == null) || a.product.id.localeCompare(b.product.id);
     return new Prisma.Decimal(aDays).cmp(bDays) || a.product.id.localeCompare(b.product.id);
   }).slice(0, maxRows);
-  const candidates = ranked.flatMap(({ product, insight }) => {
-    const quantity = insight?.recommendedQuantity;
+  const candidates = ranked.flatMap(({ product, purchaseQuantity }) => {
+    const quantity = purchaseQuantity;
     if (!quantity || quantity === "0") return [];
     const adjusted = new Prisma.Decimal(quantity).mul(new Prisma.Decimal(adjustment).div(100).plus(1))
       .toDecimalPlaces(product.unit === "PIECE" ? 0 : 3, adjustment < 0 ? Prisma.Decimal.ROUND_FLOOR : Prisma.Decimal.ROUND_CEIL);
@@ -133,10 +157,10 @@ export function coordinatePurchasePlans(
   leadTimeDays: number | undefined,
   catalogRisk?: ReadonlySet<string>,
 ) {
-  const risk = new Map(rows.map(({ product, insight }) => [
+  const risk = new Map(rows.map(({ product, stockDecision }) => [
     product.id,
     Boolean(product.inventory?.quantity.lte(0) ||
-      (insight?.coverDays != null && leadTimeDays !== undefined && Number(insight.coverDays) <= leadTimeDays)),
+      (leadTimeDays !== undefined && stockDecision?.critical)),
   ]));
   if (plan.invalidBudget) return choosePurchaseOptions([], netLimit, grossLimit);
 

@@ -681,7 +681,7 @@ export default async function SmartAssistantPage({ searchParams }: {
           <div><dt className="text-muted-foreground">KDV dahil sınır</dt><dd className="font-semibold">{grossLimit === null ? (cashScenario || automaticGuard ? "Hesaplanamadı" : "Uygulanmadı") : money(grossLimit)}</dd></div>
         </dl>
       </header>
-      <p className="text-sm text-muted-foreground">En düşük stoklu en fazla 8 kritik ürün. Hız kayıtlı satışlardan hesaplanır; stoksuz günler ayrıştırılmadığı için gerçek talep daha yüksek olabilir.</p>
+      <p className="text-sm text-muted-foreground">En düşük stoklu en fazla 8 kritik ürün. Talep stok geçmişinden tahmin edilir. Yetersiz geçmişte kayıtlı satış ortalaması düşük güvenle kullanılabilir; tutarsız verilerde sipariş önerilmez.</p>
       <form action="#inventory" className="flex flex-wrap items-end gap-3 text-sm">
         <input type="hidden" name="period" value={selected} />
         {catalogPage !== null && <><input type="hidden" name="catalog" value={catalogPage} /><input type="hidden" name="catalogFilter" value={catalogTerm} /></>}
@@ -713,8 +713,8 @@ export default async function SmartAssistantPage({ searchParams }: {
         </div>)}
       </dl>}
       {!rows.length && <p className="text-sm text-muted-foreground">Listelenecek kritik ürün yok.</p>}
-      {rows.map(({ product, insight, pendingQuantity, pendingInHorizon, historyDays, sales: productSales }) => {
-        const quantity = insight?.recommendedQuantity;
+      {rows.map(({ product, insight, pendingQuantity, pendingInHorizon, historyDays, sales: productSales, stockDecision, demandSource, purchaseQuantity }) => {
+        const quantity = purchaseQuantity;
         const cost = plan?.lines.find(line => line.productId === product.id);
         const draftLink = !budgetInput && !cashScenario && !automaticGuard && !invalidPayment && cost?.fits && quantity && quantity !== "0"
           ? `/purchases/orders?${new URLSearchParams({ product: product.id, quantity })}`
@@ -723,10 +723,17 @@ export default async function SmartAssistantPage({ searchParams }: {
           <div><Link className="font-semibold underline underline-offset-4" href={`/products/${product.id}`}>{product.name}</Link>
             <p className="mt-1 text-xs tabular-nums text-muted-foreground">Stok: {product.inventory?.quantity.toString() ?? "Kayıt yok"} · Açık: {pendingQuantity}</p></div>
           <div className="space-y-1">
-          <p>Günlük kayıtlı hız: {insight?.daily30 ?? "Hesaplanamadı"}</p>
+          <p>Günlük talep: {demandSource.daily ?? "Hesaplanamadı"}</p>
+          <p className="text-xs text-muted-foreground">
+            {demandSource.source === "STOCK_ADJUSTED"
+              ? "Stok geçmişine dayalı model tahmini"
+              : demandSource.source === "RECORDED_SALES"
+                ? "Düşük güven: kayıtlı satış ortalaması; gerçek talep daha yüksek olabilir."
+                : "Güvenilir talep hesabı oluşturulamadı."}
+          </p>
           {insight && historyDays >= 7 && <p>Son 7 gün kayıtlı net satış: {productSales.sold7} temel birim{insight.dormantDays ? ` · ${insight.dormantDays} gündür net satış yok` : ""}.</p>}
-          {insight?.coverDays != null && <p>Yaklaşık {insight.coverDays} gün yeterli (30 günlük kayıtlı hızla).</p>}
-          {insight?.targetStock != null && <p>Hedef: {insight.targetStock} · Stok pozisyonu: {insight.stockPosition} ({pendingInHorizon} zamanında beklenen temel birim dahil). Hedef; kayıtlı hız × tedarik süresi + güvenlik stoğu ile ürün minimumunun büyüğüdür.</p>}
+          {stockDecision?.coverDays != null && <p>Seçilen talep hesabıyla yaklaşık {stockDecision.coverDays} gün yeterli.</p>}
+          {stockDecision?.targetStock != null && <p>Hedef: {stockDecision.targetStock} · Stok pozisyonu: {stockDecision.stockPosition} ({pendingInHorizon} zamanında beklenen temel birim dahil). Hedef; seçilen günlük talep × tedarik süresi + güvenlik stoğu ile ürün minimumunun büyüğüdür.</p>}
           {quantity != null && <p>Bütçe öncesi ihtiyaç: {quantity} temel birim {draftLink && <Link className="underline" href={draftLink}>Manuel taslağı incele</Link>}</p>}
           {cost && <p>{cost.price && cost.estimated !== null
             ? <><Link className="underline" href={`/suppliers/${cost.price.supplierId}`}>{cost.price.supplierName}</Link> · {money(cost.estimated)} tahmini · <time dateTime={cost.price.recordedAt.toISOString()}>{cost.price.recordedAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</time> kayıtlı alış{cost.price.costChanged && " · önceki karşılaştırılabilir kayda göre birim maliyet yükseldi"}</>

@@ -10,8 +10,49 @@ type Movement = {
 };
 
 export function stockedDays(start: number, end: number, opening: string, movements: readonly Movement[]) {
+  if (
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    end <= start ||
+    (end - start) % dayMs !== 0 ||
+    (end - start) / dayMs > 366
+  ) return null;
+
+  let balance: Decimal;
+  try {
+    balance = new Decimal(opening);
+    if (!balance.isFinite() || balance.lt(0)) return null;
+
+    let previous = start;
+    for (const movement of movements) {
+      if (
+        !Number.isSafeInteger(movement.at) ||
+        movement.at < previous ||
+        movement.at >= end ||
+        movement.before === null ||
+        movement.after === null
+      ) return null;
+
+      const before = new Decimal(movement.before);
+      const after = new Decimal(movement.after);
+      const delta = new Decimal(movement.delta);
+
+      if (
+        !before.isFinite() ||
+        !after.isFinite() ||
+        !delta.isFinite() ||
+        before.lt(0) ||
+        after.lt(0) ||
+        !before.plus(delta).eq(after)
+      ) return null;
+
+      previous = movement.at;
+    }
+  } catch {
+    return null;
+  }
+
   const days = new Set<number>();
-  let balance = new Decimal(opening);
   let index = 0;
   for (let day = start; day < end; day += dayMs) {
     let available = balance.gt(0);
@@ -29,7 +70,12 @@ export function stockedDays(start: number, end: number, opening: string, movemen
 
 export function estimateDemand(values: readonly string[], piece: boolean) {
   if (values.length < 21) return null;
-  const series = values.map(value => new Decimal(value));
+  let series: Decimal[];
+  try {
+    series = values.map(value => new Decimal(value));
+  } catch {
+    return null;
+  }
   if (series.some(value => !value.isFinite() || value.lt(0)) || !series.some(value => value.gt(0))) return null;
   const models = [
     { name: "7 gözlem ortalaması", estimate: (until: number) => Decimal.sum(...series.slice(until - 7, until)).div(7) },

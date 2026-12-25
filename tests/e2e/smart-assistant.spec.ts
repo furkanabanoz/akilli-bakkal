@@ -388,11 +388,16 @@ test("assistant signed purchase and conversation", async ({ page }) => {
 
     const months = await db.query(`
       SELECT to_char(now() AT TIME ZONE 'Europe/Istanbul','YYYY-MM') AS current,
-             to_char((now() AT TIME ZONE 'Europe/Istanbul') + interval '1 month','YYYY-MM') AS next
+             to_char((now() AT TIME ZONE 'Europe/Istanbul') + interval '1 month','YYYY-MM') AS next,
+             to_char((now() AT TIME ZONE 'Europe/Istanbul') + interval '30 days','YYYY-MM') AS horizon
     `);
 
     const currentMonth = months.rows[0].current;
     const nextMonth = months.rows[0].next;
+    const crossesMonth = months.rows[0].horizon !== currentMonth;
+    const expectedLimit = crossesMonth
+      ? /5[.,]?500[.,]00 TL/
+      : /7[.,]?000[.,]00 TL/;
 
     for (const [month, amount] of [
       [currentMonth, 1000],
@@ -412,20 +417,20 @@ test("assistant signed purchase and conversation", async ({ page }) => {
 
     await page.goto("/smart-assistant?budget=10000&reserve=2000");
 
-    await expect(grossLimit).toHaveText(/^5[.,]?500[.,]00 TL$/);
+    await expect(grossLimit).toHaveText(expectedLimit);
 
     await ask(
       "10.000 TL bütçeyle hangi ürünleri almalıyım?",
       "Rezerv ve bilinen ödemeler sonrası KDV dahil sınır:"
     );
 
-    await expect(log).toContainText(/KDV dahil sınır: 5[.,]?500[.,]00 TL/);
+    await expect(log).toContainText(expectedLimit);
     await expect(log).toContainText("AssistantPurchaseProduct");
 
     // Missing future expense coverage must block automatic planning.
     await db.query(
       `DELETE FROM "ExpenseBudget"
-       WHERE "storeId"=$1 AND month=$2`, [id,nextMonth]
+       WHERE "storeId"=$1 AND month=$2`, [id,crossesMonth ? nextMonth : currentMonth]
     );
 
     await page.goto("/smart-assistant?budget=10000&reserve=2000");
