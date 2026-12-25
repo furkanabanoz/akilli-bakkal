@@ -131,6 +131,16 @@ test("assistant budget safety and responsive financial presentation", async ({ p
       }
     }
 
+    for (const [question, answer] of [
+      ["Vadesi geçmiş alacaklarım ne kadar?", "belgeli gecikmiş alacak 0,00 TL"],
+      ["Vadesi geçmiş tedarikçi borçlarım ne kadar?", "gecikmiş borç 0,00 TL"],
+      ['"MissingProduct" tedarikçi fiyatları', "Ürün kesin olarak belirlenemedi"],
+    ]) {
+      await page.getByLabel("Sorunuz").fill(question);
+      await page.getByRole("button", { name: "Sor", exact: true }).click();
+      await expect(page.getByRole("log", { name: "Sohbet mesajları" })).toContainText(answer);
+      await expect(page.getByLabel("Sorunuz")).toHaveValue("");
+    }
     const orders = await db.query(
       `SELECT count(*)::int AS count FROM "ProcurementOrder" WHERE "storeId"=$1`,
       [id]
@@ -242,6 +252,11 @@ test("assistant signed purchase and conversation", async ({ page }) => {
 
     await expect(log).toContainText("AssistantPurchaseProduct");
     await expect(log).toContainText("Sipariş oluşturulmadı.");
+
+    // Verify new read-only questions against the seeded product and purchases.
+    await ask("AssistantPurchaseProduct alış fiyatları?", "AssistantTestSupplier: 10 TL");
+    await ask("AssistantPurchaseProduct stoğu kaç gün yeter?", "mevcut stok yaklaşık");
+    await ask("AssistantPurchaseProduct ürün son 30 gün analizi", "KDV hariç net satış");
 
     // A valid product exists: verify that financial protection blocks it.
     await page.goto("/smart-assistant?budget=10000&reserve=-500&commitments=100");

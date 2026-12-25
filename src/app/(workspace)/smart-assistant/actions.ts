@@ -11,7 +11,12 @@ import { prisma } from "@/lib/prisma";
 import { getAssistantSettings, parseSupplyPolicy, recommendationKey, visibleRecommendations } from "@/lib/smart-assistant/preferences";
 import { getSalesByPayment } from "@/lib/smart-assistant/sales";
 import { coordinatePurchasePlans, planCriticalPurchases } from "@/lib/smart-assistant/purchasing";
-import { getProductMarginReview } from "@/lib/smart-assistant/profitability";
+import { reviewOverdueCustomers } from "@/lib/smart-assistant/finance";
+import { reviewSupplierObligations } from "@/lib/smart-assistant/supplier-due";
+import { reviewCatalog } from "@/lib/smart-assistant/catalog";
+import { getSupplierPrices } from "@/lib/supplier-prices";
+import { parseDetailedQuestion } from "@/lib/smart-assistant/detailed-question";
+import { getProductProfitability, summarizeCategoryProfitability, getProductMarginReview } from "@/lib/smart-assistant/profitability";
 import { redirect } from "next/navigation";
 import { readMoney } from "@/lib/smart-assistant/decision";
 import Decimal from "decimal.js";
@@ -74,8 +79,12 @@ export async function updateRecommendationState(form: FormData) {
 export async function askAssistant(question: string, context?: unknown, scenario?: unknown) {
   const { storeId, id } = await requireRole(["OWNER", "MANAGER"]);
   const parsed = typeof question === "string" ? resolveAssistantQuestion(question, context) : null;
-  if (!parsed) return "Bu soruyu güvenilir biçimde yanıtlayamıyorum. Hazır sorulardan birini deneyin. Kâr ve ciro ayrı hesaplanır.";
-  if ("period" in parsed && parsed.period?.includes("..")) {
+  const detailed = typeof question === "string" ? parseDetailedQuestion(question) : null;
+  const debtQuestion = typeof question === "string" && question.length <= 240 ? question.trim().toLocaleLowerCase("tr-TR").replace(/[?!.]$/, "") : "";
+  const overdueCustomer = /^(vadesi geçmiş alacaklarım|gecikmiş müşteri borçları|vadesi geçmiş alacaklarım ne kadar)$/.test(debtQuestion);
+  const overdueSupplier = /^(vadesi geçmiş tedarikçi borçlarım|vadesi geçmiş tedarikçi borçlarım ne kadar)$/.test(debtQuestion);
+  if (!parsed && !detailed && !overdueCustomer && !overdueSupplier) return "Bu soruyu güvenilir biçimde yanıtlayamıyorum. Hazır sorulardan birini deneyin. Kâr ve ciro ayrı hesaplanır.";
+  if (parsed && "period" in parsed && parsed.period?.includes("..")) {
     const range = assistantPeriod(parsed.period, new Date());
     if (+range.from >= +range.to) return "Bu aralık için henüz gerçekleşmiş gün yok.";
   }
@@ -86,6 +95,54 @@ export async function askAssistant(question: string, context?: unknown, scenario
   if (!limit.allowed) return `Çok sık soru gönderdiniz. ${limit.retryAfterSeconds} saniye sonra yeniden deneyin.`;
   const tl = (amount: { toFixed: (digits: number) => string } | null) =>
     amount === null ? "Bilinmiyor" : amount.toFixed(2).replace(".", ",") + " TL";
+  if (overdueCustomer) {
+    const review = await reviewOverdueCustomers(storeId, new Date());
+    const total = review.results.reduce((sum, row) => sum.plus(row.overdue.toString()), new Decimal(0));
+    return `İncelenen ${review.reviewed} müşteri hesabında belgeli gecikmiş alacak ${tl(total)}. ${review.results.map(row => `${row.name}: ${tl(row.overdue)}`).join("; ")}. ${review.excluded} hesap inceleme dışında; ${review.limited ? "hesap sınırı aşıldı. " : ""}Bu tutar tüm alacakların toplamı değildir; vadesiz kayıtlar dahil değil.`;
+  }
+  if (overdueSupplier) {
+    const review = await reviewSupplierObligations(storeId, new Date(), false);
+    const valid = review.accounts.filter(row => row.consistent);
+    const total = valid.reduce((sum, row) => sum.plus(row.overdue.toString()), new Decimal(0));
+    return `Doğrulanabilen ${valid.length} tedarikçi hesabında gecikmiş borç ${tl(total)}. ${valid.filter(row => row.overdue.gt(0)).map(row => `${row.name}: ${tl(row.overdue)}`).join("; ")}. ${review.accounts.length - valid.length} hesap doğrulanamadı. ${review.limited ? "Hesap sınırı aşıldı. " : ""}Vadesiz borçlar dahil değil; tüm borçların toplamı değildir.`;
+  }
+  if (detailed) {
+    const now = new Date();
+    if (detailed.kind === "clarify") return 'Ürün veya kategori adını çift tırnak içinde belirtin. Örnek: "Süt" stok tahmini.';
+    if (detailed.kind === "stock" || detailed.kind === "supplier") {
+      const identities = await prisma.product.findMany({ where: { storeId, active: true, name: { equals: detailed.name, mode: "insensitive" } }, select: { id: true }, take: 2 });
+      if (identities.length !== 1) return "Ürün kesin olarak belirlenemedi. Tam ürün adını kullanın veya ürün kataloğunu inceleyin.";
+      const catalog = await reviewCatalog(storeId, 1, detailed.name, {}, now);
+      const matches = catalog.rows.filter(row => row.product.name.toLocaleLowerCase("tr-TR") === detailed.name.toLocaleLowerCase("tr-TR"));
+      if (matches.length !== 1 || matches[0].product.id !== identities[0].id) return "Ürün kesin olarak belirlenemedi. Tam ürün adını kullanın veya ürün kataloğunu inceleyin.";
+      const row = matches[0];
+      if (detailed.kind === "stock") return row.cover === null
+        ? `${row.product.name}: güvenilir tükenme tahmini için yeterli veri yok.`
+        : `${row.product.name}: mevcut stok yaklaşık ${row.cover.toFixed(1)} gün yeter. ${row.demandSource.source === "RECORDED_SALES" ? "Düşük güven: kayıtlı satış ortalaması." : "Stok geçmişine dayalı tahmin."} Yeni teslimatlar ve talep değişimleri sonucu değiştirebilir.`;
+      const prices = await getSupplierPrices(storeId, [row.product.id], new Date(+now - 90 * 86400000), now);
+      const valid = prices.filter(price => {
+        try { const cost = new Decimal(price.netUnitCost); return cost.isFinite() && cost.gt(0); } catch { return false; }
+      });
+      return valid.length ? `${row.product.name}: son 90 günün kayıtlı KDV hariç birim alış fiyatları: ${valid.map(price => `${price.supplierName}: ${new Decimal(price.netUnitCost).toFixed().replace(".", ",")} TL`).join("; ")}. Güncel teklif değildir.` : "Karşılaştırılabilir kayıtlı alış fiyatı yok.";
+    }
+    if (!("period" in detailed)) {
+      return "Bu soru için geçerli bir analiz dönemi belirlenemedi.";
+    }
+    const range = assistantPeriod(detailed.period, now);
+    if (+range.from >= +range.to) return "Geçerli gerçekleşmiş dönem yok.";
+    const identityFilter = { storeId, name: { equals: detailed.name, mode: "insensitive" as const } };
+    const identities = detailed.kind === "category"
+      ? await prisma.category.findMany({ where: identityFilter, select: { id: true }, take: 2 })
+      : await prisma.product.findMany({ where: identityFilter, select: { id: true }, take: 2 });
+    if (identities.length !== 1) return "Ürün veya kategori kesin olarak belirlenemedi. Tam adı kullanın.";
+    const products = await getProductProfitability(storeId, range.from, range.to);
+    const rows = detailed.kind === "category" ? summarizeCategoryProfitability(products) : products;
+    const matches = rows.filter(row => row.id === identities[0].id);
+    if (matches.length !== 1) return "Bu adla tek bir satış kaydı grubu bulunamadı. Adı ve dönemi kontrol edin.";
+    const row = matches[0];
+    return `${range.label} · ${row.name}: KDV hariç net satış ${tl(row.revenue)}, brüt kâr ${tl(row.grossProfit)}. Güncel ürün/kategori sınıflaması; belge bazlı muhasebe yuvarlamaları farklı olabilir.`;
+  }
+  if (!parsed) return "Desteklenen bir soru belirtin.";
   if (parsed.intent === "profit-ranking") {
     const range = assistantPeriod(parsed.period, new Date());
     const products = await getProductMarginReview(storeId, range.from, range.to, "profit");
@@ -213,12 +270,14 @@ export async function askAssistant(question: string, context?: unknown, scenario
     const cash = await getOpenCashEstimate(storeId);
     return cash ? `Açık kasada kayıtlı nakit hareketlerine göre beklenen tutar ${tl(cash)}. Bu bir fiziksel sayım sonucu değildir.` : "Açık kasa oturumu yok.";
   }
-  if (parsed.intent === "card-sales") {
+  if (parsed.intent === "card-sales" || parsed.intent === "cash-sales" || parsed.intent === "credit-sales") {
     const range = assistantPeriod(parsed.period, new Date());
     const methods = await getSalesByPayment(storeId, range.from, range.to);
+    const method = parsed.intent === "cash-sales" ? "CASH" : parsed.intent === "credit-sales" ? "CREDIT" : "CARD";
+    const label = method === "CASH" ? "nakit" : method === "CREDIT" ? "veresiye" : "kartlı";
     const mixed = methods.some(row => row.method === "MIXED");
-    const caveat = mixed ? " Ödeme ayrımı bulunmayan çoklu ödemelerdeki kart payı bilinmiyor." : "";
-    return `${range.label}: kartlı satış tutarı, kayıtlı iadeler düşüldükten sonra ${tl(methods.find(row => row.method === "CARD")?.total ?? (mixed ? null : new Decimal(0)))} (KDV dahil). Bu bir banka hesabı bakiyesi değildir.${caveat}`;
+    const caveat = mixed ? " Ödeme ayrımı bulunmayan çoklu ödemelerdeki ilgili ödeme türünün payı bilinmiyor." : "";
+    return `${range.label}: ${label} satış tutarı, kayıtlı iadeler düşüldükten sonra ${tl(methods.find(row => row.method === method)?.total ?? (mixed ? null : new Decimal(0)))} (KDV dahil). Bu bir banka hesabı bakiyesi değildir.${caveat}`;
   }
   if (parsed.intent === "supplier" || parsed.intent === "customer") {
     const trade = await getTradeExposure(storeId);
@@ -228,6 +287,15 @@ export async function askAssistant(question: string, context?: unknown, scenario
   }
   const data = await getAssistantOverview(storeId, parsed.period);
   switch (parsed.intent) {
+    case "transaction-count":
+      return `${data.range.label}: iptal edilmemiş satış belgesi sayısı ${data.transactions}. İade belgeleri ayrı işlem olarak sayılmadı.`;
+    case "margin":
+      return data.sales.unknownCostCount || !data.sales.netSales.gt(0)
+        ? `${data.range.label}: maliyet eksik veya net satış pozitif değil; marj hesaplanamıyor.`
+        : `${data.range.label}: brüt kâr marjı %${new Decimal(data.sales.grossProfit.toString()).div(data.sales.netSales.toString()).mul(100).toFixed(2)}. KDV hariç, gider öncesi.`;
+    case "operating-result":
+      return data.sales.unknownCostCount ? "Tarihsel maliyet eksik; sonuç hesaplanamıyor."
+        : `${data.range.label}: brüt kâr eksi kayıtlı gider ${tl(new Decimal(data.sales.grossProfit.toString()).minus(data.expenses?.toString() ?? "0"))}. Bu net muhasebe kârı değildir; yalnızca kayıtlı giderler düşüldü.`;
     case "profit":
       return data.sales.unknownCostCount
         ? `${data.range.label}: ${data.sales.unknownCostCount} satırın maliyeti eksik olduğu için brüt kâr hesaplanamıyor.`
@@ -239,6 +307,6 @@ export async function askAssistant(question: string, context?: unknown, scenario
     case "recommendations":
       return (await visibleRecommendations(storeId, id, parsed.period ?? "30", overviewRecommendations(data), data.calculatedAt))
         .map(item => item.reason).join(" ") ||
-        "İncelenen kayıtlarda stok eşiği, teslimat, kasa farkı veya eksik maliyet uyarısı yok.";
+        "İncelenen kayıtlarda gösterilecek güncel öneri yok.";
   }
 }

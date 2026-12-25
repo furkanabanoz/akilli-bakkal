@@ -57,6 +57,11 @@ export const exampleQuestions = [
   "20.000 TL bütçeyle hangi ürünleri almalıyım?",
   "Bu ay en çok kâr getiren ürünler hangileri?",
   "Bugün işletmem için ne öneriyorsun?",
+  "Bu ay nakit satışlarım ne kadar?",
+  "Bu ay veresiye satışlarım ne kadar?",
+  "Bu ay brüt kâr marjım ne kadar?",
+  "Bu ay işlem sayım kaç?",
+  "Bu ay kayıtlı gider sonrası brüt kârım ne kadar?",
 ];
 
 function normalizeQuestion(question: string) {
@@ -124,6 +129,8 @@ export function parseQuestion(question: string) {
     return { intent: "profit-ranking", period: period ?? "30", count: requested ? Math.max(1, Math.min(15, Number(requested[1]))) : 5 } as const;
   }
   if (/gecen aya gore|en (cok|az)|net kar|zarar|siparis|vade/.test(input)) return null;
+  if (period && /^(?:bugun|dun|bu hafta|gecen hafta|bu ay|gecen ay|son (?:7|30|90) gun) (?:nakit|veresiye) satis(?:larim)?(?: ne kadar)?[?!.]?$/.test(input)) return { intent: /nakit/.test(input) ? "cash-sales" as const : "credit-sales" as const, period };
+  if (period && /^(?:bugun|dun|bu hafta|gecen hafta|bu ay|gecen ay|son (?:7|30|90) gun) (?:brut kar marjim|islem sayim|kayitli gider sonrasi brut karim)(?: ne kadar| kac)?[?!.]?$/.test(input)) return { intent: /marjim/.test(input) ? "margin" as const : /islem/.test(input) ? "transaction-count" as const : "operating-result" as const, period };
   if (/kartli satis/.test(input) && period) return { intent: "card-sales", period } as const;
   if (/kart/.test(input)) return null;
   if (!period && /tedarikci.*borc/.test(input)) return { intent: "supplier", period } as const;
@@ -137,7 +144,7 @@ export function parseQuestion(question: string) {
   return null;
 }
 
-type DateIntent = "sales" | "profit" | "expense" | "card-sales";
+type DateIntent = "sales" | "profit" | "expense" | "card-sales" | "cash-sales" | "credit-sales" | "margin" | "transaction-count" | "operating-result";
 type PurchaseContext = { intent: "purchase"; budget: string | null; count: number; adjustment?: number };
 export type AssistantContext = PurchaseContext | { intent: DateIntent };
 
@@ -147,7 +154,7 @@ export function resolveAssistantQuestion(question: string, context: unknown) {
   if (parsed || question.length > 240 || !context || typeof context !== "object") return parsed;
   const previous = context as Partial<PurchaseContext> | { intent?: DateIntent };
   const input = normalizeQuestion(question);
-  if (previous.intent === "sales" || previous.intent === "profit" || previous.intent === "expense" || previous.intent === "card-sales") {
+  if (previous.intent === "sales" || previous.intent === "profit" || previous.intent === "expense" || previous.intent === "card-sales" || previous.intent === "cash-sales" || previous.intent === "credit-sales" || previous.intent === "margin" || previous.intent === "transaction-count" || previous.intent === "operating-result") {
     if (!/^(?:peki\s+)?(?:dun|bugun|bu hafta|gecen hafta|bu ay|gecen ay|son (?:7|30|90) gun|son 3 ay)[?!.]?$/.test(input)) return null;
     const period = relativePeriod(input);
     return period ? { intent: previous.intent, period } : null;

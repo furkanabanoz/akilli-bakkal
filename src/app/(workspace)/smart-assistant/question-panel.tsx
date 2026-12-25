@@ -32,7 +32,7 @@ export default function QuestionPanel({ examples, proactive, scenario }: { examp
         const resolved = resolveAssistantQuestion(submitted, context);
         const intent = resolved?.intent;
         if (intent === "purchase") setContext({ intent, budget: resolved.budget, count: resolved.count, adjustment: resolved.adjustment });
-        else if (intent === "sales" || intent === "profit" || intent === "expense" || intent === "card-sales") setContext({ intent });
+        else if (intent === "sales" || intent === "profit" || intent === "expense" || intent === "card-sales" || intent === "cash-sales" || intent === "credit-sales" || intent === "margin" || intent === "transaction-count" || intent === "operating-result") setContext({ intent });
         else setContext(undefined);
         setMessages(previous => [...previous.slice(-9), { question: submitted, answer }]);
         setQuestion("");
