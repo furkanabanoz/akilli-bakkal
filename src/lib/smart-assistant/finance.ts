@@ -12,12 +12,14 @@ import Decimal from "decimal.js";
 import { calculateLiquidityScenario, summarizeFixedBudgets, assessBudgetCoverage } from "./finance-budget";
 
 export async function reviewOverdueCustomers(storeId: string, now: Date) {
-  const maximumAccounts = 20;
+  const maximumAccounts = 100;
   const maximumEntries = 500;
-  const [customers] = await prisma.$transaction([prisma.customer.findMany({
+  const customers = await prisma.$transaction(async tx => {
+    const readPage = (cursor?: string) => tx.customer.findMany({
     where: { storeId, balance: { gt: 0 } },
-    orderBy: [{ balance: "desc" }, { id: "asc" }],
-    take: maximumAccounts + 1,
+    orderBy: { id: "asc" },
+    take: maximumAccounts,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     select: {
       id: true, name: true, balance: true,
       ledgerEntries: {
@@ -26,12 +28,22 @@ export async function reviewOverdueCustomers(storeId: string, now: Date) {
         select: { amount: true, saleId: true, type: true, dueOn: true },
       },
     },
-  })], { isolationLevel: "RepeatableRead" });
+    });
+    const rows: Awaited<ReturnType<typeof readPage>> = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const page = await readPage(cursor);
+      rows.push(...page);
+      if (page.length < maximumAccounts) break;
+      cursor = page[page.length - 1].id;
+    }
+    return rows;
+  }, { isolationLevel: "RepeatableRead", timeout: 30000 });
   let excluded = 0;
   const schedule: { dueOn: Date; remaining: Decimal }[] = [];
   const today = businessDay(now);
   const aging = { current: new Decimal(0), days30: new Decimal(0), days60: new Decimal(0), days90: new Decimal(0), older: new Decimal(0), unclassified: new Decimal(0) };
-  const results = customers.slice(0, maximumAccounts).flatMap(customer => {
+  const results = customers.flatMap(customer => {
     if (customer.ledgerEntries.length > maximumEntries) {
       excluded += 1;
       aging.unclassified = aging.unclassified.plus(customer.balance.toString());
@@ -54,9 +66,9 @@ export async function reviewOverdueCustomers(storeId: string, now: Date) {
   });
   return {
     results: results.sort((a, b) => b.overdue.cmp(a.overdue)),
-    reviewed: Math.min(maximumAccounts, customers.length) - excluded,
+    reviewed: customers.length - excluded,
     excluded,
-    limited: customers.length > maximumAccounts,
+    limited: false,
     schedule,
     aging,
   };

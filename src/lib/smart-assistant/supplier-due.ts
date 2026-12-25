@@ -18,7 +18,7 @@ export async function reviewSupplierObligations(storeId: string, now: Date, deta
     const accounts = await tx.$queryRaw<DueRow[]>`
       WITH sample AS (
         SELECT id, name, balance FROM "Supplier"
-        WHERE "storeId"=${storeId} AND balance>0 ORDER BY balance DESC, id LIMIT 21
+        WHERE "storeId"=${storeId} AND balance>0 ORDER BY balance DESC, id
       ), linked AS (
         SELECT p.id, p."supplierId", p."dueDate",
                SUM(e.amount) AS amount,
@@ -70,6 +70,6 @@ export async function reviewSupplierObligations(storeId: string, now: Date, deta
       SELECT *, volume * 100 / NULLIF(SUM(volume) OVER (),0) AS share
       FROM totals ORDER BY volume DESC,"supplierId" LIMIT 10
     ` : [];
-    return { accounts: accounts.slice(0, 20), limited: accounts.length > 20, positions, volume };
+    return { accounts, limited: false, positions, volume };
   }, { isolationLevel: "RepeatableRead" });
 }
