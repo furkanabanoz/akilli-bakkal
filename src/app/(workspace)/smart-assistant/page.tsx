@@ -193,7 +193,18 @@ export default async function SmartAssistantPage({ searchParams }: {
   const basis = scenarioRows.find(row => row.id === scenarioProduct);
   const scenario = basis?.grossProfit && typeof price === "string" && typeof cost === "string" && (volume === undefined || typeof volume === "string")
     ? simulateMargin(basis.revenue.toString(), basis.grossProfit.toString(), price, cost, volume) : null;
+  const healthHorizon = liquidity.horizons[2];
   const health = assistantHealth({
+    cashCoverage: !liquidity.incomplete && liquidity.available !== null && healthHorizon.expenses !== null
+      ? { available: liquidity.available.toString(), obligations: healthHorizon.outgoing.plus(healthHorizon.expenses).toString() } : undefined,
+    supplierCoverage: !liquidity.incomplete ? {
+      overdue: liquidity.payables.accounts.reduce((sum, account) => sum.plus(account.overdue.toString()), new Decimal(0)).toString(),
+      dueWithin30: healthHorizon.outgoing.toString(),
+    } : undefined,
+    capitalCoverage: capitalOverview && capitalMatrix && !capitalOverview.some(row => row.bucket === "UNKNOWN" || row.bucket === "ZERO") && !capitalMatrix.some(row => row.xyz === "UNKNOWN") ? {
+      total: capitalMatrix.reduce((sum, row) => sum.plus(row.value.toString()), new Decimal(0)).toString(),
+      excess: capitalMatrix.reduce((sum, row) => sum.plus(row.excess.toString()), new Decimal(0)).toString(),
+    } : undefined,
     activeProducts: data.stock.activeProductCount, criticalProducts: data.stock.lowStockCount,
     netSales: data.sales.netSales.toString(), grossProfit: data.sales.unknownCostCount ? null : data.sales.grossProfit.toString(),
     cash: cash?.toString() ?? null, debtors: trade.assessed, exceededCredit: trade.limits.exceeded,
@@ -327,7 +338,7 @@ export default async function SmartAssistantPage({ searchParams }: {
       </>}
     </section>
     <details className={panel}>
-      <summary className="cursor-pointer font-semibold">İşletme sağlık göstergesi · {health.overall === null ? "Yetersiz veri" : `${health.overall}/100 (kısmi)`} · {health.coverage}/{health.signals.length} ölçüm</summary>
+      <summary className="cursor-pointer font-semibold">İşletme sağlık göstergesi · {health.overall === null ? "Yetersiz veri" : `${health.overall}/100${health.coverage < health.signals.length ? " (kısmi)" : ""}`} · {health.coverage}/{health.signals.length} ölçüm · %{health.coveredWeight} ağırlık kapsamı</summary>
       <p className="text-sm text-muted-foreground">En az iki ölçüm varsa ölçülebilen bileşenler eşit ağırlıklıdır. Bu gösterge işletmenin tamamı için kredi veya ödeme gücü puanı değildir.</p>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {health.signals.map(signal => <div key={signal.title} className="rounded-lg border p-3 text-sm">
