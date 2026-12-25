@@ -393,3 +393,20 @@ describe("PostgreSQL profitability closing regression", () => {
     expect(categories[0].marginPercent).toBeNull();
   });
 });
+
+describe("PostgreSQL scoped profitability optimization", () => {
+  it("preserves product and category results and excludes another store", async () => {
+    const f = await fixture();
+    const other = await fixture();
+    const category = await prisma.category.create({ data: { storeId: f.store.id, name: "Scoped category" } });
+    await prisma.product.update({ where: { id: f.product.id }, data: { categoryId: category.id } });
+    await sale(f);
+    await sale(other);
+    const all = await getProductProfitability(f.store.id, from, to);
+    expect(all).toHaveLength(1);
+    expect(await getProductProfitability(f.store.id, from, to, "all", { productId: f.product.id })).toEqual(all);
+    expect(await getProductProfitability(f.store.id, from, to, "all", { categoryId: category.id })).toEqual(all);
+    expect(await getProductProfitability(f.store.id, from, to, "all", { productId: other.product.id })).toEqual([]);
+    expect(await getProductProfitability(other.store.id, from, to, "all", { categoryId: category.id })).toEqual([]);
+  });
+});

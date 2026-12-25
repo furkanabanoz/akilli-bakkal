@@ -19,10 +19,16 @@ export async function getProductProfitability(
   from: Date,
   to: Date,
   ranking: "review" | "profit" | "all" = "all",
+  scope?: { productId: string } | { categoryId: string },
 ) {
   if (!Number.isFinite(+from) || !Number.isFinite(+to) || +from >= +to) {
     throw new Error("INVALID_PROFITABILITY_PERIOD");
   }
+  const scopeFilter = !scope ? Prisma.empty : "productId" in scope
+    ? Prisma.sql`AND i."productId" = ${scope.productId}`
+    : Prisma.sql`AND EXISTS (SELECT 1 FROM "Product" scoped
+        WHERE scoped.id = i."productId" AND scoped."storeId" = ${storeId}
+          AND scoped."categoryId" = ${scope.categoryId})`;
   return prisma.$queryRaw<ProductProfit[]>`
     WITH activity AS (
       SELECT i."productId", i."lineTotal" * 100 / (100 + i."vatRate") AS net,
@@ -31,6 +37,7 @@ export async function getProductProfitability(
              END AS cost
       FROM "Sale" s JOIN "SaleItem" i ON i."saleId" = s.id
       WHERE s."storeId" = ${storeId} AND s."createdAt" >= ${from} AND s."createdAt" < ${to}
+      ${scopeFilter}
       UNION ALL
       SELECT i."productId", -ri."lineTotal" * 100 / (100 + i."vatRate"),
              CASE WHEN COALESCE(ri."costAmount", i."costAmount" * ri.quantity / NULLIF(i.quantity,0), i."unitCost" * ri.quantity) >= 0
@@ -41,6 +48,7 @@ export async function getProductProfitability(
       JOIN "SaleReturnItem" ri ON ri."returnId" = r.id
       JOIN "SaleItem" i ON i.id = ri."saleItemId" AND i."saleId" = s.id
       WHERE r."storeId" = ${storeId} AND r."createdAt" >= ${from} AND r."createdAt" < ${to}
+      ${scopeFilter}
     ), margin AS (
       SELECT p.id, p.name, p."categoryId",
              COALESCE(c.name, 'Kategorisiz') AS category,

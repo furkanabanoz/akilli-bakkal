@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import { getAssistantOverview, getDailyBrief, overviewRecommendations } from "@/lib/smart-assistant/engine";
 import { assistantPeriodFilter, assistantPeriods, exampleQuestions } from "@/lib/smart-assistant/conversation";
-import { getCashFlowForecast, getExpenseAnomaly, getOpenCashEstimate, getOperatingLiquidity, getTradeExposure, reviewOverdueCustomers } from "@/lib/smart-assistant/finance";
+import { getCashFlowForecast, getOpenCashEstimate, getOperatingLiquidity, getTradeExposure, reviewOverdueCustomers } from "@/lib/smart-assistant/finance";
 import { getProductMarginReview } from "@/lib/smart-assistant/profitability";
 import { compareCompletedSales, getBasketOpportunities, getSalesByPayment, inspectSalesDeviation, reviewSalesActivity } from "@/lib/smart-assistant/sales";
 import { coordinatePurchasePlans, estimatePurchasePlan, planCriticalPurchases } from "@/lib/smart-assistant/purchasing";
@@ -169,7 +169,7 @@ export default async function SmartAssistantPage({ searchParams }: {
   const [paymentRows, salesComparison, expenseIncrease, opportunities, overdue, salesActivity, salesDeviation, customerPortfolio] = await Promise.all([
     sales === "review" ? getSalesByPayment(storeId, data.range.from, data.range.to) : null,
     sales === "review" && (selected === "7" || selected === "30") ? compareCompletedSales(selected, storeId, now) : null,
-    expense === "review" ? getExpenseAnomaly(storeId, now) : null,
+    expense === "review" ? data.anomaly : null,
     baskets === "review" ? getBasketOpportunities(storeId, now) : null,
     ageing === "review" ? reviewOverdueCustomers(storeId, now) : null,
     sales === "review" ? reviewSalesActivity(storeId, data.range.from, data.range.to) : null,

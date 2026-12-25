@@ -135,7 +135,8 @@ export async function askAssistant(question: string, context?: unknown, scenario
       ? await prisma.category.findMany({ where: identityFilter, select: { id: true }, take: 2 })
       : await prisma.product.findMany({ where: identityFilter, select: { id: true }, take: 2 });
     if (identities.length !== 1) return "Ürün veya kategori kesin olarak belirlenemedi. Tam adı kullanın.";
-    const products = await getProductProfitability(storeId, range.from, range.to);
+    const products = await getProductProfitability(storeId, range.from, range.to, "all",
+      detailed.kind === "category" ? { categoryId: identities[0].id } : { productId: identities[0].id });
     const rows = detailed.kind === "category" ? summarizeCategoryProfitability(products) : products;
     const matches = rows.filter(row => row.id === identities[0].id);
     if (matches.length !== 1) return "Bu adla tek bir satış kaydı grubu bulunamadı. Adı ve dönemi kontrol edin.";
