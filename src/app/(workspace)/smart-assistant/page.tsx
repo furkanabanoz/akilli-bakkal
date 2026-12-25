@@ -418,6 +418,10 @@ export default async function SmartAssistantPage({ searchParams }: {
       </div>}
       {overdue === null ? <Link className="text-sm underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, ageing: "review" }, hash: "parties" }}>Gecikmiş müşteri alacaklarını incele</Link> : <>
         <p className="text-sm text-muted-foreground">{overdue.reviewed} müşteri, bakiye önceliğiyle incelendi. Vadesi bilinmeyen tutarlar dahil edilmedi. {overdue.excluded > 0 && `${overdue.excluded} hesabın geçmişi sınırı aştı. `}{overdue.limited && "Yalnızca en yüksek bakiyeli 20 hesap kapsandı."}</p>
+        <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+          {([["Vadesi gelmemiş", overdue.aging.current], ["0–30 gün", overdue.aging.days30], ["31–60 gün", overdue.aging.days60], ["61–90 gün", overdue.aging.days90], ["90 gün üzeri", overdue.aging.older], ["Sınıflandırılamayan", overdue.aging.unclassified]] as const).map(([label, amount]) => <div key={label} className="rounded-lg border p-3"><p className="text-muted-foreground">{label}</p><p className="font-semibold">{money(amount)}</p></div>)}
+        </div>
+        <p className="text-xs text-muted-foreground">Yaşlandırma vade tarihine göre, yalnızca seçilen hesaplar içindir; mağaza toplamı değildir. Bugün vadeli belgeler 0–30 gün grubundadır.</p>
         {!overdue.results.length && <p className="text-sm">İncelenen hesaplarda doğrulanmış gecikme bulunmadı.</p>}
         {overdue.results.map(account => <div key={account.id} className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm">
           <Link className="underline" href={`/customers/${encodeURIComponent(account.id)}`}>{account.name}</Link>

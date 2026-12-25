@@ -30,15 +30,25 @@ export async function reviewOverdueCustomers(storeId: string, now: Date) {
   let excluded = 0;
   const schedule: { dueOn: Date; remaining: Decimal }[] = [];
   const today = businessDay(now);
+  const aging = { current: new Decimal(0), days30: new Decimal(0), days60: new Decimal(0), days90: new Decimal(0), older: new Decimal(0), unclassified: new Decimal(0) };
   const results = customers.slice(0, maximumAccounts).flatMap(customer => {
     if (customer.ledgerEntries.length > maximumEntries) {
       excluded += 1;
+      aging.unclassified = aging.unclassified.plus(customer.balance.toString());
       return [];
     }
     const entries = customer.ledgerEntries.map(entry => ({ ...entry, amount: entry.amount.toString() }));
     const dated = allocateCustomerDebt(entries, customer.balance.toString()).invoices
       .flatMap(row => row.dueOn && row.remaining.gt(0) ? [{ ...row, dueOn: row.dueOn }] : []);
     schedule.push(...dated);
+    let classified = new Decimal(0);
+    for (const row of dated) {
+      const days = Math.floor((+today - +row.dueOn) / 86400000);
+      const bucket = days < 0 ? "current" : days <= 30 ? "days30" : days <= 60 ? "days60" : days <= 90 ? "days90" : "older";
+      aging[bucket] = aging[bucket].plus(row.remaining);
+      classified = classified.plus(row.remaining);
+    }
+    aging.unclassified = aging.unclassified.plus(Decimal.max(0, new Decimal(customer.balance.toString()).minus(classified)));
     const overdue = dated.filter(row => row.dueOn < today).reduce((sum, row) => sum.plus(row.remaining), new Decimal(0));
     return overdue.gt(0) ? [{ id: customer.id, name: customer.name, overdue }] : [];
   });
@@ -48,6 +58,7 @@ export async function reviewOverdueCustomers(storeId: string, now: Date) {
     excluded,
     limited: customers.length > maximumAccounts,
     schedule,
+    aging,
   };
 }
 
