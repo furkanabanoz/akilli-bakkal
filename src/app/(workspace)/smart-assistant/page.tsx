@@ -12,7 +12,7 @@ import { coordinatePurchasePlans, estimatePurchasePlan, planCriticalPurchases } 
 import { assistantHealth } from "@/lib/smart-assistant/health";
 import { simulateMargin } from "@/lib/smart-assistant/scenario";
 import { getProductDemand } from "@/lib/smart-assistant/demand-query";
-import { getCapitalClass } from "@/lib/smart-assistant/stock-capital";
+import { getCapitalClass, getCapitalOverview } from "@/lib/smart-assistant/stock-capital";
 import { reviewCustomerPortfolio } from "@/lib/smart-assistant/customer-portfolio";
 import { getAssistantSettings, getRecommendationMemory, parseSupplyPolicy, recommendationKey, visibleRecommendations } from "@/lib/smart-assistant/preferences";
 import { saveAssistantSettings, updateRecommendationState } from "./actions";
@@ -45,6 +45,7 @@ export default async function SmartAssistantPage({ searchParams }: {
   const { storeId, id, role, name, storeName } = await requireRole(["OWNER", "MANAGER"]);
   const { period, lead, safety, budget, reserve, commitments, cashGuard, calendar, memory, hold, forecast, margin, sales, expense, baskets, ageing, obligations, portfolio, demand, stockQuery, catalog, catalogFilter, campaigns, liquidity: liquidityMode, product: scenarioProduct, price, cost, volume, settings: settingsResult } = await searchParams;
   const settings = await getAssistantSettings(storeId);
+  const capitalMode = (await searchParams).capital;
   const settingsPanel = role === "OWNER" && <details id="assistant-settings" open={settings?.enabled === false || settingsResult === "invalid" || settingsResult === "saved"} className={panel}>
     <summary className="min-h-11 cursor-pointer py-3 font-semibold">Mağaza ayarları</summary>
     <form action={saveAssistantSettings} className="grid gap-4 border-t border-border pt-3 text-sm [&_input:not([type=checkbox])]:mt-1 [&_input:not([type=checkbox])]:min-h-11 [&_input:not([type=checkbox])]:w-full">
@@ -71,6 +72,7 @@ export default async function SmartAssistantPage({ searchParams }: {
     {settingsPanel}
   </main>;
   const selected = assistantPeriodFilter(period);
+  const capitalOverview = capitalMode === "review" ? await getCapitalOverview(storeId) : null;
   const supply = lead !== undefined || safety !== undefined
     ? parseSupplyPolicy(typeof lead === "string" ? lead : null, typeof safety === "string" ? safety : null)
     : { leadTimeDays: settings?.leadTimeDays ?? undefined, safetyStock: settings?.safetyStock?.toString() };
@@ -587,6 +589,25 @@ export default async function SmartAssistantPage({ searchParams }: {
     </section>
     <section id="stock-intelligence" className={panel}>
       <h2 className="text-xl font-semibold tracking-tight">Stok zekâsı</h2>
+      <details open={capitalOverview !== null} className="space-y-3 rounded-xl border p-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Mağaza geneli sermaye ABC</summary>
+        <form action="/smart-assistant#stock-intelligence">
+          {planningFields}
+          <input type="hidden" name="period" value={selected} />
+          <button name="capital" value="review" className="min-h-11 rounded border px-3">Sermaye dağılımını hesapla</button>
+        </form>
+        {capitalOverview && <>
+          <p>Aktif ürünlerin pozitif kayıtlı stok değerleri; önceki birikimli pay %80 ve %95 eşiklerine göre sınıflandırılır. Eksik veya tutarsız değerler toplam dışında tutulur. Bu tutar atıl sermaye tahmini değildir.</p>
+          <dl className="grid gap-2 sm:grid-cols-3">
+            {capitalOverview.map(item => <div key={item.bucket} className="min-w-0 rounded border p-3 [overflow-wrap:anywhere]">
+              <dt>{item.bucket === "UNKNOWN" ? "Eksik / tutarsız" : item.bucket === "ZERO" ? "Sıfır değer" : `ABC ${item.bucket}`}</dt>
+              <dd>{item.products} ürün</dd>
+              <dd>{item.bucket === "UNKNOWN" ? "Ölçülmedi" : money(item.value)}</dd>
+            </div>)}
+          </dl>
+          {!capitalOverview.length && <p>Aktif ürün bulunamadı.</p>}
+        </>}
+      </details>
       <details open={catalogPage !== null} className="space-y-3 rounded-xl border p-3 text-sm sm:p-4">
         <summary className="cursor-pointer font-semibold">Tüm aktif kataloğu değerlendir</summary>
         <form action="/smart-assistant#stock-intelligence" className="flex flex-wrap gap-2">
