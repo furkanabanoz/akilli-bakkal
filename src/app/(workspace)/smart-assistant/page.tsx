@@ -30,11 +30,11 @@ import signature from "./signature.module.css";
 import CashPosition from "./cash-position";
 
 const sections = [
-  ["overview", "Genel Bakış", LayoutDashboard], ["chat", "Akıllı Sohbet", MessagesSquare],
+  ["overview", "Genel Bakış", LayoutDashboard], ["daily-summary", "Günlük Özet", LayoutDashboard], ["chat", "Akıllı Sohbet", MessagesSquare], ["health", "İşletme Sağlığı", Activity],
   ["recommendations", "Görev Merkezi", ListChecks], ["stock-intelligence", "Stok Zekâsı", Boxes],
   ["calendar", "İşletme Takvimi", LayoutDashboard],
   ["inventory", "Satın Alma Planlayıcısı", ListChecks],
-  ["sales", "Satış ve Kârlılık", ChartNoAxesCombined], ["finance", "Finans ve Nakit Akışı", Wallet],
+  ["sales", "Satış Analizi", ChartNoAxesCombined], ["profitability", "Kârlılık", ChartNoAxesCombined], ["finance", "Finans ve Nakit Akışı", Wallet],
   ["parties", "Müşteriler ve Tedarikçiler", UsersRound], ["opportunities", "Fırsatlar ve Kampanyalar", Sparkles],
 ] as const;
 const panel = "scroll-mt-36 space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-6";
@@ -236,18 +236,13 @@ export default async function SmartAssistantPage({ searchParams }: {
         <select id="assistant-period" name="period" defaultValue={selected} className="min-h-11 max-w-full rounded-xl border bg-card px-3 text-sm">
           {Object.entries(assistantPeriods).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
-        {leadTimeDays !== undefined && <input type="hidden" name="lead" value={leadTimeDays} />}
-        {safetyStock !== undefined && <input type="hidden" name="safety" value={safetyStock} />}
-        {budget !== undefined || budgetInput !== "" ? <input type="hidden" name="budget" value={budgetInput} /> : null}
-        {reserveInput !== "" && <input type="hidden" name="reserve" value={reserveInput} />}
-        {paymentInput !== "" && <input type="hidden" name="commitments" value={paymentInput} />}
-        {cashScenario && <input type="hidden" name="cashGuard" value={invalidCashGuard ? "invalid" : "1"} />}
+        {planningFields}
         <button className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 font-medium hover:bg-muted"><RefreshCw className="size-4" aria-hidden="true" /> Yenile</button>
         {role === "OWNER" && <a href="#assistant-settings" aria-label="Asistan ayarları" className="grid size-11 place-items-center rounded-xl border bg-card hover:bg-muted"><Settings2 className="size-4" aria-hidden="true" /></a>}
       </form>
     </header>
-    <nav aria-label="Asistan bölümleri" className={`${signature.navigation} flex min-w-0 gap-x-1 overflow-x-auto overscroll-x-contain pb-1 lg:flex-wrap`}>
-      {sections.map(([key, label, Icon]) => <a key={key} href={`#${key}`} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2.5 text-xs font-medium lg:min-h-9">
+    <nav aria-label="Asistan bölümleri" className={`${signature.navigation} flex min-w-0 flex-wrap gap-1 pb-1`}>
+      {sections.map(([key, label, Icon]) => <a key={key} href={`#${key}`} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
         <Icon className="size-3.5" aria-hidden="true" />{label}
       </a>)}
     </nav>
@@ -292,8 +287,8 @@ export default async function SmartAssistantPage({ searchParams }: {
         </details>
       </aside>
       </div>
-    <details className={panel}>
-      <summary className="cursor-pointer"><h2 className="inline text-base font-semibold">Günlük yönetici özeti</h2></summary>
+    <details id="daily-summary" open className={panel}>
+      <summary className="min-h-11 cursor-pointer py-2"><h2 className="inline text-base font-semibold">Günlük yönetici özeti</h2></summary>
       <p className="text-sm text-muted-foreground">
         {brief.daily.netSales.eq(brief.previous.netSales) ? "Net satış, dün aynı saate kadarki tutarla eşit."
           : brief.daily.netSales.gt(brief.previous.netSales) ? "Net satış, dün aynı saate göre arttı."
@@ -337,8 +332,8 @@ export default async function SmartAssistantPage({ searchParams }: {
         {businessCalendar.truncated && <p className="text-sm text-muted-foreground">Her olay türünün ilk 12 kaydı gösteriliyor.</p>}
       </>}
     </section>
-    <details className={panel}>
-      <summary className="cursor-pointer font-semibold">İşletme sağlık göstergesi · {health.overall === null ? "Yetersiz veri" : `${health.overall}/100${health.coverage < health.signals.length ? " (kısmi)" : ""}`} · {health.coverage}/{health.signals.length} ölçüm · %{health.coveredWeight} ağırlık kapsamı</summary>
+    <details id="health" open className={panel}>
+      <summary className="min-h-11 cursor-pointer py-2 font-semibold">İşletme sağlık göstergesi · {health.overall === null ? "Yetersiz veri" : `${health.overall}/100${health.coverage < health.signals.length ? " (kısmi)" : ""}`} · {health.coverage}/{health.signals.length} ölçüm · %{health.coveredWeight} ağırlık kapsamı</summary>
       <p className="text-sm text-muted-foreground">En az iki ölçüm varsa ölçülebilen bileşenler eşit ağırlıklıdır. Bu gösterge işletmenin tamamı için kredi veya ödeme gücü puanı değildir.</p>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {health.signals.map(signal => <div key={signal.title} className="rounded-lg border p-3 text-sm">
