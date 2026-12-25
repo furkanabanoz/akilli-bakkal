@@ -12,7 +12,7 @@ import { coordinatePurchasePlans, estimatePurchasePlan, planCriticalPurchases } 
 import { assistantHealth } from "@/lib/smart-assistant/health";
 import { simulateMargin } from "@/lib/smart-assistant/scenario";
 import { getProductDemand } from "@/lib/smart-assistant/demand-query";
-import { getCapitalClass, getCapitalOverview } from "@/lib/smart-assistant/stock-capital";
+import { getCapitalClass, getCapitalOverview, getCapitalDemandMatrix } from "@/lib/smart-assistant/stock-capital";
 import { reviewCustomerPortfolio } from "@/lib/smart-assistant/customer-portfolio";
 import { getAssistantSettings, getRecommendationMemory, parseSupplyPolicy, recommendationKey, visibleRecommendations } from "@/lib/smart-assistant/preferences";
 import { saveAssistantSettings, updateRecommendationState } from "./actions";
@@ -73,6 +73,7 @@ export default async function SmartAssistantPage({ searchParams }: {
   </main>;
   const selected = assistantPeriodFilter(period);
   const capitalOverview = capitalMode === "review" ? await getCapitalOverview(storeId) : null;
+  const capitalMatrix = capitalMode === "review" ? await getCapitalDemandMatrix(storeId) : null;
   const supply = lead !== undefined || safety !== undefined
     ? parseSupplyPolicy(typeof lead === "string" ? lead : null, typeof safety === "string" ? safety : null)
     : { leadTimeDays: settings?.leadTimeDays ?? undefined, safetyStock: settings?.safetyStock?.toString() };
@@ -606,6 +607,19 @@ export default async function SmartAssistantPage({ searchParams }: {
             </div>)}
           </dl>
           {!capitalOverview.length && <p>Aktif ürün bulunamadı.</p>}
+          {capitalMatrix && <section className="space-y-2">
+            <h3 className="font-semibold">ABC / XYZ — kayıtlı satış hareketi</h3>
+            <p>Son 60 tamamlanmış gün. X: CV ≤ 0,5; Y: CV ≤ 1; Z: CV &gt; 1. Yeni ürünler, iadeli dönemler ve sıfır satışta XYZ ölçülmez. Stoksuz günler düzeltilmediği için bu bir talep tahmini değildir. Fazla stok ve satışsız stok tutarları inceleme adaylarıdır, kesin atıl sermaye değildir.</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {capitalMatrix.map(cell => <div key={`${cell.abc}-${cell.xyz}`} className="min-w-0 rounded border p-3 [overflow-wrap:anywhere]">
+                <p className="font-semibold">{cell.abc} / {cell.xyz === "UNKNOWN" ? "Ölçülmedi" : cell.xyz}</p>
+                <p>{cell.products} ürün · {money(cell.value)}</p>
+                <p>60 günlük satış üzeri: {money(cell.excess)}</p>
+                <p>Satışsız stok adayı: {money(cell.idle)}</p>
+              </div>)}
+            </div>
+          </section>}
+
         </>}
       </details>
       <details open={catalogPage !== null} className="space-y-3 rounded-xl border p-3 text-sm sm:p-4">
