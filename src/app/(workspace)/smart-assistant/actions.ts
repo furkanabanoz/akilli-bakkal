@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { getAssistantOverview, overviewRecommendations } from "@/lib/smart-assistant/engine";
 import { assistantPeriod, assistantPeriodFilter, resolveAssistantQuestion } from "@/lib/smart-assistant/conversation";
 import { getOpenCashEstimate, getOperatingLiquidity, getTradeExposure } from "@/lib/smart-assistant/finance";
-import { safePurchaseLimit } from "@/lib/smart-assistant/finance-budget";
+import { resolvePurchaseGuard } from "@/lib/smart-assistant/purchase-guard";
 import { getDashboardStock } from "@/lib/dashboard-stock";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
@@ -46,7 +46,15 @@ export async function updateRecommendationState(form: FormData) {
   const status = form.get("status");
   const recommendationId = form.get("recommendation");
   const now = new Date();
-  const back = "/smart-assistant?period=" + period;
+  const query = new URLSearchParams({ period });
+  for (const key of ["budget", "reserve", "commitments", "cashGuard", "lead", "safety"]) {
+    const values = form.getAll(key);
+    if (!values.length) continue;
+    const value = values[0];
+    query.set(key, values.length === 1 && typeof value === "string" && value.length <= 64
+      ? value : "invalid");
+  }
+  const back = "/smart-assistant?" + query.toString() + "#recommendations";
   if (status !== "READ" && status !== "SNOOZED" && status !== "DISMISSED" && status !== "ACCEPTED") redirect(back);
   if ((await getAssistantSettings(storeId))?.enabled === false) redirect(back);
   const overview = await getAssistantOverview(storeId, period, now);
@@ -63,7 +71,7 @@ export async function updateRecommendationState(form: FormData) {
   redirect(back);
 }
 
-export async function askAssistant(question: string, context?: unknown) {
+export async function askAssistant(question: string, context?: unknown, scenario?: unknown) {
   const { storeId, id } = await requireRole(["OWNER", "MANAGER"]);
   const parsed = typeof question === "string" ? resolveAssistantQuestion(question, context) : null;
   if (!parsed) return "Bu soruyu güvenilir biçimde yanıtlayamıyorum. Hazır sorulardan birini deneyin. Kâr ve ciro ayrı hesaplanır.";
@@ -90,29 +98,68 @@ export async function askAssistant(question: string, context?: unknown) {
     };
   }
   if (parsed.intent === "purchase") {
-    if (settings?.leadTimeDays == null || settings.safetyStock == null) {
+    if (scenario !== undefined && (scenario === null || typeof scenario !== "object" || Array.isArray(scenario))) {
+      return "Finansal senaryo geçersiz.";
+    }
+    const input = (scenario ?? {}) as Record<string, unknown>;
+    const supply = input.lead !== undefined || input.safety !== undefined
+      ? parseSupplyPolicy(
+          typeof input.lead === "string" ? input.lead
+            : typeof input.lead === "number" && Number.isSafeInteger(input.lead)
+              ? String(input.lead) : null,
+          typeof input.safety === "string" ? input.safety : null,
+        )
+      : { leadTimeDays: settings?.leadTimeDays ?? undefined, safetyStock: settings?.safetyStock?.toString() };
+    if (supply.leadTimeDays == null || supply.safetyStock == null) {
       return "Sipariş önerisi için mağaza ayarlarında tedarik süresi ve güvenlik stoğu tanımlanmalı. Bu değerler bilinmeden miktar hesaplamıyorum.";
     }
     const stock = await getDashboardStock(storeId);
     const now = new Date();
-    const rawBudget = parsed.budget ?? settings.orderBudget?.toFixed(2) ?? null;
+    const rawBudget = parsed.budget ?? input.budget ?? settings?.orderBudget?.toFixed(2) ?? null;
+    const screenBudget = input.budget;
+    if (screenBudget !== undefined && screenBudget !== "" && readMoney(screenBudget) === null) {
+      return "Ekrandaki bütçe geçersiz. Önce satın alma senaryosunu düzeltin.";
+    }
     const budget = readMoney(rawBudget);
-    if (rawBudget !== null && budget === null) {
+    if (rawBudget !== null && rawBudget !== "" && budget === null) {
       return "Bütçe geçersiz. Geçerli bir TL tutarı girilmeden sipariş planı hazırlanamaz.";
     }
-    const reserve = settings.cashReserve;
-    const drawer = reserve === null ? null : await getOpenCashEstimate(storeId);
-    const liquidity = reserve === null ? null : await getOperatingLiquidity(storeId, now, drawer?.toString() ?? null, true);
-    const gross = liquidity && reserve !== null
-      ? safePurchaseLimit(liquidity.horizons[2].purchaseCapacity, new Decimal(reserve.toString()), liquidity.incomplete) : null;
-    if (reserve !== null && gross === null) return "Nakit rezervi tanımlı ancak bakiye, gider bütçesi veya ödeme kapsamı yeterince doğrulanamadı. Nakit sınırı olan taslağı hazırlayamıyorum.";
+    const reserveInput = input.reserve === undefined || input.reserve === ""
+      ? settings?.cashReserve?.toFixed(2) ?? "" : input.reserve;
+    const paymentInput = input.commitments === undefined ? "" : input.commitments;
+    const reserve = readMoney(reserveInput);
+    const commitments = readMoney(paymentInput);
+    const manual = input.cashGuard !== undefined || paymentInput !== "";
+    const automatic = !manual && reserveInput !== "";
+    const minimumReserve = settings?.cashReserve;
+    const invalid = (reserveInput !== "" && reserve === null)
+      || (minimumReserve != null && (reserve === null
+        || reserve.lt(minimumReserve.toString())))
+      || (paymentInput !== "" && commitments === null)
+      || (input.cashGuard !== undefined && input.cashGuard !== "1");
+    if (invalid) return "Kasa koruma bilgileri geçersiz; satın alma planı oluşturulmadı.";
+    const drawer = manual || automatic ? await getOpenCashEstimate(storeId) : null;
+    const liquidity = manual || automatic
+      ? await getOperatingLiquidity(storeId, now, drawer?.toString() ?? null, true) : null;
+    const knownDue = liquidity?.payables.accounts.filter(account => account.consistent)
+      .reduce((sum, account) => sum.plus(account.overdue.toString()).plus(account.due.toString()), new Decimal(0));
+    const guard = resolvePurchaseGuard({
+      manual, automatic, invalid,
+      incomplete: liquidity?.incomplete ?? false,
+      drawer: drawer?.toString() ?? null,
+      reserve, commitments,
+      knownDue: knownDue ?? null,
+      capacity: liquidity?.horizons[2].purchaseCapacity ?? null,
+    });
+    if (guard.blocked) return "Nakit sınırı doğrulanamadı; satın alma planı oluşturulmadı.";
+    const gross = guard.limit;
     const { rows, plan } = await planCriticalPurchases(storeId, stock.lowStock, {
-      leadTimeDays: settings.leadTimeDays,
-      safetyStock: settings.safetyStock.toString(),
+      leadTimeDays: supply.leadTimeDays,
+      safetyStock: supply.safetyStock,
     }, budget?.toFixed(2) ?? null, now, parsed.count, parsed.adjustment);
     if (!plan) return "İncelenen kritik ürünlerde doğrulanabilir pozitif sipariş önerisi yok. Stok ve Sipariş Planı bölümünden satış geçmişini ve açık siparişleri inceleyin.";
     const names = new Map(rows.map(({ product }) => [product.id, product.name]));
-    const balanced = budget === null && gross === null ? null : coordinatePurchasePlans(rows, plan, budget, gross, settings.leadTimeDays)[1];
+    const balanced = budget === null && gross === null ? null : coordinatePurchasePlans(rows, plan, budget, gross, supply.leadTimeDays)[1];
     const lines = plan.lines.filter(line => balanced ? balanced.ids.includes(line.productId) : line.fits);
     const priceOf = (line: (typeof lines)[number]) => balanced ? line.budgetCost : line.estimated;
     const groups = new Map<string, { name: string; total: Decimal; lines: { productId: string; quantity: string }[] }>();
@@ -126,6 +173,14 @@ export async function askAssistant(question: string, context?: unknown) {
     }
     const unknown = plan.lines.filter(line => !line.price || line.budgetCost === null).length;
     const summary = lines.length ? `Tahmini toplam ${tl(balanced?.net ?? plan.total)} (KDV hariç).` : "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı.";
+    const planQuery = new URLSearchParams();
+    for (const key of ["reserve", "commitments", "cashGuard", "lead", "safety"]) {
+      const value = input[key];
+      if (typeof value === "string" || typeof value === "number") {
+        planQuery.set(key, String(value));
+      }
+    }
+    planQuery.set("budget", budget?.toFixed(2) ?? "");
     return {
       summary: `${summary} ${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "KDV hariç bütçe girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}${gross === null ? "Nakit sınırı uygulanmadı." : `Rezerv ve bilinen ödemeler sonrası KDV dahil sınır: ${tl(gross)}.`} ${liquidity?.incomplete ? "Bazı ödeme vadeleri doğrulanamadı. " : ""}Sipariş oluşturulmadı.`,
       purchases: lines.map(line => ({
@@ -136,7 +191,7 @@ export async function askAssistant(question: string, context?: unknown) {
         id: supplierId, name: group.name, count: group.lines.length, total: tl(group.total),
         draftLink: parsed.draft ? assistantDraftHref({ storeId, userId: id }, supplierId, group.lines) : null,
       })) : [],
-      link: "/smart-assistant#inventory",
+      link: "/smart-assistant?" + planQuery.toString() + "#inventory",
     };
   }
   if (parsed.intent === "stock") {

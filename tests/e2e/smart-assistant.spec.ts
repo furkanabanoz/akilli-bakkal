@@ -126,6 +126,7 @@ test("assistant budget safety and responsive financial presentation", async ({ p
           path: test.info().outputPath(`assistant-${width}-${dark ? "dark" : "light"}.png`),
           fullPage: true,
           animations: "disabled",
+          caret: "initial",
         });
       }
     }
@@ -241,6 +242,217 @@ test("assistant signed purchase and conversation", async ({ page }) => {
 
     await expect(log).toContainText("AssistantPurchaseProduct");
     await expect(log).toContainText("Sipariş oluşturulmadı.");
+
+    // A valid product exists: verify that financial protection blocks it.
+    await page.goto("/smart-assistant?budget=10000&reserve=-500&commitments=100");
+
+    await expect(page.locator("#inventory")).toContainText(
+      "Kasa koruma bilgileri geçersiz; satın alma planı oluşturulmadı."
+    );
+
+    await ask(
+      "10.000 TL bütçeyle hangi ürünleri almalıyım?",
+      "Kasa koruma bilgileri geçersiz"
+    );
+
+    await expect(log.getByRole("link", {
+      name: "Taslak önizlemesini aç"
+    })).toHaveCount(0);
+
+    // Explicit commitments activate protection without a checkbox.
+    await page.goto("/smart-assistant?budget=10000&reserve=100&commitments=0");
+
+    await ask(
+      "10.000 TL bütçeyle hangi ürünleri almalıyım?",
+      "Nakit sınırı doğrulanamadı"
+    );
+
+    // A saved minimum reserve cannot be reduced by a scenario.
+    await db.query(
+      `UPDATE "SmartAssistantSettings" SET "cashReserve"=5000 WHERE "storeId"=$1`,
+      [id]
+    );
+
+    await page.goto("/smart-assistant?budget=10000&reserve=100");
+
+    await expect(page.locator("#inventory")).toContainText(
+      "Kasa koruma bilgileri geçersiz; satın alma planı oluşturulmadı."
+    );
+
+    await ask(
+      "10.000 TL bütçeyle hangi ürünleri almalıyım?",
+      "Kasa koruma bilgileri geçersiz"
+    );
+
+    // Verify a positive, exact gross cash limit.
+    await db.query(
+      `UPDATE "SmartAssistantSettings" SET "cashReserve"=2000 WHERE "storeId"=$1`,
+      [id]
+    );
+
+    await db.query(
+      `INSERT INTO "CashSession" (id,"storeId","openedByUserId","openingAmount")
+       VALUES ($1,$1,$1,10000)`, [id]
+    );
+
+    await page.goto("/smart-assistant?budget=10000&reserve=2000&commitments=3000&cashGuard=1");
+
+    const inventory = page.locator("#inventory");
+    const grossLimit = inventory.locator("dl > div").filter({
+      has: page.locator("dt").getByText("KDV dahil sınır", { exact: true })
+    }).locator("dd");
+
+    await expect(grossLimit).toHaveText(/5[.,]?000[.,]00/);
+
+    await ask(
+      "10.000 TL bütçeyle hangi ürünleri almalıyım?",
+      "Rezerv ve bilinen ödemeler sonrası KDV dahil sınır:"
+    );
+
+    await expect(log).toContainText(/KDV dahil sınır:.*5[.,]?000[.,]00/);
+    await expect(log).toContainText("AssistantPurchaseProduct");
+
+    const planLink = log.getByRole("link", {
+      name: "Satın alma planına git"
+    });
+
+    await expect(planLink).toHaveCount(1);
+
+    const planHref = await planLink.getAttribute("href");
+    const params = new URL(planHref!, page.url()).searchParams;
+
+    expect(params.get("budget")).toBe("10000.00");
+    expect(params.get("reserve")).toBe("2000");
+    expect(params.get("commitments")).toBe("3000");
+    expect(params.get("cashGuard")).toBe("1");
+    expect(params.get("lead")).toBe("7");
+    expect(params.get("safety")).toBe("5");
+
+    await planLink.click();
+    await expect(grossLimit).toHaveText(/5[.,]?000[.,]00/);
+
+    // Recommendation actions must preserve the financial scenario.
+    const taskCenter = page.locator("#recommendations");
+    const stockTask = taskCenter.locator("article").filter({
+      has: page.locator('input[name="recommendation"][value="stock:threshold"]')
+    });
+
+    await expect(stockTask).toHaveCount(1);
+
+    await stockTask.getByRole("button", {
+      name: "Okundu işaretle", exact: true
+    }).click();
+
+    await expect(page).toHaveURL(/#recommendations$/);
+
+    const taskParams = new URL(page.url()).searchParams;
+
+    expect(taskParams.get("budget")).toMatch(/^10000(?:\.00)?$/);
+    expect(taskParams.get("reserve")).toBe("2000");
+    expect(taskParams.get("commitments")).toBe("3000");
+    expect(taskParams.get("cashGuard")).toBe("1");
+    expect(taskParams.get("lead")).toBe("7");
+    expect(taskParams.get("safety")).toBe("5");
+
+    await expect(grossLimit).toHaveText(/5[.,]?000[.,]00/);
+
+    const states = await db.query(
+      `SELECT status FROM "SmartRecommendationState"
+       WHERE "storeId"=$1 AND "userId"=$1
+       AND fingerprint='stock:threshold'`, [id]
+    );
+
+    expect(states.rows).toEqual([{ status: "READ" }]);
+
+    // All available cash is reserved: no purchase may be suggested.
+    await page.goto("/smart-assistant?budget=10000&reserve=2000&commitments=8000&cashGuard=1");
+
+    await expect(grossLimit).toHaveText(/^0[.,]00\s*TL$/);
+
+    await ask(
+      "10.000 TL bütçeyle hangi ürünleri almalıyım?",
+      "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı."
+    );
+
+    await expect(log).not.toContainText("AssistantPurchaseProduct");
+
+    await expect(inventory.getByRole("link", {
+      name: /Taslağı incele|Taslak önizlemesini aç/i
+    })).toHaveCount(0);
+
+    // Automatic protection includes recurring fixed expense budgets.
+    await db.query(
+      `INSERT INTO "ExpenseCategory" (id,"storeId",name,"updatedAt")
+       VALUES ($1,$1,'AssistantFixedExpense',now())`, [id]
+    );
+
+    const months = await db.query(`
+      SELECT to_char(now() AT TIME ZONE 'Europe/Istanbul','YYYY-MM') AS current,
+             to_char((now() AT TIME ZONE 'Europe/Istanbul') + interval '1 month','YYYY-MM') AS next
+    `);
+
+    const currentMonth = months.rows[0].current;
+    const nextMonth = months.rows[0].next;
+
+    for (const [month, amount] of [
+      [currentMonth, 1000],
+      [nextMonth, 1500],
+    ]) {
+      await db.query(
+        `INSERT INTO "MonthlyPlan" ("storeId",month)
+         VALUES ($1,$2)`, [id,month]
+      );
+
+      await db.query(
+        `INSERT INTO "ExpenseBudget"
+         ("storeId",month,"categoryId",amount,fixed,recurring)
+         VALUES ($1,$2,$1,$3,true,true)`, [id,month,amount]
+      );
+    }
+
+    await page.goto("/smart-assistant?budget=10000&reserve=2000");
+
+    await expect(grossLimit).toHaveText(/^5[.,]?500[.,]00 TL$/);
+
+    await ask(
+      "10.000 TL bütçeyle hangi ürünleri almalıyım?",
+      "Rezerv ve bilinen ödemeler sonrası KDV dahil sınır:"
+    );
+
+    await expect(log).toContainText(/KDV dahil sınır: 5[.,]?500[.,]00 TL/);
+    await expect(log).toContainText("AssistantPurchaseProduct");
+
+    // Missing future expense coverage must block automatic planning.
+    await db.query(
+      `DELETE FROM "ExpenseBudget"
+       WHERE "storeId"=$1 AND month=$2`, [id,nextMonth]
+    );
+
+    await page.goto("/smart-assistant?budget=10000&reserve=2000");
+
+    await expect(grossLimit).toHaveText("Hesaplanamadı");
+
+    await ask(
+      "10.000 TL bütçeyle hangi ürünleri almalıyım?",
+      "Nakit sınırı doğrulanamadı"
+    );
+
+    await expect(log).not.toContainText("AssistantPurchaseProduct");
+
+    // Restore the original fixture and verify the valid purchase path.
+    await db.query(
+      `UPDATE "SmartAssistantSettings" SET "cashReserve"=NULL WHERE "storeId"=$1`,
+      [id]
+    );
+
+    await page.goto("/smart-assistant?budget=10000");
+
+    await ask(
+      "10.000 TL bütçeyle hangi ürünleri almalıyım?",
+      "Tahmini toplam"
+    );
+
+    await expect(log).toContainText("AssistantPurchaseProduct");
 
     await ask("Taslağı hazırla", "Taslak önizlemesini aç");
 

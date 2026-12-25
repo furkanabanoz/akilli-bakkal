@@ -1,4 +1,4 @@
-import { safePurchaseLimit } from "@/lib/smart-assistant/finance-budget";
+import { resolvePurchaseGuard } from "@/lib/smart-assistant/purchase-guard";
 import Link from "next/link";
 import { Activity, ArrowUpRight, Boxes, ChartNoAxesCombined, LayoutDashboard, ListChecks, MessagesSquare, PanelRight, RefreshCw, Settings2, Sparkles, UsersRound, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/auth-guard";
@@ -18,7 +18,7 @@ import { getAssistantSettings, getRecommendationMemory, parseSupplyPolicy, recom
 import { saveAssistantSettings, updateRecommendationState } from "./actions";
 import QuestionPanel from "./question-panel";
 import PurchaseDecisions from "./purchase-decisions";
-import { cashAllowance, readMoney } from "@/lib/smart-assistant/decision";
+import { readMoney } from "@/lib/smart-assistant/decision";
 import Decimal from "decimal.js";
 import { getOperatingCalendar } from "@/lib/smart-assistant/calendar";
 import { reviewUnneededPurchases } from "@/lib/smart-assistant/stock-review";
@@ -93,8 +93,8 @@ export default async function SmartAssistantPage({ searchParams }: {
   const paymentInput = commitments === undefined ? "" : typeof commitments === "string" ? commitments : "invalid";
   const reserveAmount = readMoney(reserveInput);
   const paymentAmount = readMoney(paymentInput);
-  const cashScenario = cashGuard !== undefined;
-  const invalidCashGuard = cashScenario && cashGuard !== "1";
+  const cashScenario = cashGuard !== undefined || paymentInput !== "";
+  const invalidCashGuard = cashGuard !== undefined && cashGuard !== "1";
   const invalidPayment = paymentInput !== "" && paymentAmount === null;
   const calendarWindow = calendar === "today" || calendar === "tomorrow" || calendar === "7" || calendar === "30" ? calendar : null;
   const liquidity = await getOperatingLiquidity(storeId, now, cash?.toString() ?? null, liquidityMode === "review" || reserveAmount !== null, obligations === "review");
@@ -102,20 +102,31 @@ export default async function SmartAssistantPage({ searchParams }: {
   const supplierDue = cashScenario || obligations === "review" ? payables : null;
   const knownDue = payables?.accounts.filter(account => account.consistent)
     .reduce((sum, account) => sum.plus(account.overdue.toString()).plus(account.due.toString()), new Decimal(0));
-  const invalidReserve = reserveInput !== "" && reserveAmount === null;
+  const minimumReserve = settings?.cashReserve;
+  const invalidReserve = (reserveInput !== "" && reserveAmount === null)
+    || (minimumReserve != null && (reserveAmount === null
+      || reserveAmount.lt(minimumReserve.toString())));
   const automaticGuard = !cashScenario && (reserveAmount !== null || invalidReserve);
-  const grossLimit = cashScenario ? (liquidity.incomplete || invalidCashGuard || invalidPayment ? null :
-    cashAllowance(cash?.toString() ?? null, reserveAmount,
-      paymentAmount?.plus(knownDue ?? 0) ?? null)) : automaticGuard
-    ? safePurchaseLimit(liquidity.horizons[2].purchaseCapacity, reserveAmount, liquidity.incomplete) : null;
+  const purchaseGuard = resolvePurchaseGuard({
+    manual: cashScenario,
+    automatic: automaticGuard,
+    invalid: invalidCashGuard || invalidPayment || invalidReserve,
+    incomplete: liquidity.incomplete,
+    drawer: cash?.toString() ?? null,
+    reserve: reserveAmount,
+    commitments: paymentAmount,
+    knownDue: knownDue ?? null,
+    capacity: liquidity.horizons[2].purchaseCapacity,
+  });
+  const grossLimit = purchaseGuard.limit;
   const netLimit = readMoney(validatedBudget);
   const planningQuery = {
     ...(budget !== undefined || budgetInput !== "" ? { budget: budgetInput } : {}),
     ...(reserveInput !== "" ? { reserve: reserveInput } : {}),
     ...(paymentInput !== "" ? { commitments: paymentInput } : {}),
     ...(cashScenario ? { cashGuard: invalidCashGuard ? "invalid" : "1" } : {}),
-    ...(leadTimeDays !== undefined ? { lead: leadTimeDays } : {}),
-    ...(safetyStock !== undefined ? { safety: safetyStock } : {}),
+    ...(lead !== undefined ? { lead: typeof lead === "string" ? lead : "invalid" } : leadTimeDays !== undefined ? { lead: leadTimeDays } : {}),
+    ...(safety !== undefined ? { safety: typeof safety === "string" ? safety : "invalid" } : safetyStock !== undefined ? { safety: safetyStock } : {}),
   };
 
   const planningFields = Object.entries(planningQuery).map(([key, value]) =>
@@ -131,7 +142,7 @@ export default async function SmartAssistantPage({ searchParams }: {
     .sort((a, b) => Number(b.critical) - Number(a.critical))
     .map(row => ({ productId: row.product.id, quantity: row.purchaseQuantity! }));
   const canCompare = !invalidBudget && !invalidReserve && !invalidCashGuard && !invalidPayment && (budgetInput === "" || netLimit !== null) && (netLimit !== null || grossLimit !== null) &&
-    (!(cashScenario || automaticGuard) || grossLimit !== null);
+    !purchaseGuard.blocked;
   const catalogPlan = catalogNeeds?.length && canCompare ? await estimatePurchasePlan(storeId, catalogNeeds, null, now) : null;
   const decisionPlan = catalogPage === null ? plan : catalogPlan;
   const names = new Map((catalogResult?.rows ?? rows).map(({ product }) => [product.id, product.name]));
@@ -245,7 +256,7 @@ export default async function SmartAssistantPage({ searchParams }: {
           </div>
         </div>
       </section>
-      <div id="chat" className="min-w-0 scroll-mt-24 xl:col-start-1 xl:row-start-2"><QuestionPanel key={`${storeId}:${id}`} examples={exampleQuestions}
+      <div id="chat" className="min-w-0 scroll-mt-24 xl:col-start-1 xl:row-start-2"><QuestionPanel key={`${storeId}:${id}:${JSON.stringify(planningQuery)}`} examples={exampleQuestions} scenario={planningQuery}
         proactive={preferred?.ids.length ? `${preferred.ids.length} kalem, seçili sınırlar içinde dengeli plana uyuyor.` : recommendations[0]?.reason} /></div>
       <aside className={`${signature.rail} min-w-0 px-4 py-3 xl:col-start-2 xl:row-span-2 xl:row-start-1`} aria-label="İşletme bağlamı">
         <details open>
@@ -468,8 +479,6 @@ export default async function SmartAssistantPage({ searchParams }: {
         : <p className="text-sm text-muted-foreground">Gider artışı sinyali yok veya güvenilir karşılaştırma için yeterli kayıt yok.</p>}
       {forecast !== "cash" ? <Link className="text-sm underline" href={{ query: { ...planningQuery,
         period: selected, forecast: "cash",
-        ...(leadTimeDays !== undefined ? { lead: leadTimeDays } : {}),
-        ...(safetyStock !== undefined ? { safety: safetyStock } : {}),
       } }}>Nakit hareketi tahminini aç</Link> : projection ? <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
         <p>Bugünün tam günü için net kasa hareketi tahmini: <strong>{projection.value.replace(".", ",")} TL</strong> · Tarihsel hata aralığı: {projection.low.replace(".", ",")} – {projection.high.replace(".", ",")} TL</p>
         <p>Geçmiş: {projection.days} tamamlanmış gün, {new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul" }).format(projection.from)} tarihinden bugüne kadar (bugün hariç). Yöntem: {projection.method === "previous-weekday" ? "önceki haftanın aynı günü" : "son 7 gün ortalaması"}.</p>
@@ -564,6 +573,7 @@ export default async function SmartAssistantPage({ searchParams }: {
         <p className="mt-1 text-muted-foreground">{item.reason}</p>
         <details className="mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer">Nasıl hesaplandı?</summary><p>{item.method}</p></details>
         <form action={updateRecommendationState} className="mt-3 flex flex-wrap gap-1.5 [&_button]:min-h-10 [&_button]:rounded-lg [&_button:hover]:bg-muted">
+          {planningFields}
           <input type="hidden" name="period" value={selected} />
           <input type="hidden" name="recommendation" value={item.id} />
           <input type="hidden" name="evidence" value={item.evidence} />
@@ -581,12 +591,7 @@ export default async function SmartAssistantPage({ searchParams }: {
         <form action="/smart-assistant#stock-intelligence" className="flex flex-wrap gap-2">
           <input type="hidden" name="catalog" value="1" />
           <input type="hidden" name="period" value={selected} />
-          {budget !== undefined || budgetInput !== "" ? <input type="hidden" name="budget" value={budgetInput} /> : null}
-        {reserveInput !== "" && <input type="hidden" name="reserve" value={reserveInput} />}
-        {paymentInput !== "" && <input type="hidden" name="commitments" value={paymentInput} />}
-        {cashScenario && <input type="hidden" name="cashGuard" value={invalidCashGuard ? "invalid" : "1"} />}
-          {leadTimeDays !== undefined && <input type="hidden" name="lead" value={leadTimeDays} />}
-          {safetyStock !== undefined && <input type="hidden" name="safety" value={safetyStock} />}
+          {planningFields}
           <input aria-label="Katalog ürün filtresi" name="catalogFilter" maxLength={60} defaultValue={catalogTerm} className="rounded border bg-background px-2 py-1" />
           <button className="rounded border px-3 py-1">Katalog grubunu hesapla</button>
         </form>
@@ -606,11 +611,7 @@ export default async function SmartAssistantPage({ searchParams }: {
           <nav aria-label="Katalog grupları" className="flex gap-3">
             {[...(catalogPage! > 1 ? [catalogPage! - 1] : []), ...(catalogResult.hasNext ? [catalogPage! + 1] : [])].map(next =>
               <Link className="underline" prefetch={false} key={next} href={{ query: { period: selected, catalog: next, catalogFilter: catalogTerm,
-                ...(budget !== undefined || budgetInput !== "" ? { budget: budgetInput } : {}),
-                ...(reserveInput !== "" ? { reserve: reserveInput } : {}),
-                ...(paymentInput !== "" ? { commitments: paymentInput } : {}),
-                ...(cashScenario ? { cashGuard: invalidCashGuard ? "invalid" : "1" } : {}),
-                ...(leadTimeDays !== undefined ? { lead: leadTimeDays } : {}), ...(safetyStock !== undefined ? { safety: safetyStock } : {}) }, hash: "stock-intelligence" }}>
+                ...planningQuery }, hash: "stock-intelligence" }}>
                 {next < catalogPage! ? "Önceki grup" : "Sonraki grup"}
               </Link>)}
           </nav>
@@ -692,7 +693,7 @@ export default async function SmartAssistantPage({ searchParams }: {
         <label className="flex items-center gap-2"><input type="checkbox" name="cashGuard" value="1" defaultChecked={cashScenario} /> Kasa sınırını uygula</label>
         <button className="rounded border px-3 py-2">Hesapla</button>
       </form>
-      <p className="text-sm text-muted-foreground">Kasa senaryosu için iki nakit alanını da doldurun; başka ödeme yoksa 0 girin. Banka, kart tahsilatı ve beklenen alacaklar kullanılabilir kasa sayılmaz.</p>
+      <p className="text-sm text-muted-foreground">Ek ödeme girildiğinde kasa koruması otomatik etkinleşir. Kasa senaryosu için iki nakit alanını da doldurun; başka ödeme yoksa 0 girin. Banka, kart tahsilatı ve beklenen alacaklar kullanılabilir kasa sayılmaz.</p>
       {cashScenario && <div className="rounded-lg border p-3 text-sm">
         <p>Uzlaşan tedarikçi örnekleminde geciken ve 30 gün içinde vadeli toplam: <strong>{money(knownDue ?? null)}</strong>. Bu tutarı diğer ödemelere yeniden eklemeyin.</p>
         <p>Ödeme kapsamı eksikse kasa sınırı hesaplanmaz. Diğer bilinen ödemeleri ek alana girin. Sonuç manuel kasa senaryosudur; sabit gider bütçesi otomatik düşülmez. Bilinen ek giderleri ödeme alanına dahil edin.</p>

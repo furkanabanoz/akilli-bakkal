@@ -9,7 +9,7 @@ import signature from "./signature.module.css";
 
 type Answer = Awaited<ReturnType<typeof askAssistant>>;
 
-export default function QuestionPanel({ examples, proactive }: { examples: readonly string[]; proactive?: string }) {
+export default function QuestionPanel({ examples, proactive, scenario }: { examples: readonly string[]; proactive?: string; scenario: Record<string, string | number> }) {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<{ question: string; answer: Answer }[]>([]);
   const [pending, startTransition] = useTransition();
@@ -28,7 +28,7 @@ export default function QuestionPanel({ examples, proactive }: { examples: reado
     setFailed("");
     startTransition(async () => {
       try {
-        const answer = await askAssistant(submitted, context);
+        const answer = await askAssistant(submitted, context, scenario);
         const resolved = resolveAssistantQuestion(submitted, context);
         const intent = resolved?.intent;
         if (intent === "purchase") setContext({ intent, budget: resolved.budget, count: resolved.count, adjustment: resolved.adjustment });
