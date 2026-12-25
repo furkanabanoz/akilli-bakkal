@@ -298,7 +298,7 @@ export default async function SmartAssistantPage({ searchParams }: {
         : "Girilen sınırlar içinde doğrulanmış sipariş kalemi yok; mevcut teslimatları ve bütçeyi kontrol edin."}
         {preferred.deferred.length > 0 && ` ${preferred.deferred.length} fiyatı bilinen kalem bu plana alınmadı.`} <a className="underline" href="#inventory">Planı aç</a></p>}
       {automaticGuard && <p className="text-sm">{grossLimit === null
-        ? "Rezerv tanımlı ancak doğrulanabilir kasa veya banka tabanı yok. Nakit sınırı olan plan hazırlamadım."
+        ? "Nakit tabanı, belgeli ödemeler veya gider bütçesi yeterince doğrulanamadı. Nakit sınırı olan plan hazırlanmadı."
         : `Rezerv, belgeli ödemeler ve kalan sabit gider bütçesi sonrası KDV dahil alış sınırı: ${money(grossLimit)}. Tahsilat beklentileri bu tutara eklenmedi.`}</p>}
       {!cashScenario && <p className="text-sm">{liquidity.horizons[0].outgoing.gt(0) && <>
         Siparişten önce, bugün 7 günlük vade listesini kontrol edin: {money(liquidity.horizons[0].outgoing)} belgeli ödeme var.
@@ -539,15 +539,15 @@ export default async function SmartAssistantPage({ searchParams }: {
         {!recommendationMemory.length && <p>Kayıtlı karar yok.</p>}
         {recommendationMemory.map(item => {
           const descriptions: Record<string, string> = { "stock:threshold": "Kritik stok", "purchase:late": "Geciken sipariş",
-            "cash:count-difference": "Kasa farkı", "profit:unknown-cost": "Eksik maliyet" };
+            "cash:count-difference": "Kasa farkı", "profit:unknown-cost": "Eksik maliyet", "profit:gross-loss": "Brüt zarar", "profit:low-margin": "Düşük marj", "profit:expense-pressure": "Gider baskısı" };
           const parts = item.fingerprint.split(":");
           const kind = parts.slice(0, 2).join(":");
           const current = liveEvidence.get(item.fingerprint);
           const comparable = parts.length === 2 || parts[2] === selected;
           return <div key={item.fingerprint} className="border-t pt-2">
             <p><strong>{descriptions[kind] ?? "Öneri"}</strong> · {item.status === "ACCEPTED" ? "Takipte" : item.status === "READ" ? "Okundu" : item.status === "SNOOZED" ? "Ertelendi" : "Reddedildi"} · {item.updatedAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
-            <p className="text-muted-foreground">Önceki gösterge: {item.evidence}. {comparable
-              ? current === undefined ? "Aynı kapsamda kural şu an tetiklenmiyor; uygulama doğrulaması değildir." : `Güncel gösterge: ${current}.`
+            <p className="text-muted-foreground">Önceki kanıt kodu: {item.evidence}. {comparable
+              ? current === undefined ? "Aynı kapsamda kural şu an tetiklenmiyor; uygulama doğrulaması değildir." : `Güncel kanıt kodu: ${current}.`
               : "Bu karar farklı bir analiz dönemine ait."}</p>
           </div>;
         })}
@@ -566,11 +566,12 @@ export default async function SmartAssistantPage({ searchParams }: {
       </details>}
       {!recommendations.length && <p className="text-sm text-muted-foreground">Gösterilecek açık uyarı yok.</p>}
       {recommendations.map(item => <article key={item.id} className="rounded-xl border bg-background/50 p-3 text-sm sm:p-4">
-        <p className="mb-1.5 text-xs font-medium text-muted-foreground">{item.category} · {item.priority === 3 ? "Yüksek öncelik" : item.priority === 2 ? "Bugün" : "Bu hafta"}</p>
+        <p className="mb-1.5 text-xs font-medium text-muted-foreground">{item.category} · {item.priority === 4 ? "Kritik" : item.priority === 3 ? "Yüksek" : item.priority === 2 ? "Orta" : "Düşük"}</p>
         <Link className="font-semibold underline underline-offset-4" href={item.destination}>{item.label}</Link>
         {item.read && <span className="ml-2 text-muted-foreground">Okundu</span>}
         {item.accepted && <span className="ml-2 text-muted-foreground">Takipte</span>}
         <p className="mt-1 text-muted-foreground">{item.reason}</p>
+         {item.impact && <p className="mt-2 font-medium">{item.impact}</p>}
         <details className="mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer">Nasıl hesaplandı?</summary><p>{item.method}</p></details>
         <form action={updateRecommendationState} className="mt-3 flex flex-wrap gap-1.5 [&_button]:min-h-10 [&_button]:rounded-lg [&_button:hover]:bg-muted">
           {planningFields}

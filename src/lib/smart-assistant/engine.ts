@@ -4,11 +4,15 @@ import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import { getDashboardStock } from "@/lib/dashboard-stock";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
+import { getExpenseAnomaly } from "./finance";
+import { reviewSupplierObligations } from "./supplier-due";
+import { operationalRecommendations } from "./operational-recommendations";
+import { evidenceToken, financialRecommendations, prioritizeRecommendations, type Recommendation } from "./recommendations";
 
 export async function getAssistantOverview(storeId: string, period: string | undefined, now = new Date()) {
   const range = assistantPeriod(period, now);
   const dates = { gte: range.from, lt: range.to };
-  const [stock, financial] = await Promise.all([
+  const [stock, financial, suppliers, anomaly] = await Promise.all([
     getDashboardStock(storeId),
     prisma.$transaction(async (tx) => {
       const sales = await getFinancialSalesTotals(tx, storeId, range.from, range.to);
@@ -25,8 +29,10 @@ export async function getAssistantOverview(storeId: string, period: string | und
       `;
       return { sales, transactions, expenses: expenses._sum.amount, lateOrders, cashDifferences, cashClosures };
     }, { isolationLevel: "RepeatableRead" }),
+    reviewSupplierObligations(storeId, now, false),
+    getExpenseAnomaly(storeId, now),
   ]);
-  return { stock, ...financial, range, calculatedAt: now };
+  return { stock, ...financial, suppliers, anomaly, range, calculatedAt: now };
 }
 
 export async function getDailyBrief(storeId: string, now: Date) {
@@ -43,9 +49,9 @@ export async function getDailyBrief(storeId: string, now: Date) {
 }
 
 export function overviewRecommendations(data: Awaited<ReturnType<typeof getAssistantOverview>>) {
-  const recommendations = [];
+  const recommendations: Recommendation[] = [];
   if (data.stock.lowStockCount) recommendations.push({
-    id: "stock:threshold", evidence: data.stock.lowStockCount, label: "Stok seviyelerini kontrol edin",
+    id: "stock:threshold", evidence: evidenceToken("stock", data.stock.lowStockCount, JSON.stringify(data.stock.lowStock.map(row => [row.product.id, row.quantity, row.product.minStock]).sort())), label: "Stok seviyelerini kontrol edin",
     reason: `${data.stock.lowStockCount} aktif ürün kayıtlı minimum seviyesinde veya altında.`,
     category: "Stok", priority: 2, method: "Aktif ürünlerin kayıtlı stok miktarı, kendi minimum eşiği ile karşılaştırıldı.",
     destination: "/products/analysis",
@@ -68,5 +74,12 @@ export function overviewRecommendations(data: Awaited<ReturnType<typeof getAssis
     category: "Kârlılık", priority: 1, method: "Muhasebe ve tarihsel maliyet kayıtlarından doğrulanamayan satırlar sayıldı.",
     destination: "/reports",
   });
-  return recommendations.sort((a, b) => b.priority - a.priority || b.evidence - a.evidence);
+  recommendations.push(...financialRecommendations({
+    netRevenue: data.sales.netSales.toString(),
+    grossProfit: data.sales.grossProfit.toString(),
+    unknownCostCount: data.sales.unknownCostCount,
+    expenses: data.expenses?.toString() ?? null,
+  }));
+  recommendations.push(...operationalRecommendations(data));
+  return prioritizeRecommendations(recommendations);
 }

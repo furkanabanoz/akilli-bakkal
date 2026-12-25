@@ -28,13 +28,13 @@ export async function visibleRecommendations(
   });
   return recommendations.flatMap(item => {
     const state = states.find(row => row.fingerprint === recommendationKey(item.id, period) && row.evidence === item.evidence);
-    if (state?.status === "DISMISSED" || (state?.status === "SNOOZED" && state.expiresAt && +state.expiresAt > +now)) return [];
-    return [{ ...item, read: state?.status === "READ", accepted: state?.status === "ACCEPTED" }];
+    if (state?.status === "READ" || state?.status === "DISMISSED" || (state?.status === "SNOOZED" && state.expiresAt && +state.expiresAt > +now)) return [];
+    return [{ ...item, read: false, accepted: state?.status === "ACCEPTED" }];
   });
 }
 
 export function recommendationKey(id: string, period: string) {
-  return id === "cash:count-difference" || id === "profit:unknown-cost" ? `${id}:${period}` : id;
+  return id === "cash:count-difference" || id.startsWith("profit:") ? `${id}:${period}` : id;
 }
 
 export function parseSupplyPolicy(lead: FormDataEntryValue | undefined | null, safety: FormDataEntryValue | undefined | null) {
