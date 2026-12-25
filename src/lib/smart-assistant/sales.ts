@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
+import { istanbulDateKey } from "./time";
 import { basketAssociations } from "./associations";
 import { detectDeviation } from "./anomalies";
 
@@ -97,7 +98,7 @@ export async function inspectSalesDeviation(storeId: string, now: Date) {
   const comparisonDay = new Date(+to - 86_400_000);
   const { days } = await reviewSalesActivity(storeId, new Date(+to - 90 * 86_400_000), to);
   const weekday = (day: string) => new Date(day + "T00:00:00Z").getUTCDay();
-  const key = new Date(+comparisonDay + 10_800_000).toISOString().slice(0, 10);
+  const key = istanbulDateKey(comparisonDay);
   const observed = days.find(day => day.day === key);
   return observed ? detectDeviation(days.filter(day => day.day !== key && weekday(day.day) === weekday(key))
     .map(day => day.total.toString()), observed.total.toString(), 8) : null;

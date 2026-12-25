@@ -20,24 +20,64 @@ export async function estimatePurchasePlan(
     if (!cheapest.has(price.productId)) cheapest.set(price.productId, price);
   }
   const zero = new Prisma.Decimal(0);
-  const limit = budget === null ? null : new Prisma.Decimal(budget);
+  let limit: Prisma.Decimal | null = null;
+  let invalidBudget = false;
+
+  if (budget !== null) {
+    try {
+      limit = new Prisma.Decimal(budget);
+      invalidBudget = !limit.isFinite() || limit.lt(0) ||
+        limit.gt("9999999999.99") || limit.decimalPlaces() > 2;
+    } catch {
+      invalidBudget = true;
+    }
+  }
   let total = zero;
+  let allocated = zero;
   const groups = new Map<string, { id: string; name: string; count: number; total: Prisma.Decimal }>();
   const lines = candidates.map(candidate => {
     const price = cheapest.get(candidate.productId) ?? null;
-    const estimated = price
-      ? new Prisma.Decimal(price.netUnitCost).mul(candidate.quantity).toDecimalPlaces(2)
-      : null;
-    // Historical net unit costs are rounded to six places. Round alternative
-    // plan ceilings upward, including half of the source unit rounding step.
-    const budgetCost = price
-      ? new Prisma.Decimal(price.netUnitCost).plus("0.0000005").mul(candidate.quantity).toDecimalPlaces(2, Prisma.Decimal.ROUND_CEIL)
-      : null;
-    const gross = budgetCost !== null && price?.vatRate != null
-      ? budgetCost.mul(new Prisma.Decimal(price.vatRate).div(100).plus(1)).toDecimalPlaces(2, Prisma.Decimal.ROUND_CEIL)
-      : null;
-    const fits = estimated !== null && (limit === null || total.plus(estimated).lte(limit));
-    if (fits && price && estimated !== null) {
+    let estimated: Prisma.Decimal | null = null;
+    let budgetCost: Prisma.Decimal | null = null;
+    let gross: Prisma.Decimal | null = null;
+
+    if (price) {
+      try {
+        const unitCost = new Prisma.Decimal(price.netUnitCost);
+        const quantity = new Prisma.Decimal(candidate.quantity);
+
+        if (unitCost.isFinite() && unitCost.gt(0) &&
+            quantity.isFinite() && quantity.gt(0) &&
+            quantity.lt("100000000") &&
+            quantity.decimalPlaces() <= 3) {
+          estimated = unitCost.mul(quantity).toDecimalPlaces(2);
+          budgetCost = unitCost.plus("0.0000005").mul(quantity)
+            .toDecimalPlaces(2, Prisma.Decimal.ROUND_CEIL);
+        }
+      } catch {
+        estimated = null;
+        budgetCost = null;
+      }
+
+      if (budgetCost !== null && price.vatRate != null) {
+        try {
+          const vat = new Prisma.Decimal(price.vatRate);
+          if (vat.isFinite() && vat.gte(0) && vat.lte(100)) {
+            gross = budgetCost.mul(vat.div(100).plus(1))
+              .toDecimalPlaces(2, Prisma.Decimal.ROUND_CEIL);
+          }
+        } catch {
+          gross = null;
+        }
+      }
+    }
+
+    const fits = !invalidBudget && estimated !== null && budgetCost !== null &&
+      estimated.isFinite() && estimated.gte(0) &&
+      budgetCost.isFinite() && budgetCost.gt(0) &&
+      (limit === null || allocated.plus(budgetCost).lte(limit));
+    if (fits && price && estimated !== null && budgetCost !== null) {
+      allocated = allocated.plus(budgetCost);
       total = total.plus(estimated);
       const group = groups.get(price.supplierId) ?? { id: price.supplierId, name: price.supplierName, count: 0, total: zero };
       group.count += 1;
@@ -46,7 +86,7 @@ export async function estimatePurchasePlan(
     }
     return { ...candidate, price, estimated, budgetCost, gross, fits };
   });
-  return { lines, total, remainingBudget: limit === null ? null : limit.minus(total), groups: [...groups.values()] };
+  return { lines, total, invalidBudget, remainingBudget: invalidBudget || limit === null ? null : limit.minus(allocated), groups: [...groups.values()] };
 }
 
 export async function planCriticalPurchases(
@@ -98,7 +138,14 @@ export function coordinatePurchasePlans(
     Boolean(product.inventory?.quantity.lte(0) ||
       (insight?.coverDays != null && leadTimeDays !== undefined && Number(insight.coverDays) <= leadTimeDays)),
   ]));
-  return choosePurchaseOptions(plan.lines.flatMap((line, index) => line.budgetCost === null ? [] : [{
+  if (plan.invalidBudget) return choosePurchaseOptions([], netLimit, grossLimit);
+
+  const counts = new Map<string, number>();
+  for (const line of plan.lines) {
+    counts.set(line.productId, (counts.get(line.productId) ?? 0) + 1);
+  }
+
+  return choosePurchaseOptions(plan.lines.flatMap((line, index) => line.budgetCost === null || counts.get(line.productId) !== 1 ? [] : [{
     id: line.productId, net: line.budgetCost.toString(), gross: line.gross?.toString() ?? null,
     priority: plan.lines.length - index, critical: catalogRisk ? catalogRisk.has(line.productId) : risk.get(line.productId) ?? false,
   }]), netLimit, grossLimit);

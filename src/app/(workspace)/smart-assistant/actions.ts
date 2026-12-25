@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { getAssistantOverview, overviewRecommendations } from "@/lib/smart-assistant/engine";
 import { assistantPeriod, assistantPeriodFilter, resolveAssistantQuestion } from "@/lib/smart-assistant/conversation";
 import { getOpenCashEstimate, getOperatingLiquidity, getTradeExposure } from "@/lib/smart-assistant/finance";
+import { safePurchaseLimit } from "@/lib/smart-assistant/finance-budget";
 import { getDashboardStock } from "@/lib/dashboard-stock";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
@@ -76,7 +77,7 @@ export async function askAssistant(question: string, context?: unknown) {
   const limit = await consumeRateLimit("smart-assistant-question", `${storeId}:${id}`, 15, 60_000);
   if (!limit.allowed) return `Çok sık soru gönderdiniz. ${limit.retryAfterSeconds} saniye sonra yeniden deneyin.`;
   const tl = (amount: { toFixed: (digits: number) => string } | null) =>
-    (amount?.toFixed(2) ?? "0.00").replace(".", ",") + " TL";
+    amount === null ? "Bilinmiyor" : amount.toFixed(2).replace(".", ",") + " TL";
   if (parsed.intent === "profit-ranking") {
     const range = assistantPeriod(parsed.period, new Date());
     const products = await getProductMarginReview(storeId, range.from, range.to, "profit");
@@ -94,13 +95,17 @@ export async function askAssistant(question: string, context?: unknown) {
     }
     const stock = await getDashboardStock(storeId);
     const now = new Date();
-    const budget = readMoney(parsed.budget ?? settings.orderBudget?.toFixed(2) ?? null);
+    const rawBudget = parsed.budget ?? settings.orderBudget?.toFixed(2) ?? null;
+    const budget = readMoney(rawBudget);
+    if (rawBudget !== null && budget === null) {
+      return "Bütçe geçersiz. Geçerli bir TL tutarı girilmeden sipariş planı hazırlanamaz.";
+    }
     const reserve = settings.cashReserve;
     const drawer = reserve === null ? null : await getOpenCashEstimate(storeId);
     const liquidity = reserve === null ? null : await getOperatingLiquidity(storeId, now, drawer?.toString() ?? null, true);
-    const gross = liquidity?.available && reserve
-      ? Decimal.max(0, liquidity.available.minus(liquidity.horizons[2].outgoing).minus(liquidity.horizons[2].expenses ?? 0).minus(reserve.toString())) : null;
-    if (reserve !== null && gross === null) return "Nakit rezervi tanımlı ancak doğrulanabilir kasa veya banka tabanı yok. Nakit sınırı olan taslağı hazırlayamıyorum.";
+    const gross = liquidity && reserve !== null
+      ? safePurchaseLimit(liquidity.horizons[2].purchaseCapacity, new Decimal(reserve.toString()), liquidity.incomplete) : null;
+    if (reserve !== null && gross === null) return "Nakit rezervi tanımlı ancak bakiye, gider bütçesi veya ödeme kapsamı yeterince doğrulanamadı. Nakit sınırı olan taslağı hazırlayamıyorum.";
     const { rows, plan } = await planCriticalPurchases(storeId, stock.lowStock, {
       leadTimeDays: settings.leadTimeDays,
       safetyStock: settings.safetyStock.toString(),
@@ -119,7 +124,7 @@ export async function askAssistant(question: string, context?: unknown) {
       group.lines.push({ productId: line.productId, quantity: line.quantity });
       groups.set(supplierId, group);
     }
-    const unknown = plan.lines.filter(line => !line.price).length;
+    const unknown = plan.lines.filter(line => !line.price || line.budgetCost === null).length;
     const summary = lines.length ? `Tahmini toplam ${tl(balanced?.net ?? plan.total)} (KDV hariç).` : "Fiyatı doğrulanmış ve plan sınırına uyan kalem bulunamadı.";
     return {
       summary: `${summary} ${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "KDV hariç bütçe girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}${gross === null ? "Nakit sınırı uygulanmadı." : `Rezerv ve bilinen ödemeler sonrası KDV dahil sınır: ${tl(gross)}.`} ${liquidity?.incomplete ? "Bazı ödeme vadeleri doğrulanamadı. " : ""}Sipariş oluşturulmadı.`,
@@ -149,13 +154,13 @@ export async function askAssistant(question: string, context?: unknown) {
     const methods = await getSalesByPayment(storeId, range.from, range.to);
     const mixed = methods.some(row => row.method === "MIXED");
     const caveat = mixed ? " Ödeme ayrımı bulunmayan çoklu ödemelerdeki kart payı bilinmiyor." : "";
-    return `${range.label}: kartlı satış tutarı, kayıtlı iadeler düşüldükten sonra ${tl(methods.find(row => row.method === "CARD")?.total ?? null)} (KDV dahil). Bu bir banka hesabı bakiyesi değildir.${caveat}`;
+    return `${range.label}: kartlı satış tutarı, kayıtlı iadeler düşüldükten sonra ${tl(methods.find(row => row.method === "CARD")?.total ?? (mixed ? null : new Decimal(0)))} (KDV dahil). Bu bir banka hesabı bakiyesi değildir.${caveat}`;
   }
   if (parsed.intent === "supplier" || parsed.intent === "customer") {
     const trade = await getTradeExposure(storeId);
     return parsed.intent === "supplier"
-      ? `${trade.suppliers._count} tedarikçinin pozitif borç bakiyesi toplamı ${tl(trade.suppliers._sum.balance)}. Bu bir vade raporu değildir.`
-      : `${trade.customers._count} müşterinin pozitif borç bakiyesi toplamı ${tl(trade.customers._sum.balance)}. Müşteri bazında ayrıntılar Cari Hesaplar ekranında.`;
+      ? `${trade.suppliers._count} tedarikçinin pozitif borç bakiyesi toplamı ${tl(trade.suppliers._sum.balance ?? (trade.suppliers._count === 0 ? new Decimal(0) : null))}. Bu bir vade raporu değildir.`
+      : `${trade.customers._count} müşterinin pozitif borç bakiyesi toplamı ${tl(trade.customers._sum.balance ?? (trade.customers._count === 0 ? new Decimal(0) : null))}. Müşteri bazında ayrıntılar Cari Hesaplar ekranında.`;
   }
   const data = await getAssistantOverview(storeId, parsed.period);
   switch (parsed.intent) {

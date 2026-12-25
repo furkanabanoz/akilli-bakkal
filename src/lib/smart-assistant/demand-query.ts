@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
+import { istanbulDateKey } from "./time";
 import { estimateDemand, stockedDays } from "./demand";
 
 const dayMs = 86_400_000;
@@ -55,7 +56,7 @@ export async function getProductDemand(storeId: string, productId: string, now: 
     `;
     const byDay = new Map(sales.map(day => [day.day, day.quantity]));
     const forecast = sales.some(day => day.incompatible) ? null : estimateDemand(
-      covered.map(day => byDay.get(new Date(day + 10_800_000).toISOString().slice(0, 10)) ?? "0"),
+      covered.map(day => byDay.get(istanbulDateKey(new Date(day))) ?? "0"),
       product.unit === "PIECE",
     );
     return { product, covered: covered.length, observed: (+to - beginning) / dayMs, forecast };

@@ -101,7 +101,8 @@ export const ModelName = {
   Expense: 'Expense',
   ChartOfAccount: 'ChartOfAccount',
   JournalEntry: 'JournalEntry',
-  JournalLine: 'JournalLine'
+  JournalLine: 'JournalLine',
+  AssistantDraftConsumption: 'AssistantDraftConsumption'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -903,6 +904,18 @@ export const JournalLineScalarFieldEnum = {
 } as const
 
 export type JournalLineScalarFieldEnum = (typeof JournalLineScalarFieldEnum)[keyof typeof JournalLineScalarFieldEnum]
+
+
+export const AssistantDraftConsumptionScalarFieldEnum = {
+  proofId: 'proofId',
+  storeId: 'storeId',
+  userId: 'userId',
+  orderId: 'orderId',
+  consumedAt: 'consumedAt',
+  expiresAt: 'expiresAt'
+} as const
+
+export type AssistantDraftConsumptionScalarFieldEnum = (typeof AssistantDraftConsumptionScalarFieldEnum)[keyof typeof AssistantDraftConsumptionScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -658,6 +658,170 @@ it("PostgreSQL supplier returns roll back on journal failure and post once under
   expect(await prisma.cashMovement.count({ where: { storeId } })).toBe(0);
 });
 
+
+describe("PostgreSQL assistant proof security", () => {
+  async function setup() {
+    const data = await createFixture();
+    signIn(data.owner);
+
+    const actor = {
+      storeId: data.store.id,
+      userId: data.owner.id,
+    };
+
+    const { createDraftProofToken } = await import("@/lib/smart-assistant/draft-proof-core");
+
+    const issue = (now = Date.now()) => {
+      const token = createDraftProofToken(
+        process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
+        actor,
+        data.supplier.id,
+        JSON.stringify([{ productId: data.product.id, quantity: "5" }]),
+        now,
+      );
+      expect(token).not.toBeNull();
+      return token!;
+    };
+
+    const submit = (reference: string, token?: string) =>
+      createProcurementDraft(formData({
+        supplierId: data.supplier.id,
+        reference,
+        productId: data.product.id,
+        quantity: "5",
+        ...(token === undefined ? {} : { assistantProof: token }),
+      }));
+
+    const where = { storeId: data.store.id };
+
+    const counts = async () => ({
+      orders: await prisma.procurementOrder.count({ where }),
+      proofs: await prisma.assistantDraftConsumption.count({ where }),
+      audits: await prisma.auditEvent.count({
+        where: {
+          ...where,
+          action: { in: [
+            "PROCUREMENT_DRAFT_CREATED",
+            "SMART_ASSISTANT_DRAFT_CREATED",
+          ] },
+        },
+      }),
+    });
+
+    return { ...data, issue, submit, counts };
+  }
+
+  it("accepts a valid proof and rejects sequential replay", async () => {
+    const f = await setup();
+    const token = f.issue();
+
+    await expectRedirect(f.submit("Signed-1", token), "/purchases/orders?saved=1");
+    await expectRedirect(f.submit("Signed-2", token), "/purchases/orders?error=proof-or-duplicate");
+
+    expect(await f.counts()).toEqual({ orders: 1, proofs: 1, audits: 2 });
+
+    const record = await prisma.assistantDraftConsumption.findFirstOrThrow({
+      where: { storeId: f.store.id },
+    });
+    const order = await prisma.procurementOrder.findUniqueOrThrow({
+      where: { id: record.orderId },
+    });
+    expect(order.reference).toBe("Signed-1");
+    expect(record.userId).toBe(f.owner.id);
+  });
+
+  it("allows exactly one concurrent submission and rolls back the loser", async () => {
+    const f = await setup();
+    const token = f.issue();
+
+    const results = await Promise.allSettled([
+      f.submit("Concurrent-A", token),
+      f.submit("Concurrent-B", token),
+    ]);
+
+    const messages = results.map(result =>
+      result.status === "rejected" ? String(result.reason) : "unexpected success",
+    );
+
+    expect(messages.filter(message => message.includes("NEXT_REDIRECT:/purchases/orders?saved=1"))).toHaveLength(1);
+    expect(messages.filter(message => message.includes("NEXT_REDIRECT:/purchases/orders?error=proof-or-duplicate"))).toHaveLength(1);
+    expect(await f.counts()).toEqual({ orders: 1, proofs: 1, audits: 2 });
+  });
+
+  it("rejects invalid empty and expired proofs", async () => {
+    const f = await setup();
+
+    for (const token of ["invalid", "", f.issue(Date.now() - 31 * 60_000)]) {
+      await expectRedirect(f.submit(randomUUID(), token), "/purchases/orders?error=proof");
+    }
+
+    expect(await f.counts()).toEqual({ orders: 0, proofs: 0, audits: 0 });
+  });
+
+  it("rejects another user and another store", async () => {
+    const f = await setup();
+    const token = f.issue();
+    const foreign = await createFixture();
+
+    signIn(f.manager);
+    await expectRedirect(f.submit("Wrong-user", token), "/purchases/orders?error=proof");
+
+    signIn(foreign.owner);
+    await expectRedirect(f.submit("Wrong-store", token), "/purchases/orders?error=proof");
+
+    expect(await f.counts()).toEqual({ orders: 0, proofs: 0, audits: 0 });
+    expect(await prisma.procurementOrder.count({
+      where: { storeId: foreign.store.id },
+    })).toBe(0);
+  });
+
+  it("does not consume a proof when the order reference conflicts", async () => {
+    const f = await setup();
+    const token = f.issue();
+
+    await expectRedirect(f.submit("Existing"), "/purchases/orders?saved=1");
+    await expectRedirect(f.submit("Existing", token), "/purchases/orders?error=proof-or-duplicate");
+
+    expect(await f.counts()).toEqual({ orders: 1, proofs: 0, audits: 1 });
+
+    await expectRedirect(f.submit("New-reference", token), "/purchases/orders?saved=1");
+    expect(await f.counts()).toEqual({ orders: 2, proofs: 1, audits: 3 });
+  });
+
+  it("does not permit replay after order cancellation", async () => {
+    const f = await setup();
+    const token = f.issue();
+
+    await expectRedirect(f.submit("Cancel-test", token), "/purchases/orders?saved=1");
+
+    const order = await prisma.procurementOrder.findFirstOrThrow({
+      where: { storeId: f.store.id },
+    });
+
+    await expectRedirect(changeProcurementStatus(formData({
+      orderId: order.id,
+      command: "cancel",
+    })), "/purchases/orders?saved=1");
+
+    await expectRedirect(f.submit("Replay-cancelled", token), "/purchases/orders?error=proof-or-duplicate");
+
+    expect(await f.counts()).toEqual({ orders: 1, proofs: 1, audits: 2 });
+    expect((await prisma.procurementOrder.findUniqueOrThrow({
+      where: { id: order.id },
+    })).status).toBe("CANCELLED");
+  });
+
+  it("preserves ordinary manual procurement", async () => {
+    const f = await setup();
+
+    await expectRedirect(f.submit("Manual-A"), "/purchases/orders?saved=1");
+    await expectRedirect(f.submit("Manual-B"), "/purchases/orders?saved=1");
+    await expectRedirect(f.submit("Manual-A"), "/purchases/orders?error=duplicate");
+
+    expect(await f.counts()).toEqual({ orders: 2, proofs: 0, audits: 2 });
+  });
+});
+
 it("PostgreSQL procurement separates approval from stock and receives only the remaining quantity once", async () => {
   const { owner, product, store, supplier } = await createFixture();
   signIn(owner);
@@ -4319,5 +4483,501 @@ describe("PostgreSQL commerce workflows", () => {
       .toBe(true);
     expect((await consumeRateLimit("integration-test", subject, 2, 60_000)).allowed)
       .toBe(false);
+  });
+});
+
+
+describe("PostgreSQL assistant campaign accuracy", () => {
+  const startsAt = new Date("2026-12-10T00:00:00Z");
+  const endsAt = new Date("2026-12-15T00:00:00Z");
+  const now = new Date("2026-12-16T12:00:00Z");
+
+  async function setup() {
+    const f = await createFixture();
+    await prisma.campaign.create({
+      data: {
+        storeId: f.store.id,
+        productId: f.product.id,
+        name: "Campaign regression",
+        startsAt,
+        endsAt,
+        minimumQuantity: "1",
+        kind: "PERCENT",
+        value: "10",
+      },
+    });
+
+    async function sale(at: string, cost: string | null = "60", voided = false) {
+      return prisma.sale.create({
+        data: {
+          storeId: f.store.id,
+          userId: f.owner.id,
+          paymentMethod: "CASH",
+          total: "120",
+          subtotal: "120",
+          status: voided ? "VOIDED" : "COMPLETED",
+          createdAt: new Date(at),
+          items: {
+            create: {
+              productId: f.product.id,
+              productName: f.product.name,
+              quantity: "2",
+              unitPrice: "60",
+              vatRate: "20",
+              lineTotal: "120",
+              costAmount: cost,
+            },
+          },
+        },
+        include: { items: true },
+      });
+    }
+
+    async function refund(
+      original: Awaited<ReturnType<typeof sale>>,
+      at: string,
+      full = false,
+    ) {
+      return prisma.saleReturn.create({
+        data: {
+          storeId: f.store.id,
+          userId: f.owner.id,
+          saleId: original.id,
+          type: full ? "CANCELLATION" : "RETURN",
+          method: "CASH",
+          total: full ? "120" : "60",
+          createdAt: new Date(at),
+          items: {
+            create: {
+              saleItemId: original.items[0].id,
+              productName: f.product.name,
+              quantity: full ? "2" : "1",
+              lineTotal: full ? "120" : "60",
+            },
+          },
+        },
+      });
+    }
+
+    async function result() {
+      const { reviewCompletedCampaigns } = await import(
+        "@/lib/smart-assistant/campaign-review"
+      );
+      const rows = await reviewCompletedCampaigns(f.store.id, now);
+      expect(rows).toHaveLength(1);
+      return Object.fromEntries(
+        (rows[0].performance ?? []).map(row => [
+          row.period,
+          {
+            revenue: row.revenue.toString(),
+            profit: row.profit?.toString() ?? null,
+          },
+        ]),
+      );
+    }
+
+    return { sale, refund, result };
+  }
+
+  it("nets full cancellation to zero", async () => {
+    const f = await setup();
+    const sale = await f.sale("2026-12-11T12:00:00Z", "60", true);
+    await f.refund(sale, "2026-12-12T12:00:00Z", true);
+    expect((await f.result()).during).toEqual({
+      revenue: "0", profit: "0",
+    });
+  });
+
+  it("deducts partial returns and proportional costs", async () => {
+    const f = await setup();
+    const sale = await f.sale("2026-12-11T12:00:00Z");
+    await f.refund(sale, "2026-12-12T12:00:00Z");
+    expect((await f.result()).during).toEqual({
+      revenue: "50", profit: "20",
+    });
+  });
+
+  it("assigns sales and returns to their own periods", async () => {
+    const f = await setup();
+    const sale = await f.sale("2026-12-09T12:00:00Z");
+    await f.refund(sale, "2026-12-11T12:00:00Z");
+    expect(await f.result()).toEqual({
+      before: { revenue: "100", profit: "40" },
+      during: { revenue: "-50", profit: "-20" },
+    });
+  });
+
+  it("uses half-open campaign boundaries", async () => {
+    const f = await setup();
+    await f.sale("2026-12-04T23:59:59Z");
+    await f.sale("2026-12-05T00:00:00Z");
+    await f.sale("2026-12-10T00:00:00Z");
+    await f.sale("2026-12-15T00:00:00Z");
+    expect(await f.result()).toEqual({
+      before: { revenue: "100", profit: "40" },
+      during: { revenue: "100", profit: "40" },
+    });
+  });
+
+  it("preserves unknown profit when cost is missing", async () => {
+    const f = await setup();
+    await f.sale("2026-12-11T12:00:00Z", null);
+    expect((await f.result()).during).toEqual({
+      revenue: "100", profit: null,
+    });
+  });
+
+  it("isolates campaign results between stores", async () => {
+    const first = await setup();
+    const second = await setup();
+    await first.sale("2026-12-11T12:00:00Z");
+    await second.sale("2026-12-11T12:00:00Z");
+    await second.sale("2026-12-12T12:00:00Z");
+    expect((await first.result()).during).toEqual({
+      revenue: "100", profit: "40",
+    });
+    expect((await second.result()).during).toEqual({
+      revenue: "200", profit: "80",
+    });
+  });
+});
+
+
+describe("PostgreSQL assistant liquidity accuracy", () => {
+  const now = new Date("2026-12-28T12:00:00Z");
+
+  async function setup() {
+    const f = await createFixture();
+
+    const rent = await prisma.expenseCategory.create({
+      data: { storeId: f.store.id, name: "Rent" },
+    });
+
+    const utilities = await prisma.expenseCategory.create({
+      data: { storeId: f.store.id, name: "Utilities" },
+    });
+
+    async function budget(
+      month: string,
+      amount: string,
+      categoryId = rent.id,
+      fixed = true,
+      recurring = true,
+    ) {
+      await prisma.monthlyPlan.upsert({
+        where: { storeId_month: { storeId: f.store.id, month } },
+        create: { storeId: f.store.id, month },
+        update: {},
+      });
+
+      await prisma.expenseBudget.create({
+        data: {
+          storeId: f.store.id,
+          month,
+          categoryId,
+          amount,
+          fixed,
+          recurring,
+        },
+      });
+    }
+
+    async function expense(
+      amount: string,
+      at: string,
+      categoryId = rent.id,
+    ) {
+      await prisma.expense.create({
+        data: {
+          storeId: f.store.id,
+          userId: f.owner.id,
+          categoryId,
+          amount,
+          method: "CASH",
+          createdAt: new Date(at),
+        },
+      });
+    }
+
+    async function result(drawer: string | null = "1000") {
+      const { getOperatingLiquidity } = await import(
+        "@/lib/smart-assistant/finance"
+      );
+      return getOperatingLiquidity(f.store.id, now, drawer, true);
+    }
+
+    return { budget, expense, result, rent, utilities };
+  }
+
+  it("deducts actual expenses from fixed monthly budgets", async () => {
+    const f = await setup();
+    await f.budget("2026-12", "300");
+    await f.budget("2027-01", "200");
+    await f.expense("100", "2026-12-15T12:00:00Z");
+
+    const r = (await f.result()).horizons[0];
+
+    expect(r.budgetCoverage.complete).toBe(true);
+    expect(r.budgets?.current.toString()).toBe("200");
+    expect(r.budgets?.future.toString()).toBe("200");
+    expect(r.expenses?.toString()).toBe("400");
+    expect(r.purchaseCapacity?.toString()).toBe("600");
+  });
+
+  it("does not let category overruns erase other obligations", async () => {
+    const f = await setup();
+    await f.budget("2026-12", "100");
+    await f.budget("2026-12", "200", f.utilities.id);
+    await f.budget("2027-01", "100");
+    await f.expense("150", "2026-12-15T12:00:00Z");
+
+    const r = (await f.result()).horizons[0];
+
+    expect(r.budgets?.overrun.toString()).toBe("50");
+    expect(r.budgets?.current.toString()).toBe("200");
+    expect(r.expenses?.toString()).toBe("300");
+    expect(r.purchaseCapacity?.toString()).toBe("700");
+  });
+
+  it("blocks capacity when a required month is missing", async () => {
+    const f = await setup();
+    await f.budget("2026-12", "300");
+
+    const r = (await f.result()).horizons[0];
+
+    expect(r.budgetCoverage.complete).toBe(false);
+    expect(r.budgetCoverage.missingMonths).toEqual(["2027-01"]);
+    expect(r.expenses).toBeNull();
+    expect(r.purchaseCapacity).toBeNull();
+  });
+
+  it("excludes nonfixed budgets and future expenses", async () => {
+    const f = await setup();
+    await f.budget("2026-12", "300");
+    await f.budget("2027-01", "200");
+    await f.budget("2026-12", "900", f.utilities.id, false);
+    await f.expense("100", "2026-12-29T12:00:00Z");
+
+    const r = (await f.result()).horizons[0];
+
+    expect(r.budgets?.spent.toString()).toBe("0");
+    expect(r.expenses?.toString()).toBe("500");
+  });
+
+  it("preserves unknown cash and clamps negative capacity", async () => {
+    const f = await setup();
+    await f.budget("2026-12", "300");
+    await f.budget("2027-01", "200");
+
+    const unknown = (await f.result(null)).horizons[0];
+    const deficit = (await f.result("100")).horizons[0];
+
+    expect(unknown.purchaseCapacity).toBeNull();
+    expect(deficit.stress?.toString()).toBe("-400");
+    expect(deficit.purchaseCapacity?.toString()).toBe("0");
+  });
+
+  it("isolates expense budgets between stores", async () => {
+    const first = await setup();
+    const second = await setup();
+
+    await first.budget("2026-12", "100");
+    await first.budget("2027-01", "100");
+    await second.budget("2026-12", "400");
+    await second.budget("2027-01", "300");
+
+    expect((await first.result()).horizons[0].expenses?.toString()).toBe("200");
+    expect((await second.result()).horizons[0].expenses?.toString()).toBe("700");
+  });
+});
+
+
+describe("PostgreSQL assistant RLS security", () => {
+  it("denies direct proof access to an unprivileged database role", async () => {
+    const f = await createFixture();
+    const proofId = randomUUID();
+
+    await prisma.assistantDraftConsumption.create({
+      data: {
+        proofId,
+        storeId: f.store.id,
+        userId: f.owner.id,
+        orderId: randomUUID(),
+        expiresAt: new Date(Date.now() + 1800000),
+      },
+    });
+
+    await prisma.$executeRawUnsafe(
+      'CREATE ROLE assistant_rls_test NOLOGIN NOSUPERUSER NOBYPASSRLS'
+    );
+
+    try {
+      await prisma.$executeRawUnsafe(
+        'GRANT USAGE ON SCHEMA public TO assistant_rls_test'
+      );
+      await prisma.$executeRawUnsafe(
+        'GRANT SELECT, INSERT, UPDATE, DELETE ON "AssistantDraftConsumption" TO assistant_rls_test'
+      );
+
+      await prisma.$transaction(async tx => {
+        await tx.$executeRawUnsafe('SET LOCAL ROLE assistant_rls_test');
+
+        const identity = await tx.$queryRaw<{ role: string }[]>`
+          SELECT current_user::text AS role
+        `;
+        expect(identity[0].role).toBe("assistant_rls_test");
+
+        const rows = await tx.assistantDraftConsumption.findMany({
+          where: { proofId },
+        });
+        expect(rows).toHaveLength(0);
+
+        const updated = await tx.assistantDraftConsumption.updateMany({
+          where: { proofId },
+          data: { expiresAt: new Date() },
+        });
+        expect(updated.count).toBe(0);
+
+        const deleted = await tx.assistantDraftConsumption.deleteMany({
+          where: { proofId },
+        });
+        expect(deleted.count).toBe(0);
+      });
+
+      await expect(
+        prisma.$transaction(async tx => {
+          await tx.$executeRawUnsafe('SET LOCAL ROLE assistant_rls_test');
+          await tx.$executeRaw`
+            INSERT INTO "AssistantDraftConsumption"
+              ("proofId", "storeId", "userId", "orderId", "expiresAt")
+            VALUES
+              (${randomUUID()}, ${f.store.id}, ${f.owner.id},
+               ${randomUUID()}, ${new Date()})
+          `;
+        })
+      ).rejects.toThrow(/row-level security/i);
+
+      const preserved = await prisma.assistantDraftConsumption.findUnique({
+        where: { proofId },
+      });
+      expect(preserved).not.toBeNull();
+    } finally {
+      await prisma.$executeRawUnsafe('DROP OWNED BY assistant_rls_test');
+      await prisma.$executeRawUnsafe('DROP ROLE assistant_rls_test');
+    }
+  });
+});
+
+
+describe("PostgreSQL assistant expense anomaly accuracy", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+
+  async function setup() {
+    const f = await createFixture();
+    const category = await prisma.expenseCategory.create({
+      data: { storeId: f.store.id, name: "Anomaly-" + randomUUID() },
+    });
+
+    const expense = (day: number, amount: string, time = "12:00:00Z") =>
+      prisma.expense.create({
+        data: {
+          storeId: f.store.id,
+          categoryId: category.id,
+          userId: f.owner.id,
+          amount,
+          createdAt: new Date(`2026-12-${String(day).padStart(2, "0")}T${time}`),
+        },
+      });
+
+    return { f, expense };
+  }
+
+  it("detects a spike against a stable daily baseline", async () => {
+    const { f, expense } = await setup();
+
+    for (let day = 5; day <= 23; day++) {
+      await expense(day, "100");
+    }
+
+    await expense(24, "350");
+
+    const result = await getExpenseAnomaly(f.store.id, now);
+
+    expect(result?.actual.toString()).toBe("350");
+    expect(result?.baseline.toString()).toBe("100");
+    expect(result?.days).toBe(18);
+    expect(result?.direction).toBe("up");
+  });
+
+  it("does not flag normal daily spending", async () => {
+    const { f, expense } = await setup();
+
+    for (let day = 5; day <= 24; day++) {
+      await expense(day, "100");
+    }
+
+    expect(await getExpenseAnomaly(f.store.id, now)).toBeNull();
+  });
+
+  it("rejects insufficient observation history", async () => {
+    const { f, expense } = await setup();
+
+    for (let day = 15; day <= 23; day++) {
+      await expense(day, "100");
+    }
+
+    await expense(24, "1000");
+
+    expect(await getExpenseAnomaly(f.store.id, now)).toBeNull();
+  });
+
+  it("includes zero-expense days inside the observation window", async () => {
+    const { f, expense } = await setup();
+
+    for (let day = 5; day <= 23; day += 2) {
+      await expense(day, "100");
+    }
+
+    await expense(24, "500");
+
+    const result = await getExpenseAnomaly(f.store.id, now);
+
+    expect(result?.days).toBe(18);
+    expect(result?.baseline.toString()).toBe("50");
+    expect(result?.actual.toString()).toBe("500");
+  });
+
+  it("uses Istanbul midnight and excludes the current day", async () => {
+    const { f, expense } = await setup();
+
+    for (let day = 5; day <= 23; day++) {
+      await expense(day, "100");
+    }
+
+    await expense(23, "200", "21:00:00Z");
+    await expense(24, "150", "20:59:59Z");
+    await expense(24, "9000", "21:00:00Z");
+    await expense(25, "9000");
+
+    const result = await getExpenseAnomaly(f.store.id, now);
+
+    expect(result?.actual.toString()).toBe("350");
+    expect(result?.baseline.toString()).toBe("100");
+  });
+
+  it("isolates expense observations between stores", async () => {
+    const a = await setup();
+    const b = await setup();
+
+    for (let day = 5; day <= 23; day++) {
+      await a.expense(day, "100");
+      await b.expense(day, "100");
+    }
+
+    await a.expense(24, "500");
+    await b.expense(24, "100");
+
+    expect((await getExpenseAnomaly(a.f.store.id, now))?.actual.toString()).toBe("500");
+    expect(await getExpenseAnomaly(b.f.store.id, now)).toBeNull();
   });
 });

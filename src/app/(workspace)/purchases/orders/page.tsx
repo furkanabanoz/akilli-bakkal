@@ -3,7 +3,7 @@ import { ClipboardCheck } from "lucide-react";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { changeProcurementStatus, createProcurementDraft } from "./actions";
-import { readDraftPreview } from "@/lib/smart-assistant/draft-preview";
+import { redirect } from "next/navigation";
 import { verifyDraftProof } from "@/lib/smart-assistant/draft-proof";
 import { estimatePurchasePlan } from "@/lib/smart-assistant/purchasing";
 import signature from "../../smart-assistant/signature.module.css";
@@ -32,10 +32,14 @@ export default async function OrdersPage({ searchParams }: {
   ]);
   const supplierPreview = suppliers.find(supplier => supplier.id === params.supplier);
   const signedPreview = supplierPreview ? verifyDraftProof(params.assistantProof, { storeId: user.storeId, userId: user.id }, supplierPreview.id) : null;
-  const candidatePreview = signedPreview ?? (supplierPreview ? readDraftPreview(params.lines) : []);
+  if ((params.assistantProof !== undefined || params.lines !== undefined) && !signedPreview) {
+    redirect("/purchases/orders?error=proof");
+  }
+  const candidatePreview = signedPreview?.lines ?? [];
   const preview = candidatePreview.every(row => products.some(product => product.id === row.productId)) ? candidatePreview : [];
+  if (signedPreview && !preview.length) redirect("/purchases/orders?error=proof");
   const estimate = preview.length ? await estimatePurchasePlan(user.storeId, preview, null, new Date()) : null;
-  const pricedPreview = estimate?.lines.every(line => line.price?.supplierId === supplierPreview?.id && line.price !== null);
+  const pricedPreview = estimate?.lines.every(line => line.price?.supplierId === supplierPreview?.id && line.price !== null && line.fits && line.budgetCost !== null);
   return <main data-ui-page="business" className={`${preview.length ? signature.workspace : ""} mx-auto max-w-5xl space-y-3 bg-background p-3 text-sm text-foreground sm:p-4 [&_button]:min-h-10 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_select]:min-h-10 [&_input]:min-h-10 [overflow-wrap:anywhere] [&_label]:min-w-0 [&_input]:min-w-0 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:p-2`}>
     <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
       <div>
@@ -44,7 +48,7 @@ export default async function OrdersPage({ searchParams }: {
       </div>
       <a href="#procurement-orders" className="rounded-lg border border-border px-3 font-medium hover:bg-muted">Sipariş kayıtlarına git</a>
     </header>
-    {params.error && <p role="alert">{params.error === "duplicate" ? "Bu sipariş numarası zaten kullanıldı." : "Sipariş bilgileri veya durumu geçersiz."}</p>}
+    {params.error && <p role="alert">{params.error === "proof" ? "Asistan imzası geçersiz veya süresi dolmuş. Yeni bir plan oluşturun." : params.error === "proof-or-duplicate" ? "Bu asistan imzası veya sipariş numarası daha önce kullanılmış." : params.error === "duplicate" ? "Bu sipariş numarası zaten kullanıldı." : "Sipariş bilgileri veya durumu geçersiz."}</p>}
     {params.saved && <p role="status">Sipariş kaydedildi.</p>}
     <form action={createProcurementDraft} className="grid gap-4 rounded-2xl border bg-card p-4 md:grid-cols-3 sm:p-6 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:bg-background [&_input]:p-2 [&_select]:bg-background">
       <header className={`${preview.length ? signature.hero : "border-b"} flex flex-wrap items-start justify-between gap-3 p-4 md:col-span-3`}>

@@ -3,11 +3,13 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
+import { istanbulDateKey } from "./time";
 import { forecastDailyFlow, forecastFlowHorizon } from "./forecast";
-import { detectExpenseIncrease } from "./anomalies";
+import { buildDenseDailyTotals, detectExpenseSpike } from "./anomalies";
 import { allocateCustomerDebt, businessDay } from "@/lib/customer-credit";
 import { reviewSupplierObligations } from "./supplier-due";
 import Decimal from "decimal.js";
+import { calculateLiquidityScenario, summarizeFixedBudgets, assessBudgetCoverage } from "./finance-budget";
 
 export async function reviewOverdueCustomers(storeId: string, now: Date) {
   const maximumAccounts = 20;
@@ -63,8 +65,9 @@ export async function getOperatingLiquidity(storeId: string, now: Date, drawer: 
     `,
     reviewSupplierObligations(storeId, now, supplierDetails),
     detailed ? reviewOverdueCustomers(storeId, now) : null,
-    detailed ? prisma.$queryRaw<{ month: string; amount: string }[]>`
-      SELECT b.month, SUM(GREATEST(0,b.amount-COALESCE(e.spent,0)))::text AS amount
+    detailed ? prisma.$queryRaw<{ month: string; planned: string; spent: string }[]>`
+      SELECT b.month, b.amount::text AS planned,
+        COALESCE(e.spent,0)::text AS spent
       FROM "ExpenseBudget" b LEFT JOIN LATERAL (
         SELECT SUM(x.amount) AS spent FROM "Expense" x
         WHERE x."storeId"=b."storeId" AND x."categoryId"=b."categoryId"
@@ -74,7 +77,7 @@ export async function getOperatingLiquidity(storeId: string, now: Date, drawer: 
       ) e ON true
       WHERE b."storeId"=${storeId} AND b.fixed AND b.recurring
         AND b.month BETWEEN to_char(${today}::timestamp,'YYYY-MM') AND to_char(${new Date(+today + 30 * 86400000)}::timestamp,'YYYY-MM')
-      GROUP BY b.month` : [],
+      ` : [],
   ]);
   const balance = (code: string) => {
     const row = accounts.find(account => account.code === code);
@@ -93,11 +96,17 @@ export async function getOperatingLiquidity(storeId: string, now: Date, drawer: 
       .filter(row => row.date <= endDate).reduce((total, row) => total.plus(row.amount), sum.plus(account.overdue.toString())), new Decimal(0));
     const incoming = receivables?.schedule.filter(row => row.dueOn <= end)
       .reduce((sum, row) => sum.plus(row.remaining), new Decimal(0)) ?? null;
-    const expenses = detailed ? recurring.filter(row => row.month <= endDate.slice(0, 7))
-      .reduce((sum, row) => sum.plus(row.amount), new Decimal(0)) : null;
-    const committed = available?.minus(outgoing) ?? null;
-    return { days, outgoing, incoming, expenses, committed,
-      scenario: committed && incoming && expenses ? committed.plus(incoming).minus(expenses) : null };
+    const budgets = detailed ? summarizeFixedBudgets(
+      recurring, today.toISOString().slice(0, 7), endDate.slice(0, 7),
+    ) : null;
+    const budgetCoverage = assessBudgetCoverage(
+      recurring, today.toISOString().slice(0, 7), endDate.slice(0, 7),
+    );
+    const expenses = detailed && budgetCoverage.complete
+      ? budgets?.total ?? null : null;
+
+    return { days, outgoing, incoming, expenses, budgets, budgetCoverage,
+      ...calculateLiquidityScenario(available, outgoing, incoming, expenses) };
   });
   return { available, bookedCash, bank, pos, payables, horizons,
     incomplete: payables.limited || verified.length !== payables.accounts.length || verified.some(account => account.undated.gt(0)) };
@@ -159,7 +168,7 @@ export async function getCashFlowForecast(storeId: string, now: Date) {
   const values: string[] = [];
   for (let timestamp = +start; timestamp < +range.to; timestamp += 86_400_000) {
     if (timestamp <= +first) continue;
-    const day = new Date(timestamp + 10_800_000).toISOString().slice(0, 10);
+    const day = istanbulDateKey(new Date(timestamp));
     values.push(series.get(day) ?? "0");
   }
   const recent = values.slice(-30);
@@ -177,7 +186,20 @@ export async function getExpenseAnomaly(storeId: string, now: Date) {
     WHERE "storeId" = ${storeId} AND "createdAt" >= ${range.from} AND "createdAt" < ${range.to}
     GROUP BY 1 ORDER BY 1
   `;
-  const yesterday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date(+range.to - 1));
+  const yesterday = istanbulDateKey(new Date(+range.to - 1));
   const observed = rows.find(row => row.day === yesterday);
-  return observed ? detectExpenseIncrease(rows.filter(row => row.day < yesterday).map(row => row.total), observed.total) : null;
+  if (!observed || rows.length < 2) return null;
+
+  // Do not assume that days before the first recorded expense
+  // belong to a complete observation period.
+  const firstDay = new Date(rows[0].day + "T00:00:00Z");
+  firstDay.setUTCDate(firstDay.getUTCDate() + 1);
+
+  const history = buildDenseDailyTotals(
+    rows,
+    firstDay.toISOString().slice(0, 10),
+    yesterday,
+  );
+
+  return history ? detectExpenseSpike(history, observed.total) : null;
 }

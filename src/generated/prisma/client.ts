@@ -296,3 +296,8 @@ export type JournalEntry = Prisma.JournalEntryModel
  * 
  */
 export type JournalLine = Prisma.JournalLineModel
+/**
+ * Model AssistantDraftConsumption
+ *
+ */
+export type AssistantDraftConsumption = Prisma.AssistantDraftConsumptionModel

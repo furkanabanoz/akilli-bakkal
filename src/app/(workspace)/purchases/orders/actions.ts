@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { lockProcurementOrder } from "@/lib/procurement";
 import { verifyDraftProof } from "@/lib/smart-assistant/draft-proof";
+import { parsePositiveQuantity } from "@/lib/smart-assistant/money";
 
 const path = "/purchases/orders";
 
@@ -14,9 +15,14 @@ export async function createProcurementDraft(form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
   const supplierId = String(form.get("supplierId") ?? "");
   const assistantPlan = verifyDraftProof(form.get("assistantProof"), { storeId: user.storeId, userId: user.id }, supplierId);
+  if (form.has("assistantProof") && !assistantPlan) redirect(path + "?error=proof");
   const reference = String(form.get("reference") ?? "").trim();
   const productIds = form.getAll("productId").map(String);
-  const quantities = form.getAll("quantity").map(item => String(item).trim().replace(",", "."));
+  const quantities = form.getAll("quantity").map(item =>
+    typeof item === "string" && item.trim() === ""
+      ? ""
+      : parsePositiveQuantity(item)?.toString() ?? "invalid",
+  );
   const date = String(form.get("expectedAt") ?? "");
   const expectedAt = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T00:00:00Z") : null;
   const lines = productIds.map((productId, index) => ({ productId, quantity: quantities[index] }))
@@ -45,12 +51,22 @@ export async function createProcurementDraft(form: FormData) {
       await tx.auditEvent.create({ data: { storeId: user.storeId, actorUserId: user.id,
         action: "PROCUREMENT_DRAFT_CREATED", details: JSON.stringify({ orderId: order.id }) } });
       if (assistantPlan) {
+        if (assistantPlan.expiresAt <= Date.now()) redirect(path + "?error=proof");
+        await tx.assistantDraftConsumption.create({
+          data: {
+            proofId: assistantPlan.proofId,
+            storeId: user.storeId,
+            userId: user.id,
+            orderId: order.id,
+            expiresAt: new Date(assistantPlan.expiresAt),
+          },
+        });
         await tx.auditEvent.create({ data: { storeId: user.storeId, actorUserId: user.id,
-          action: "SMART_ASSISTANT_DRAFT_CREATED", details: JSON.stringify({ orderId: order.id, proposed: assistantPlan }) } });
+          action: "SMART_ASSISTANT_DRAFT_CREATED", details: JSON.stringify({ orderId: order.id, proofId: assistantPlan.proofId, proposed: assistantPlan.lines }) } });
       }
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") redirect(path + "?error=duplicate");
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") redirect(path + (assistantPlan ? "?error=proof-or-duplicate" : "?error=duplicate"));
     throw error;
   }
   revalidatePath(path);

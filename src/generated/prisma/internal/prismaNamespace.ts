@@ -447,7 +447,8 @@ export const ModelName = {
   Expense: 'Expense',
   ChartOfAccount: 'ChartOfAccount',
   JournalEntry: 'JournalEntry',
-  JournalLine: 'JournalLine'
+  JournalLine: 'JournalLine',
+  AssistantDraftConsumption: 'AssistantDraftConsumption'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -463,7 +464,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "store" | "smartAssistantSettings" | "smartRecommendationState" | "partyPosition" | "partyPositionEvent" | "posFavoriteSet" | "user" | "posDevice" | "posDeviceStaff" | "offlineCredential" | "offlineReceipt" | "category" | "product" | "stockCount" | "stockCountLine" | "campaign" | "inventory" | "productBarcode" | "productPackage" | "stockMovement" | "productLotTracking" | "inventoryLot" | "lotAllocation" | "sale" | "salePayment" | "saleItem" | "saleReturn" | "saleReturnPayment" | "saleReturnItem" | "passwordResetToken" | "emailVerificationToken" | "rateLimitBucket" | "auditEvent" | "customer" | "customerLedgerEntry" | "supplier" | "procurementOrder" | "procurementOrderLine" | "procurementReceipt" | "purchase" | "purchaseItem" | "supplierLedgerEntry" | "cashSession" | "cashMovement" | "expenseCategory" | "monthlyPlan" | "expenseBudget" | "expense" | "chartOfAccount" | "journalEntry" | "journalLine"
+    modelProps: "store" | "smartAssistantSettings" | "smartRecommendationState" | "partyPosition" | "partyPositionEvent" | "posFavoriteSet" | "user" | "posDevice" | "posDeviceStaff" | "offlineCredential" | "offlineReceipt" | "category" | "product" | "stockCount" | "stockCountLine" | "campaign" | "inventory" | "productBarcode" | "productPackage" | "stockMovement" | "productLotTracking" | "inventoryLot" | "lotAllocation" | "sale" | "salePayment" | "saleItem" | "saleReturn" | "saleReturnPayment" | "saleReturnItem" | "passwordResetToken" | "emailVerificationToken" | "rateLimitBucket" | "auditEvent" | "customer" | "customerLedgerEntry" | "supplier" | "procurementOrder" | "procurementOrderLine" | "procurementReceipt" | "purchase" | "purchaseItem" | "supplierLedgerEntry" | "cashSession" | "cashMovement" | "expenseCategory" | "monthlyPlan" | "expenseBudget" | "expense" | "chartOfAccount" | "journalEntry" | "journalLine" | "assistantDraftConsumption"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4241,6 +4242,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AssistantDraftConsumption: {
+      payload: Prisma.$AssistantDraftConsumptionPayload<ExtArgs>
+      fields: Prisma.AssistantDraftConsumptionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AssistantDraftConsumptionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AssistantDraftConsumptionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>
+        }
+        findFirst: {
+          args: Prisma.AssistantDraftConsumptionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AssistantDraftConsumptionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>
+        }
+        findMany: {
+          args: Prisma.AssistantDraftConsumptionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>[]
+        }
+        create: {
+          args: Prisma.AssistantDraftConsumptionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>
+        }
+        createMany: {
+          args: Prisma.AssistantDraftConsumptionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AssistantDraftConsumptionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>[]
+        }
+        delete: {
+          args: Prisma.AssistantDraftConsumptionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>
+        }
+        update: {
+          args: Prisma.AssistantDraftConsumptionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>
+        }
+        deleteMany: {
+          args: Prisma.AssistantDraftConsumptionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AssistantDraftConsumptionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AssistantDraftConsumptionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>[]
+        }
+        upsert: {
+          args: Prisma.AssistantDraftConsumptionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantDraftConsumptionPayload>
+        }
+        aggregate: {
+          args: Prisma.AssistantDraftConsumptionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAssistantDraftConsumption>
+        }
+        groupBy: {
+          args: Prisma.AssistantDraftConsumptionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AssistantDraftConsumptionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AssistantDraftConsumptionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AssistantDraftConsumptionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5065,6 +5140,18 @@ export const JournalLineScalarFieldEnum = {
 export type JournalLineScalarFieldEnum = (typeof JournalLineScalarFieldEnum)[keyof typeof JournalLineScalarFieldEnum]
 
 
+export const AssistantDraftConsumptionScalarFieldEnum = {
+  proofId: 'proofId',
+  storeId: 'storeId',
+  userId: 'userId',
+  orderId: 'orderId',
+  consumedAt: 'consumedAt',
+  expiresAt: 'expiresAt'
+} as const
+
+export type AssistantDraftConsumptionScalarFieldEnum = (typeof AssistantDraftConsumptionScalarFieldEnum)[keyof typeof AssistantDraftConsumptionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -5611,6 +5698,7 @@ export type GlobalOmitConfig = {
   chartOfAccount?: Prisma.ChartOfAccountOmit
   journalEntry?: Prisma.JournalEntryOmit
   journalLine?: Prisma.JournalLineOmit
+  assistantDraftConsumption?: Prisma.AssistantDraftConsumptionOmit
 }
 
 /* Types for Logging */

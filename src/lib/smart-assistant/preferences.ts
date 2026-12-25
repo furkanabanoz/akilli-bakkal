@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { parseNonNegativeQuantity } from "./money";
 import type { overviewRecommendations } from "./engine";
 
 export async function getAssistantSettings(storeId: string) {
@@ -38,7 +39,6 @@ export function recommendationKey(id: string, period: string) {
 
 export function parseSupplyPolicy(lead: FormDataEntryValue | undefined | null, safety: FormDataEntryValue | undefined | null) {
   const leadTimeDays = typeof lead === "string" && /^\d{1,3}$/.test(lead) && Number(lead) <= 365 ? Number(lead) : undefined;
-  const safetyInput = typeof safety === "string" ? safety.replace(",", ".") : "";
-  const safetyStock = /^\d{1,8}(\.\d{1,3})?$/.test(safetyInput) ? safetyInput : undefined;
+  const safetyStock = parseNonNegativeQuantity(safety)?.toString();
   return { leadTimeDays, safetyStock };
 }

@@ -1,7 +1,8 @@
+import { parseTurkishMoney, MAX_MONEY } from "./money";
 import { monthWindow } from "@/lib/monthly-plan";
 
-const dayMs = 86_400_000;
-const istanbul = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
+import { DAY_MS as dayMs, istanbulDateKey, istanbulDayStart, addCalendarDays, istanbulWeekdayIndex } from "./time";
+
 export const assistantPeriods = { today: "Bugün", yesterday: "Dün", "7": "Son 7 gün", "30": "Son 30 gün", month: "Bu ay", "previous-month": "Geçen ay" };
 
 export function assistantPeriodFilter(period: unknown): string {
@@ -9,11 +10,11 @@ export function assistantPeriodFilter(period: unknown): string {
 }
 
 export function assistantPeriod(value: string | undefined, now: Date) {
-  const day = istanbul.format(now);
-  const today = new Date(day + "T00:00:00+03:00");
-  const ago = (days: number) => new Date(+today - days * dayMs);
+  const day = istanbulDateKey(now);
+  const today = istanbulDayStart(day);
+  const ago = (days: number) => istanbulDayStart(addCalendarDays(day, -days));
   const month = monthWindow(day.slice(0, 7))!;
-  const monday = today.getUTCDay();
+  const monday = istanbulWeekdayIndex(day);
   const custom = value ? parseDateRange(value) : null;
   if (custom) {
     const to = new Date(Math.min(+custom.to, +now));
@@ -39,7 +40,7 @@ function parseDateRange(value: string) {
   const date = (key: string) => {
     const target = new Date(key + "T00:00:00Z");
     return Number.isFinite(+target) && target.toISOString().slice(0, 10) === key
-      ? new Date(key + "T00:00:00+03:00") : null;
+      ? istanbulDayStart(key) : null;
   };
   const from = date(parts[1]);
   const until = date(parts[2]);
@@ -64,11 +65,32 @@ function normalizeQuestion(question: string) {
 }
 
 function readBudget(input: string) {
-  const amount = input.match(/(?:^|\s)(\d{1,10}|\d{1,3}(?:\.\d{3}){1,3})(,\d{1,2})?\s*(bin\s+)?(?:tl|lira)\b/);
-  if (!amount) return null;
-  const integer = amount[1].replaceAll(".", "") + (amount[3] ? "000" : "");
-  if (integer.length > 10 || (amount[2] && amount[3])) return null;
-  return integer + (amount[2]?.replace(",", ".") ?? "");
+  const matches = [...input.matchAll(/(?:^|\s)([^\s]+)\s*(bin\s+)?(?:tl|lira)\b/g)];
+  if (matches.length !== 1) return null;
+
+  const [, raw, thousands] = matches[0];
+  const prefix = input.slice(0, matches[0].index).trimEnd();
+
+  // Reject separated signs, grouped digits and competing amounts.
+  if (/[\d+\-.,−]$/.test(prefix) || /\d/.test(prefix)) {
+    return null;
+  }
+
+  const suffix = input.slice(matches[0].index + matches[0][0].length);
+  if (/\d/.test(suffix)) return null;
+
+  const amount = parseTurkishMoney(raw);
+  if (amount === null) return null;
+
+  const total = thousands ? amount.mul(1000) : amount;
+  if (total.gt(MAX_MONEY)) return null;
+
+  if (thousands) return total.toString();
+
+  const fraction = raw.match(/,([0-9]{1,2})$/)
+    ?? raw.match(/[.]([0-9]{1,2})$/);
+
+  return fraction ? total.toFixed(fraction[1].length) : total.toString();
 }
 
 function relativePeriod(input: string) {
@@ -133,7 +155,7 @@ export function resolveAssistantQuestion(question: string, context: unknown) {
   if (previous.intent !== "purchase" || !Number.isInteger(previous.count)
       || (previous.count ?? 0) < 1 || (previous.count ?? 0) > 8
       || (previous.adjustment !== undefined && (!Number.isInteger(previous.adjustment) || Math.abs(previous.adjustment) > 100))
-      || (previous.budget !== null && (typeof previous.budget !== "string" || !/^\d{1,10}(\.\d{1,2})?$/.test(previous.budget)))) return null;
+      || (previous.budget !== null && (typeof previous.budget !== "string" || !/^\d{1,10}(\.\d{1,2})?$/.test(previous.budget) || parseTurkishMoney(previous.budget) === null))) return null;
 
   const change = input.match(/^(?:butcem(?:iz)?\s+|peki\s+)([\d.,]+\s*(?:bin\s+)?(?:tl|lira))(?:\s+olursa)?[?!.]?$/);
   const count = input.match(/^(?:bunlardan\s+)?en acil\s+(\d{1,2})(?:\s+(?:tanesi|urun))?(?:\s+hangisi)?[?!.]?$/);

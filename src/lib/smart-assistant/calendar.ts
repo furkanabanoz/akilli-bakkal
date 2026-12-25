@@ -3,6 +3,7 @@ import "server-only";
 import { businessDay } from "@/lib/customer-credit";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
+import { istanbulDateKey } from "./time";
 
 export async function getOperatingCalendar(storeId: string, userId: string, window: "today" | "tomorrow" | "7" | "30", now: Date,
   payables: readonly { supplierId: string; name: string; consistent: boolean; schedule: readonly { date: string; amount: string }[] }[] = []) {
@@ -30,7 +31,7 @@ export async function getOperatingCalendar(storeId: string, userId: string, wind
       select: { fingerprint: true, expiresAt: true },
     }),
   ], { isolationLevel: "RepeatableRead" });
-  const clock = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
+
   const startLabel = new Date(dateStart).toISOString().slice(0, 10);
   const endLabel = new Date(dateStart + length * day).toISOString().slice(0, 10);
   const datedBills = payables.filter(account => account.consistent).flatMap(account => account.schedule
@@ -45,10 +46,10 @@ export async function getOperatingCalendar(storeId: string, userId: string, wind
       title: `${order.supplier.name} · ${order.reference}`, href: "/purchases/orders",
     }] : []),
     ...campaigns.slice(0, limit).map(campaign => ({
-      key: campaign.id, date: clock.format(campaign.startsAt), category: "Planlı kampanya başlangıcı", title: campaign.name, href: "/products/campaigns",
+      key: campaign.id, date: istanbulDateKey(campaign.startsAt), category: "Planlı kampanya başlangıcı", title: campaign.name, href: "/products/campaigns",
     })),
     ...reminders.slice(0, limit).flatMap(item => item.expiresAt ? [{
-      key: item.fingerprint, date: clock.format(item.expiresAt), category: "Erteleme süresi sonu",
+      key: item.fingerprint, date: istanbulDateKey(item.expiresAt), category: "Erteleme süresi sonu",
       title: "Önerinin geçerliliğini yeniden değerlendir", href: "#recommendations",
     }] : []),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));

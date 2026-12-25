@@ -23,16 +23,17 @@ export async function reviewCompletedCampaigns(storeId: string, now: Date) {
           COALESCE(i."costAmount", i."unitCost"*i.quantity) AS cost
         FROM "Sale" s JOIN "SaleItem" i ON i."saleId"=s.id
         JOIN "Product" p ON p.id=i."productId" AND p."storeId"=s."storeId"
-        WHERE s."storeId"=${storeId} AND s.status<>'VOIDED' AND ${scope}
-          AND s."createdAt">=${previous} AND s."createdAt"<=${campaign.endsAt}
+        WHERE s."storeId"=${storeId} AND ${scope}
+          AND s."createdAt">=${previous} AND s."createdAt"<${campaign.endsAt}
         UNION ALL
         SELECT r."createdAt", -ri."lineTotal"*100/(100+i."vatRate"),
           -COALESCE(ri."costAmount",i."costAmount"*ri.quantity/NULLIF(i.quantity,0),i."unitCost"*ri.quantity)
         FROM "SaleReturn" r JOIN "SaleReturnItem" ri ON ri."returnId"=r.id
+        JOIN "Sale" original ON original.id=r."saleId" AND original."storeId"=r."storeId"
         JOIN "SaleItem" i ON i.id=ri."saleItemId" AND i."saleId"=r."saleId"
         JOIN "Product" p ON p.id=i."productId" AND p."storeId"=r."storeId"
         WHERE r."storeId"=${storeId} AND ${scope}
-          AND r."createdAt">=${previous} AND r."createdAt"<=${campaign.endsAt}
+          AND r."createdAt">=${previous} AND r."createdAt"<${campaign.endsAt}
       )
       SELECT CASE WHEN at<${campaign.startsAt} THEN 'before' ELSE 'during' END AS period,
         ROUND(SUM(net),2) AS revenue, CASE WHEN BOOL_AND(cost IS NOT NULL) THEN ROUND(SUM(net-cost),2) END AS profit

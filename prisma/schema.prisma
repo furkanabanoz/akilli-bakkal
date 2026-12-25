@@ -1196,3 +1196,14 @@ enum SupplierPaymentChannel {
   DEBIT_CARD
   CREDIT_CARD
 }
+
+model AssistantDraftConsumption {
+  proofId    String   @id
+  storeId    String
+  userId     String
+  orderId    String   @unique
+  consumedAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([storeId, expiresAt])
+}
