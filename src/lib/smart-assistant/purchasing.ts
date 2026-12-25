@@ -16,10 +16,18 @@ export async function estimatePurchasePlan(
   budget: string | null,
   now: Date,
 ) {
-  const prices = await getSupplierPrices(storeId, candidates.map(item => item.productId), new Date(+now - 90 * 86_400_000));
+  const prices = await getSupplierPrices(storeId, candidates.map(item => item.productId), new Date(+now - 90 * 86_400_000), now);
   const cheapest = new Map<string, (typeof prices)[number]>();
   for (const price of prices) {
-    if (!cheapest.has(price.productId)) cheapest.set(price.productId, price);
+    try {
+      const cost = new Prisma.Decimal(price.netUnitCost);
+      if (!cost.isFinite() || !cost.gt(0)) continue;
+      if (!cheapest.has(price.productId)) {
+        cheapest.set(price.productId, price);
+      }
+    } catch {
+      continue;
+    }
   }
   const zero = new Prisma.Decimal(0);
   let limit: Prisma.Decimal | null = null;

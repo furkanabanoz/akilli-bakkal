@@ -11,10 +11,17 @@ type SupplierPrice = {
   recordedAt: Date;
   netUnitCost: string;
   costChanged: boolean;
+  previousNetUnitCost: string | null;
+  costChangeAmount: string | null;
+  costChangePercent: string | null;
   vatRate: string | null;
 };
 
-export async function getSupplierPrices(storeId: string, productIds: readonly string[], since?: Date) {
+export async function getSupplierPrices(storeId: string, productIds: readonly string[], since?: Date, asOf = new Date()) {
+  if (!Number.isFinite(+asOf) ||
+      (since && (!Number.isFinite(+since) || +since > +asOf))) {
+    throw new Error("INVALID_SUPPLIER_PRICE_PERIOD");
+  }
   if (!productIds.length) return [];
   return prisma.$queryRaw<SupplierPrice[]>`
     WITH prices AS (
@@ -31,12 +38,20 @@ export async function getSupplierPrices(storeId: string, productIds: readonly st
       JOIN "Product" p ON p.id = item."productId" AND p."storeId" = ${storeId}
       WHERE p.id IN (${Prisma.join(productIds)}) AND purchase."storeId" = ${storeId}
         AND item.unit = p.unit AND item."netAmount" >= 0 AND item.quantity > 0
-        ${since ? Prisma.sql`AND purchase."createdAt" >= ${since} AND supplier.active` : Prisma.empty}
+        AND purchase."createdAt" <= ${asOf}
+        ${since ? Prisma.sql`AND supplier.active` : Prisma.empty}
       WINDOW by_supplier AS (PARTITION BY p.id, supplier.id ORDER BY purchase."createdAt", item.id)
     )
     SELECT "productId", "supplierId", "supplierName", "invoiceNumber", "recordedAt", "vatRate",
-           round(cost, 6)::text AS "netUnitCost", COALESCE(cost > previous_cost, false) AS "costChanged"
+           round(cost, 6)::text AS "netUnitCost",
+           round(previous_cost, 6)::text AS "previousNetUnitCost",
+           round(cost - previous_cost, 6)::text AS "costChangeAmount",
+           CASE WHEN previous_cost > 0
+             THEN round((cost - previous_cost) * 100 / previous_cost, 4)::text
+           END AS "costChangePercent",
+           COALESCE(cost > previous_cost, false) AS "costChanged"
     FROM prices WHERE position = 1
+      ${since ? Prisma.sql`AND "recordedAt" >= ${since}` : Prisma.empty}
     ORDER BY "productId", cost, "supplierId"
   `;
 }

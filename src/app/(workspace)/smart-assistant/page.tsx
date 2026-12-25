@@ -186,7 +186,7 @@ export default async function SmartAssistantPage({ searchParams }: {
   const money = (amount: { toFixed: (digits: number) => string } | null) =>
     amount === null ? "Bilinmiyor" : amount.toFixed(2).replace(".", ",") + " TL";
   const maxBaskets = Math.max(1, ...(salesActivity?.days.map(day => day.baskets) ?? []));
-  const scenarioRows = marginReview?.filter(item => item.grossProfit !== null) ?? [];
+  const scenarioRows = marginReview?.filter(item => item.grossProfit !== null && item.revenue.gt(0)) ?? [];
   const basis = scenarioRows.find(row => row.id === scenarioProduct);
   const scenario = basis?.grossProfit && typeof price === "string" && typeof cost === "string" && (volume === undefined || typeof volume === "string")
     ? simulateMargin(basis.revenue.toString(), basis.grossProfit.toString(), price, cost, volume) : null;
@@ -500,11 +500,11 @@ export default async function SmartAssistantPage({ searchParams }: {
         <Link className="underline" prefetch={false} aria-current={margin === "profit" ? "true" : undefined} href={{ query: { ...planningQuery,  period: selected, margin: "profit" }, hash: "profitability" }}>En çok brüt kâr getirenler</Link>
       </div>
       {marginReview !== null && <>
-        <p className="text-sm text-muted-foreground">{margin === "profit" ? "Pozitif brüt kâr ve bilinen maliyet; ilk 15 sonuç." : "Pozitif net gelirde %10 altı marj veya eksik maliyet; ilk 15 sonuç."} Satış ve iade satırları kendi kayıt tarihlerinde, KDV hariç ve geçmiş maliyetlerle hesaplanır. Fiş yuvarlamaları nedeniyle muhasebe toplamından farklı olabilir.</p>
+        <p className="text-sm text-muted-foreground">{margin === "profit" ? "Pozitif brüt kâr ve bilinen maliyet; ilk 15 sonuç." : "Zarar, eksik maliyet veya pozitif net satışta %10 altı marj; ilk 15 sonuç."} Satış ve iade satırları kendi kayıt tarihlerinde, KDV hariç ve geçmiş maliyetlerle hesaplanır. Fiş yuvarlamaları nedeniyle muhasebe toplamından farklı olabilir.</p>
         {!marginReview.length && <p className="text-sm">Bu dönemde ölçütlere uyan ürün yok.</p>}
         {marginReview.map(row => <div key={row.id} className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm">
           <Link className="underline" href={`/products/${row.id}`}>{row.name}</Link>
-          <span>{row.grossProfit ? `Brüt kâr: ${money(row.grossProfit)} · Marj: %${row.grossProfit.div(row.revenue).mul(100).toFixed(1)}` : "Maliyet bilinmiyor"}</span>
+          <span>{row.grossProfit ? `Brüt kâr: ${money(row.grossProfit)} · Marj: %${row.marginPercent?.toFixed(1) ?? "—"}` : "Maliyet bilinmiyor"}</span>
         </div>)}
       </>}
       {scenarioRows.length > 0 && <details open={scenarioProduct !== undefined} className="space-y-2 rounded-lg border p-3 text-sm">
@@ -736,7 +736,8 @@ export default async function SmartAssistantPage({ searchParams }: {
           {stockDecision?.targetStock != null && <p>Hedef: {stockDecision.targetStock} · Stok pozisyonu: {stockDecision.stockPosition} ({pendingInHorizon} zamanında beklenen temel birim dahil). Hedef; seçilen günlük talep × tedarik süresi + güvenlik stoğu ile ürün minimumunun büyüğüdür.</p>}
           {quantity != null && <p>Bütçe öncesi ihtiyaç: {quantity} temel birim {draftLink && <Link className="underline" href={draftLink}>Manuel taslağı incele</Link>}</p>}
           {cost && <p>{cost.price && cost.estimated !== null
-            ? <><Link className="underline" href={`/suppliers/${cost.price.supplierId}`}>{cost.price.supplierName}</Link> · {money(cost.estimated)} tahmini · <time dateTime={cost.price.recordedAt.toISOString()}>{cost.price.recordedAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</time> kayıtlı alış{cost.price.costChanged && " · önceki karşılaştırılabilir kayda göre birim maliyet yükseldi"}</>
+            ? <><Link className="underline" href={`/suppliers/${cost.price.supplierId}`}>{cost.price.supplierName}</Link> · {money(cost.estimated)} tahmini · <time dateTime={cost.price.recordedAt.toISOString()}>{cost.price.recordedAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</time> kayıtlı alış{cost.price.costChangeAmount !== null &&
+              ` · Birim maliyet değişimi: ${cost.price.costChangeAmount} TL${cost.price.costChangePercent !== null ? ` (%${cost.price.costChangePercent})` : ""}`}</>
             : "Karşılaştırılabilir güncel alış maliyeti yok; tahmini toplama katılmadı."}</p>}
           </div>
         </article>;

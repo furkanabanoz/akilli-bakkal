@@ -36,6 +36,21 @@ const candidate = (productId: string) => ({
 describe("Assistant purchase budget allocation", () => {
   beforeEach(() => mocks.prices.mockReset());
 
+  it.each(["0", "invalid", "NaN", "-10"])(
+    "selects a valid alternative after invalid price %s", async cost => {
+      mocks.prices.mockResolvedValue([
+        price("a", cost),
+        { ...price("a", "10"), supplierId: "alternative" },
+      ]);
+      const r = await estimatePurchasePlan(
+        "store", [candidate("a")], "100", now
+      );
+      expect(r.lines[0].fits).toBe(true);
+      expect(r.lines[0].price?.supplierId).toBe("alternative");
+      expect(r.lines[0].estimated?.toString()).toBe("10");
+    }
+  );
+
   it("blocks positive costs with zero budget", async () => {
     mocks.prices.mockResolvedValue([price("a", "10")]);
     const r = await estimatePurchasePlan("store", [candidate("a")], "0", now);

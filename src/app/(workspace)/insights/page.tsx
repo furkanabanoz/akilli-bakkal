@@ -4,13 +4,24 @@ import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { monthWindow } from "@/lib/monthly-plan";
+import {
+  getProductProfitability,
+  summarizeCategoryProfitability,
+} from "@/lib/smart-assistant/profitability";
 
 type Total = { count: number; total: Prisma.Decimal };
-type Product = { id: string; name: string; category: string; total: Prisma.Decimal; profit: Prisma.Decimal | null };
 const currency = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 const money = (value: Prisma.Decimal) => currency.format(value.toNumber());
 
-export default async function Insights() {
+export default async function Insights({
+  searchParams,
+}: {
+  searchParams: Promise<{ profitPage?: string }>;
+}) {
+  const params = await searchParams;
+  const requestedPage = typeof params.profitPage === "string" &&
+    /^[1-9][0-9]{0,5}$/.test(params.profitPage)
+    ? Number(params.profitPage) : 1;
   const { storeId, role } = await requireWorkspaceRole(["OWNER","MANAGER"], "/insights");
   const now = new Date();
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(now);
@@ -31,15 +42,7 @@ export default async function Insights() {
       GROUP BY 1 ORDER BY count DESC, hour`,
     prisma.salePayment.groupBy({ by: ["method"], where: { storeId, sale: { storeId, status: { not: "VOIDED" },
       createdAt: { gte: month.start, lt: now } } }, _sum: { amount: true } }),
-    prisma.$queryRaw<Product[]>`
-      SELECT p.id, p.name, COALESCE(c.name,'Kategorisiz') AS category, SUM(i."lineTotal") AS total,
-        CASE WHEN bool_and(i."costAmount" IS NOT NULL)
-          THEN SUM(i."lineTotal"*100/(100+i."vatRate")-i."costAmount") END AS profit
-      FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId"
-      JOIN "Product" p ON p.id=i."productId" AND p."storeId"=s."storeId"
-      LEFT JOIN "Category" c ON c.id=p."categoryId" AND c."storeId"=p."storeId"
-      WHERE s."storeId"=${storeId} AND s."createdAt">=${month.start} AND s."createdAt"<${now}
-        AND s.status <> 'VOIDED' GROUP BY p.id,c.name ORDER BY total DESC, p.id`,
+    getProductProfitability(storeId, month.start, now),
     prisma.inventory.count({ where: { storeId, quantity: { gt: 0 }, inventoryValue: null } }),
     prisma.procurementOrder.count({ where: { storeId, status: { in: ["APPROVED","PARTIAL"] },
       expectedAt: { lt: new Date(day) } } }),
@@ -47,9 +50,16 @@ export default async function Insights() {
     prisma.customer.count({ where: { storeId, balance: { gt: 0 } } }),
     prisma.sale.count({ where: { storeId, createdAt: { gte: month.start, lt: now }, status: { in: ["PARTIALLY_RETURNED","RETURNED"] } } }),
   ]);
-  const ranked = products.filter(p => p.profit !== null).sort((a,b) => b.profit!.cmp(a.profit!));
-  const categories = new Map<string,Prisma.Decimal>();
-  for (const p of products) categories.set(p.category,p.total.plus(categories.get(p.category) ?? 0));
+  const ranked = products.filter(p => p.grossProfit !== null)
+    .sort((a,b) => b.grossProfit!.cmp(a.grossProfit!));
+  const categories = summarizeCategoryProfitability(products);
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(
+    Math.max(products.length, categories.length) / pageSize
+  ));
+  const page = Math.min(requestedPage, totalPages);
+  const offset = (page - 1) * pageSize;
+  const unknownCosts = products.filter(p => p.grossProfit === null).length;
   const panel = "min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4 [&_h2]:font-semibold";
   const row = "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border py-2";
   const action = "block rounded-lg bg-muted px-3 py-2.5 text-foreground underline underline-offset-4 hover:bg-accent";
@@ -60,7 +70,7 @@ export default async function Insights() {
         <h1 className="text-xl font-semibold">İşletme analizi</h1>
         <time dateTime={day} className="text-gray-600">{now.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "long" })}</time>
       </div>
-      <p className="mt-1 text-xs leading-5 text-gray-600">Satış hacmine iptaller dahil değildir. İadeler düşülmemiştir. İstanbul saatine göre bugün ve bu ay henüz tamamlanmadı. Tahmini kâr muhasebe sonucu değildir.</p>
+      <p className="mt-1 text-xs leading-5 text-gray-600">Haftalık ve aylık satış hacmi ile sepet göstergelerinde iadeler düşülmemiştir. Ürün ve kategori analizinde satış ve iade satırları kendi kayıt tarihlerinde, KDV hariç hesaplanır. Kategoriler güncel sınıflandırmadır. Brüt kâr işletmenin giderler sonrası net kârı değildir. İptaller ters kayıt tarihinde değerlendirilir. Fiş yuvarlamaları ve muhasebe kayıt tarihleri nedeniyle muhasebe raporundan farklılık olabilir. Bugün ve bu ay henüz tamamlanmamıştır.</p>
     </header>
     <div className="grid gap-3 md:grid-cols-2">
       {([
@@ -114,24 +124,54 @@ export default async function Insights() {
         ))}
       </section>
       <section className={panel}>
-        <h2 className="mb-2">Bu ay · Güncel kategoriye göre satış</h2>
-        {!categories.size && <p>Kategori satış kaydı yok.</p>}
-        {[...categories].sort((a,b) => b[1].cmp(a[1])).slice(0,10).map(([name,value]) => (
-          <p className={row} key={name}><span>{name}</span><strong>{money(value)}</strong></p>
+        <h2 className="mb-2">Bu ay · Kategori kârlılığı</h2>
+        {!categories.length && <p>Kategori satış kaydı yok.</p>}
+        {categories.slice(offset, offset + pageSize).map(category => (
+          <div className="space-y-1 border-t py-2" key={category.id}>
+            <strong>{category.name}</strong>
+            <p className="flex flex-wrap justify-between gap-2 text-xs">
+              <span>Net satış: {money(category.revenue)}</span>
+              <span>Brüt kâr: {category.grossProfit !== null
+                ? money(category.grossProfit) : "Maliyet eksik"}</span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Marj: {category.marginPercent !== null
+                ? "%" + category.marginPercent.toFixed(1) : "Hesaplanamadı"}
+            </p>
+          </div>
         ))}
       </section>
-      {([["En yüksek satış tutarı",products],["En yüksek tahmini brüt kâr",ranked],
-        ["En düşük tahmini brüt kâr",[...ranked].reverse()]] as const).map(([label,list]) =>
+      {([["En yüksek net satış",products],["En yüksek brüt kâr",ranked],
+        ["En düşük brüt kâr",[...ranked].reverse()]] as const).map(([label,list]) =>
         <section key={label} className={panel}><h2 className="mb-2">Bu ay · {label}</h2>
-          {list.slice(0,5).map(p => <Link className="block rounded border-t border-gray-100 py-2 hover:bg-blue-50" key={p.id} href={"/products/"+p.id}>
+          {list.slice(offset, offset + pageSize).map(p => <Link className="block rounded border-t border-gray-100 py-2 hover:bg-blue-50" key={p.id} href={"/products/"+p.id}>
             <span className="font-medium text-blue-800 underline underline-offset-2">{p.name}</span>
             <span className="mt-1 flex flex-wrap justify-between gap-x-2 text-xs leading-5 text-gray-700">
-              <span>Satış: {money(p.total)}</span>
-              <span>Kâr: {p.profit ? money(p.profit) : "bilinmiyor"}</span>
+              <span>Net satış: {money(p.revenue)}</span>
+              <span>Brüt kâr: {p.grossProfit !== null ? money(p.grossProfit) : "bilinmiyor"}</span>
             </span>
           </Link>)}
-          {!list.length && <p>Karşılaştırılabilir kayıt yok.</p>}
+          {list.length <= offset && <p>Bu sayfada karşılaştırılabilir kayıt yok.</p>}
         </section>)}
     </div>
+    <section className={panel}>
+      <h2>Kârlılık veri kapsamı</h2>
+      <p className="mt-2 text-muted-foreground">
+        {products.length} ürün · {categories.length} kategori ·
+        {" "}{unknownCosts} üründe maliyet eksik veya geçersiz.
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Kategori toplamları bütün ürünlerden hesaplanır; sayfalama yalnızca gösterimi sınırlar.
+      </p>
+      <nav aria-label="Kârlılık sayfaları" className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        {page > 1
+          ? <Link className={action} href={`/insights?profitPage=${page - 1}`}>Önceki</Link>
+          : <span className="text-muted-foreground">Önceki</span>}
+        <span>Sayfa {page} / {totalPages}</span>
+        {page < totalPages
+          ? <Link className={action} href={`/insights?profitPage=${page + 1}`}>Sonraki</Link>
+          : <span className="text-muted-foreground">Sonraki</span>}
+      </nav>
+    </section>
   </main>;
 }
