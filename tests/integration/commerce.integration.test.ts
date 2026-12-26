@@ -5101,7 +5101,7 @@ describe("PostgreSQL commerce workflows", () => {
       where: { id: saleA.saleId },
       select: { createdAt: true },
     });
-    const saleDate = saleARecord.createdAt.toISOString().slice(0, 10);
+    const saleDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(saleARecord.createdAt);
     const exportResponse = await exportReports(
       new Request(
         `http://localhost/reports/export?type=activity&from=${saleDate}&to=${saleDate}`,
@@ -5152,7 +5152,7 @@ describe("PostgreSQL commerce workflows", () => {
     if (!cashSale.success || !mixedSale.success) return;
 
     signIn(data.owner);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const monthStart = `${today.slice(0, 7)}-01`;
     const daily = reportDashboardProps(
       await ReportsPage({
