@@ -24,7 +24,12 @@ function run(bin, args, stdio = "inherit") {
   const result = spawnSync(bin, args, { stdio, env, windowsHide: true });
   if (result.status !== 0) throw result.error ?? new Error(bin + " failed");
 }
-const pg = bin => join(process.env.PG_BIN ?? "C:/Program Files/PostgreSQL/18/bin", bin + ".exe");
+const isWindows = process.platform === "win32";
+const pg = bin => {
+  const executable = bin + (isWindows ? ".exe" : "");
+  const directory = process.env.PG_BIN ?? (isWindows ? "C:/Program Files/PostgreSQL/18/bin" : "");
+  return directory ? join(directory, executable) : executable;
+};
 let started = false;
 try {
   for (const file of ["src", "public", "package.json", "tsconfig.json", "next.config.ts"])
