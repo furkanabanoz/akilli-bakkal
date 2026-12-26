@@ -194,7 +194,6 @@ export async function getFinancialSalesTotals(
         SELECT 1 FROM "SaleReturn" r
         JOIN "Sale" s ON s."id" = r."saleId"
         JOIN "SaleReturnItem" ri ON ri."returnId" = r."id"
-        JOIN "SaleItem" si ON si."id" = ri."saleItemId" AND si."saleId" = s."id"
         WHERE r."id" = p."sourceId" AND r."storeId" = ${storeId}
           AND s."storeId" = ${storeId}
       ))
