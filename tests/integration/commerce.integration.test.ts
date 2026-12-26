@@ -5912,11 +5912,21 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   const quote = () => prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
   const before = await quote();
   expect(before.collectedAmount.toFixed(2)).toBe("25.00");
+  const { settleCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const key = randomUUID();
+  const paid = await settleCustomerProductCredit(scope.customerId, selections, "25.00", before.quoteFingerprint, "CASH", key);
+  expect(paid.ok).toBe(true);
+  expect(await settleCustomerProductCredit(scope.customerId, selections, "25.00", before.quoteFingerprint, "CASH", key)).toEqual(paid);
+  expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(1);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("25.00");
+  expect((await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } })).remainingQuantity.toFixed(3)).toBe("2.000");
+
   await prisma.product.update({ where: { id: data.product.id }, data: { salePrice: "20" } });
   const after = await quote();
   expect(after.collectedAmount.toFixed(2)).toBe("40.00");
   expect(after.originalAmount.toFixed(2)).toBe("25.00");
   expect(after.quoteFingerprint).not.toBe(before.quoteFingerprint);
-  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("50.00");
-  expect((await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } })).remainingQuantity.toFixed(3)).toBe("4.000");
+  expect((await settleCustomerProductCredit(scope.customerId, selections, "40.00", after.quoteFingerprint, "CASH", randomUUID())).ok).toBe(false);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("25.00");
+  expect((await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } })).remainingQuantity.toFixed(3)).toBe("2.000");
 });
