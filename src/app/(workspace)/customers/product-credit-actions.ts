@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { summarizeProductCreditAdjustments } from "@/lib/product-credit/adjustment-totals";
 import { previewProductCreditSettlement } from "@/lib/product-credit/settlement-preview";
 
 export async function previewCustomerProductCredit(customerId: string, selections: { id: string; quantity: string }[]) {
@@ -18,7 +19,8 @@ export async function previewCustomerProductCredit(customerId: string, selection
       const customer = await tx.customer.findFirst({ where: { id: customerId, storeId: user.storeId, active: true, productCreditEnabled: true }, select: { id: true } });
       if (!customer) return { ok: false as const, error: "Ürün veresiye hesabı bulunamadı." };
       const quote = await previewProductCreditSettlement(tx, user.storeId, customerId, selections);
-      return { ok: true as const, total: quote.collectedAmount.toFixed(2), originalAmount: quote.originalAmount.toFixed(2), difference: quote.difference.toFixed(2), fingerprint: quote.quoteFingerprint,
+      const adjustment = summarizeProductCreditAdjustments(quote.items);
+      return { ok: true as const, requiresDocument: adjustment.requiresDocument, increase: adjustment.increase.gross.toFixed(2), decrease: adjustment.decrease.gross.toFixed(2), total: quote.collectedAmount.toFixed(2), originalAmount: quote.originalAmount.toFixed(2), difference: quote.difference.toFixed(2), fingerprint: quote.quoteFingerprint,
         items: quote.items.map(i => ({ id: i.creditLineId, quantity: i.quantity.toFixed(3), unitPrice: i.unitPrice.toFixed(2), total: i.collectedAmount.toFixed(2) })) };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   } catch {
