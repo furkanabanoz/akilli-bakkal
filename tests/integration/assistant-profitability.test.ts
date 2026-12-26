@@ -680,3 +680,39 @@ describe("PostgreSQL FIN06 central historical cost integrity", () => {
     expect(totals.unknownCostCount).toBe(0);
   });
 });
+
+describe("PostgreSQL posted historical cost coverage", () => {
+  it("preserves journal totals while detecting missing item costs and accepting zero costs", async () => {
+    const f = await fixture();
+    const s = await sale(f, "60");
+    const { ensureDefaultAccountsInTransaction } = await import("@/lib/accounting/accounts");
+    const { createJournalEntry } = await import("@/lib/accounting/journal");
+    await prisma.$transaction(async tx => {
+      await ensureDefaultAccountsInTransaction(tx, f.store.id);
+      await createJournalEntry(tx, {
+        storeId: f.store.id, sourceType: "SALE", sourceId: s.id,
+        entryDate: s.createdAt, description: "Synthetic historical sale",
+        idempotencyKey: "coverage:" + s.id,
+        lines: [
+          { accountCode: "100", debit: "120" },
+          { accountCode: "600", credit: "100" },
+          { accountCode: "391", credit: "20" },
+          { accountCode: "621", debit: "60" },
+          { accountCode: "153", credit: "60" },
+        ],
+      });
+    });
+    for (const [cost, expected] of [[null, 1], ["-1", 1], ["0", 0], ["60", 0]] as const) {
+      await prisma.saleItem.update({
+        where: { id: s.items[0].id },
+        data: { costAmount: cost, unitCost: null },
+      });
+      const totals = await prisma.$transaction(tx =>
+        getFinancialSalesTotals(tx, f.store.id, from, to));
+      expect(totals.netSales.toString()).toBe("100");
+      expect(totals.costOfGoods.toString()).toBe("60");
+      expect(totals.grossProfit.toString()).toBe("40");
+      expect(totals.unknownCostCount).toBe(expected);
+    }
+  });
+});
