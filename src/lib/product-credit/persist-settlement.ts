@@ -9,11 +9,13 @@ type Plan = Awaited<ReturnType<typeof prepareProductCreditSettlement>>;
  * Do not expose as a standalone action. */
 export async function persistProductCreditSettlement(
   tx: Prisma.TransactionClient,
-  scope: { storeId: string; customerId: string; actorUserId: string; idempotencyKey: string; requestFingerprint: string; method: "CASH" | "CARD" },
+  scope: { storeId: string; customerId: string; actorUserId: string; idempotencyKey: string; requestFingerprint: string; method: "CASH" | "CARD"; adjustmentDocumentReference?: string },
   plan: Plan,
 ) {
+  const reference = scope.adjustmentDocumentReference?.trim();
+  if ((scope.adjustmentDocumentReference !== undefined && (!reference || reference.length > 128)) || (plan.items.some(i => !i.originalAmount.eq(i.collectedAmount)) && !reference)) throw new Error("PRODUCT_CREDIT_PRICE_DIFFERENCE_REQUIRES_DOCUMENT");
   const settlement = await tx.productCreditSettlement.create({
-    data: { ...scope, originalAmount: plan.originalAmount, collectedAmount: plan.collectedAmount },
+    data: { ...scope, adjustmentDocumentReference: reference ?? null, originalAmount: plan.originalAmount, collectedAmount: plan.collectedAmount },
   });
   for (const item of plan.items) {
     const changed = await tx.productCreditLine.updateMany({
