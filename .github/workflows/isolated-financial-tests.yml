@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - development/phase1-financial-closure
+      - development/product-credit
 permissions:
   contents: read
 jobs:
