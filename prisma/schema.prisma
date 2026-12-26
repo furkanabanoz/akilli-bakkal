@@ -770,6 +770,8 @@ model AuditEvent {
 
 model Customer {
   productCreditEnabled Boolean @default(false)
+  productCreditAgreementReference String? @db.VarChar(128)
+  productCreditAgreedAt DateTime?
   productCreditLines ProductCreditLine[]
   productCreditSettlements ProductCreditSettlement[]
   creditLimit Decimal? @db.Decimal(12, 2)
