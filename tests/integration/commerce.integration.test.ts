@@ -5889,3 +5889,34 @@ it("PostgreSQL activates product credit only for eligible customers and rejects 
   signIn(data.cashier);
   await expectRedirect(previewCustomerProductCredit(data.customer.id, []), "/");
 });
+
+it("PostgreSQL registers product credit sales and recalculates remaining quantities at fresh catalog prices", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewProductCreditSettlement } = await import("@/lib/product-credit/settlement-preview");
+  const data = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await prisma.store.update({ where: { id: scope.storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "7", inventoryValue: "70" } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, scope.storeId);
+    await createTestOpeningJournal(tx, { storeId: scope.storeId, userId: data.owner.id, description: "Product credit opening stock", sourceType: "OPENING_BALANCE", idempotencyKey: randomUUID(), lines: [{ accountCode: "153", debit: "70" }, { accountCode: "500", credit: "70" }] });
+    await activateProductCredit(tx, scope, "TEST-PRODUCT-AGREEMENT");
+  });
+  await openTill(data.owner, "0.00");
+  const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 4 }], "CREDIT", data.customer.id);
+  if (!sale.success) throw new Error(sale.error);
+  const line = await prisma.productCreditLine.findFirstOrThrow({ where: { storeId: scope.storeId, customerId: scope.customerId } });
+  expect(line.remainingQuantity.toFixed(3)).toBe("4.000");
+  expect(line.remainingOriginalAmount.toFixed(2)).toBe("50.00");
+  const selections = [{ id: line.id, quantity: "2" }];
+  const quote = () => prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
+  const before = await quote();
+  expect(before.collectedAmount.toFixed(2)).toBe("25.00");
+  await prisma.product.update({ where: { id: data.product.id }, data: { salePrice: "20" } });
+  const after = await quote();
+  expect(after.collectedAmount.toFixed(2)).toBe("40.00");
+  expect(after.originalAmount.toFixed(2)).toBe("25.00");
+  expect(after.quoteFingerprint).not.toBe(before.quoteFingerprint);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("50.00");
+  expect((await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } })).remainingQuantity.toFixed(3)).toBe("4.000");
+});
