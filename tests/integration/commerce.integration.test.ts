@@ -1970,7 +1970,8 @@ it("PostgreSQL activates an empty LEGACY store and serializes repeated activatio
   expect(await prisma.store.findUnique({ where: { id: empty.id } })).toMatchObject({
     accountingStatus: "ACTIVE", accountingActivatedAt: expect.any(Date),
   });
-  expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id, isActive: true } })).toBe(24);
+  expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id, isActive: true } })).toBe(25);
+  expect(await prisma.chartOfAccount.findFirst({ where: { storeId: empty.id, code: "611", isActive: true, isSystem: true, type: "REVENUE" } })).not.toBeNull();
   expect(await prisma.auditEvent.count({ where: { storeId: empty.id, action: "ACCOUNTING_ACTIVATED" } })).toBe(1);
 });
 
