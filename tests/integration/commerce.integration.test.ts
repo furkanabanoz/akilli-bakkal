@@ -5908,6 +5908,9 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   const line = await prisma.productCreditLine.findFirstOrThrow({ where: { storeId: scope.storeId, customerId: scope.customerId } });
   expect(line.remainingQuantity.toFixed(3)).toBe("4.000");
   expect(line.remainingOriginalAmount.toFixed(2)).toBe("50.00");
+  const ordinaryPayment = await collectPosCustomerPayment(formData({ customerId: scope.customerId, amount: "10.00", method: "CASH", idempotencyKey: randomUUID() }));
+  expect(ordinaryPayment.success).toBe(false);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("50.00");
   const selections = [{ id: line.id, quantity: "2" }];
   const quote = () => prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
   const before = await quote();
