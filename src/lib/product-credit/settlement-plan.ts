@@ -10,6 +10,7 @@ export async function prepareProductCreditSettlement(
   customerId: string,
   selections: readonly { id: string; quantity: string }[],
   expectedTotal: string,
+  expectedFingerprint: string,
 ) {
   if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(expectedTotal)) throw new Error("PRODUCT_CREDIT_INVALID_QUOTE");
   await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customerId} AND "storeId" = ${storeId} FOR UPDATE`;
@@ -19,7 +20,7 @@ export async function prepareProductCreditSettlement(
   });
   if (!customer?.productCreditEnabled) throw new Error("PRODUCT_CREDIT_DISABLED");
   const plan = await previewProductCreditSettlement(tx, storeId, customerId, selections);
-  if (!plan.collectedAmount.eq(new Prisma.Decimal(expectedTotal))) throw new Error("PRODUCT_CREDIT_PRICE_CHANGED");
+  if (!/^[a-f0-9]{64}$/.test(expectedFingerprint) || plan.quoteFingerprint !== expectedFingerprint || !plan.collectedAmount.eq(new Prisma.Decimal(expectedTotal))) throw new Error("PRODUCT_CREDIT_PRICE_CHANGED");
   const reserved = await tx.productCreditLine.aggregate({
     where: { storeId, customerId, remainingQuantity: { gt: 0 } },
     _sum: { remainingOriginalAmount: true },
