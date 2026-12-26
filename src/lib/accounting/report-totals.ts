@@ -47,7 +47,7 @@ export async function getPostedSalesTotals(
             JOIN "ProductCreditSettlement" pcs
               ON pcs."storeId" = cle."storeId"
               AND pcs."customerId" = cle."customerId"
-              AND cle."note" = 'Ürün veresiye tahsilatı ' || pcs."id"
+              AND cle."productCreditSettlementId" = pcs."id"
             WHERE cle."id" = je."sourceId"
               AND cle."storeId" = je."storeId"
               AND pcs."adjustmentDocumentReference" IS NOT NULL
