@@ -151,6 +151,35 @@ export async function getFinancialSalesTotals(
 ) {
   const posted = await getPostedSalesTotals(tx, storeId, from, to);
   const legacy = await getLegacySalesTotals(tx, storeId, from, to);
+  // Posted journal amounts remain authoritative; item snapshots separately
+  // indicate whether historical product costs can be substantiated.
+  const [coverage] = await tx.$queryRaw<{ unknownCostCount: number }[]>`
+    WITH posted_sources AS (
+      SELECT DISTINCT "sourceType", "sourceId"
+      FROM "JournalEntry"
+      WHERE "storeId" = ${storeId} AND "status" = 'POSTED'
+        AND "entryDate" >= ${from} AND "entryDate" < ${to}
+        AND "sourceType" IN ('SALE', 'SALE_RETURN')
+    ), costs AS (
+      SELECT COALESCE(si."costAmount", si."unitCost" * si."quantity") AS cost
+      FROM posted_sources p
+      JOIN "Sale" s ON p."sourceType" = 'SALE' AND p."sourceId" = s."id"
+      JOIN "SaleItem" si ON si."saleId" = s."id"
+      WHERE s."storeId" = ${storeId}
+      UNION ALL
+      SELECT COALESCE(ri."costAmount",
+        si."costAmount" * ri."quantity" / NULLIF(si."quantity", 0),
+        si."unitCost" * ri."quantity")
+      FROM posted_sources p
+      JOIN "SaleReturn" r ON p."sourceType" = 'SALE_RETURN' AND p."sourceId" = r."id"
+      JOIN "Sale" s ON s."id" = r."saleId"
+      JOIN "SaleReturnItem" ri ON ri."returnId" = r."id"
+      JOIN "SaleItem" si ON si."id" = ri."saleItemId" AND si."saleId" = s."id"
+      WHERE r."storeId" = ${storeId} AND s."storeId" = ${storeId}
+    )
+    SELECT COUNT(*) FILTER (WHERE cost IS NULL OR cost < 0)::INTEGER AS "unknownCostCount"
+    FROM costs
+  `;
 
   const netSales = posted.netSales.plus(legacy.netSales);
   const costOfGoods = posted.costOfGoods.plus(legacy.costOfGoods);
@@ -159,6 +188,6 @@ export async function getFinancialSalesTotals(
     netSales,
     costOfGoods,
     grossProfit: netSales.minus(costOfGoods),
-    unknownCostCount: legacy.unknownCostCount,
+    unknownCostCount: legacy.unknownCostCount + (coverage?.unknownCostCount ?? 0),
   };
 }
