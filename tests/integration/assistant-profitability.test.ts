@@ -785,3 +785,39 @@ describe("PostgreSQL posted source document coverage", () => {
     expect(totals.unknownCostCount).toBe(2);
   });
 });
+
+describe("PostgreSQL posted malformed refund coverage", () => {
+  it("counts a mismatched refund item once without changing posted amounts", async () => {
+    const f = await fixture();
+    const other = await fixture();
+    const original = await sale(f, "60", "2026-11-15T12:00:00Z");
+    const foreign = await sale(other);
+    const returned = await refund(f, original);
+    await prisma.saleReturnItem.updateMany({
+      where: { returnId: returned.id },
+      data: { saleItemId: foreign.items[0].id },
+    });
+    const { ensureDefaultAccountsInTransaction } = await import("@/lib/accounting/accounts");
+    const { createJournalEntry } = await import("@/lib/accounting/journal");
+    await prisma.$transaction(async tx => {
+      await ensureDefaultAccountsInTransaction(tx, f.store.id);
+      await createJournalEntry(tx, {
+        storeId: f.store.id, sourceType: "SALE_RETURN", sourceId: returned.id,
+        entryDate: returned.createdAt, description: "Synthetic mismatched refund",
+        idempotencyKey: "coverage-mismatch:" + returned.id,
+        lines: [
+          { accountCode: "100", credit: "120" },
+          { accountCode: "610", debit: "100" },
+          { accountCode: "391", debit: "20" },
+          { accountCode: "621", credit: "60" },
+          { accountCode: "153", debit: "60" },
+        ],
+      });
+    });
+    const totals = await prisma.$transaction(tx =>
+      getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(totals.netSales.toString()).toBe("-100");
+    expect(totals.costOfGoods.toString()).toBe("-60");
+    expect(totals.unknownCostCount).toBe(1);
+  });
+});
