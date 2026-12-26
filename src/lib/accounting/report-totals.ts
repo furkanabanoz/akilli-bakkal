@@ -176,6 +176,20 @@ export async function getFinancialSalesTotals(
       JOIN "SaleReturnItem" ri ON ri."returnId" = r."id"
       JOIN "SaleItem" si ON si."id" = ri."saleItemId" AND si."saleId" = s."id"
       WHERE r."storeId" = ${storeId} AND s."storeId" = ${storeId}
+      UNION ALL
+      SELECT NULL::numeric AS cost
+      FROM posted_sources p
+      WHERE (p."sourceType" = 'SALE' AND NOT EXISTS (
+        SELECT 1 FROM "Sale" s JOIN "SaleItem" si ON si."saleId" = s."id"
+        WHERE s."id" = p."sourceId" AND s."storeId" = ${storeId}
+      )) OR (p."sourceType" = 'SALE_RETURN' AND NOT EXISTS (
+        SELECT 1 FROM "SaleReturn" r
+        JOIN "Sale" s ON s."id" = r."saleId"
+        JOIN "SaleReturnItem" ri ON ri."returnId" = r."id"
+        JOIN "SaleItem" si ON si."id" = ri."saleItemId" AND si."saleId" = s."id"
+        WHERE r."id" = p."sourceId" AND r."storeId" = ${storeId}
+          AND s."storeId" = ${storeId}
+      ))
     )
     SELECT COUNT(*) FILTER (WHERE cost IS NULL OR cost < 0)::INTEGER AS "unknownCostCount"
     FROM costs
