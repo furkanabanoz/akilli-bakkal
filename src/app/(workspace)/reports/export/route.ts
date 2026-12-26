@@ -221,21 +221,27 @@ export async function GET(request: Request) {
             si."quantity",
             si."lineTotal" AS "revenue",
             si."lineTotal" * 100 / (100 + si."vatRate") AS "netSales",
-            COALESCE(
+            (CASE WHEN COALESCE(
               si."costAmount",
               si."unitCost" * si."quantity"
-            ) AS "costOfGoods",
+            ) >= 0 THEN COALESCE(
+              si."costAmount",
+              si."unitCost" * si."quantity"
+            ) ELSE NULL END) AS "costOfGoods",
             CASE
-              WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0
+              WHEN (CASE WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0 THEN COALESCE(si."costAmount", si."unitCost" * si."quantity") ELSE NULL END) >= 0
               THEN
                 si."lineTotal" * 100 / (100 + si."vatRate")
-                - COALESCE(
+                - (CASE WHEN COALESCE(
                     si."costAmount",
                     si."unitCost" * si."quantity"
-                  )
+                  ) >= 0 THEN COALESCE(
+                    si."costAmount",
+                    si."unitCost" * si."quantity"
+                  ) ELSE NULL END)
               ELSE 0
             END AS "grossProfit",
-            CASE WHEN (COALESCE(si."costAmount", si."unitCost" * si."quantity") IS NULL OR COALESCE(si."costAmount", si."unitCost" * si."quantity") < 0) THEN 1 ELSE 0 END AS "unknownCostCount"
+            CASE WHEN (CASE WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0 THEN COALESCE(si."costAmount", si."unitCost" * si."quantity") ELSE NULL END) IS NULL THEN 1 ELSE 0 END AS "unknownCostCount"
           FROM "SaleItem" si
           JOIN "Sale" s ON s."id" = si."saleId"
           WHERE s."storeId" = ${user.storeId}
@@ -250,24 +256,32 @@ export async function GET(request: Request) {
             -sri."quantity" AS "quantity",
             -sri."lineTotal" AS "revenue",
             -sri."lineTotal" * 100 / (100 + si."vatRate") AS "netSales",
-            -COALESCE(
+            -(CASE WHEN COALESCE(
               sri."costAmount",
               si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
               si."unitCost" * sri."quantity"
-            ) AS "costOfGoods",
+            ) >= 0 THEN COALESCE(
+              sri."costAmount",
+              si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+              si."unitCost" * sri."quantity"
+            ) ELSE NULL END) AS "costOfGoods",
             CASE
-              WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0
+              WHEN (CASE WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0 THEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") ELSE NULL END) >= 0
               THEN -(
                 sri."lineTotal" * 100 / (100 + si."vatRate")
-                - COALESCE(
+                - (CASE WHEN COALESCE(
                     sri."costAmount",
                     si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
                     si."unitCost" * sri."quantity"
-                  )
+                  ) >= 0 THEN COALESCE(
+                    sri."costAmount",
+                    si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+                    si."unitCost" * sri."quantity"
+                  ) ELSE NULL END)
               )
               ELSE 0
             END AS "grossProfit",
-            CASE WHEN (COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") IS NULL OR COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") < 0) THEN 1 ELSE 0 END AS "unknownCostCount"
+            CASE WHEN (CASE WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0 THEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") ELSE NULL END) IS NULL THEN 1 ELSE 0 END AS "unknownCostCount"
           FROM "SaleReturnItem" sri
           JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
           JOIN "SaleItem" si ON si."id" = sri."saleItemId"
