@@ -219,8 +219,8 @@ export async function recordCustomerPayment(formData: FormData) {
       if (protectedAmount.gt(0)) {
         const account = await tx.customer.findFirst({ where: { id: customerId, storeId: user.storeId }, select: { balance: true } });
         if (!account || amount.gt(account.balance.minus(protectedAmount))) return false;
-        if (documentId && await tx.productCreditLine.count({ where: { storeId: user.storeId, customerId, saleItem: { saleId: documentId } } })) return false;
       }
+      if (documentId && await tx.productCreditLine.count({ where: { storeId: user.storeId, customerId, saleItem: { saleId: documentId } } })) return false;
       if (documentId && amount.gt(await tradeDocumentBalance(tx, user.storeId, { customerId, supplierId: null }, documentId))) {
         return false;
       }
