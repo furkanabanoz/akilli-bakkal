@@ -1,5 +1,7 @@
 
 "use server";
+
+import { registerProductCreditSale } from "@/lib/product-credit/register-sale";
 import { saleProfitabilityWarnings } from "@/lib/sale-profitability";
 import { creditDecision, creditDueOn } from "@/lib/customer-credit";
 
@@ -820,9 +822,15 @@ export async function completeSale(
         await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customer.id} AND "storeId" = ${user.storeId} FOR UPDATE`;
         const terms = await tx.customer.findFirst({
           where: { id: customer.id, storeId: user.storeId, active: true },
-          select: { balance: true, creditLimit: true, creditPolicy: true, paymentTermDays: true },
+          select: { balance: true, creditLimit: true, creditPolicy: true, paymentTermDays: true, productCreditEnabled: true },
         });
         if (!terms) throw new Error("INVALID_CUSTOMER");
+        if (terms.productCreditEnabled) {
+          if (paymentMethod !== "CREDIT" || !creditAmount.eq(total) || signedOfflineSale || expectedCashSessionId !== undefined || terms.balance.lt(0)) {
+            throw new Error("PRODUCT_CREDIT_UNSUPPORTED_SALE");
+          }
+          await registerProductCreditSale(tx, user.storeId, customer.id, sale.id);
+        }
         const decision = creditDecision(terms.balance.toString(), creditAmount.toString(), terms.creditLimit?.toString() ?? null, terms.creditPolicy,
           approveCreditLimit === true && !signedOfflineSale && expectedCashSessionId === undefined && (user.role === "OWNER" || user.role === "MANAGER"));
         if (decision === "BLOCK") throw new Error("CUSTOMER_CREDIT_POLICY_BLOCK");
