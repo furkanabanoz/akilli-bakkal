@@ -179,6 +179,14 @@ export async function getFinancialSalesTotals(
       UNION ALL
       SELECT NULL::numeric AS cost
       FROM posted_sources p
+      JOIN "SaleReturn" r ON p."sourceType" = 'SALE_RETURN' AND p."sourceId" = r."id"
+      JOIN "Sale" s ON s."id" = r."saleId" AND s."storeId" = ${storeId}
+      JOIN "SaleReturnItem" ri ON ri."returnId" = r."id"
+      JOIN "SaleItem" si ON si."id" = ri."saleItemId"
+      WHERE r."storeId" = ${storeId} AND si."saleId" <> s."id"
+      UNION ALL
+      SELECT NULL::numeric AS cost
+      FROM posted_sources p
       WHERE (p."sourceType" = 'SALE' AND NOT EXISTS (
         SELECT 1 FROM "Sale" s JOIN "SaleItem" si ON si."saleId" = s."id"
         WHERE s."id" = p."sourceId" AND s."storeId" = ${storeId}
