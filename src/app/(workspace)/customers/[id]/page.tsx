@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Prisma } from "@/generated/prisma/client";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
@@ -79,6 +80,16 @@ export default async function CustomerAccountPage({
     }),
   ]);
   if (!customer) notFound();
+  const productCreditLines = await prisma.productCreditLine.findMany({
+    where: { storeId: user.storeId, customerId: id, remainingQuantity: { gt: 0 }, saleItem: { sale: { storeId: user.storeId, customerId: id }, product: { storeId: user.storeId } } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 10001,
+    select: { id: true, remainingQuantity: true, createdAt: true, saleItem: { select: { productName: true, unit: true, product: { select: { salePrice: true, active: true, unit: true } } } } },
+  });
+  const completeProductList = productCreditLines.length <= 10000;
+  const validProductPrices = completeProductList && productCreditLines.every(l => l.saleItem.product.active && l.saleItem.product.unit === l.saleItem.unit && l.saleItem.product.salePrice.gt(0));
+  const productQuote = validProductPrices ? productCreditLines.reduce((sum, l) => sum.plus(l.remainingQuantity.mul(l.saleItem.product.salePrice).toDecimalPlaces(2)), new Prisma.Decimal(0)) : null;
+
   const phone = customer.phone?.replace(/[\s()-]/g, "") ?? "";
   const whatsappPhone = /^\+[1-9]\d{7,14}$/.test(phone) ? phone.slice(1)
     : /^0?5\d{9}$/.test(phone) ? `90${phone.slice(-10)}` : null;
@@ -158,6 +169,22 @@ export default async function CustomerAccountPage({
         </form>
       </details>}
       {query.error === "creditTerms" && <p role="alert">Veresiye limiti, vade veya politika geçersiz.</p>}
+      {productCreditLines.length > 0 && <section className="rounded-xl border p-4">
+        <h2 className="font-semibold">Ödenmemiş ürünler</h2>
+        {!completeProductList && <p role="alert">Ürün listesi sınırı aşıldı. Tahsilat hesaplanamaz.</p>}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead><tr><th>Ürün</th><th>Kalan miktar</th><th>Birim</th><th>Veriliş tarihi</th></tr></thead>
+            <tbody>{productCreditLines.slice(0, 10000).map(l => <tr key={l.id} className="border-t">
+              <td className="py-2">{l.saleItem.productName}</td><td>{l.remainingQuantity.toString()}</td><td>{l.saleItem.unit}</td><td>{businessDate(l.createdAt)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <details className="mt-4 rounded-lg border p-3">
+          <summary className="cursor-pointer font-semibold">Güncel fiyatlarla borcu hesapla</summary>
+          {productQuote !== null ? <><p className="mt-2 text-xl font-bold">{money(productQuote)}</p><p className="text-sm">Bilgilendirme amaçlı hesaplama; tahsilat henüz etkin değil.</p></> : <p role="alert">Güncel fiyat veya ürün birimi doğrulanamadı.</p>}
+        </details>
+      </section>}
       <section className="rounded-xl border p-4">
         <h2 className="font-semibold">Borç yaşlandırması</h2>
         {ageing ? <dl className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3 [&_dt]:text-xs [&_dt]:text-muted-foreground">
