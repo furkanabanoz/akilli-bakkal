@@ -5926,6 +5926,9 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   expect(after.collectedAmount.toFixed(2)).toBe("40.00");
   expect(after.originalAmount.toFixed(2)).toBe("25.00");
   expect(after.quoteFingerprint).not.toBe(before.quoteFingerprint);
+  expect((await settleCustomerProductCredit(scope.customerId, selections, "25.00", before.quoteFingerprint, "CASH", randomUUID())).ok).toBe(false);
+  expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(1);
+
   expect((await settleCustomerProductCredit(scope.customerId, selections, "40.00", after.quoteFingerprint, "CASH", randomUUID())).ok).toBe(false);
   expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("25.00");
   expect((await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } })).remainingQuantity.toFixed(3)).toBe("2.000");
