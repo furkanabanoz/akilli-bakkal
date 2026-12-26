@@ -37,7 +37,14 @@ try {
   const file = join(dir, "password");
   writeFileSync(file, key, { mode: 0o600 });
   run(pg("initdb"), ["-D", data, "-U", "tester", "--auth=scram-sha-256", "--pwfile=" + file, "--locale=C", "--encoding=UTF8"]);
-  run(pg("pg_ctl"), ["-D", data, "-l", join(dir, "pg.log"), "-o", "-h 127.0.0.1 -p " + port, "-w", "start"], "ignore");
+  const log = join(dir, "pg.log");
+  const serverOptions = "-h 127.0.0.1 -p " + port + (isWindows ? "" : " -k " + dir);
+  try {
+    run(pg("pg_ctl"), ["-D", data, "-l", log, "-o", serverOptions, "-w", "start"]);
+  } catch (error) {
+    try { console.error(readFileSync(log, "utf8")); } catch { /* log may not exist */ }
+    throw error;
+  }
   started = true;
   run(pg("createdb"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", name]);
   const identity = spawnSync(pg("psql"), [
