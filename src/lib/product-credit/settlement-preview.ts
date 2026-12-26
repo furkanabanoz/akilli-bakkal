@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
+import { calculateProductCreditPriceDifference } from "./price-difference";
 import { allocateProductCredit } from "./allocation";
 
 export async function previewProductCreditSettlement(tx: Prisma.TransactionClient, storeId: string, customerId: string, selections: readonly { id: string; quantity: string }[]) {
@@ -26,11 +27,13 @@ export async function previewProductCreditSettlement(tx: Prisma.TransactionClien
     collectedAmount = collectedAmount.plus(amount);
     originalAmount = originalAmount.plus(allocation.originalAmount);
     if (collectedAmount.gt(max) || originalAmount.gt(max)) throw new Error("PRODUCT_CREDIT_INVALID_TOTAL");
-    return { creditLineId: line.id, quantity, unitPrice: product.salePrice, collectedAmount: amount, ...allocation };
+    const originalVatRate = line.saleItem.vatRate;
+    const adjustment = calculateProductCreditPriceDifference(allocation.originalAmount, amount, originalVatRate);
+    return { creditLineId: line.id, quantity, unitPrice: product.salePrice, collectedAmount: amount, originalVatRate, adjustment, ...allocation };
   });
   const quoteFingerprint = createHash("sha256").update(JSON.stringify([
     storeId, customerId,
-    items.map(i => [i.creditLineId, i.quantity.toFixed(3), i.unitPrice.toFixed(2), i.originalAmount.toFixed(2), i.remainingQuantity.toFixed(3), i.remainingOriginalAmount.toFixed(2)]).sort((a,b) => a[0].localeCompare(b[0])),
+    items.map(i => [i.creditLineId, i.quantity.toFixed(3), i.unitPrice.toFixed(2), i.originalVatRate.toFixed(2), i.originalAmount.toFixed(2), i.remainingQuantity.toFixed(3), i.remainingOriginalAmount.toFixed(2)]).sort((a,b) => a[0].localeCompare(b[0])),
   ])).digest("hex");
   return { items, collectedAmount, originalAmount, difference: collectedAmount.minus(originalAmount), quoteFingerprint };
 }
