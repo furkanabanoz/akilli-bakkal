@@ -15,7 +15,7 @@ export async function getPostedSalesTotals(
   }[]>`
     SELECT
       COALESCE(SUM(
-        CASE WHEN a."code" IN ('600', '610')
+        CASE WHEN a."code" IN ('600', '610', '611')
           THEN jl."credit" - jl."debit"
           ELSE 0
         END
@@ -40,7 +40,20 @@ export async function getPostedSalesTotals(
     WHERE je."storeId" = ${storeId}
       AND a."storeId" = ${storeId}
       AND je."status" = 'POSTED'
-      AND je."sourceType" IN ('SALE', 'SALE_RETURN')
+      AND (je."sourceType" IN ('SALE', 'SALE_RETURN')
+        OR (je."sourceType" = 'CUSTOMER_PAYMENT'
+          AND EXISTS (
+            SELECT 1 FROM "CustomerLedgerEntry" cle
+            JOIN "ProductCreditSettlement" pcs
+              ON pcs."storeId" = cle."storeId"
+              AND pcs."customerId" = cle."customerId"
+              AND cle."note" = 'Ürün veresiye tahsilatı ' || pcs."id"
+            WHERE cle."id" = je."sourceId"
+              AND cle."storeId" = je."storeId"
+              AND pcs."adjustmentDocumentReference" IS NOT NULL
+          )
+          AND a."code" IN ('600', '611', '391')
+        ))
       AND je."entryDate" >= ${from}
       AND je."entryDate" < ${to}
   `;
