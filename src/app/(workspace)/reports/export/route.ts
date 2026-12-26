@@ -226,7 +226,7 @@ export async function GET(request: Request) {
               si."unitCost" * si."quantity"
             ) AS "costOfGoods",
             CASE
-              WHEN COALESCE(si."costAmount", si."unitCost") IS NOT NULL
+              WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0
               THEN
                 si."lineTotal" * 100 / (100 + si."vatRate")
                 - COALESCE(
@@ -235,7 +235,7 @@ export async function GET(request: Request) {
                   )
               ELSE 0
             END AS "grossProfit",
-            CASE WHEN COALESCE(si."costAmount", si."unitCost") IS NULL THEN 1 ELSE 0 END AS "unknownCostCount"
+            CASE WHEN (COALESCE(si."costAmount", si."unitCost" * si."quantity") IS NULL OR COALESCE(si."costAmount", si."unitCost" * si."quantity") < 0) THEN 1 ELSE 0 END AS "unknownCostCount"
           FROM "SaleItem" si
           JOIN "Sale" s ON s."id" = si."saleId"
           WHERE s."storeId" = ${user.storeId}
@@ -256,7 +256,7 @@ export async function GET(request: Request) {
               si."unitCost" * sri."quantity"
             ) AS "costOfGoods",
             CASE
-              WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NOT NULL
+              WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0
               THEN -(
                 sri."lineTotal" * 100 / (100 + si."vatRate")
                 - COALESCE(
@@ -267,12 +267,13 @@ export async function GET(request: Request) {
               )
               ELSE 0
             END AS "grossProfit",
-            CASE WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NULL THEN 1 ELSE 0 END AS "unknownCostCount"
+            CASE WHEN (COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") IS NULL OR COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") < 0) THEN 1 ELSE 0 END AS "unknownCostCount"
           FROM "SaleReturnItem" sri
           JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
           JOIN "SaleItem" si ON si."id" = sri."saleItemId"
-          JOIN "Sale" s ON s."id" = sr."saleId"
+          JOIN "Sale" s ON s."id" = sr."saleId" AND si."saleId" = s."id"
           WHERE sr."storeId" = ${user.storeId}
+          AND s."storeId" = ${user.storeId}
             AND sr."createdAt" >= ${startInclusive}
             AND sr."createdAt" < ${endExclusive}
         ) activity
