@@ -5920,6 +5920,13 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   const key = randomUUID();
   const paid = await settleCustomerProductCredit(scope.customerId, selections, "25.00", before.quoteFingerprint, "CASH", key);
   expect(paid.ok).toBe(true);
+  if (!paid.ok) throw new Error(paid.error);
+  const linkedLedger = await prisma.customerLedgerEntry.findFirstOrThrow({ where: { productCreditSettlementId: paid.id } });
+  expect(linkedLedger.customerId).toBe(scope.customerId);
+  expect(linkedLedger.storeId).toBe(scope.storeId);
+  expect(linkedLedger.amount.toFixed(2)).toBe("-25.00");
+  expect(linkedLedger.type).toBe("PAYMENT");
+
   expect(await settleCustomerProductCredit(scope.customerId, selections, "25.00", before.quoteFingerprint, "CASH", key)).toEqual(paid);
   expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(1);
   expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("25.00");
