@@ -5869,3 +5869,23 @@ describe("PostgreSQL assistant expense anomaly accuracy", () => {
     expect(await getExpenseAnomaly(b.f.store.id, now)).toBeNull();
   });
 });
+
+it("PostgreSQL activates product credit only for eligible customers and rejects foreign previews", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await expect(prisma.$transaction(tx => activateProductCredit(tx, scope, ""))).rejects.toThrow("PRODUCT_CREDIT_AGREEMENT_REQUIRED");
+  await expect(prisma.$transaction(tx => activateProductCredit(tx, { ...scope, customerId: foreign.customer.id }, "TEST-AGREEMENT"))).rejects.toThrow("CUSTOMER_NOT_FOUND");
+  await prisma.$transaction(tx => activateProductCredit(tx, scope, "TEST-AGREEMENT"));
+  const customer = await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } });
+  expect(customer.productCreditEnabled).toBe(true);
+  expect(customer.productCreditAgreementReference).toBe("TEST-AGREEMENT");
+  expect(customer.balance.isZero()).toBe(true);
+  await expect(prisma.$transaction(tx => activateProductCredit(tx, scope, "OTHER"))).rejects.toThrow("ALREADY_ENABLED");
+  signIn(foreign.owner);
+  expect((await previewCustomerProductCredit(data.customer.id, [])).ok).toBe(false);
+  signIn(data.cashier);
+  await expectRedirect(previewCustomerProductCredit(data.customer.id, []), "/");
+});
