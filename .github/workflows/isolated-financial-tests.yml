@@ -30,5 +30,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma generate
       - run: pnpm exec tsc --noEmit
-      - name: Isolated financial regressions
-        run: node scripts/test-procurement.mjs --integration "--testNamePattern=PostgreSQL posted"
+      - name: Unit tests
+        run: pnpm exec vitest run --config vitest.unit.config.mts
+      - name: Full isolated PostgreSQL integration suite
+        run: node scripts/test-procurement.mjs --integration
+      - name: Migration compatibility
+        run: node scripts/test-procurement.mjs --migration-compatibility
