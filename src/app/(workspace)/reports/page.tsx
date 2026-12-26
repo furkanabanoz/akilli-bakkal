@@ -175,19 +175,22 @@ export default async function ReportsPage({ searchParams }: Props) {
           COALESCE(SUM(si."quantity"), 0) AS "quantity",
           COALESCE(SUM(si."lineTotal"), 0) AS "revenue",
           COALESCE(SUM(si."lineTotal" * 100 / (100 + si."vatRate")), 0) AS "netSales",
-          COALESCE(SUM(COALESCE(si."costAmount", si."unitCost" * si."quantity")), 0) AS "costOfGoods",
+          COALESCE(SUM((CASE WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0 THEN COALESCE(si."costAmount", si."unitCost" * si."quantity") ELSE NULL END)), 0) AS "costOfGoods",
           COALESCE(SUM(CASE
-            WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0
+            WHEN (CASE WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0 THEN COALESCE(si."costAmount", si."unitCost" * si."quantity") ELSE NULL END) >= 0
             THEN
               si."lineTotal" * 100 / (100 + si."vatRate")
-              - COALESCE(
+              - (CASE WHEN COALESCE(
                   si."costAmount",
                   si."unitCost" * si."quantity"
-                )
+                ) >= 0 THEN COALESCE(
+                  si."costAmount",
+                  si."unitCost" * si."quantity"
+                ) ELSE NULL END)
             ELSE 0
           END), 0) AS "grossProfit",
           COUNT(*)::INTEGER AS "itemCount",
-          COALESCE(SUM(CASE WHEN (COALESCE(si."costAmount", si."unitCost" * si."quantity") IS NULL OR COALESCE(si."costAmount", si."unitCost" * si."quantity") < 0) THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
+          COALESCE(SUM(CASE WHEN (CASE WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0 THEN COALESCE(si."costAmount", si."unitCost" * si."quantity") ELSE NULL END) IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
         FROM "SaleItem" si
         JOIN "Sale" s ON s."id" = si."saleId"
         WHERE s."storeId" = ${user.storeId}
@@ -202,24 +205,32 @@ export default async function ReportsPage({ searchParams }: Props) {
           COALESCE(SUM(sri."quantity"), 0) AS "quantity",
           COALESCE(SUM(sri."lineTotal"), 0) AS "revenue",
           COALESCE(SUM(sri."lineTotal" * 100 / (100 + si."vatRate")), 0) AS "netSales",
-          COALESCE(SUM(COALESCE(
+          COALESCE(SUM((CASE WHEN COALESCE(
             sri."costAmount",
             si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
             si."unitCost" * sri."quantity"
-          )), 0) AS "costOfGoods",
+          ) >= 0 THEN COALESCE(
+            sri."costAmount",
+            si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+            si."unitCost" * sri."quantity"
+          ) ELSE NULL END)), 0) AS "costOfGoods",
           COALESCE(SUM(CASE
-            WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0
+            WHEN (CASE WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0 THEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") ELSE NULL END) >= 0
             THEN
               sri."lineTotal" * 100 / (100 + si."vatRate")
-              - COALESCE(
+              - (CASE WHEN COALESCE(
                   sri."costAmount",
                   si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
                   si."unitCost" * sri."quantity"
-                )
+                ) >= 0 THEN COALESCE(
+                  sri."costAmount",
+                  si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+                  si."unitCost" * sri."quantity"
+                ) ELSE NULL END)
             ELSE 0
           END), 0) AS "grossProfit",
           COUNT(*)::INTEGER AS "itemCount",
-          COALESCE(SUM(CASE WHEN (COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") IS NULL OR COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") < 0) THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
+          COALESCE(SUM(CASE WHEN (CASE WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0 THEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") ELSE NULL END) IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
         FROM "SaleReturnItem" sri
         JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
         JOIN "SaleItem" si ON si."id" = sri."saleItemId"
