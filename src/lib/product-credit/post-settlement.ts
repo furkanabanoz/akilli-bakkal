@@ -9,7 +9,7 @@ import { persistProductCreditSettlement } from "./persist-settlement";
 
 export async function postProductCreditSettlement(tx: Prisma.TransactionClient, scope: {
   storeId: string; customerId: string; actorUserId: string; idempotencyKey: string; requestFingerprint: string; method: "CASH" | "CARD";
-}, selections: readonly { id: string; quantity: string }[], expectedTotal: string) {
+}, selections: readonly { id: string; quantity: string }[], expectedTotal: string, expectedFingerprint: string) {
   await requireOperationalAccounting(tx, scope.storeId);
   await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${scope.customerId} AND "storeId" = ${scope.storeId} FOR UPDATE`;
   const existing = await tx.productCreditSettlement.findUnique({ where: { storeId_idempotencyKey: { storeId: scope.storeId, idempotencyKey: scope.idempotencyKey } } });
@@ -17,7 +17,7 @@ export async function postProductCreditSettlement(tx: Prisma.TransactionClient, 
     if (existing.customerId !== scope.customerId || existing.actorUserId !== scope.actorUserId || existing.requestFingerprint !== scope.requestFingerprint) throw new Error("PRODUCT_CREDIT_IDEMPOTENCY_CONFLICT");
     return existing;
   }
-  const plan = await prepareProductCreditSettlement(tx, scope.storeId, scope.customerId, selections, expectedTotal);
+  const plan = await prepareProductCreditSettlement(tx, scope.storeId, scope.customerId, selections, expectedTotal, expectedFingerprint);
   // Price differences require a documented tax/accounting policy before posting.
   if (plan.items.some(i => !i.collectedAmount.eq(i.originalAmount))) throw new Error("PRODUCT_CREDIT_PRICE_DIFFERENCE_REQUIRES_DOCUMENT");
   const settlement = await persistProductCreditSettlement(tx, scope, plan);
