@@ -155,7 +155,7 @@ export default async function SmartAssistantPage({ searchParams }: {
   const calendarWindow = calendar === "today" || calendar === "tomorrow" || calendar === "7" || calendar === "30" ? calendar : null;
   const payables = cashScenario || obligations === "review" || calendarWindow ? liquidity.payables : null;
   const supplierDue = cashScenario || obligations === "review" ? payables : null;
-  const knownDue = payables?.accounts.filter(account => account.consistent)
+  const knownDue = payables?.accounts
     .reduce((sum, account) => sum.plus(account.overdue.toString()).plus(account.due.toString()), new Decimal(0));
   const minimumReserve = settings?.cashReserve;
   const invalidReserve = (reserveInput !== "" && reserveAmount === null)
@@ -493,7 +493,7 @@ export default async function SmartAssistantPage({ searchParams }: {
         {!supplierDue.accounts.length && <p className="text-sm">Pozitif borç bakiyeli tedarikçi yok.</p>}
         {supplierDue.accounts.map(account => <div key={account.supplierId} className="flex flex-wrap justify-between gap-2 rounded-lg border p-2 text-sm">
           <Link className="underline" href={`/suppliers/${encodeURIComponent(account.supplierId)}`}>{account.name}</Link>
-          <span>{account.consistent ? `Geciken: ${money(account.overdue)} · Yaklaşan: ${money(account.due)}` : `Kısmi · Belgeye bağlı geciken: ${money(account.documentedOverdue)} · yaklaşan: ${money(account.documentedDue)}`}</span>
+          <span>{account.consistent ? `Geciken: ${money(account.overdue)} · Yaklaşan: ${money(account.due)}` : `Kısmi · Belgeye bağlı geciken: ${money(account.documentedOverdue)} · yaklaşan: ${money(account.documentedDue)} · güvenli geciken: ${money(account.overdue)} · güvenli yaklaşan: ${money(account.due)} · doğrulanamayan bakiye: ${money(account.unreconciled)}`}</span>
         </div>)}
         {supplierDue.positions.filter(row => row.amount.gt(0) || row.inconsistent > 0).map(row => <p key={`${row.side}:${row.kind}`} className="text-sm">
           {row.side === "supplier" ? "Tedarikçi" : "Müşteri"} · {row.kind === "ORDER_ADVANCE" ? "sipariş avansı" : row.kind === "EXCESS" ? "fazla ödeme" : "iade pozisyonu"}: {money(row.amount)}
@@ -872,7 +872,7 @@ export default async function SmartAssistantPage({ searchParams }: {
       </form>
       <p className="text-sm text-muted-foreground">Ek ödeme girildiğinde kasa koruması otomatik etkinleşir. Kasa senaryosu için iki nakit alanını da doldurun; başka ödeme yoksa 0 girin. Banka, kart tahsilatı ve beklenen alacaklar kullanılabilir kasa sayılmaz.</p>
       {cashScenario && <div className="rounded-lg border p-3 text-sm">
-        <p>Uzlaşan tedarikçi örnekleminde geciken ve 30 gün içinde vadeli toplam: <strong>{money(knownDue ?? null)}</strong>. Bu tutarı diğer ödemelere yeniden eklemeyin.</p>
+        <p>Güvenli alt sınır: geciken ve 30 gün içinde vadeli toplam: <strong>{money(knownDue ?? null)}</strong>. Bu tutarı diğer ödemelere yeniden eklemeyin.</p>
         <p>Ödeme kapsamı eksikse kasa sınırı hesaplanmaz. Diğer bilinen ödemeleri ek alana girin. Sonuç manuel kasa senaryosudur; sabit gider bütçesi otomatik düşülmez. Bilinen ek giderleri ödeme alanına dahil edin.</p>
         {grossLimit !== null && <p>Kayıtlı kasa − rezerv − belgeli ve girilen ödemeler: <strong>{money(grossLimit)}</strong> KDV dahil alış sınırı.</p>}
         {grossLimit === null && <p role="status">{liquidity.incomplete ? "Tedarikçi ödeme kapsamı eksik; kasa sınırı hesaplanmadı." : "Plan için açık kasa kaydı, geçerli rezerv ve ek ödeme tutarı gerekir."}</p>}

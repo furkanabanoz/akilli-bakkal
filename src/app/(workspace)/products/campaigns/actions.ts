@@ -40,22 +40,27 @@ export async function createCampaign(form: FormData) {
       (["PERCENT", "SECOND_ITEM_PERCENT"].includes(kind) && new Prisma.Decimal(value).gt(100))) {
     redirect("/products/campaigns?error=validation");
   }
-  const scope = productId
-    ? await prisma.product.findFirst({ where: { id: productId, storeId: user.storeId, active: true }, select: { id: true } })
-    : await prisma.category.findFirst({ where: { id: categoryId, storeId: user.storeId }, select: { id: true } });
-  if (!scope) redirect("/products/campaigns?error=scope");
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "Store" WHERE id = ${user.storeId} FOR NO KEY UPDATE`;
+    const scope = productId
+      ? await tx.product.findFirst({ where: { id: productId, storeId: user.storeId, active: true }, select: { id: true } })
+      : await tx.category.findFirst({ where: { id: categoryId, storeId: user.storeId }, select: { id: true } });
+    if (!scope) redirect("/products/campaigns?error=scope");
     const data = {
       name, productId: productId || null, categoryId: categoryId || null,
       kind, value, minimumQuantity: minimum, maximumDiscount: maximum || null,
       priority, startsAt, endsAt,
     };
-    const campaign = campaignId
-      ? await tx.campaign.update({ where: { id: campaignId, storeId: user.storeId }, data })
-      : await tx.campaign.create({ data: { ...data, storeId: user.storeId, active: false } });
+    let savedId: string;
+    if (campaignId) {
+      const result = await tx.campaign.updateMany({ where: { id: campaignId, storeId: user.storeId }, data });
+      if (result.count !== 1) redirect("/products/campaigns?error=scope");
+      savedId = campaignId;
+    } else {
+      savedId = (await tx.campaign.create({ data: { ...data, storeId: user.storeId, active: false } })).id;
+    }
     await tx.auditEvent.create({ data: { storeId: user.storeId, actorUserId: user.id,
-      action: campaignId ? "CAMPAIGN_UPDATED" : "CAMPAIGN_CREATED", details: JSON.stringify({ campaignId: campaign.id }) } });
+      action: campaignId ? "CAMPAIGN_UPDATED" : "CAMPAIGN_CREATED", details: JSON.stringify({ campaignId: savedId }) } });
   });
   revalidatePath("/products/campaigns");
   redirect("/products/campaigns?saved=1");

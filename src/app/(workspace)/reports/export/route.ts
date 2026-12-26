@@ -1,3 +1,4 @@
+import { istanbulDayStart, addCalendarDays } from "@/lib/smart-assistant/time";
 import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
@@ -102,10 +103,11 @@ export async function GET(request: Request) {
   ) {
     return NextResponse.json({ error: "invalid_date_range" }, { status: 400 });
   }
-  const endExclusive = new Date(to.getTime() + 86_400_000);
+  const startInclusive = istanbulDayStart(from.toISOString().slice(0, 10));
+  const endExclusive = istanbulDayStart(addCalendarDays(to.toISOString().slice(0, 10), 1));
   const where = {
     storeId: user.storeId,
-    createdAt: { gte: from, lt: endExclusive },
+    createdAt: { gte: startInclusive, lt: endExclusive },
   };
   const dateSuffix = `${from.toISOString().slice(0, 10)}-${to
       .toISOString()
@@ -115,7 +117,7 @@ export async function GET(request: Request) {
       const totals = await getFinancialSalesTotals(
         tx,
         user.storeId,
-        from,
+        startInclusive,
         endExclusive,
       );
 
@@ -237,7 +239,7 @@ export async function GET(request: Request) {
           FROM "SaleItem" si
           JOIN "Sale" s ON s."id" = si."saleId"
           WHERE s."storeId" = ${user.storeId}
-            AND s."createdAt" >= ${from}
+            AND s."createdAt" >= ${startInclusive}
             AND s."createdAt" < ${endExclusive}
 
           UNION ALL
@@ -271,7 +273,7 @@ export async function GET(request: Request) {
           JOIN "SaleItem" si ON si."id" = sri."saleItemId"
           JOIN "Sale" s ON s."id" = sr."saleId"
           WHERE sr."storeId" = ${user.storeId}
-            AND sr."createdAt" >= ${from}
+            AND sr."createdAt" >= ${startInclusive}
             AND sr."createdAt" < ${endExclusive}
         ) activity
         GROUP BY activity."productId"

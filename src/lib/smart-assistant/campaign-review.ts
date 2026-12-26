@@ -20,14 +20,22 @@ export async function reviewCompletedCampaigns(storeId: string, now: Date) {
     const rows = await prisma.$queryRaw<Result[]>`
       WITH events AS (
         SELECT s."createdAt" AS at, i."lineTotal"*100/(100+i."vatRate") AS net,
-          COALESCE(i."costAmount", i."unitCost"*i.quantity) AS cost
+          CASE
+            WHEN COALESCE(i."costAmount", i."unitCost"*i.quantity) >= 0
+            THEN COALESCE(i."costAmount", i."unitCost"*i.quantity)
+            ELSE NULL
+          END AS cost
         FROM "Sale" s JOIN "SaleItem" i ON i."saleId"=s.id
         JOIN "Product" p ON p.id=i."productId" AND p."storeId"=s."storeId"
         WHERE s."storeId"=${storeId} AND ${scope}
           AND s."createdAt">=${previous} AND s."createdAt"<${campaign.endsAt}
         UNION ALL
         SELECT r."createdAt", -ri."lineTotal"*100/(100+i."vatRate"),
-          -COALESCE(ri."costAmount",i."costAmount"*ri.quantity/NULLIF(i.quantity,0),i."unitCost"*ri.quantity)
+          CASE
+            WHEN COALESCE(ri."costAmount",i."costAmount"*ri.quantity/NULLIF(i.quantity,0),i."unitCost"*ri.quantity) >= 0
+            THEN -COALESCE(ri."costAmount",i."costAmount"*ri.quantity/NULLIF(i.quantity,0),i."unitCost"*ri.quantity)
+            ELSE NULL
+          END
         FROM "SaleReturn" r JOIN "SaleReturnItem" ri ON ri."returnId"=r.id
         JOIN "Sale" original ON original.id=r."saleId" AND original."storeId"=r."storeId"
         JOIN "SaleItem" i ON i.id=ri."saleItemId" AND i."saleId"=r."saleId"

@@ -127,7 +127,7 @@ export async function getOperatingLiquidity(storeId: string, now: Date, drawer: 
   const pos = balance("108");
   const cash = bookedCash ?? (drawer === null ? null : new Decimal(drawer));
   const available = cash === null && bank === null ? null : (cash ?? new Decimal(0)).plus(bank ?? 0);
-  const verified = payables.accounts.filter(account => account.consistent);
+  const verified = payables.accounts;
   const horizons = ([7, 15, 30] as const).map(days => {
     const end = new Date(+today + days * 86400000);
     const endDate = end.toISOString().slice(0, 10);
@@ -152,7 +152,7 @@ export async function getOperatingLiquidity(storeId: string, now: Date, drawer: 
       ...calculateLiquidityScenario(available, outgoing, incoming, expenses) };
   });
   return { available, bookedCash, bank, pos, payables, horizons,
-    incomplete: payables.limited || verified.length !== payables.accounts.length || verified.some(account => account.undated.gt(0)) };
+    incomplete: payables.limited || verified.some(account => !account.consistent || account.undated.gt(0)) };
 }
 
 export async function getTradeExposure(storeId: string, client?: Prisma.TransactionClient) {

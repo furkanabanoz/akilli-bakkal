@@ -10,6 +10,14 @@ describe("operational recommendations", () => {
   it("reports only verified overdue amounts", () => {
     expect(operationalRecommendations(input()).find(r => r.id === "supplier:overdue")?.impact).toBe("120.50 TL incelenen gecikmiş borç");
   });
+  it("includes explicitly verified partial overdue bounds only", () => {
+    const data = input();
+    const partial = { ...data.suppliers.accounts[1], reconciliationVerified: true, overdue: "40" };
+    data.suppliers.accounts[1] = partial;
+    expect(operationalRecommendations(data).find(r => r.id === "supplier:overdue")?.impact).toBe("160.50 TL incelenen gecikmiş borç");
+    partial.overdue = "Infinity";
+    expect(operationalRecommendations(data).find(r => r.id === "supplier:overdue")?.impact).toBe("120.50 TL incelenen gecikmiş borç");
+  });
   it("detects stock and expense signals", () => {
     const rows = operationalRecommendations(input());
     expect(rows.find(r => r.id === "stock:empty")?.priority).toBe(4);

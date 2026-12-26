@@ -36,7 +36,7 @@ export async function answerBusinessQuestion(
         getDailyBrief(storeId, now), getDashboardStock(storeId), reviewSupplierObligations(storeId, now, false),
       ]);
       const end = addCalendarDays(istanbulDateKey(now), 7);
-      const upcoming = payables.accounts.filter(row => row.consistent).flatMap(row => row.schedule)
+      const upcoming = payables.accounts.flatMap(row => row.schedule)
         .filter(row => row.date <= end).reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
       const gross = brief.daily.unknownCostCount ? "maliyet eksik" : tl(brief.daily.grossProfit);
       return answer("Kesin hesaplama", `Bugünkü KDV hariç net satış ${tl(brief.daily.netSales)}; dün aynı saate kadar ${tl(brief.previous.netSales)}. Brüt kâr: ${gross}. ${brief.baskets._count} fiş; ortalama fiş (indirim sonrası, iadeden önce) ${tl(brief.baskets._avg.total)}. ${stock.lowStockCount} ürün minimum stokta veya altında. 7 gün içinde doğrulanan tedarikçi ödemesi ${tl(upcoming)}; belirsiz ve gecikmiş kayıtlar bu tutara dahil değil.`, "/smart-assistant#daily-summary");

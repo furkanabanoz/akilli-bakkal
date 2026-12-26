@@ -94,14 +94,14 @@ export function overviewRecommendations(data: Awaited<ReturnType<typeof getAssis
     });
   }
   const horizon = addCalendarDays(istanbulDateKey(data.calculatedAt), 7);
-  const upcoming = data.suppliers.accounts.filter(account => account.consistent).flatMap(account =>
+  const upcoming = data.suppliers.accounts.flatMap(account =>
     account.schedule.filter(item => item.date <= horizon).map(item => [account.supplierId, item.date, item.amount]));
   if (upcoming.length) {
     const total = upcoming.reduce((sum, [, , amount]) => sum.plus(amount), new Decimal(0));
     recommendations.push({
       id: "supplier:upcoming", evidence: evidenceToken(JSON.stringify(upcoming.sort())), label: "Yaklaşan tedarikçi ödemelerini planlayın",
       reason: "Bugün ve gelecek yedi gün içinde belgeli ödeme var.",
-      category: "Finans", priority: 3, method: "Yalnızca cari ile uzlaşan vadeler; gecikmiş ve vadesiz borçlar ayrı ele alınır.",
+      category: "Finans", priority: 3, method: "Belirsiz indirimler sonrası güvenli alt sınır; gecikmiş ve vadesiz borçlar ayrı ele alınır.",
       destination: "/smart-assistant?liquidity=review#finance", impact: `${formatTL(total)} yaklaşan ödeme`,
     });
   }

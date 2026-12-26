@@ -1,3 +1,4 @@
+import { istanbulDateKey, istanbulDayStart, addCalendarDays } from "@/lib/smart-assistant/time";
 import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import Link from "next/link";
 import { ArrowLeft, ChartNoAxesCombined } from "lucide-react";
@@ -56,7 +57,7 @@ function parsePage(value: string) {
 export default async function ReportsPage({ searchParams }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/reports");
   const params = await searchParams;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istanbulDateKey(new Date());
   const monthStart = `${today.slice(0, 7)}-01`;
   const requestedFrom = first(params.from);
   const requestedTo = first(params.to);
@@ -67,8 +68,9 @@ export default async function ReportsPage({ searchParams }: Props) {
   if ((toDate.getTime() - fromDate.getTime()) / 86_400_000 >= MAX_RANGE_DAYS) {
     fromDate = new Date(toDate.getTime() - (MAX_RANGE_DAYS - 1) * 86_400_000);
   }
-  const endExclusive = new Date(toDate.getTime() + 86_400_000);
-  const dateWhere = { gte: fromDate, lt: endExclusive };
+  const startInclusive = istanbulDayStart(fromDate.toISOString().slice(0, 10));
+  const endExclusive = istanbulDayStart(addCalendarDays(toDate.toISOString().slice(0, 10), 1));
+  const dateWhere = { gte: startInclusive, lt: endExclusive };
   const dateRange = { storeId: user.storeId, createdAt: dateWhere };
   const [salesCount, completedSalesCount] = await Promise.all([
     prisma.sale.count({ where: dateRange }),
@@ -150,7 +152,7 @@ export default async function ReportsPage({ searchParams }: Props) {
         FROM "SalePayment" sp
         JOIN "Sale" s ON s."id" = sp."saleId"
         WHERE sp."storeId" = ${user.storeId}
-          AND s."createdAt" >= ${fromDate}
+          AND s."createdAt" >= ${startInclusive}
           AND s."createdAt" < ${endExclusive}
         GROUP BY sp."method"
       `,
@@ -189,7 +191,7 @@ export default async function ReportsPage({ searchParams }: Props) {
         FROM "SaleItem" si
         JOIN "Sale" s ON s."id" = si."saleId"
         WHERE s."storeId" = ${user.storeId}
-          AND s."createdAt" >= ${fromDate}
+          AND s."createdAt" >= ${startInclusive}
           AND s."createdAt" < ${endExclusive}
         GROUP BY si."productId"
       `,
@@ -223,7 +225,7 @@ export default async function ReportsPage({ searchParams }: Props) {
         JOIN "SaleItem" si ON si."id" = sri."saleItemId"
         JOIN "Sale" s ON s."id" = sr."saleId"
         WHERE sr."storeId" = ${user.storeId}
-          AND sr."createdAt" >= ${fromDate}
+          AND sr."createdAt" >= ${startInclusive}
           AND sr."createdAt" < ${endExclusive}
         GROUP BY si."productId"
       `,
@@ -347,7 +349,7 @@ export default async function ReportsPage({ searchParams }: Props) {
     (tx) => getFinancialSalesTotals(
       tx,
       user.storeId,
-      fromDate,
+      startInclusive,
       endExclusive,
     ),
     { isolationLevel: "RepeatableRead" },

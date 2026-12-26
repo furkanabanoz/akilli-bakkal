@@ -74,10 +74,13 @@ export async function getLegacySalesTotals(
     WITH activity AS (
       SELECT
         si."lineTotal" * 100 / (100 + si."vatRate") AS net,
-        COALESCE(
+        CASE WHEN COALESCE(
           si."costAmount",
           si."unitCost" * si."quantity"
-        ) AS cost
+        ) >= 0 THEN COALESCE(
+          si."costAmount",
+          si."unitCost" * si."quantity"
+        ) ELSE NULL END AS cost
       FROM "SaleItem" si
       JOIN "Sale" s ON s."id" = si."saleId"
       WHERE s."storeId" = ${storeId}
@@ -95,11 +98,15 @@ export async function getLegacySalesTotals(
 
       SELECT
         -sri."lineTotal" * 100 / (100 + si."vatRate") AS net,
-        -COALESCE(
+        CASE WHEN COALESCE(
           sri."costAmount",
           si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
           si."unitCost" * sri."quantity"
-        ) AS cost
+        ) >= 0 THEN -COALESCE(
+          sri."costAmount",
+          si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+          si."unitCost" * sri."quantity"
+        ) ELSE NULL END AS cost
       FROM "SaleReturnItem" sri
       JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
       JOIN "SaleItem" si ON si."id" = sri."saleItemId"

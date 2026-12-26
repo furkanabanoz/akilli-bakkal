@@ -164,12 +164,14 @@ test("customer directory and account controls validate, persist terms and remain
 
     await page.goto(`/customers/${primaryCustomerId}`);
     const tamperedEdit = main().locator('form:has(input[name="customerId"]):has(input[name="name"])');
+    await expect(tamperedEdit).toHaveAttribute("data-hydrated", "true");
     await tamperedEdit.locator('input[name="customerId"]').evaluate((input, id) => {
       (input as HTMLInputElement).value = String(id);
     }, foreignCustomerId);
     await tamperedEdit.locator('input[name="name"]').fill("Foreign takeover attempt");
     await tamperedEdit.locator('input[name="phone"]').fill("05550009999");
     await tamperedEdit.locator('input[name="email"]').fill("tampered@example.com");
+    await expect(tamperedEdit.locator('input[name="customerId"]')).toHaveValue(foreignCustomerId);
     await tamperedEdit.getByRole("button", { name: /Bilgileri g.*ncelle/i }).click();
     await expect.poll(() => new URL(page.url()).searchParams.get("error")).toBe("notfound");
     expect((await db.query(

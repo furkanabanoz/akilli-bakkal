@@ -9,6 +9,7 @@ import {
   summarizeCategoryProfitability,
 } from "@/lib/smart-assistant/profitability";
 import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
+import { reviewCompletedCampaigns } from "@/lib/smart-assistant/campaign-review";
 
 const from = new Date("2026-12-01T00:00:00Z");
 const to = new Date("2027-01-01T00:00:00Z");
@@ -99,6 +100,33 @@ async function refund(
 afterAll(async () => { await prisma.$disconnect(); });
 
 describe("PostgreSQL assistant profitability", () => {
+  it("reconciles a half-open period with a prior-period refund and foreign store", async () => {
+    const f = await fixture();
+    const other = await fixture();
+    await sale(f, "60", from.toISOString());
+    await sale(f, "60", to.toISOString());
+    await sale(other);
+    await refund(f, await sale(f, "60", "2026-11-30T23:59:59Z"));
+    const totals = await prisma.$transaction(tx => getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(totals.netSales.toString()).toBe("0");
+    expect(totals.costOfGoods.toString()).toBe("0");
+    expect(totals.grossProfit.toString()).toBe("0");
+    expect(totals.unknownCostCount).toBe(0);
+    const rows = await getProductProfitability(f.store.id, from, to);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].revenue.eq(totals.netSales)).toBe(true);
+    expect(rows[0].grossProfit?.eq(totals.grossProfit)).toBe(true);
+  });
+  it("preserves fractional VAT and cost precision in legacy totals", async () => {
+    const f = await fixture();
+    const s = await sale(f, "0.01");
+    await prisma.saleItem.update({ where: { id: s.items[0].id }, data: { lineTotal: "0.05", unitPrice: "0.05", vatRate: "18" } });
+    await prisma.sale.update({ where: { id: s.id }, data: { total: "0.05" } });
+    const totals = await prisma.$transaction(tx => getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(totals.netSales.toString()).toBe("0.04");
+    expect(totals.costOfGoods.toString()).toBe("0.01");
+    expect(totals.grossProfit.toString()).toBe("0.03");
+  });
   it("calculates net revenue, historical cost and margin", async () => {
     const f = await fixture();
     await sale(f);
@@ -447,5 +475,208 @@ describe("PostgreSQL financial return integrity", () => {
     expect(november.grossProfit.plus(december.grossProfit).toString()).toBe("0");
     const products = await getProductProfitability(f.store.id, from, to);
     expect(products[0].grossProfit?.eq(december.grossProfit)).toBe(true);
+  });
+});
+
+
+describe("PostgreSQL campaign financial integrity", () => {
+  const startsAt = new Date("2026-12-10T00:00:00Z");
+  const endsAt = new Date("2026-12-20T00:00:00Z");
+  const asOf = new Date("2026-12-25T12:00:00Z");
+
+  async function setup() {
+    const f = await fixture();
+    const campaign = await prisma.campaign.create({
+      data: {
+        storeId: f.store.id,
+        productId: f.product.id,
+        name: "Synthetic campaign",
+        startsAt,
+        endsAt,
+        minimumQuantity: "1",
+        kind: "PERCENT",
+        value: "10",
+        active: false,
+      },
+    });
+
+    async function performance() {
+      const results = await reviewCompletedCampaigns(f.store.id, asOf);
+      const result = results.find(row => row.id === campaign.id);
+      expect(result).toBeDefined();
+      expect(result?.performance).not.toBeNull();
+      return Object.fromEntries(
+        (result?.performance ?? []).map(row => [
+          row.period,
+          {
+            revenue: row.revenue.toString(),
+            profit: row.profit?.toString() ?? null,
+          },
+        ]),
+      );
+    }
+
+    return { ...f, campaign, performance };
+  }
+
+  it("calculates VAT-exclusive campaign revenue and historical profit", async () => {
+    const f = await setup();
+    await sale(f);
+    expect(await f.performance()).toEqual({
+      during: { revenue: "100", profit: "40" },
+    });
+  });
+
+  it("nets full returns exactly once", async () => {
+    const f = await setup();
+    const s = await sale(f);
+    await refund(f, s);
+    await prisma.sale.update({
+      where: { id: s.id },
+      data: { status: "RETURNED" },
+    });
+    expect(await f.performance()).toEqual({
+      during: { revenue: "0", profit: "0" },
+    });
+  });
+
+  it("nets partial returns proportionally", async () => {
+    const f = await setup();
+    const s = await sale(f);
+    const r = await refund(f, s);
+    await prisma.saleItem.update({
+      where: { id: s.items[0].id },
+      data: { quantity: "2", unitPrice: "60" },
+    });
+    await prisma.saleReturn.update({
+      where: { id: r.id },
+      data: { total: "60" },
+    });
+    await prisma.saleReturnItem.updateMany({
+      where: { returnId: r.id },
+      data: { quantity: "1", lineTotal: "60", costAmount: "30" },
+    });
+    await prisma.sale.update({
+      where: { id: s.id },
+      data: { status: "PARTIALLY_RETURNED" },
+    });
+    expect(await f.performance()).toEqual({
+      during: { revenue: "50", profit: "20" },
+    });
+  });
+
+  it("nets a voided sale and cancellation without double subtraction", async () => {
+    const f = await setup();
+    const s = await sale(f);
+    const r = await refund(f, s);
+    await prisma.sale.update({
+      where: { id: s.id },
+      data: { status: "VOIDED" },
+    });
+    await prisma.saleReturn.update({
+      where: { id: r.id },
+      data: { type: "CANCELLATION" },
+    });
+    expect(await f.performance()).toEqual({
+      during: { revenue: "0", profit: "0" },
+    });
+  });
+
+  it("uses half-open sale period boundaries", async () => {
+    const f = await setup();
+    await sale(f, "60", "2026-11-29T23:59:59Z");
+    await sale(f, "60", "2026-11-30T00:00:00Z");
+    await sale(f, "60", startsAt.toISOString());
+    await sale(f, "60", endsAt.toISOString());
+    expect(await f.performance()).toEqual({
+      before: { revenue: "100", profit: "40" },
+      during: { revenue: "100", profit: "40" },
+    });
+  });
+
+  it("recognizes prior-period returns on their event date", async () => {
+    const f = await setup();
+    const s = await sale(f, "60", "2026-12-05T12:00:00Z");
+    await refund(f, s);
+    expect(await f.performance()).toEqual({
+      before: { revenue: "100", profit: "40" },
+      during: { revenue: "-100", profit: "-40" },
+    });
+  });
+
+  it("excludes returns at the exclusive campaign end boundary", async () => {
+    const f = await setup();
+    const s = await sale(f);
+    const r = await refund(f, s);
+    await prisma.saleReturn.update({
+      where: { id: r.id },
+      data: { createdAt: endsAt },
+    });
+    expect(await f.performance()).toEqual({
+      during: { revenue: "100", profit: "40" },
+    });
+  });
+
+  it("rejects negative historical campaign costs", async () => {
+    const f = await setup();
+    await sale(f, "-60");
+    expect(await f.performance()).toEqual({
+      during: { revenue: "100", profit: null },
+    });
+  });
+
+  it("rejects invalid campaign refund costs", async () => {
+    const f = await setup();
+    const s = await sale(f);
+    const r = await refund(f, s);
+
+    await prisma.saleReturnItem.updateMany({
+      where: { returnId: r.id },
+      data: { costAmount: "-60" },
+    });
+
+    expect(await f.performance()).toEqual({
+      during: { revenue: "0", profit: null },
+    });
+  });
+
+  it("isolates stores and preserves unknown campaign costs", async () => {
+    const f = await setup();
+    const other = await fixture();
+    await sale(other);
+    await sale(f, null);
+    expect(await f.performance()).toEqual({
+      during: { revenue: "100", profit: null },
+    });
+    expect(await reviewCompletedCampaigns(other.store.id, asOf)).toEqual([]);
+  });
+});
+
+describe("PostgreSQL FIN06 central historical cost integrity", () => {
+  it("does not count negative sale cost as profit", async () => {
+    const f = await fixture();
+    await sale(f, "-60");
+    const totals = await prisma.$transaction(tx => getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(totals.netSales.toString()).toBe("100");
+    expect(totals.costOfGoods.toString()).toBe("0");
+    expect(totals.unknownCostCount).toBe(1);
+  });
+  it("does not count negative refund cost as a valid reversal", async () => {
+    const f = await fixture();
+    const r = await refund(f, await sale(f));
+    await prisma.saleReturnItem.updateMany({ where: { returnId: r.id }, data: { costAmount: "-60" } });
+    const totals = await prisma.$transaction(tx => getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(totals.netSales.toString()).toBe("0");
+    expect(totals.costOfGoods.toString()).toBe("60");
+    expect(totals.unknownCostCount).toBe(1);
+  });
+  it("preserves valid zero cost and store isolation", async () => {
+    const f = await fixture();
+    await sale(f, "0");
+    await sale(await fixture(), "-60");
+    const totals = await prisma.$transaction(tx => getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(totals.netSales.toString()).toBe("100");
+    expect(totals.grossProfit.toString()).toBe("100");
+    expect(totals.unknownCostCount).toBe(0);
   });
 });

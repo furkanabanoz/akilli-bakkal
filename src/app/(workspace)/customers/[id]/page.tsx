@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { CampaignForm as HydratedForm } from "../../products/campaigns/campaign-form";
 import { archiveCustomer, recordCustomerPayment, updateCustomer, saveCreditTerms } from "../actions";
 import PaymentReminder from "./payment-reminder";
 import { ageCustomerDebt } from "@/lib/customer-credit";
@@ -201,7 +202,7 @@ export default async function CustomerAccountPage({
 
       <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 id="bilgiler" tabIndex={-1} className="scroll-mt-24 font-semibold text-gray-900">Müşteri bilgileri</h2>
-        <form action={updateCustomer} className="mt-4 grid gap-3 sm:grid-cols-3">
+        <HydratedForm action={updateCustomer} className="mt-4 grid gap-3 sm:grid-cols-3">
           <input type="hidden" name="customerId" value={customer.id} />
           <label className="block min-w-0 text-sm font-medium">
             Ad soyad
@@ -218,7 +219,7 @@ export default async function CustomerAccountPage({
           <button className="rounded-lg border px-4 py-2 text-sm font-semibold sm:col-span-3 sm:justify-self-start">
             Bilgileri güncelle
           </button>
-        </form>
+        </HydratedForm>
       </section>
 
       {customer.balance.greaterThan(0) && (
