@@ -71,3 +71,25 @@ describe("Assistant draft proof V2", () => {
     expect(verify(`${body}.${signature}`)).toBeNull();
   });
 });
+
+
+describe("Assistant draft proof security boundaries", () => {
+  it("does not allow extra actor properties to override signed identity fields", () => {
+    const extended = { ...actor, version: 1, proofId: "invalid" };
+    const token = createDraftProofToken(key, extended, supplier, lines, now);
+    expect(verify(token)?.lines).toEqual(JSON.parse(lines));
+  });
+
+  it("rejects a signature from a different key", () => {
+    expect(verifyDraftProofToken("other-key-".repeat(4), create(), actor, supplier, now)).toBeNull();
+  });
+
+  it("rejects duplicate product lines", () => {
+    const duplicate = JSON.stringify([{ productId: "product1", quantity: "1" }, { productId: "product1", quantity: "2" }]);
+    expect(createDraftProofToken(key, actor, supplier, duplicate, now)).toBeNull();
+  });
+
+  it("accepts the last millisecond before expiration", () => {
+    expect(verify(create(), now + 30 * 60_000 - 1)).not.toBeNull();
+  });
+});

@@ -4,6 +4,7 @@ import { businessDay } from "@/lib/customer-credit";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
 import { istanbulDateKey } from "./time";
+import { recommendationTitle } from "./recommendation-history";
 
 export async function getOperatingCalendar(storeId: string, userId: string, window: "today" | "tomorrow" | "7" | "30", now: Date,
   payables: readonly { supplierId: string; name: string; consistent: boolean; schedule: readonly { date: string; amount: string }[] }[] = []) {
@@ -50,7 +51,7 @@ export async function getOperatingCalendar(storeId: string, userId: string, wind
     })),
     ...reminders.slice(0, limit).flatMap(item => item.expiresAt ? [{
       key: item.fingerprint, date: istanbulDateKey(item.expiresAt), category: "Erteleme süresi sonu",
-      title: "Önerinin geçerliliğini yeniden değerlendir", href: "#recommendations",
+      title: recommendationTitle(item.fingerprint), href: "#recommendations",
     }] : []),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
   return { items, truncated: [orders, campaigns, reminders, datedBills].some(rows => rows.length > limit) };

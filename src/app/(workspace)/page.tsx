@@ -82,6 +82,19 @@ export default async function Home() {
     return (sales._sum.total ?? new Prisma.Decimal(0)).minus(refunds._sum.total ?? 0);
   };
 
+  // Complete turnover transactions before parallel dashboard reads.
+  const todayTurnover = isManager
+    ? await turnover(todayStart)
+    : new Prisma.Decimal(0);
+
+  const weeklyTurnover = isManager
+    ? await turnover(monday)
+    : new Prisma.Decimal(0);
+
+  const monthlyTurnover = isManager
+    ? await turnover(monthStart)
+    : new Prisma.Decimal(0);
+
   const [
     totalProducts,
     activeProducts,
@@ -160,7 +173,7 @@ export default async function Home() {
 
     isManager
       ? Promise.all([
-          turnover(todayStart),
+          todayTurnover,
           prisma.sale.count({
             where: { storeId, status: { not: "VOIDED" }, createdAt: { gte: todayStart, lt: tomorrowStart } },
           }),
@@ -174,8 +187,8 @@ export default async function Home() {
             },
             _sum: { amount: true },
           }),
-          turnover(monday),
-          turnover(monthStart),
+          weeklyTurnover,
+          monthlyTurnover,
           prisma.$queryRaw<DailyTotal[]>`
             SELECT
               to_char(s."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD') AS day,

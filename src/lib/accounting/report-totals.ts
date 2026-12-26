@@ -103,7 +103,7 @@ export async function getLegacySalesTotals(
       FROM "SaleReturnItem" sri
       JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
       JOIN "SaleItem" si ON si."id" = sri."saleItemId"
-      JOIN "Sale" s ON s."id" = sr."saleId"
+      JOIN "Sale" s ON s."id" = sr."saleId" AND si."saleId" = s."id"
       WHERE sr."storeId" = ${storeId}
         AND s."storeId" = ${storeId}
         AND sr."createdAt" >= ${from}

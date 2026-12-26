@@ -112,6 +112,30 @@ describe("PostgreSQL assistant demand", () => {
     expect(result?.forecast).not.toBeNull();
   });
 
+  it("uses daily ledger summaries for products with more than 12,000 movements", async () => {
+    const f = await setup();
+    const { store, product, user } = f.data;
+    await prisma.$executeRaw`
+      INSERT INTO "StockMovement" (
+        id, "storeId", "productId", "userId", type, "createdAt",
+        "stockBefore", "stockAfter", "quantityChange"
+      )
+      SELECT CONCAT(${product.id}::text, '-traffic-', i), ${store.id}, ${product.id}, ${user.id},
+        'ADJUSTMENT', TIMESTAMP '2026-12-10 12:00:00' + i * INTERVAL '1 millisecond',
+        CASE WHEN i % 2 = 1 THEN 5 ELSE 0 END,
+        CASE WHEN i % 2 = 1 THEN 0 ELSE 5 END,
+        CASE WHEN i % 2 = 1 THEN -5 ELSE 5 END
+      FROM generate_series(1, 12002) AS traffic(i)
+    `;
+    await sale(f.data, "2026-12-15T12:00:00Z", "2");
+
+    expect(await f.result()).toMatchObject({
+      integrity: "VERIFIED",
+      covered: 89,
+      forecast: { validation: { observed: "2.000" } },
+    });
+  });
+
   it("nets returns and excludes voided sales", async () => {
     const f = await setup();
     const original = await sale(f.data, "2026-12-15T12:00:00Z", "3");

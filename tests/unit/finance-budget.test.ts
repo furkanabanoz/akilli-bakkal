@@ -101,6 +101,12 @@ it("does not prorate undated future expenses", () => {
     .future.toString()).toBe("6000");
 });
 
+it("prorates the final month only for an explicitly dated forecast", () => {
+  const projection = summarizeFixedBudgets(budgets, "2026-12", "2027-01", "2027-01-04");
+  expect(projection.current.toFixed(2)).toBe("3000.00");
+  expect(projection.future.toFixed(2)).toBe("774.19");
+});
+
 it("detects category overruns independently", () => {
   const r = summarizeFixedBudgets([
     { month: "2026-12", planned: "1000", spent: "1500" },
@@ -171,4 +177,22 @@ it("keeps purchase capacity within nonnegative stress balance", () => {
     expect(r.purchaseCapacity?.eq(Decimal.max(0, r.stress!)))
       .toBe(true);
   }
+});
+
+it.each([
+  ["2026-13", "2027-01", undefined],
+  ["2027-02", "2027-01", undefined],
+  ["2026-12", "2027-01", "2027-02-01"],
+  ["2026-12", "2027-02", "2027-02-29"],
+] as const)("rejects invalid budget period %s %s %s", (from, to, end) => {
+  expect(() => summarizeFixedBudgets(budgets, from, to, end)).toThrow(RangeError);
+});
+
+it("rejects malformed budget row months", () => {
+  expect(() => summarizeFixedBudgets([{ month: "2027-00", planned: "1", spent: "0" }], "2026-12", "2027-01")).toThrow(RangeError);
+});
+
+it("prorates leap February correctly", () => {
+  const r = summarizeFixedBudgets([{ month: "2028-02", planned: "2900", spent: "0" }], "2028-01", "2028-02", "2028-02-15");
+  expect(r.future.toFixed(2)).toBe("1500.00");
 });

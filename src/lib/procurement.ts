@@ -9,12 +9,15 @@ export async function lockProcurementOrder(tx: Prisma.TransactionClient, storeId
 
 export async function applyProcurementReceipt(
   tx: Prisma.TransactionClient,
+  storeId: string,
   orderId: string,
   supplierId: string,
   items: { product: { id: string; unit: string }; quantity: Prisma.Decimal }[],
 ) {
-  const order = await tx.procurementOrder.findUniqueOrThrow({ where: { id: orderId }, include: { lines: true } });
-  if (order.supplierId !== supplierId || !["APPROVED", "PARTIAL"].includes(order.status)) {
+  const order = await tx.procurementOrder.findFirst({
+    where: { id: orderId, storeId }, include: { lines: true },
+  });
+  if (!order || order.supplierId !== supplierId || !["APPROVED", "PARTIAL"].includes(order.status)) {
     throw new Error("INVALID_PROCUREMENT_ORDER");
   }
   const delivered = new Map(items.map(item => [item.product.id, item]));

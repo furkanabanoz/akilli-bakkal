@@ -191,7 +191,7 @@ export default async function CustomerAccountPage({
       </section>
 
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-      {query.error && (
+      {query.error && query.error !== "creditTerms" && (
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {query.error === "balance"
             ? "Tahsilat borç bakiyesini aşamaz."

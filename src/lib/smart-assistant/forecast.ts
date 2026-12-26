@@ -2,20 +2,20 @@ import Decimal from "decimal.js";
 
 type Method = "last-seven-mean" | "previous-weekday";
 
-export function forecastFlowHorizon(values: readonly string[], days: 7 | 15 | 30) {
-  const firstValidation = values.length - 2 * days;
+export function forecastFlowHorizon(values: readonly string[], days: 7 | 15 | 30, delay: 0 | 1 = 0) {
+  const firstValidation = values.length - 2 * days - delay;
   if (firstValidation < 21) return null;
   const valuesDecimal = values.map(value => new Decimal(value));
   if (valuesDecimal.slice(0, firstValidation).filter(value => !value.isZero()).length < 7) return null;
   const total = (index: number, method: Method) => {
     const week = valuesDecimal.slice(index - 7, index);
     if (method === "last-seven-mean") return Decimal.sum(...week).div(7).mul(days);
-    return Array.from({ length: days }, (_, offset) => week[offset % 7])
+    return Array.from({ length: days }, (_, offset) => week[(offset + delay) % 7])
       .reduce((sum, value) => sum.plus(value), new Decimal(0));
   };
   const methods = (["last-seven-mean", "previous-weekday"] as const).map(method => {
     const errors = [firstValidation, firstValidation + days].map(index =>
-      Decimal.sum(...valuesDecimal.slice(index, index + days)).minus(total(index, method)).abs());
+      Decimal.sum(...valuesDecimal.slice(index + delay, index + delay + days)).minus(total(index, method)).abs());
     return { method, error: Decimal.sum(...errors).div(2), range: Decimal.max(...errors) };
   });
   const best = methods.sort((a, b) => a.error.cmp(b.error))[0];

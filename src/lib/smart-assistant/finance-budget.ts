@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { DAY_MS, parseCalendarDay } from "./time";
 
 export function calculateLiquidityScenario(
   available: Decimal | null,
@@ -37,7 +38,13 @@ export function summarizeFixedBudgets(
   }[],
   currentMonth: string,
   endMonth: string,
+  endDate?: string,
 ) {
+  const validMonth = (month: string) => /^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month);
+  if (!validMonth(currentMonth) || !validMonth(endMonth) || currentMonth > endMonth ||
+      (endDate !== undefined && (!parseCalendarDay(endDate) || endDate.slice(0, 7) !== endMonth))) {
+    throw new RangeError("Invalid fixed expense budget period");
+  }
   let planned = new Decimal(0);
   let spent = new Decimal(0);
   let current = new Decimal(0);
@@ -45,6 +52,7 @@ export function summarizeFixedBudgets(
   let overrun = new Decimal(0);
 
   for (const row of rows) {
+    if (!validMonth(row.month)) throw new RangeError("Invalid fixed expense budget month");
     if (row.month < currentMonth || row.month > endMonth) continue;
 
     const budget = new Decimal(row.planned);
@@ -64,7 +72,16 @@ export function summarizeFixedBudgets(
     if (row.month === currentMonth) {
       current = current.plus(remaining);
     } else {
-      future = future.plus(remaining);
+      const end = endDate && row.month === endMonth ? parseCalendarDay(endDate) : null;
+      if (end) {
+        const start = parseCalendarDay(row.month + "-01")!;
+        const next = new Date(start);
+        next.setUTCMonth(next.getUTCMonth() + 1);
+        const share = new Decimal((+end - +start) / DAY_MS + 1).div((+next - +start) / DAY_MS);
+        future = future.plus(remaining.mul(share));
+      } else {
+        future = future.plus(remaining);
+      }
     }
   }
 

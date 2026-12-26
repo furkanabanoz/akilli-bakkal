@@ -20,7 +20,7 @@ export default async function StockCountPage({ params, searchParams }: { params:
   });
   if (!count) notFound();
   const q = typeof search.q === "string" ? search.q.trim().toLocaleLowerCase("tr") : "";
-  const lines = count.lines.filter(line => !q || line.product.name.toLocaleLowerCase("tr").includes(q) || line.product.barcodes.some(barcode => barcode.barcode === q));
+  const lines = count.lines.filter(line => !q || line.product.name.toLocaleLowerCase("tr").includes(q) || line.product.barcodes.some(barcode => barcode.barcode.toLocaleLowerCase("tr") === q));
   const draft = count.status === "DRAFT";
   const action = changeCountAction.bind(null, count.id);
   const completed = count.lines.filter(line => line.countedQuantity !== null).length;

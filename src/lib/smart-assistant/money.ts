@@ -2,6 +2,14 @@ import Decimal from "decimal.js";
 
 export const MAX_MONEY = new Decimal("9999999999.99");
 
+export function formatTL(amount: { toFixed: (digits: number) => string } | null) {
+  if (amount === null) return "Bilinmiyor";
+  const fixed = amount.toFixed(2);
+  if (!/^-?\d+\.\d{2}$/.test(fixed)) return "Bilinmiyor";
+  const [whole, fraction] = fixed.split(".");
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + fraction + " TL";
+}
+
 export function parseTurkishMoney(value: unknown): Decimal | null {
   if (typeof value !== "string" || value.length > 64) return null;
 

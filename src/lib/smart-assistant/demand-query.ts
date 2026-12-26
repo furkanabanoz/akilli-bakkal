@@ -5,9 +5,9 @@ import { Prisma } from "@/generated/prisma/client";
 import { assistantPeriod } from "./conversation";
 import { istanbulDateKey } from "./time";
 import { estimateDemand, stockedDays } from "./demand";
+import { monthlyDemandProfile } from "./seasonality";
 
 const dayMs = 86_400_000;
-const movementLimit = 12_000;
 const batchLimit = 50;
 
 type Movement = {
@@ -25,6 +25,11 @@ type DailySale = {
   incompatible: boolean;
 };
 
+type DailyMovement = Movement & {
+  valid: boolean;
+  fullyStocked: boolean;
+};
+
 function groupByProduct<T extends { productId: string }>(rows: T[]) {
   const groups = new Map<string, T[]>();
   for (const row of rows) {
@@ -40,6 +45,7 @@ export async function getProductsDemand(
   productIds: readonly string[],
   now: Date,
   transaction?: import("@/generated/prisma/client").Prisma.TransactionClient,
+  includeMonthlyProfile = false,
 ) {
   const ids = [...new Set(productIds)];
   if (ids.length > batchLimit || !Number.isFinite(+now)) {
@@ -50,7 +56,8 @@ export async function getProductsDemand(
     tx: import("@/generated/prisma/client").Prisma.TransactionClient,
   ) => {
     const { to } = assistantPeriod("30", now);
-    const from = new Date(+to - 90 * dayMs);
+    const forecastFrom = +to - 90 * dayMs;
+    const from = new Date(includeMonthlyProfile ? +to - 365 * dayMs : forecastFrom);
 
     const products = await tx.product.findMany({
       where: { id: { in: ids }, storeId, active: true },
@@ -67,6 +74,7 @@ export async function getProductsDemand(
       covered: number;
       observed: number;
       forecast: ReturnType<typeof estimateDemand>;
+      monthlyProfile?: ReturnType<typeof monthlyDemandProfile>;
     };
 
     const results = new Map<string, Result>();
@@ -92,29 +100,44 @@ export async function getProductsDemand(
         AND p.id IN (${activeIds})
     `;
 
-    const movements = await tx.$queryRaw<Movement[]>`
-      SELECT m."productId", m."createdAt", m."stockBefore",
-        m."stockAfter", m."quantityChange"
-      FROM "Product" p
-      CROSS JOIN LATERAL (
-        SELECT "productId", "createdAt", "stockBefore",
-          "stockAfter", "quantityChange", id
+    // Validate every ledger edge but return only day boundaries and in-day
+    // availability, avoiding materialising a high-volume ledger in Node.
+    const movements = await tx.$queryRaw<DailyMovement[]>`
+      WITH ordered AS (
+        SELECT "productId", "createdAt", "stockBefore", "stockAfter",
+          "quantityChange", id,
+          FLOOR(EXTRACT(EPOCH FROM ("createdAt" - ${from}::timestamp)) / 86400) AS day,
+          LAG("stockAfter") OVER product_history AS previous,
+          ROW_NUMBER() OVER product_history AS sequence
         FROM "StockMovement"
         WHERE "storeId" = ${storeId}
-          AND "productId" = p.id
+          AND "productId" IN (${activeIds})
           AND "createdAt" >= ${from}
           AND "createdAt" <= ${now}
-        ORDER BY "createdAt", id
-        LIMIT ${movementLimit + 1}
-      ) m
-      WHERE p."storeId" = ${storeId}
-        AND p.id IN (${activeIds})
-      ORDER BY m."productId", m."createdAt", m.id
+        WINDOW product_history AS (PARTITION BY "productId" ORDER BY "createdAt", id)
+      ), ranked AS (
+        SELECT *,
+          ROW_NUMBER() OVER (PARTITION BY "productId", day ORDER BY sequence) AS first,
+          ROW_NUMBER() OVER (PARTITION BY "productId", day ORDER BY sequence DESC) AS last
+        FROM ordered
+      )
+      SELECT "productId", MIN("createdAt") AS "createdAt",
+        MAX("stockBefore") FILTER (WHERE first = 1) AS "stockBefore",
+        MAX("stockAfter") FILTER (WHERE last = 1) AS "stockAfter",
+        SUM("quantityChange") AS "quantityChange",
+        BOOL_AND("stockBefore" IS NOT NULL AND "stockAfter" IS NOT NULL
+          AND "stockBefore" >= 0 AND "stockAfter" >= 0
+          AND "quantityChange" + "stockBefore" = "stockAfter"
+          AND (sequence = 1 OR previous IS NOT DISTINCT FROM "stockBefore")) AS valid,
+        BOOL_AND("stockBefore" > 0 AND "stockAfter" > 0) AS "fullyStocked"
+      FROM ranked
+      GROUP BY "productId", day
+      ORDER BY "productId", day
     `;
 
     const sales = await tx.$queryRaw<DailySale[]>`
       SELECT i."productId",
-        to_char(s."createdAt" + interval '3 hours', 'YYYY-MM-DD') AS day,
+        to_char(s."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD') AS day,
         SUM(i.quantity - COALESCE(r.quantity, 0))::text AS quantity,
         BOOL_OR(
           i.unit <> p.unit OR i.quantity < COALESCE(r.quantity, 0)
@@ -177,7 +200,7 @@ export async function getProductsDemand(
         continue;
       }
 
-      if (history.length > movementLimit) {
+      if (history.some(day => !day.valid)) {
         unavailable("INVALID");
         continue;
       }
@@ -232,6 +255,7 @@ export async function getProductsDemand(
           before: row.stockBefore?.toString() ?? null,
           after: row.stockAfter?.toString() ?? null,
           delta: row.quantityChange.toString(),
+          fullyStocked: row.fullyStocked,
         })),
       );
       if (!days) {
@@ -239,9 +263,8 @@ export async function getProductsDemand(
         continue;
       }
 
-      const covered = [...days].filter(
-        day => day >= beginning && day < +to
-      );
+      const allCovered = [...days].filter(day => day >= beginning && day < +to);
+      const covered = allCovered.filter(day => day >= forecastFrom);
 
       const beginningKey = istanbulDateKey(new Date(beginning));
       const endingKey = istanbulDateKey(to);
@@ -253,14 +276,21 @@ export async function getProductsDemand(
         productSales.map(row => [row.day, row.quantity])
       );
 
+      const calendar = covered.map(day => istanbulDateKey(new Date(day)));
       const forecast = covered.length < 21
         ? null
         : estimateDemand(
-            covered.map(day =>
-              byDay.get(istanbulDateKey(new Date(day))) ?? "0"
-            ),
+            calendar.map(day => byDay.get(day) ?? "0"),
             product.unit === "PIECE",
+            { days: calendar, forecastStart: endingKey },
           );
+
+      const monthlyProfile = includeMonthlyProfile ? monthlyDemandProfile(
+        allCovered.map(day => {
+          const key = istanbulDateKey(new Date(day));
+          return { day: key, quantity: byDay.get(key) ?? "0" };
+        }),
+      ) : null;
 
       results.set(product.id, {
         product,
@@ -268,8 +298,9 @@ export async function getProductsDemand(
           ? "INSUFFICIENT" : "VERIFIED",
         missingMovementHistory: false,
         covered: covered.length,
-        observed: Math.max(0, (+to - beginning) / dayMs),
+        observed: Math.max(0, (+to - Math.max(beginning, forecastFrom)) / dayMs),
         forecast,
+        ...(monthlyProfile ? { monthlyProfile } : {}),
       });
     }
 
@@ -288,8 +319,11 @@ export async function getProductDemand(
   productId: string,
   now: Date,
 ) {
-  const results = await getProductsDemand(storeId, [productId], now);
-  const result = results.get(productId);
+  const result = await prisma.$transaction(async tx => {
+    const extended = (await getProductsDemand(storeId, [productId], now, tx, true)).get(productId);
+    if (extended?.integrity !== "INVALID") return extended;
+    return (await getProductsDemand(storeId, [productId], now, tx)).get(productId);
+  }, { isolationLevel: "RepeatableRead" });
   if (!result || result.integrity === "INVALID" ||
       (result.integrity === "INSUFFICIENT" &&
        result.observed === 0)) return null;

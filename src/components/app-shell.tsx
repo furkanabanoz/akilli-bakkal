@@ -17,7 +17,7 @@ import {
   Menu,
   Package,
   ShoppingCart,
-  Sparkles,
+
   Tags,
   Truck,
   UsersRound,
@@ -52,16 +52,10 @@ const navigationSections: {
     label: "GENEL",
     items: [
       {
-        label: "Gösterge paneli",
-        href: "/",
+        label: "Intelligence Center",
+        href: "/intelligence",
         icon: LayoutDashboard,
         roles: ["OWNER", "MANAGER", "CASHIER"],
-      },
-      {
-        label: "Akıllı Asistan",
-        href: "/smart-assistant",
-        icon: Sparkles,
-        roles: ["OWNER", "MANAGER"],
       },
     ],
   },

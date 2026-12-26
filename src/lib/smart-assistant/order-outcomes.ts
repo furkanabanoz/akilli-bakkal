@@ -3,9 +3,9 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { readDraftPreview } from "./draft-preview";
 
-export async function getAssistantOrderOutcomes(storeId: string, userId: string) {
+export async function getAssistantOrderOutcomes(storeId: string, userId: string, scope: "own" | "store" = "own") {
   const events = await prisma.auditEvent.findMany({
-    where: { storeId, actorUserId: userId, action: "SMART_ASSISTANT_DRAFT_CREATED" },
+    where: { storeId, ...(scope === "own" ? { actorUserId: userId } : {}), action: "SMART_ASSISTANT_DRAFT_CREATED" },
     select: { details: true }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 12,
   });
   const byOrder = new Map(events.flatMap(event => {

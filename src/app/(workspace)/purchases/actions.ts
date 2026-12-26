@@ -365,7 +365,7 @@ export async function createPurchase(formData: FormData) {
       const total = purchaseItems
         .reduce((sum, item) => sum.add(item.lineTotal), new Prisma.Decimal(0))
         .toDecimalPlaces(2);
-      if (orderId) await applyProcurementReceipt(tx, orderId, supplierId, purchaseItems);
+      if (orderId) await applyProcurementReceipt(tx, user.storeId, orderId, supplierId, purchaseItems);
       if (total.lessThanOrEqualTo(0) || total.greaterThan(MAX_AMOUNT)) {
         throw new Error("INVALID_TOTAL");
       }

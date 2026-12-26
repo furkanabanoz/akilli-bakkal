@@ -29,6 +29,7 @@ function getError(value: string | string[] | undefined) {
 }
 
 const errorMessages: Record<string, string> = {
+  activation: "Ürünü satışa açmadan önce KDV oranını doğrulamalısın.",
   package: "Ambalaj tanımı bulunan ürünün temel birimi değiştirilemez. Ambalaj barkodlarını ayrı ekrandan yönetin; toplam barkod sınırı 20'dir.",
   validation: "Bilgileri kontrol et. Girdiğin değerlerden biri geçersiz.",
   category: "Seçilen kategori bulunamadı veya bu mağazaya ait değil.",
@@ -286,6 +287,28 @@ export default async function EditProductPage({
             salePrice={product.salePrice.toString()}
             vatRate={product.vatRate.toString()}
           />
+
+          {!product.active && (
+            <section className="space-y-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+              <h2 className="font-semibold">Ürün satışa kapalı</h2>
+
+              <p className="text-sm">
+                Satış fiyatını ve KDV oranını kontrol et.
+                Eksik bilgilerle aktarılan ürünlerde sıfır değerleri
+                geçici olabilir.
+              </p>
+
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" name="confirmVat" className="mt-1" />
+                Girilen KDV oranının bu ürün için doğru olduğunu onaylıyorum.
+              </label>
+
+              <label className="flex items-start gap-3 text-sm font-semibold">
+                <input type="checkbox" name="activateProduct" className="mt-1" />
+                Kaydederken ürünü satışa aç.
+              </label>
+            </section>
+          )}
 
           <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
             <div className="flex items-start gap-3">

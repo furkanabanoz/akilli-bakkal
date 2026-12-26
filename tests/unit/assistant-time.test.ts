@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   istanbulDateKey,
+  istanbulDayBounds,
   istanbulDayStart,
   istanbulTodayStart,
   istanbulWeekdayIndex,
@@ -20,6 +21,12 @@ describe("Istanbul business calendar", () => {
 
   it("returns the correct UTC instant for midnight", () => {
     expect(istanbulDayStart("2026-12-26").toISOString()).toBe("2026-12-25T21:00:00.000Z");
+  });
+
+  it("uses Istanbul's historical offset rather than a fixed three hours", () => {
+    const bounds = istanbulDayBounds("2015-01-15");
+    expect(bounds.from.toISOString()).toBe("2015-01-14T22:00:00.000Z");
+    expect(bounds.to.toISOString()).toBe("2015-01-15T22:00:00.000Z");
   });
 
   it("finds the start of the current Istanbul day", () => {

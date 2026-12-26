@@ -410,3 +410,42 @@ describe("PostgreSQL scoped profitability optimization", () => {
     expect(await getProductProfitability(other.store.id, from, to, "all", { categoryId: category.id })).toEqual([]);
   });
 });
+
+
+describe("PostgreSQL financial return integrity", () => {
+  it("does not attribute a foreign sale item to a legacy refund", async () => {
+    const f = await fixture();
+    const other = await fixture();
+    const own = await sale(f);
+    const foreign = await sale(other);
+    const r = await refund(f, own);
+    await prisma.saleReturnItem.updateMany({
+      where: { returnId: r.id },
+      data: { saleItemId: foreign.items[0].id },
+    });
+    const totals = await prisma.$transaction(tx =>
+      getFinancialSalesTotals(tx, f.store.id, from, to));
+    const products = await getProductProfitability(f.store.id, from, to);
+    expect(totals.netSales.toString()).toBe("100");
+    expect(totals.costOfGoods.toString()).toBe("60");
+    expect(products[0].revenue.eq(totals.netSales)).toBe(true);
+    expect(products[0].grossProfit?.eq(totals.grossProfit)).toBe(true);
+  });
+
+  it("keeps a cancelled sale and its reversal in their respective periods", async () => {
+    const f = await fixture();
+    const s = await sale(f, "60", "2026-11-15T12:00:00Z");
+    const r = await refund(f, s);
+    await prisma.sale.update({ where: { id: s.id }, data: { status: "VOIDED" } });
+    await prisma.saleReturn.update({ where: { id: r.id }, data: { type: "CANCELLATION" } });
+    const november = await prisma.$transaction(tx =>
+      getFinancialSalesTotals(tx, f.store.id, new Date("2026-11-01T00:00:00Z"), from));
+    const december = await prisma.$transaction(tx =>
+      getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(november.netSales.toString()).toBe("100");
+    expect(december.netSales.toString()).toBe("-100");
+    expect(november.grossProfit.plus(december.grossProfit).toString()).toBe("0");
+    const products = await getProductProfitability(f.store.id, from, to);
+    expect(products[0].grossProfit?.eq(december.grossProfit)).toBe(true);
+  });
+});

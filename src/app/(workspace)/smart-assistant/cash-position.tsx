@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { formatTL as format } from "@/lib/smart-assistant/money";
 
 type Horizon = { days: number; committed: Decimal | null; conservative: Decimal | null; stress: Decimal | null };
 type Props = { available: Decimal | null; reserve: Decimal | null; horizons: Horizon[] };
@@ -12,7 +13,6 @@ export default function CashPosition({ available, reserve, horizons }: Props) {
   if (minimum.eq(maximum)) return <p className="text-sm text-muted-foreground">Hesaplanabilen tutarlar 0,00 TL. Eksik senaryolar sıfır kabul edilmez.</p>;
   const extent = maximum.minus(minimum);
   const position = (value: Decimal) => value.minus(minimum).div(extent).mul(100).toNumber();
-  const format = (value: Decimal) => value.toFixed(2).replace(".", ",") + " TL";
   const rows = [
     { label: "Başlangıç · kasa ve banka", amounts: [{ value: available, type: "balance", label: "Başlangıç" }] },
     ...horizons.map(row => ({ label: `${row.days} gün`, amounts: [

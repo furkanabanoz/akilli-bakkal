@@ -12,8 +12,8 @@ export default async function ImportPage() {
   });
   return <main className="mx-auto max-w-5xl space-y-4 p-5">
     <Link href="/products">← Ürünler</Link>
-    <h1 className="text-xl font-semibold">Excel / CSV ürün aktarımı</h1>
-    <p>En fazla 100 satır, 1 MB. Barkodu metin olarak girin. Mevcut temel barkod ürün adı, satış fiyatı ve KDV’yi günceller. Yeni barkod sıfır stoklu adet ürünü oluşturur.</p>
+    <h1 className="text-xl font-semibold">Ürün aktarım merkezi</h1>
+    <p>CSV, Excel, JSON veya kopyala-yapıştır. En fazla 20.000 ürün, 20 MB. Ürünler 100 satırlık gruplarla aktarılır. Barkodu metin olarak girin. Mevcut temel barkod ürün adı, satış fiyatı ve KDV’yi günceller. Yeni barkod sıfır stoklu adet ürünü oluşturur.</p>
     <ImportForm categories={categories} />
   </main>;
 }

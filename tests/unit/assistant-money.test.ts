@@ -1,5 +1,7 @@
+import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 import {
+  formatTL,
   parseTurkishMoney,
   formatMoneyInput,
   parsePositiveQuantity,
@@ -62,5 +64,26 @@ describe("Assistant quantity parsing", () => {
   it("allows zero only for nonnegative quantities", () => {
     expect(parseNonNegativeQuantity("0")?.toString()).toBe("0");
     expect(parsePositiveQuantity("0")).toBeNull();
+  });
+});
+
+
+describe("Assistant TL formatting", () => {
+  it.each([
+    ["0", "0,00 TL"], ["0.01", "0,01 TL"],
+    ["12.5", "12,50 TL"], ["999.99", "999,99 TL"],
+    ["1000", "1.000,00 TL"], ["1250000.75", "1.250.000,75 TL"],
+    ["9999999999.99", "9.999.999.999,99 TL"],
+    ["-0.01", "-0,01 TL"], ["-1250000.75", "-1.250.000,75 TL"],
+    ["1.005", "1,01 TL"], ["-1.005", "-1,01 TL"],
+    ["999.995", "1.000,00 TL"],
+  ])("formats %s accurately", (input, expected) => {
+    expect(formatTL(new Decimal(input))).toBe(expected);
+  });
+  it("preserves unknown amounts", () => {
+    expect(formatTL(null)).toBe("Bilinmiyor");
+  });
+  it.each(["NaN", "Infinity", "-Infinity"])("does not display invalid financial value %s", input => {
+    expect(formatTL(new Decimal(input))).toBe("Bilinmiyor");
   });
 });

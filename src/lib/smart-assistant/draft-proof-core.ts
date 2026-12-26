@@ -23,7 +23,8 @@ export function createDraftProofToken(
   const body = Buffer.from(JSON.stringify({
     version: 2,
     proofId: randomUUID(),
-    ...actor,
+    storeId: actor.storeId,
+    userId: actor.userId,
     supplier,
     lines: serialized,
     issuedAt: now,
@@ -54,7 +55,9 @@ export function verifyDraftProofToken(
       !timingSafeEqual(actual, mac(pair[1], key))) return null;
 
   try {
-    const body = JSON.parse(Buffer.from(pair[1], "base64url").toString("utf8"));
+    const decoded = Buffer.from(pair[1], "base64url");
+    if (decoded.toString("base64url") !== pair[1]) return null;
+    const body = JSON.parse(decoded.toString("utf8"));
 
     if (body.version !== 2 ||
         typeof body.proofId !== "string" ||

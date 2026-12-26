@@ -6,15 +6,16 @@ import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
 
 type DueRow = { supplierId: string; name: string; consistent: boolean; due: Prisma.Decimal; overdue: Prisma.Decimal; undated: Prisma.Decimal;
+  documentedDue: Prisma.Decimal; documentedOverdue: Prisma.Decimal;
   schedule: { date: string; amount: string }[] };
 type PositionRow = { side: string; kind: string; amount: Prisma.Decimal; inconsistent: number };
 type SupplierVolume = { supplierId: string; name: string; documents: number; volume: Prisma.Decimal; share: Prisma.Decimal };
 
-export async function reviewSupplierObligations(storeId: string, now: Date, details = true) {
+export async function reviewSupplierObligations(storeId: string, now: Date, details = true, client?: Prisma.TransactionClient) {
   const today = businessDay(now);
   const tradingDay = assistantPeriod("today", now).from;
   const horizon = new Date(+today + 31 * 86_400_000);
-  return prisma.$transaction(async tx => {
+  const read = async (tx: Prisma.TransactionClient) => {
     const accounts = await tx.$queryRaw<DueRow[]>`
       WITH sample AS (
         SELECT id, name, balance FROM "Supplier"
@@ -42,6 +43,8 @@ export async function reviewSupplierObligations(storeId: string, now: Date, deta
         COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate">=${today} AND l."dueDate"<${horizon}),0) AS due,
         COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate"<${today}),0) AS overdue,
         COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate" IS NULL),0) AS undated,
+        COALESCE(SUM(l.amount) FILTER (WHERE l.has_origin AND l.amount>0 AND l."dueDate">=${today} AND l."dueDate"<${horizon}),0) AS "documentedDue",
+        COALESCE(SUM(l.amount) FILTER (WHERE l.has_origin AND l.amount>0 AND l."dueDate"<${today}),0) AS "documentedOverdue",
         (SELECT COALESCE(json_agg(json_build_object('date',to_char(d."dueDate",'YYYY-MM-DD'),'amount',d.amount::text)
           ORDER BY d."dueDate"),'[]'::json) FROM scheduled d WHERE d."supplierId"=s.id) AS schedule
       FROM sample s LEFT JOIN linked l ON l."supplierId"=s.id LEFT JOIN unlinked u ON u."supplierId"=s.id
@@ -71,5 +74,6 @@ export async function reviewSupplierObligations(storeId: string, now: Date, deta
       FROM totals ORDER BY volume DESC,"supplierId" LIMIT 10
     ` : [];
     return { accounts, limited: false, positions, volume };
-  }, { isolationLevel: "RepeatableRead" });
+  };
+  return client ? read(client) : prisma.$transaction(read, { isolationLevel: "RepeatableRead" });
 }

@@ -4,6 +4,10 @@ const formatter = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
+const offsetFormatter = new Intl.DateTimeFormat("en", {
+  timeZone: "Europe/Istanbul",
+  timeZoneName: "longOffset",
+});
 
 export const DAY_MS = 86_400_000;
 
@@ -30,10 +34,24 @@ export function addCalendarDays(key: string, days: number): string {
 }
 
 export function istanbulDayStart(key: string): Date {
-  if (!parseCalendarDay(key)) {
+  const midnight = parseCalendarDay(key);
+  if (!midnight) {
     throw new RangeError("Invalid calendar day");
   }
-  return new Date(key + "T00:00:00+03:00");
+  const offset = (date: Date) => {
+    const zone = offsetFormatter.formatToParts(date).find(part => part.type === "timeZoneName")?.value;
+    if (zone === "GMT") return 0;
+    const parts = zone?.match(/^GMT([+-])(\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!parts) throw new RangeError("Invalid Istanbul time zone offset");
+    const [, sign, hours, minutes, seconds = "0"] = parts;
+    return (sign === "-" ? -1 : 1) * (Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds)) * 1000;
+  };
+  const guess = new Date(+midnight - offset(midnight));
+  return new Date(+midnight - offset(guess));
+}
+
+export function istanbulDayBounds(key: string) {
+  return { from: istanbulDayStart(key), to: istanbulDayStart(addCalendarDays(key, 1)) };
 }
 
 export function istanbulTodayStart(now: Date): Date {

@@ -7,6 +7,15 @@ export type Recommendation = {
   impact?: string;
 };
 
+export function recommendationReviewGuidance(item: Recommendation) {
+  const confidence = item.id === "expense:spike" ? "İstatistiksel sinyal"
+    : item.id === "stock:empty" || item.id === "supplier:overdue" || item.id === "supplier:reconcile" ? "İncelenen kayıtlarla sınırlı"
+      : "Kayıtlı veriye dayalı";
+  const urgency = ["stock:empty", "supplier:overdue", "purchase:late", "cash:count-difference"].includes(item.id) ? "Bugün kontrol edin"
+    : item.priority >= 3 ? "Yakında inceleyin" : "Planlı kontrolde inceleyin";
+  return { confidence, urgency };
+}
+
 // Versioned evidence token, not a monetary amount or count.
 export function evidenceToken(...values: (string | number)[]) {
   return (createHash("sha256").update(JSON.stringify(values)).digest().readUInt32BE(0) & 0x7fffffff) || 1;
@@ -29,7 +38,7 @@ export function financialRecommendations(input: {
   });
   if (profit.lt(0)) add("profit:gross-loss", "Brüt zararı inceleyin", "Kayıtlı maliyetler net satış gelirini aşıyor.", 4, "Dönemin muhasebe ve tarihsel satış kayıtları; KDV hariç.", profit.abs().toFixed(2) + " TL brüt zarar");
   else {
-    if (revenue.gt(0) && profit.lt(revenue.mul("0.10"))) add("profit:low-margin", "Düşük brüt marjı inceleyin", "Brüt marj %10 inceleme eşiğinin altında.", 2, "Brüt kâr / pozitif net satış geliri.");
+    if (revenue.gt(0) && profit.lt(revenue.mul("0.10"))) add("profit:low-margin", "Düşük brüt marjı inceleyin", "Brüt marj %10 inceleme eşiğinin altında.", 2, "Brüt kâr / pozitif net satış geliri.", `% ${profit.div(revenue).mul(100).toFixed(2).replace(".", ",")} brüt marj`);
     if (expenses?.isFinite() && expenses.gt(profit)) add("profit:expense-pressure", "Gider baskısını inceleyin", "Kayıtlı giderler brüt kârdan yüksek.", 3, "Gider ve brüt kâr farkı; net kâr değildir.", expenses.minus(profit).toFixed(2) + " TL kayıtlı fark");
   }
   return rows;

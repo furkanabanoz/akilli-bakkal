@@ -1,7 +1,8 @@
 import "server-only";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getProductProfitability, type ProductProfit } from "./profitability";
 import { addCalendarDays, istanbulDateKey, istanbulDayStart } from "./time";
 
 export async function getCapitalClass(storeId: string, productId: string) {
@@ -52,15 +53,93 @@ export async function getCapitalOverview(storeId: string) {
   `;
 }
 
+type FinancialBasis = "revenue" | "grossProfit";
+type FinancialBucket = "A" | "B" | "C" | "NEGATIVE" | "ZERO" | "UNKNOWN" | "NO_ACTIVITY";
+type FinancialValues = Pick<ProductProfit, "id" | FinancialBasis>;
+
+const financialBuckets: readonly FinancialBucket[] = ["A", "B", "C", "NEGATIVE", "ZERO", "UNKNOWN", "NO_ACTIVITY"];
+
+function classifyFinancialBasis(
+  basis: FinancialBasis,
+  activeIds: readonly string[],
+  activity: ReadonlyMap<string, FinancialValues>,
+) {
+  const rows = new Map(financialBuckets.map(bucket => [
+    bucket, { bucket, products: 0, value: new Prisma.Decimal(0) },
+  ]));
+  const eligible: { id: string; value: Prisma.Decimal }[] = [];
+
+  const record = (bucket: FinancialBucket, value?: Prisma.Decimal) => {
+    const row = rows.get(bucket)!;
+    row.products++;
+    if (value) row.value = row.value.plus(value);
+  };
+
+  for (const id of activeIds) {
+    const product = activity.get(id);
+    if (!product) {
+      record("NO_ACTIVITY");
+      continue;
+    }
+
+    const value = product[basis];
+    if (value === null) record("UNKNOWN");
+    else if (value.lt(0)) record("NEGATIVE", value);
+    else if (value.eq(0)) record("ZERO");
+    else eligible.push({ id, value });
+  }
+
+  eligible.sort((a, b) => b.value.cmp(a.value) || a.id.localeCompare(b.id));
+  const total = eligible.reduce((sum, product) => sum.plus(product.value), new Prisma.Decimal(0));
+  let prior = new Prisma.Decimal(0);
+  const aMax = total.times("0.8");
+  const bMax = total.times("0.95");
+  for (const product of eligible) {
+    record(prior.lt(aMax) ? "A" : prior.lt(bMax) ? "B" : "C", product.value);
+    prior = prior.plus(product.value);
+  }
+
+  return [...rows.values()].filter(row => row.products > 0).map(row => ({
+    ...row,
+    value: row.bucket === "UNKNOWN" || row.bucket === "NO_ACTIVITY" ? null : row.value,
+  }));
+}
+
+export function summarizeFinancialAbc(activeIds: readonly string[], activity: readonly FinancialValues[]) {
+  const byId = new Map(activity.map(row => [row.id, row]));
+  return {
+    revenue: classifyFinancialBasis("revenue", activeIds, byId),
+    grossProfit: classifyFinancialBasis("grossProfit", activeIds, byId),
+  };
+}
+
+export async function getFinancialAbc(storeId: string, now: Date) {
+  const day = istanbulDateKey(now);
+  const from = istanbulDayStart(addCalendarDays(day, -60));
+  const to = istanbulDayStart(day);
+  return prisma.$transaction(async tx => {
+    const active = await tx.product.findMany({
+      where: { storeId, active: true },
+      select: { id: true },
+    });
+    const activity = await getProductProfitability(storeId, from, to, "all", undefined, tx);
+    return summarizeFinancialAbc(active.map(product => product.id), activity);
+  }, { isolationLevel: "RepeatableRead" });
+}
+
+type CapitalDemandRow = {
+  abc: string; xyz: string; products: number; value: Prisma.Decimal; excess: Prisma.Decimal; idle: Prisma.Decimal;
+  productId: string | null; name: string | null;
+};
 
 // Recorded sales variability, not stock-adjusted demand. Missing days count as zero.
-export async function getCapitalDemandMatrix(storeId: string, now = new Date()) {
+async function readCapitalDemand(storeId: string, now: Date, perProduct: boolean) {
   const day = istanbulDateKey(now);
   const to = istanbulDayStart(day);
   const from = istanbulDayStart(addCalendarDays(day, -60));
-  return prisma.$queryRaw<{ abc: string; xyz: string; products: number; value: Prisma.Decimal; excess: Prisma.Decimal; idle: Prisma.Decimal }[]>`
+  return prisma.$queryRaw<CapitalDemandRow[]>`
     WITH eligible AS (
-      SELECT p.id, p."createdAt", p.unit, i.quantity, i."inventoryValue" AS value
+      SELECT p.id, p.name, p."createdAt", p.unit, i.quantity, i."inventoryValue" AS value
       FROM "Product" p JOIN "Inventory" i ON i."productId"=p.id AND i."storeId"=p."storeId"
       WHERE p."storeId"=${storeId} AND p.active AND i.quantity>0 AND i."inventoryValue">0
     ), ranked AS (
@@ -89,14 +168,29 @@ export async function getCapitalDemandMatrix(storeId: string, now = new Date()) 
         r."createdAt"<=${from} AND ret.id IS NULL AND NOT COALESCE(s.invalid,false) AS usable
       FROM ranked r LEFT JOIN stats s ON s.id=r.id LEFT JOIN returned ret ON ret.id=r.id
     ), classified AS (
-      SELECT CASE WHEN prior<total*0.8 THEN 'A' WHEN prior<total*0.95 THEN 'B' ELSE 'C' END AS abc,
+      SELECT id, name, CASE WHEN prior<total*0.8 THEN 'A' WHEN prior<total*0.95 THEN 'B' ELSE 'C' END AS abc,
         CASE WHEN cv IS NULL THEN 'UNKNOWN' WHEN cv<=0.5 THEN 'X' WHEN cv<=1 THEN 'Y' ELSE 'Z' END AS xyz,
         value, CASE WHEN usable AND sold>0 THEN value*GREATEST(0,quantity-sold)/quantity ELSE 0 END AS excess,
         CASE WHEN usable AND sold=0 THEN value ELSE 0 END AS idle
       FROM metrics
     )
-    SELECT abc,xyz,COUNT(*)::int AS products,SUM(value) AS value,
-      ROUND(SUM(excess),2) AS excess,SUM(idle) AS idle
-    FROM classified GROUP BY abc,xyz ORDER BY abc,xyz
+    SELECT * FROM (
+      SELECT NULL::text AS "productId",NULL::text AS name,abc,xyz,COUNT(*)::int AS products,SUM(value) AS value,
+        ROUND(SUM(excess),2) AS excess,SUM(idle) AS idle
+      FROM classified WHERE NOT ${perProduct} GROUP BY abc,xyz
+      UNION ALL
+      SELECT id,name,abc,xyz,1,value,ROUND(excess,2),idle
+      FROM classified WHERE ${perProduct} AND (excess>0 OR idle>0)
+    ) result ORDER BY
+      CASE WHEN ${perProduct} THEN idle+excess END DESC,
+      abc,xyz,"productId" LIMIT 12
   `;
+}
+
+export async function getCapitalDemandMatrix(storeId: string, now = new Date()) {
+  return readCapitalDemand(storeId, now, false);
+}
+
+export async function getIdleCapitalCandidates(storeId: string, now: Date) {
+  return readCapitalDemand(storeId, now, true);
 }

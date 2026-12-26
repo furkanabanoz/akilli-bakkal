@@ -69,3 +69,15 @@ it("rejects duplicate identities outside the shortlist", () => {
   expect(options.every(o => !o.ids.includes("a"))).toBe(true);
   expect(options[1].ids).toHaveLength(7);
 });
+
+it("considers affordable critical rows beyond the eighth and respects both limits", () => {
+  const candidates = Array.from({ length: 36 }, (_, i) => ({
+    ...valid, id: String(i), net: i < 32 ? "100" : "10", gross: i < 32 ? "120" : "12",
+  }));
+  const options = choosePurchaseOptions(candidates, new Decimal(25), new Decimal(24));
+  for (const option of options) {
+    expect(option.ids).toHaveLength(2);
+    expect(option.ids.every(id => Number(id) >= 32)).toBe(true);
+    expect(option.gross?.toString()).toBe("24");
+  }
+});

@@ -34,6 +34,7 @@ export default async function BulkPricingPage({ searchParams }: { searchParams: 
       <Link href="/products" className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">← Ürünlere dön</Link>
       <h1 className="text-2xl font-semibold tracking-tight">Toplu satış fiyatı</h1>
       <p className="mt-1 text-sm text-muted-foreground">Önizleme fiyatları değiştirmez. Sonuçları kontrol edip ayrı adımda onaylayın.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Hedef kâr marjı KDV hariç satış ve kayıtlı ortalama stok maliyeti üzerinden hesaplanır; ortalama maliyet yoksa mevcut alış fiyatı kullanılır. Fiyatlar seçilen adıma yukarı yuvarlanır.</p>
     </header>
     {Object.hasOwn(messages, error) && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{messages[error]}</p>}
     {query.saved === "1" && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Fiyat değişiklikleri kaydedildi.</p>}

@@ -5,18 +5,23 @@ import { getInventoryInsights } from "@/lib/inventory-insights-query";
 import { prisma } from "@/lib/prisma";
 import { getProductsDemand } from "./demand-query";
 import { resolveProductDecision } from "./product-decision";
+import { estimateReplenishment } from "./eoq";
 
 export async function reviewCatalog(storeId: string, page: number, q: string, supply: {
   leadTimeDays?: number; safetyStock?: string;
 }, now: Date) {
-  const { batch, demands } = await prisma.$transaction(async tx => {
+  const { batch, demands, packages } = await prisma.$transaction(async tx => {
     const batch = await getInventoryInsights(
       tx, storeId, { page, pageSize: 6, q, ...supply }, now,
     );
-    const demands = await getProductsDemand(
-      storeId, batch.rows.map(row => row.product.id), now, tx,
-    );
-    return { batch, demands };
+    const ids = batch.rows.map(row => row.product.id);
+    const demands = await getProductsDemand(storeId, ids, now, tx);
+    const packages = ids.length ? await tx.productPackage.findMany({
+      where: { storeId, productId: { in: ids }, active: true, baseQuantity: { gt: 0 } },
+      select: { id: true, productId: true, name: true, baseQuantity: true, baseUnitSnapshot: true },
+      orderBy: [{ baseQuantity: "asc" }, { id: "asc" }],
+    }) : [];
+    return { batch, demands, packages };
   }, { isolationLevel: "RepeatableRead" });
 
   const rows = batch.rows.map(row => {
@@ -24,9 +29,27 @@ export async function reviewCatalog(storeId: string, page: number, q: string, su
     const stock = row.product.inventory?.quantity;
     const available = stock ? new Decimal(stock.toString()) : null;
     const resolved = resolveProductDecision(row, demand, supply);
+    const quantity = resolved.purchaseQuantity === null ? null : new Decimal(resolved.purchaseQuantity);
+    const packageOptions = quantity?.gt(0) ? packages.filter(pack =>
+      pack.productId === row.product.id && pack.baseUnitSnapshot === row.product.unit
+    ).map(pack => {
+      const base = new Decimal(pack.baseQuantity.toString());
+      const count = quantity.div(base).ceil();
+      const rounded = count.mul(base);
+      return { id: pack.id, name: pack.name, count: count.toFixed(), quantity: rounded.toFixed(), extra: rounded.minus(quantity) };
+    }).sort((a, b) => a.extra.cmp(b.extra)).slice(0, 3) : [];
     const shared = resolved.decision;
     const consistentStock = resolved.consistent &&
       demand?.integrity !== "INVALID";
+    const replenishment = consistentStock && demand?.forecast
+      ? estimateReplenishment({
+          dailyDemand: demand.forecast.daily,
+          dailyStandardDeviation: demand.forecast.dailyStandardDeviation,
+          unitCost: row.product.inventory?.averageCost?.toString() ?? null,
+          leadTimeDays: supply.leadTimeDays,
+          piece: row.product.unit === "PIECE",
+        })
+      : null;
 
     const cover = shared?.coverDays != null
       ? new Decimal(shared.coverDays) : null;
@@ -56,7 +79,7 @@ export async function reviewCatalog(storeId: string, page: number, q: string, su
     }
 
     return {
-      ...row, demand, cover, decision, critical,
+      ...row, demand, cover, decision, critical, replenishment, packageOptions,
       demandSource: resolved.source,
       purchaseQuantity: resolved.purchaseQuantity,
     };

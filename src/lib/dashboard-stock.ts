@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import type { Prisma } from "@/generated/prisma/client";
 
 type DashboardStock = {
   activeProductCount: number;
@@ -10,14 +11,14 @@ type DashboardStock = {
   }[];
 };
 
-export async function getDashboardStock(storeId: string) {
-  const [summary] = await prisma.$queryRaw<DashboardStock[]>`
+export async function getDashboardStock(storeId: string, shortlist = 8, tx: Prisma.TransactionClient = prisma) {
+  const [summary] = await tx.$queryRaw<DashboardStock[]>`
     WITH stock AS (
       SELECT p.id, p.name, p."minStock", p."categoryId", COALESCE(i.quantity, 0) AS quantity
       FROM "Product" p LEFT JOIN "Inventory" i ON i."productId" = p.id AND i."storeId" = p."storeId"
       WHERE p."storeId" = ${storeId} AND p.active
     ), low AS (
-      SELECT * FROM stock WHERE quantity <= "minStock" ORDER BY quantity, id LIMIT 8
+      SELECT * FROM stock WHERE quantity <= "minStock" ORDER BY quantity, id LIMIT ${shortlist}
     )
     SELECT COALESCE(SUM(stock.quantity), 0)::text AS "totalStock",
       COUNT(*)::int AS "activeProductCount",

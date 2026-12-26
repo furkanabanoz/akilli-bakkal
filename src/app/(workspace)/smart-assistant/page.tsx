@@ -1,18 +1,22 @@
 import { resolvePurchaseGuard } from "@/lib/smart-assistant/purchase-guard";
 import Link from "next/link";
-import { Activity, ArrowUpRight, Boxes, ChartNoAxesCombined, LayoutDashboard, ListChecks, MessagesSquare, PanelRight, RefreshCw, Settings2, Sparkles, UsersRound, Wallet } from "lucide-react";
+import { Activity, ArrowUpRight, Boxes, LayoutDashboard, ListChecks, MessagesSquare, PanelRight, RefreshCw, Settings2, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/auth-guard";
 import { paymentMethodLabel } from "@/lib/payment-labels";
-import { getAssistantOverview, getDailyBrief, overviewRecommendations } from "@/lib/smart-assistant/engine";
+import { getAssistantSnapshot, overviewRecommendations } from "@/lib/smart-assistant/engine";
 import { assistantPeriodFilter, assistantPeriods, exampleQuestions } from "@/lib/smart-assistant/conversation";
-import { getCashFlowForecast, getOpenCashEstimate, getOperatingLiquidity, getTradeExposure, reviewOverdueCustomers } from "@/lib/smart-assistant/finance";
+import { reviewOverdueCustomers } from "@/lib/smart-assistant/finance";
+import { getOperatingCashForecast } from "@/lib/smart-assistant/cash-flow-history";
+import { combineCashFlowScenario } from "@/lib/smart-assistant/cash-flow-scenarios";
 import { getProductMarginReview } from "@/lib/smart-assistant/profitability";
 import { compareCompletedSales, getBasketOpportunities, getSalesByPayment, inspectSalesDeviation, reviewSalesActivity } from "@/lib/smart-assistant/sales";
 import { coordinatePurchasePlans, estimatePurchasePlan, planCriticalPurchases } from "@/lib/smart-assistant/purchasing";
 import { assistantHealth } from "@/lib/smart-assistant/health";
 import { simulateMargin } from "@/lib/smart-assistant/scenario";
 import { getProductDemand } from "@/lib/smart-assistant/demand-query";
-import { getCapitalClass, getCapitalOverview, getCapitalDemandMatrix } from "@/lib/smart-assistant/stock-capital";
+import { upcomingDemandCalendar } from "@/lib/smart-assistant/seasonality";
+import { istanbulDateKey } from "@/lib/smart-assistant/time";
+import { getCapitalClass, getCapitalOverview, getCapitalDemandMatrix, getFinancialAbc } from "@/lib/smart-assistant/stock-capital";
 import { reviewCustomerPortfolio } from "@/lib/smart-assistant/customer-portfolio";
 import { getAssistantSettings, getRecommendationMemory, parseSupplyPolicy, recommendationKey, visibleRecommendations } from "@/lib/smart-assistant/preferences";
 import { saveAssistantSettings, updateRecommendationState } from "./actions";
@@ -21,23 +25,70 @@ import PurchaseDecisions from "./purchase-decisions";
 import { readMoney } from "@/lib/smart-assistant/decision";
 import Decimal from "decimal.js";
 import { getOperatingCalendar } from "@/lib/smart-assistant/calendar";
+import { assistantAnalysisQueryKeys, compareRecommendationObservation, recommendationTitle } from "@/lib/smart-assistant/recommendation-history";
+import { recommendationReviewGuidance } from "@/lib/smart-assistant/recommendations";
 import { reviewUnneededPurchases } from "@/lib/smart-assistant/stock-review";
 import { prisma } from "@/lib/prisma";
 import { getAssistantOrderOutcomes } from "@/lib/smart-assistant/order-outcomes";
+import { formatTL as money } from "@/lib/smart-assistant/money";
 import { reviewCatalog } from "@/lib/smart-assistant/catalog";
+import { replenishmentAssumptions } from "@/lib/smart-assistant/eoq";
 import { reviewCompletedCampaigns } from "@/lib/smart-assistant/campaign-review";
 import signature from "./signature.module.css";
 import CashPosition from "./cash-position";
+import AssistantDisclosure from "./assistant-disclosure";
 
 const sections = [
-  ["overview", "Genel Bakış", LayoutDashboard], ["daily-summary", "Günlük Özet", LayoutDashboard], ["chat", "Akıllı Sohbet", MessagesSquare], ["health", "İşletme Sağlığı", Activity],
-  ["recommendations", "Görev Merkezi", ListChecks], ["stock-intelligence", "Stok Zekâsı", Boxes],
-  ["calendar", "İşletme Takvimi", LayoutDashboard],
-  ["inventory", "Satın Alma Planlayıcısı", ListChecks],
-  ["sales", "Satış Analizi", ChartNoAxesCombined], ["profitability", "Kârlılık", ChartNoAxesCombined], ["finance", "Finans ve Nakit Akışı", Wallet],
-  ["parties", "Müşteriler ve Tedarikçiler", UsersRound], ["opportunities", "Fırsatlar ve Kampanyalar", Sparkles],
+  ["overview", "Genel Bakış", LayoutDashboard], ["finance", "Finans", Wallet],
+  ["inventory", "Stok ve Sipariş", Boxes], ["recommendations", "Görevler", ListChecks],
+  ["chat", "Asistana Sor", MessagesSquare],
+] as const;
+const advancedSections = [
+  ["daily-summary", "Günlük özet"], ["health", "İşletme sağlığı"], ["calendar", "Takvim"],
+  ["sales", "Satış analizi"], ["profitability", "Kârlılık"], ["parties", "Cari hesaplar"],
+  ["stock-intelligence", "Stok analizi"], ["opportunities", "Fırsatlar"],
 ] as const;
 const panel = "scroll-mt-36 space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-6";
+
+function DemandCalendar({ start }: { start: string }) {
+  const events = upcomingDemandCalendar(start, 30);
+  if (!events.length) return null;
+  return <div>
+    <p>Önümüzdeki 30 günün özel günleri</p>
+    <ul className="list-disc ps-5">
+      {events.map(event => <li key={event.day + event.label}>{event.day} · {event.label}</li>)}
+    </ul>
+    <p className="text-muted-foreground">Takvim uyarısıdır; satış tahmini özel gün etkisine göre ayarlanmadı.</p>
+  </div>;
+}
+
+const weekdayNames = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+
+const financialAbcLabels = {
+  A: "ABC A",
+  B: "ABC B",
+  C: "ABC C",
+  NEGATIVE: "Negatif tutar",
+  ZERO: "Sıfır tutar",
+  UNKNOWN: "Eksik maliyet",
+  NO_ACTIVITY: "Satış / iade yok",
+};
+
+function FinancialAbc({ title, rows }: {
+  title: string;
+  rows: Awaited<ReturnType<typeof getFinancialAbc>>["revenue"];
+}) {
+  return <section className="space-y-2">
+    <h3 className="font-semibold">{title}</h3>
+    <dl className="grid gap-2 sm:grid-cols-3">
+      {rows.map(row => <div key={row.bucket} className="min-w-0 rounded border p-3 [overflow-wrap:anywhere]">
+        <dt>{financialAbcLabels[row.bucket]}</dt>
+        <dd>{row.products} ürün</dd>
+        {row.value !== null && <dd>{money(row.value)}</dd>}
+      </div>)}
+    </dl>
+  </section>;
+}
 
 export default async function SmartAssistantPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -72,35 +123,36 @@ export default async function SmartAssistantPage({ searchParams }: {
     {settingsPanel}
   </main>;
   const selected = assistantPeriodFilter(period);
-  const capitalOverview = capitalMode === "review" ? await getCapitalOverview(storeId) : null;
-  const capitalMatrix = capitalMode === "review" ? await getCapitalDemandMatrix(storeId) : null;
   const supply = lead !== undefined || safety !== undefined
     ? parseSupplyPolicy(typeof lead === "string" ? lead : null, typeof safety === "string" ? safety : null)
     : { leadTimeDays: settings?.leadTimeDays ?? undefined, safetyStock: settings?.safetyStock?.toString() };
   const { leadTimeDays, safetyStock } = supply;
   const now = new Date();
-  const [data, trade, cash, projection, brief] = await Promise.all([
-    getAssistantOverview(storeId, selected, now),
-    getTradeExposure(storeId),
-    getOpenCashEstimate(storeId),
-    forecast === "cash" ? getCashFlowForecast(storeId, now) : null,
-    getDailyBrief(storeId, now),
+  const [capitalOverview, capitalMatrix, financialAbc] = capitalMode === "review"
+    ? await Promise.all([getCapitalOverview(storeId), getCapitalDemandMatrix(storeId, now), getFinancialAbc(storeId, now)])
+    : [null, null, null];
+  const reserveInput = reserve === undefined || reserve === ""
+    ? settings?.cashReserve?.toFixed(2) ?? ""
+    : typeof reserve === "string" ? reserve : "invalid";
+  const reserveAmount = readMoney(reserveInput);
+  const [{ data, brief, trade, cash, liquidity }, projection] = await Promise.all([
+    getAssistantSnapshot(storeId, selected, now, {
+      supplierDetails: obligations === "review",
+      detailedLiquidity: liquidityMode === "review" || forecast === "cash" || reserveAmount !== null,
+      receivables: liquidityMode === "review" || forecast === "cash",
+    }),
+    forecast === "cash" ? getOperatingCashForecast(storeId, now) : null,
   ]);
   const budgetInput = budget === undefined ? settings?.orderBudget?.toFixed(2) ?? "" : typeof budget === "string" ? budget : "invalid";
   const validatedBudget = readMoney(budgetInput)?.toFixed(2) ?? null;
   const invalidBudget = budgetInput !== "" && validatedBudget === null;
   const { rows, plan } = await planCriticalPurchases(storeId, data.stock.lowStock, { leadTimeDays, safetyStock }, invalidBudget ? "0" : validatedBudget, now);
-  const reserveInput = reserve === undefined || reserve === ""
-    ? settings?.cashReserve?.toFixed(2) ?? ""
-    : typeof reserve === "string" ? reserve : "invalid";
   const paymentInput = commitments === undefined ? "" : typeof commitments === "string" ? commitments : "invalid";
-  const reserveAmount = readMoney(reserveInput);
   const paymentAmount = readMoney(paymentInput);
   const cashScenario = cashGuard !== undefined || paymentInput !== "";
   const invalidCashGuard = cashGuard !== undefined && cashGuard !== "1";
   const invalidPayment = paymentInput !== "" && paymentAmount === null;
   const calendarWindow = calendar === "today" || calendar === "tomorrow" || calendar === "7" || calendar === "30" ? calendar : null;
-  const liquidity = await getOperatingLiquidity(storeId, now, cash?.toString() ?? null, liquidityMode === "review" || reserveAmount !== null, obligations === "review");
   const payables = cashScenario || obligations === "review" || calendarWindow ? liquidity.payables : null;
   const supplierDue = cashScenario || obligations === "review" ? payables : null;
   const knownDue = payables?.accounts.filter(account => account.consistent)
@@ -135,6 +187,13 @@ export default async function SmartAssistantPage({ searchParams }: {
   const planningFields = Object.entries(planningQuery).map(([key, value]) =>
     <input key={key} type="hidden" name={key} value={value} />
   );
+  const analysisQuery = await searchParams;
+  const sectionQuery = Object.fromEntries(assistantAnalysisQueryKeys.flatMap(key => {
+    const value = analysisQuery[key];
+    return typeof value === "string" && value.length <= 64 ? [[key, value]] : [];
+  }));
+  const navigationQuery = { ...sectionQuery, ...planningQuery };
+  const sectionFields = Object.entries(sectionQuery).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />);
 
   const businessCalendar = calendarWindow ? await getOperatingCalendar(storeId, id, calendarWindow, now, payables?.accounts) : null;
   const excessReview = hold === "review" ? await reviewUnneededPurchases(storeId, now) : null;
@@ -144,6 +203,8 @@ export default async function SmartAssistantPage({ searchParams }: {
   const catalogNeeds = catalogResult?.rows.filter(row => row.purchaseQuantity !== null)
     .sort((a, b) => Number(b.critical) - Number(a.critical))
     .map(row => ({ productId: row.product.id, quantity: row.purchaseQuantity! }));
+  const purchaseCandidates = new Set([...(plan?.lines ?? []), ...(catalogNeeds ?? [])].map(row => row.productId));
+  const excessWithoutConflicts = excessReview?.filter(row => !purchaseCandidates.has(row.product.id));
   const canCompare = !invalidBudget && !invalidReserve && !invalidCashGuard && !invalidPayment && (budgetInput === "" || netLimit !== null) && (netLimit !== null || grossLimit !== null) &&
     !purchaseGuard.blocked;
   const catalogPlan = catalogNeeds?.length && canCompare ? await estimatePurchasePlan(storeId, catalogNeeds, null, now) : null;
@@ -183,11 +244,9 @@ export default async function SmartAssistantPage({ searchParams }: {
   const [recommendations, recommendationMemory, ordersFollowUp] = await Promise.all([
     visibleRecommendations(storeId, id, selected, rules, now),
     memory === "review" ? getRecommendationMemory(storeId, id) : null,
-    memory === "review" ? getAssistantOrderOutcomes(storeId, id) : null,
+    memory === "review" ? getAssistantOrderOutcomes(storeId, id, role === "OWNER" ? "store" : "own") : null,
   ]);
-  const liveEvidence = new Map(rules.map(item => [recommendationKey(item.id, selected), item.evidence]));
-  const money = (amount: { toFixed: (digits: number) => string } | null) =>
-    amount === null ? "Bilinmiyor" : amount.toFixed(2).replace(".", ",") + " TL";
+  const liveRecommendations = new Map(rules.map(item => [recommendationKey(item.id, selected), item]));
   const maxBaskets = Math.max(1, ...(salesActivity?.days.map(day => day.baskets) ?? []));
   const scenarioRows = marginReview?.filter(item => item.grossProfit !== null && item.revenue.gt(0)) ?? [];
   const basis = scenarioRows.find(row => row.id === scenarioProduct);
@@ -237,6 +296,7 @@ export default async function SmartAssistantPage({ searchParams }: {
           {Object.entries(assistantPeriods).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
         {planningFields}
+        {sectionFields}
         <button className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 font-medium hover:bg-muted"><RefreshCw className="size-4" aria-hidden="true" /> Yenile</button>
         {role === "OWNER" && <a href="#assistant-settings" aria-label="Asistan ayarları" className="grid size-11 place-items-center rounded-xl border bg-card hover:bg-muted"><Settings2 className="size-4" aria-hidden="true" /></a>}
       </form>
@@ -246,6 +306,18 @@ export default async function SmartAssistantPage({ searchParams }: {
         <Icon className="size-3.5" aria-hidden="true" />{label}
       </a>)}
     </nav>
+    <details className={signature.moreNav}>
+      <summary>Diğer analizler</summary>
+      <div className="flex flex-wrap gap-2">{advancedSections.map(([key, label]) => <a key={key} href={`#${key}`} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm underline">{label}</a>)}</div>
+    </details>
+    <dl className={signature.metrics} aria-label="Seçili dönem finansal özeti">
+      {[
+        ["Net satış · KDV hariç", money(data.sales.netSales)],
+        ["Brüt kâr · giderler hariç", data.sales.unknownCostCount ? "Maliyet eksik" : money(data.sales.grossProfit)],
+        ["Kasa ve banka tabanı", liquidity.available === null ? "Kayıt yok" : money(liquidity.available)],
+        ["Kritik stok · güncel", `${data.stock.lowStockCount} ürün`],
+      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
     <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
       <section className={`${signature.hero} min-w-0 p-5 sm:p-7 xl:col-start-1 xl:row-start-1`} aria-labelledby="daily-brief">
         <p className={`${signature.heroMuted} text-sm font-medium [overflow-wrap:anywhere]`}>{greeting}{firstName ? `, ${firstName}` : ""}.</p>
@@ -287,7 +359,7 @@ export default async function SmartAssistantPage({ searchParams }: {
         </details>
       </aside>
       </div>
-    <details id="daily-summary" open className={panel}>
+    <details id="daily-summary" className={panel}>
       <summary className="min-h-11 cursor-pointer py-2"><h2 className="inline text-base font-semibold">Günlük yönetici özeti</h2></summary>
       <p className="text-sm text-muted-foreground">
         {brief.daily.netSales.eq(brief.previous.netSales) ? "Net satış, dün aynı saate kadarki tutarla eşit."
@@ -312,14 +384,14 @@ export default async function SmartAssistantPage({ searchParams }: {
       {!cashScenario && <p className="text-sm">{liquidity.horizons[0].outgoing.gt(0) && <>
         Siparişten önce, bugün 7 günlük vade listesini kontrol edin: {money(liquidity.horizons[0].outgoing)} belgeli ödeme var.
         Ödemeye nakit ayırmazsanız tedarikçi bakiyesi gecikebilir.{" "}
-      </>}<Link className="underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, liquidity: "review" }, hash: "finance" }}>Nakit kararını incele</Link></p>}
+      </>}<Link className="underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, liquidity: "review" }, hash: "finance" }}>Nakit kararını incele</Link></p>}
     </details>
-    <section id="calendar" className={panel}>
+    <AssistantDisclosure id="calendar" title="İşletme takvimi" initialOpen={calendarWindow !== null} className={panel}>
       <h2 className="font-semibold">İşletme takvimi</h2>
       <nav aria-label="Takvim aralığı" className="flex flex-wrap gap-2 text-sm">
         {([["today", "Bugün"], ["tomorrow", "Yarın"], ["7", "7 gün"], ["30", "30 gün"]] as const).map(([key, label]) =>
           <Link className="rounded border px-3 py-1.5" key={key} prefetch={false} aria-current={calendar === key ? "true" : undefined} href={{
-            query: { ...planningQuery,  period: selected, calendar: key }, hash: "calendar",
+            query: { ...navigationQuery, period: selected, calendar: key }, hash: "calendar",
           }}>{label}</Link>)}
       </nav>
       {businessCalendar && <>
@@ -331,8 +403,8 @@ export default async function SmartAssistantPage({ searchParams }: {
         </article>)}
         {businessCalendar.truncated && <p className="text-sm text-muted-foreground">Her olay türünün ilk 12 kaydı gösteriliyor.</p>}
       </>}
-    </section>
-    <details id="health" open className={panel}>
+    </AssistantDisclosure>
+    <details id="health" className={panel}>
       <summary className="min-h-11 cursor-pointer py-2 font-semibold">İşletme sağlık göstergesi · {health.overall === null ? "Yetersiz veri" : `${health.overall}/100${health.coverage < health.signals.length ? " (kısmi)" : ""}`} · {health.coverage}/{health.signals.length} ölçüm · %{health.coveredWeight} ağırlık kapsamı</summary>
       <p className="text-sm text-muted-foreground">En az iki ölçüm varsa ölçülebilen bileşenler eşit ağırlıklıdır. Bu gösterge işletmenin tamamı için kredi veya ödeme gücü puanı değildir.</p>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -342,24 +414,15 @@ export default async function SmartAssistantPage({ searchParams }: {
         </div>)}
       </dl>
     </details>
-    <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      {[
-        ["Net satış · KDV hariç", money(data.sales.netSales)],
-        ["Brüt kâr · giderler hariç", data.sales.unknownCostCount ? "Maliyet eksik" : money(data.sales.grossProfit)],
-        ["Kayıtlı gider", money(data.expenses)],
-        ["Kritik stok · güncel", String(data.stock.lowStockCount)],
-      ].map(([label, value]) => <div key={label} className="rounded-xl border bg-card p-3">
-        <dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 font-semibold tabular-nums">{value}</dd>
-      </div>)}
-    </dl>
-    <section id="sales" className={panel}>
+
+    <AssistantDisclosure id="sales" title="Satış analizi" initialOpen={sales !== undefined} className={panel}>
       <h2 className="font-semibold">Satış hareketleri</h2>
       <p className="text-sm">{data.transactions} satış işlemi (iptal edilenler hariç).</p>
       {sales === "deviation" ? <p className="text-sm">
         {salesDeviation ? `Dünkü kayıtlı fiş hacminde ${salesDeviation.direction === "up" ? "artış" : "düşüş"}: ${money(salesDeviation.actual)}, aynı haftanın günü olan ${salesDeviation.days} önceki satış gününün ortancası ${money(salesDeviation.baseline)}. KDV dahil, iadeler öncesi; inceleme sinyalidir.`
           : "Dünkü kayıtlı satışta istatistiksel sapma saptanmadı veya benzer günlerden yeterli kayıt yok."}
-      </p> : <Link className="text-sm underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, sales: "deviation" }, hash: "sales" }}>Dünkü satış sapmasını incele</Link>}
-      {paymentRows === null ? <Link className="text-sm underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, sales: "review" } }}>Ödeme dağılımını ve dönem kıyasını incele</Link> : <>
+      </p> : <Link className="text-sm underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, sales: "deviation" }, hash: "sales" }}>Dünkü satış sapmasını incele</Link>}
+      {paymentRows === null ? <Link className="text-sm underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, sales: "review" } }}>Ödeme dağılımını ve dönem kıyasını incele</Link> : <>
         <p className="text-sm text-muted-foreground">Ödeme tutarları KDV dahil, iadeler düşülmüştür. Ayrıştırılamayan eski çoklu ödemeler ayrı gösterilir.</p>
         <dl className="flex flex-wrap gap-3 text-sm">
           {paymentRows.map(row => <div key={row.method}><dt>{paymentMethodLabel(row.method)}</dt><dd className="font-semibold">{money(row.total)}</dd></div>)}
@@ -380,8 +443,8 @@ export default async function SmartAssistantPage({ searchParams }: {
           ? <p className="text-sm">Önceki eşit uzunluktaki tamamlanmış döneme göre net satış: {money(salesComparison.previous)} → {money(salesComparison.current)}{salesComparison.change === null ? " (yüzdelik değişim hesaplanamadı)" : ` (%${salesComparison.change.toFixed(1)})`}.</p>
           : <p className="text-sm">Eşit uzunlukta dönem kıyası için son 7 veya son 30 tamamlanmış günü seçin.</p>}
       </>}
-    </section>
-    <section id="parties" className={panel}>
+    </AssistantDisclosure>
+    <AssistantDisclosure id="parties" title="Müşteriler ve tedarikçiler" initialOpen={ageing !== undefined || obligations !== undefined || portfolio !== undefined} className={panel}>
       <h2 className="font-semibold">Müşteriler ve tedarikçiler</h2>
       <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div><dt>Pozitif müşteri borcu</dt><dd className="font-medium">{money(trade.customers._sum.balance)}</dd></div>
@@ -389,7 +452,7 @@ export default async function SmartAssistantPage({ searchParams }: {
         <div><dt>Veresiye limiti</dt><dd>{trade.limits.approaching} eşikte (%90+) · {trade.limits.exceeded} aşım</dd></div>
       </dl>
       <p className="text-sm text-muted-foreground">Pozitif ticari bakiyeler vadesi geçmiş borç anlamına gelmez.</p>
-      {customerPortfolio === null ? <Link className="block text-sm underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, portfolio: "review" }, hash: "parties" }}>Müşteri portföyünü incele</Link> : <div className="space-y-3 rounded-lg border p-3 text-sm">
+      {customerPortfolio === null ? <Link className="block text-sm underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, portfolio: "review" }, hash: "parties" }}>Müşteri portföyünü incele</Link> : <div className="space-y-3 rounded-lg border p-3 text-sm">
         <h3 className="font-medium">Müşteri portföyü</h3>
         <p>Son 30 tamamlanmış günde {customerPortfolio.collections.count} kayıtlı tahsilat · {money(customerPortfolio.collections.total)}. Tahsilat satış geliri değildir.</p>
         <div className="grid gap-3 md:grid-cols-2">
@@ -411,26 +474,26 @@ export default async function SmartAssistantPage({ searchParams }: {
           </div>
         </div>
       </div>}
-      {overdue === null ? <Link className="text-sm underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, ageing: "review" }, hash: "parties" }}>Gecikmiş müşteri alacaklarını incele</Link> : <>
-        <p className="text-sm text-muted-foreground">{overdue.reviewed} müşteri incelendi. Vadesi bilinmeyen tutarlar dahil edilmedi. {overdue.excluded > 0 && `${overdue.excluded} hesabın geçmişi sınırı aştı. `}{overdue.limited && "Hesap kapsamı sınırlı."}</p>
+      {overdue === null ? <Link className="text-sm underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, ageing: "review" }, hash: "parties" }}>Gecikmiş müşteri alacaklarını incele</Link> : <>
+        <p className="text-sm text-muted-foreground">{overdue.reviewed} pozitif bakiyeli müşteri incelendi. Vadesi bilinmeyen tutarlar gecikmiş alacağa dahil edilmedi.</p>
         <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
           {([["Vadesi gelmemiş", overdue.aging.current], ["0–30 gün", overdue.aging.days30], ["31–60 gün", overdue.aging.days60], ["61–90 gün", overdue.aging.days90], ["90 gün üzeri", overdue.aging.older], ["Sınıflandırılamayan", overdue.aging.unclassified]] as const).map(([label, amount]) => <div key={label} className="rounded-lg border p-3"><p className="text-muted-foreground">{label}</p><p className="font-semibold">{money(amount)}</p></div>)}
         </div>
-        <p className="text-xs text-muted-foreground">Yaşlandırma pozitif bakiyeli müşteri hesaplarını kapsar; hareket sınırını aşan hesaplar sınıflandırılamayan tutarlara dahil edilir. Bugün vadeli belgeler 0–30 gün grubundadır.</p>
+        <p className="text-xs text-muted-foreground">Bugün vadeli belgeler 0–30 gün grubundadır. Vadesi bilinmeyen bakiye ayrı gösterilir.</p>
         {!overdue.results.length && <p className="text-sm">İncelenen hesaplarda doğrulanmış gecikme bulunmadı.</p>}
         {overdue.results.map(account => <div key={account.id} className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm">
           <Link className="underline" href={`/customers/${encodeURIComponent(account.id)}`}>{account.name}</Link>
           <span>{money(account.overdue)} vadesi geçmiş</span>
         </div>)}
       </>}
-      {supplierDue === null ? <Link className="block text-sm underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, obligations: "review" }, hash: "parties" }}>Tedarikçi vadelerini ve belgeli avansları incele</Link> : <div className="space-y-2 border-t pt-3">
+      {supplierDue === null ? <Link className="block text-sm underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, obligations: "review" }, hash: "parties" }}>Tedarikçi vadelerini ve belgeli avansları incele</Link> : <div className="space-y-2 border-t pt-3">
         <h3 className="font-medium">Tedarikçi vadeleri ve belgeli pozisyonlar</h3>
-        <p className="text-sm text-muted-foreground">En yüksek borçlu en fazla 20 tedarikçi. Bağlı hareketleri cari bakiye ile uzlaşmayan hesaplarda belge vadesi gösterilmez. Bugün ve sonraki 30 gün ayrı; vadesiz belgeler bu tutarlara dahil değil.</p>
+        <p className="text-sm text-muted-foreground">Pozitif borç bakiyeli tedarikçiler. Kısmi hesaplarda yalnızca belgeye bağlı hareketler gösterilir; bağlanmamış ödemeler nedeniyle gerçek açık borç farklı olabilir. Vadesiz belgeler dahil değildir.</p>
         {supplierDue.limited && <p className="text-sm">Başka borçlu tedarikçiler bu örneklemin dışında.</p>}
         {!supplierDue.accounts.length && <p className="text-sm">Pozitif borç bakiyeli tedarikçi yok.</p>}
         {supplierDue.accounts.map(account => <div key={account.supplierId} className="flex flex-wrap justify-between gap-2 rounded-lg border p-2 text-sm">
           <Link className="underline" href={`/suppliers/${encodeURIComponent(account.supplierId)}`}>{account.name}</Link>
-          <span>{account.consistent ? `Geciken: ${money(account.overdue)} · Yaklaşan: ${money(account.due)}` : "Açık belge tutarı doğrulanamadı"}</span>
+          <span>{account.consistent ? `Geciken: ${money(account.overdue)} · Yaklaşan: ${money(account.due)}` : `Kısmi · Belgeye bağlı geciken: ${money(account.documentedOverdue)} · yaklaşan: ${money(account.documentedDue)}`}</span>
         </div>)}
         {supplierDue.positions.filter(row => row.amount.gt(0) || row.inconsistent > 0).map(row => <p key={`${row.side}:${row.kind}`} className="text-sm">
           {row.side === "supplier" ? "Tedarikçi" : "Müşteri"} · {row.kind === "ORDER_ADVANCE" ? "sipariş avansı" : row.kind === "EXCESS" ? "fazla ödeme" : "iade pozisyonu"}: {money(row.amount)}
@@ -444,8 +507,8 @@ export default async function SmartAssistantPage({ searchParams }: {
           <span>{item.documents} alış · {money(item.volume)} · %{item.share.toFixed(1)} pay</span>
         </div>)}
       </div>}
-    </section>
-    <section id="finance" className={panel}>
+    </AssistantDisclosure>
+    <AssistantDisclosure id="finance" title="Finans ve nakit akışı" initialOpen={liquidityMode !== undefined || forecast !== undefined || expense !== undefined} className={panel}>
       <h2 className="text-xl font-semibold tracking-tight">Finans ve nakit akışı</h2>
       <dl className="grid gap-2 sm:grid-cols-3">
         {([["Defter kasası", liquidity.bookedCash], ["Banka", liquidity.bank], ["Bekleyen POS", liquidity.pos]] as const).map(([label, amount]) =>
@@ -454,12 +517,12 @@ export default async function SmartAssistantPage({ searchParams }: {
       <details open={liquidityMode === "review"} className="space-y-3 rounded-xl border p-3 text-sm sm:p-4">
         <summary className="cursor-pointer font-semibold">Kasa, banka ve 7/15/30 günlük nakit görünümü</summary>
         <p className="text-muted-foreground">Aktif muhasebenin kesinleşmiş bakiyeleri kullanılır; defter kasası yoksa açık kasa tahmini kullanılır, ikisi toplanmaz. Banka teyidi yerine geçmez. Bankaya aktarımı deftere geçen POS zaten banka bakiyesindedir; bekleyen 108 bakiyesi kullanılabilir nakit değildir.</p>
-        {liquidityMode !== "review" ? <Link className="underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, liquidity: "review" }, hash: "finance" }}>Belgeli tahsilat ve gider senaryosunu aç</Link> : <>
+        {liquidityMode !== "review" ? <Link className="underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, liquidity: "review" }, hash: "finance" }}>Belgeli tahsilat ve gider senaryosunu aç</Link> : <>
           <CashPosition available={liquidity.available} reserve={reserveAmount} horizons={liquidity.horizons} />
           <div className="grid gap-3 xl:grid-cols-3">{liquidity.horizons.map(item => <article key={item.days} className="min-w-0 space-y-3 rounded-xl border p-3">
             <h3 className="font-semibold">{item.days} günlük görünüm</h3>
             <div className="space-y-2 tabular-nums">
-              {([["Belgeli ödeme", item.outgoing, "bg-foreground/60"], ["Belgeli tahsilat beklentisi", item.incoming, "bg-primary"], ["Ödeme tarihi belirsiz gider bütçesi", item.expenses, "bg-muted-foreground/50"]] as const).map(([label, value, color]) => <div key={label}>
+              {([["Belgeli ödeme", item.outgoing, "bg-foreground/60"], ["Belgeli tahsilat beklentisi", item.incoming, "bg-primary"], ["Ufka düşen sabit gider tahmini", item.projectedExpense, "bg-muted-foreground/50"]] as const).map(([label, value, color]) => <div key={label}>
                 <p>{label}: {money(value)}</p>
                 {maximumFlow.gt(0) && value?.gt(0) && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className={`h-full rounded-full ${color}`} style={{ width: `${value.div(maximumFlow).mul(100).toNumber()}%` }} /></div>}
               </div>)}
@@ -471,12 +534,12 @@ export default async function SmartAssistantPage({ searchParams }: {
                 <p>Toplam sabit gider bütçesi: {money(item.budgets.planned)}</p>
                 <p>Gerçekleşen gider: {money(item.budgets.spent)}</p>
                 <p>Bu ay kalan: {money(item.budgets.current)}</p>
-                <p>Sonraki aylar: {money(item.budgets.future)}</p>
+                <p>Sonraki ayların ihtiyat payı: {money(item.budgets.future)}. Otomatik alış sınırına tamamı dahil edilir.</p>
                 {item.budgets.overrun.gt(0) && <p className="font-semibold text-destructive">Kategori bazlı bütçe aşımı: {money(item.budgets.overrun)}</p>}
               </div>}
-              <p>Tahsilatlar gerçekleşirse, giderler sonrası: <strong>{item.conservative === null ? "Hesaplanamadı" : money(item.conservative)}</strong></p>
-              <p>Tahsilatsız stres senaryosu: <strong>{item.stress === null ? "Hesaplanamadı" : money(item.stress)}</strong></p>
-              {item.stress?.lt(0) && <p className="font-semibold text-destructive">Tahsilatsız potansiyel nakit açığı: {money(item.stress.abs())}</p>}
+              <p>Tahsilatlar gerçekleşirse, gider tahmini sonrası: <strong>{item.projection.conservative === null ? "Hesaplanamadı" : money(item.projection.conservative)}</strong></p>
+              <p>Tahsilatsız stres (aylık ihtiyat payı dahil): <strong>{item.stress === null ? "Hesaplanamadı" : money(item.stress)}</strong></p>
+              {item.stress?.lt(0) && <p className="font-semibold text-destructive">İhtiyatlı senaryoda nakit açığı: {money(item.stress.abs())}</p>}
               {!item.budgetCoverage.complete && <p role="status" className="font-medium text-destructive">Eksik aylık gider bütçesi: {item.budgetCoverage.missingMonths.join(", ") || "Kapsam doğrulanamadı"}. Otomatik alış kapasitesi hesaplanmadı.</p>}
               {liquidity.incomplete && <p className="font-medium text-destructive">Ödeme kapsamı eksik; gösterilen senaryolar kısmi hesaplamadır.</p>}
             </div>
@@ -487,30 +550,37 @@ export default async function SmartAssistantPage({ searchParams }: {
       </details>
       <p className="text-sm">Açık kasada beklenen nakit: <strong>{cash === null ? "Açık kasa yok" : money(cash)}</strong></p>
       <p className="text-sm text-muted-foreground">Beklenen kasa nakdi fiziksel sayım değildir ve kartı içermez.</p>
-      {expense !== "review" ? <Link className="block text-sm underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, expense: "review" } }}>Dünkü gider sapmasını incele</Link>
-        : expenseIncrease ? <p className="rounded-lg bg-muted p-3 text-sm">Dünkü gider {money(expenseIncrease.actual)}; önceki {expenseIncrease.days} takvim gününün ortancası {money(expenseIncrease.baseline)}. Ortanca mutlak sapma: {money(expenseIncrease.deviation)}. Bu istatistiksel uyarı tek başına hata kanıtı değildir.</p>
+      {expense !== "review" ? <Link className="block text-sm underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, expense: "review" } }}>Dünkü gider sapmasını incele</Link>
+        : expenseIncrease ? <p className="rounded-lg bg-muted p-3 text-sm">{expenseIncrease.day} · {expenseIncrease.category}: {money(expenseIncrease.actual)}; önceki {expenseIncrease.days} takvim gününün ortancası {money(expenseIncrease.baseline)}. Sabit bütçeli giderler dahil değildir. Bu uyarı tek başına hata kanıtı değildir.</p>
         : <p className="text-sm text-muted-foreground">Gider artışı sinyali yok veya güvenilir karşılaştırma için yeterli kayıt yok.</p>}
-      {forecast !== "cash" ? <Link className="text-sm underline" href={{ query: { ...planningQuery,
+      {forecast !== "cash" ? <Link className="text-sm underline" href={{ query: { ...navigationQuery,
         period: selected, forecast: "cash",
-      } }}>Nakit hareketi tahminini aç</Link> : projection ? <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
-        <p>Bugünün tam günü için net kasa hareketi tahmini: <strong>{projection.value.replace(".", ",")} TL</strong> · Tarihsel hata aralığı: {projection.low.replace(".", ",")} – {projection.high.replace(".", ",")} TL</p>
-        <p>Geçmiş: {projection.days} tamamlanmış gün, {new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul" }).format(projection.from)} tarihinden bugüne kadar (bugün hariç). Yöntem: {projection.method === "previous-weekday" ? "önceki haftanın aynı günü" : "son 7 gün ortalaması"}.</p>
-        <p>Güven sınırlı: son 7 geçmiş gündeki ortalama mutlak hata {projection.error.replace(".", ",")} TL. Aralık olasılık garantisi değildir; açılış bakiyesi ve kart işlemleri dahil değildir.</p>
-        <dl className="grid gap-2 sm:grid-cols-3">
-          {projection.scenarios.map(({ days, result }) => <div key={days} className="rounded-lg border bg-card p-2">
-            <dt className="font-medium">{days} günlük net hareket</dt>
-            <dd>{result ? `${result.value.replace(".", ",")} TL` : "Yetersiz geçmiş"}</dd>
-            {result && <dd className="text-xs text-muted-foreground">İki geçmiş dönem üzerinden hata aralığı: {result.low.replace(".", ",")} – {result.high.replace(".", ",")} TL · {result.method === "previous-weekday" ? "Haftalık örüntü" : "7 günlük ortalama"}</dd>}
-          </div>)}
-        </dl>
-        <p>Projeksiyon yalnızca geçmiş nakit hareketlerinin uzantısıdır; gelecekteki belge vadelerini ve henüz yapılmamış ödemeleri içermez.</p>
-      </div> : <p className="text-sm text-muted-foreground">Nakit tahmini için yeterli tamamlanmış gün veya kayıtlı hareket yok.</p>}
-    </section>
-    <section id="profitability" className={panel}>
+      } }}>Birleşik nakit senaryolarını aç</Link> : <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
+        <p>Bugünkü kasa ve banka tabanına, belgeli vadeler, kalan tekrarlayan sabit gider bütçesi ve yarından itibaren beklenen işletme hareketi eklenir. Geçmiş seri {projection?.observedDays ?? 0} tamamlanmış günün nakit satış, iade ve sabit bütçeli olmayan giderlerini kapsar.</p>
+        <p>Düşük / temel / yüksek senaryolarda tarihsel hata bandı ve belgeli alacakların sırasıyla %0 / %50 / %100 tahsil edileceği varsayılır. Kart tahsilatı, belgelenmemiş borçlar, transferler ve yeni satın almalar dahil değildir; bu bir alım limiti değildir.</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {liquidity.horizons.map(item => {
+            const operating = projection?.horizons.find(row => row.days === item.days)?.result ?? null;
+            const combined = combineCashFlowScenario({
+              ...item, operating, available: liquidity.available, incomplete: liquidity.incomplete,
+            });
+            return <div key={item.days} className="rounded-lg border bg-card p-2">
+              <p className="font-medium">{item.days} gün sonu</p>
+              {combined ? <dl>
+                <div><dt className="inline">Düşük: </dt><dd className="inline">{money(combined.low)}</dd></div>
+                <div><dt className="inline">Temel: </dt><dd className="inline">{money(combined.base)}</dd></div>
+                <div><dt className="inline">Yüksek: </dt><dd className="inline">{money(combined.high)}</dd></div>
+              </dl> : <p>{!operating ? "Yetersiz geçmiş" : "Bakiye, vade veya sabit gider kapsamı eksik"}</p>}
+            </div>;
+          })}
+        </div>
+      </div>}
+    </AssistantDisclosure>
+    <AssistantDisclosure id="profitability" title="Kârlılık" initialOpen={margin !== undefined || scenarioProduct !== undefined} className={panel}>
       <h2 className="font-semibold">Ürün kârlılığı</h2>
       <div className="flex flex-wrap gap-3 text-sm">
-        <Link className="underline" prefetch={false} aria-current={margin === "review" ? "true" : undefined} href={{ query: { ...planningQuery,  period: selected, margin: "review" }, hash: "profitability" }}>Düşük marj ve eksik maliyet</Link>
-        <Link className="underline" prefetch={false} aria-current={margin === "profit" ? "true" : undefined} href={{ query: { ...planningQuery,  period: selected, margin: "profit" }, hash: "profitability" }}>En çok brüt kâr getirenler</Link>
+        <Link className="underline" prefetch={false} aria-current={margin === "review" ? "true" : undefined} href={{ query: { ...navigationQuery, period: selected, margin: "review" }, hash: "profitability" }}>Düşük marj ve eksik maliyet</Link>
+        <Link className="underline" prefetch={false} aria-current={margin === "profit" ? "true" : undefined} href={{ query: { ...navigationQuery, period: selected, margin: "profit" }, hash: "profitability" }}>En çok brüt kâr getirenler</Link>
       </div>
       {marginReview !== null && <>
         <p className="text-sm text-muted-foreground">{margin === "profit" ? "Pozitif brüt kâr ve bilinen maliyet; ilk 15 sonuç." : "Zarar, eksik maliyet veya pozitif net satışta %10 altı marj; ilk 15 sonuç."} Satış ve iade satırları kendi kayıt tarihlerinde, KDV hariç ve geçmiş maliyetlerle hesaplanır. Fiş yuvarlamaları nedeniyle muhasebe toplamından farklı olabilir.</p>
@@ -539,29 +609,41 @@ export default async function SmartAssistantPage({ searchParams }: {
           : scenarioProduct !== undefined && <p role="status">Senaryo hesaplanamadı. Listeden bir ürün ve −100 ile 100 arasında geçerli değişimler seçin.</p>}
         {scenario?.targetVolumePercent != null && <p>Önceki brüt kârı korumak için önceki miktarın yaklaşık %{scenario.targetVolumePercent.toFixed(1)}’i satılmalı. Sabit gider ve kampanya maliyeti dahil değildir.</p>}
       </details>}
-    </section>
+    </AssistantDisclosure>
     <section id="recommendations" className={panel}>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-semibold tracking-tight">Görev merkezi</h2>
         <a href="#calendar" className="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm font-medium hover:bg-muted">Yaklaşan işler</a>
       </header>
       {recommendationMemory === null ? <Link className="text-sm underline" prefetch={false} href={{
-        query: { ...planningQuery,  period: selected, memory: "review" }, hash: "recommendations",
+        query: { ...navigationQuery, period: selected, memory: "review" }, hash: "recommendations",
       }}>Öneri kararlarını incele</Link> : <details open className="space-y-2 rounded-lg border p-3 text-sm">
         <summary className="cursor-pointer font-medium">Son kararlarım</summary>
         {!recommendationMemory.length && <p>Kayıtlı karar yok.</p>}
         {recommendationMemory.map(item => {
-          const descriptions: Record<string, string> = { "stock:threshold": "Kritik stok", "purchase:late": "Geciken sipariş",
-            "cash:count-difference": "Kasa farkı", "profit:unknown-cost": "Eksik maliyet", "profit:gross-loss": "Brüt zarar", "profit:low-margin": "Düşük marj", "profit:expense-pressure": "Gider baskısı" };
-          const parts = item.fingerprint.split(":");
-          const kind = parts.slice(0, 2).join(":");
-          const current = liveEvidence.get(item.fingerprint);
-          const comparable = parts.length === 2 || parts[2] === selected;
-          return <div key={item.fingerprint} className="border-t pt-2">
-            <p><strong>{descriptions[kind] ?? "Öneri"}</strong> · {item.status === "ACCEPTED" ? "Takipte" : item.status === "READ" ? "Okundu" : item.status === "SNOOZED" ? "Ertelendi" : "Reddedildi"} · {item.updatedAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
-            <p className="text-muted-foreground">Önceki kanıt kodu: {item.evidence}. {comparable
-              ? current === undefined ? "Aynı kapsamda kural şu an tetiklenmiyor; uygulama doğrulaması değildir." : `Güncel kanıt kodu: ${current}.`
-              : "Bu karar farklı bir analiz dönemine ait."}</p>
+          const current = liveRecommendations.get(item.fingerprint);
+          const rule = item.fingerprint.split(":").slice(0, 2).join(":");
+          const verifiedClear = ((rule === "stock:threshold" || rule === "stock:empty") && data.stock.activeProductCount > 0 && data.stock.lowStockCount === 0)
+            || (rule === "purchase:late" && data.lateOrders === 0)
+            || (rule === "cash:count-difference" && data.cashClosures > 0 && data.cashDifferences === 0)
+            || (rule === "customer:credit-limit" && data.credit?.count === 0);
+          const observation = compareRecommendationObservation(item.snapshot ?? item, selected, data.range, current?.evidence, verifiedClear);
+          const observationLabel = {
+            "different-scope": "Karar anındaki dönemle aynı kapsam değil; karşılaştırılmadı.",
+            "resolved": "Güncel kayıtlarda sorun artık gözlenmiyor; bu, önerinin uygulandığını kanıtlamaz.",
+            "unverified": "Kural şu an gösterilmiyor; mevcut veriyle çözüm doğrulanmadı.",
+            "observed": "Kural hâlâ gözleniyor.",
+            "same-evidence": "Kural aynı kanıtla gözleniyor.",
+            "changed-evidence": "Kural sürüyor; dayandığı veri değişti.",
+          }[observation];
+          return <div key={item.key} className="border-t pt-2">
+            <p><strong>{item.snapshot?.title ?? recommendationTitle(item.fingerprint)}</strong> · {item.status === "ACCEPTED" ? "Takipte" : item.status === "READ" ? "Okundu" : item.status === "SNOOZED" ? "Ertelendi" : "Reddedildi"} · {item.updatedAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
+            <p className="text-muted-foreground">Karar anında: {item.snapshot
+              ? [item.snapshot.reason, item.snapshot.impact].filter(Boolean).join(" · ")
+              : "Ölçüm kaydedilmemiş."}</p>
+            {item.snapshot?.dismissalReason && <p className="break-words text-muted-foreground">Ret gerekçesi: {item.snapshot.dismissalReason}</p>}
+            <p className="text-muted-foreground">Güncel: {observationLabel}
+              {current && observation !== "different-scope" && ` ${[current.reason, current.impact].filter(Boolean).join(" · ")}`}</p>
           </div>;
         })}
         <h3 className="font-medium">Asistandan açılan ve kaydedilen taslaklar</h3>
@@ -578,34 +660,47 @@ export default async function SmartAssistantPage({ searchParams }: {
         <p className="text-muted-foreground">Teslim kaydı satış etkisini veya önerinin başarısını kanıtlamaz.</p>
       </details>}
       {!recommendations.length && <p className="text-sm text-muted-foreground">Gösterilecek açık uyarı yok.</p>}
-      {recommendations.map(item => <article key={item.id} className="rounded-xl border bg-background/50 p-3 text-sm sm:p-4">
+      {recommendations.map(item => {
+        const guidance = recommendationReviewGuidance(item);
+        return <article key={item.id} className="rounded-xl border bg-background/50 p-3 text-sm sm:p-4">
         <p className="mb-1.5 text-xs font-medium text-muted-foreground">{item.category} · {item.priority === 4 ? "Kritik" : item.priority === 3 ? "Yüksek" : item.priority === 2 ? "Orta" : "Düşük"}</p>
         <Link className="font-semibold underline underline-offset-4" href={item.destination}>{item.label}</Link>
         {item.read && <span className="ml-2 text-muted-foreground">Okundu</span>}
         {item.accepted && <span className="ml-2 text-muted-foreground">Takipte</span>}
         <p className="mt-1 text-muted-foreground">{item.reason}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Aciliyet: {guidance.urgency} · Kanıt güveni: {guidance.confidence}</p>
          {item.impact && <p className="mt-2 font-medium">{item.impact}</p>}
         <details className="mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer">Nasıl hesaplandı?</summary><p>{item.method}</p></details>
         <form action={updateRecommendationState} className="mt-3 flex flex-wrap gap-1.5 [&_button]:min-h-10 [&_button]:rounded-lg [&_button:hover]:bg-muted">
           {planningFields}
+          {sectionFields}
           <input type="hidden" name="period" value={selected} />
           <input type="hidden" name="recommendation" value={item.id} />
           <input type="hidden" name="evidence" value={item.evidence} />
           {!item.read && !item.accepted && <button className="rounded border px-2 py-1" name="status" value="READ">Okundu işaretle</button>}
           {!item.accepted && <button className="rounded border px-2 py-1" name="status" value="ACCEPTED">Takibe al</button>}
-          <button className="rounded border px-2 py-1" name="status" value="SNOOZED">1 gün ertele</button>
-          <button className="rounded border px-2 py-1" name="status" value="DISMISSED">Reddet</button>
+          <div className="flex items-center gap-1">
+            <select aria-label="Erteleme süresi" name="snoozeDays" className="min-h-10 rounded border bg-background px-2">
+              <option value="1">1 gün</option><option value="3">3 gün</option><option value="7">7 gün</option>
+            </select>
+            <button type="submit" className="rounded border px-2 py-1" name="status" value="SNOOZED">Ertele</button>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            <input aria-label="Ret gerekçesi (isteğe bağlı)" name="dismissalReason" maxLength={240} placeholder="Ret gerekçesi (isteğe bağlı)" className="min-h-10 min-w-0 rounded border bg-background px-2" />
+            <button type="submit" className="rounded border px-2 py-1" name="status" value="DISMISSED">Reddet</button>
+          </div>
         </form>
-      </article>)}
+      </article>;
+      })}
     </section>
-    <section id="stock-intelligence" className={panel}>
+    <AssistantDisclosure id="stock-intelligence" title="Stok analizi" initialOpen={capitalMode !== undefined || hold !== undefined || demand !== undefined || stockQuery !== undefined || catalog !== undefined} className={panel}>
       <h2 className="text-xl font-semibold tracking-tight">Stok zekâsı</h2>
       <details open={capitalOverview !== null} className="space-y-3 rounded-xl border p-3 text-sm">
-        <summary className="cursor-pointer font-semibold">Mağaza geneli sermaye ABC</summary>
+        <summary className="cursor-pointer font-semibold">Mağaza geneli ABC analizi</summary>
         <form action="/smart-assistant#stock-intelligence">
           {planningFields}
           <input type="hidden" name="period" value={selected} />
-          <button name="capital" value="review" className="min-h-11 rounded border px-3">Sermaye dağılımını hesapla</button>
+          <button name="capital" value="review" className="min-h-11 rounded border px-3">ABC dağılımını hesapla</button>
         </form>
         {capitalOverview && <>
           <p>Aktif ürünlerin pozitif kayıtlı stok değerleri; önceki birikimli pay %80 ve %95 eşiklerine göre sınıflandırılır. Eksik veya tutarsız değerler toplam dışında tutulur. Bu tutar atıl sermaye tahmini değildir.</p>
@@ -617,6 +712,11 @@ export default async function SmartAssistantPage({ searchParams }: {
             </div>)}
           </dl>
           {!capitalOverview.length && <p>Aktif ürün bulunamadı.</p>}
+          {financialAbc && capitalOverview.length > 0 && <section className="space-y-3">
+            <p>Son 60 tamamlanmış günün satış ve iade kalemlerinden, KDV hariç. Ciro ve brüt kâr ayrı sıralanır. Yalnızca pozitif tutarlar ABC payına girer; eksik maliyet kâr olarak ölçülmez.</p>
+            <FinancialAbc title="Net ciro ABC" rows={financialAbc.revenue} />
+            <FinancialAbc title="Brüt kâr ABC" rows={financialAbc.grossProfit} />
+          </section>}
           {capitalMatrix && <section className="space-y-2">
             <h3 className="font-semibold">ABC / XYZ — kayıtlı satış hareketi</h3>
             <p>Son 60 tamamlanmış gün. X: CV ≤ 0,5; Y: CV ≤ 1; Z: CV &gt; 1. Yeni ürünler, iadeli dönemler ve sıfır satışta XYZ ölçülmez. Stoksuz günler düzeltilmediği için bu bir talep tahmini değildir. Fazla stok ve satışsız stok tutarları inceleme adaylarıdır, kesin atıl sermaye değildir.</p>
@@ -653,11 +753,22 @@ export default async function SmartAssistantPage({ searchParams }: {
               <div><dt className="text-muted-foreground">Stok karşılama</dt><dd className="font-semibold">{row.cover === null ? "Bilinmiyor" : row.cover.toFixed(1) + " gün"}</dd></div>
             </dl>
             {row.demand?.forecast && <p className="text-xs text-muted-foreground">{row.demand.forecast.horizons.map(item => `${item.days}g: ${item.expected}`).join(" · ")} temel birim · Son 7 stoklu gözlem: tahmin {row.demand.forecast.validation.expected}, gerçekleşen {row.demand.forecast.validation.observed} · Mutlak hata {row.demand.forecast.error}/gün</p>}
+            {row.replenishment && <p className="text-xs text-muted-foreground">
+              Varsayım · Ekonomik sipariş miktarı: {row.replenishment.economicOrder ?? "hesaplanamadı (pozitif talep ve kayıtlı maliyet gerekli)"} · Dinamik güvenlik stoğu: {row.replenishment.safetyStock ?? "hesaplanamadı (tedarik süresi gerekli)"}.
+              Miktarlar temel birimdedir. Senaryo sipariş başına {replenishmentAssumptions.orderCost} TL, yıllık %{Number(replenishmentAssumptions.annualHoldingRate) * 100} elde tutma maliyeti ve %{replenishmentAssumptions.serviceLevel} hizmet seviyesi varsayar; taslak miktarını değiştirmez.
+            </p>}
+            {row.packageOptions.length > 0 && <details className="text-xs text-muted-foreground">
+              <summary className="cursor-pointer">Koli / paket alternatifleri</summary>
+              <ul>{row.packageOptions.map(option => <li key={option.id}>
+                {option.name}: {option.count} paket · {option.quantity} temel birim
+              </li>)}</ul>
+              <p>Paket yuvarlaması taslağa veya bütçeye otomatik uygulanmaz.</p>
+            </details>}
           </article>)}
           <nav aria-label="Katalog grupları" className="flex gap-3">
             {[...(catalogPage! > 1 ? [catalogPage! - 1] : []), ...(catalogResult.hasNext ? [catalogPage! + 1] : [])].map(next =>
-              <Link className="underline" prefetch={false} key={next} href={{ query: { period: selected, catalog: next, catalogFilter: catalogTerm,
-                ...planningQuery }, hash: "stock-intelligence" }}>
+              <Link className="underline" prefetch={false} key={next} href={{ query: { ...navigationQuery, period: selected,
+                catalog: next, catalogFilter: catalogTerm }, hash: "stock-intelligence" }}>
                 {next < catalogPage! ? "Önceki grup" : "Sonraki grup"}
               </Link>)}
           </nav>
@@ -701,24 +812,44 @@ export default async function SmartAssistantPage({ searchParams }: {
                 <dt>{row.days} gün</dt><dd className="font-semibold">{row.expected} temel birim</dd><dd className="text-muted-foreground">{row.low}–{row.high} tahmin bandı</dd>
               </div>)}
             </dl>
+            {demandResult.forecast.weekdayProfile && <details>
+              <summary>Haftanın günlerine göre talep endeksi</summary>
+              <p className="text-muted-foreground">Stoklu günlerin genel günlük ortalaması 100.</p>
+              <dl className="grid gap-2 sm:grid-cols-3">
+                {demandResult.forecast.weekdayProfile.map(row => <div key={row.weekday}>
+                  <dt>{weekdayNames[row.weekday]}</dt><dd>{row.index} · {row.days} stoklu gün</dd>
+                </div>)}
+              </dl>
+            </details>}
           </> : <p className="text-muted-foreground">En az 21 doğrulanmış stoklu gün ve birim uyumlu satış verisi olmadan tahmin gösterilmez.</p>}
+          {demandResult.monthlyProfile && <details>
+            <summary>Aylık talep endeksi</summary>
+            <p className="text-muted-foreground">{demandResult.monthlyProfile.observedDays} stoklu günün ortalaması 100. Yalnızca en az 14 stoklu gözlem içeren aylar gösterilir. Bu geçmiş karşılaştırmasıdır; sonraki yıl için mevsimsellik tahmini değildir.</p>
+            <dl className="grid gap-2 sm:grid-cols-3">
+              {demandResult.monthlyProfile.months.map(row => <div key={row.month}>
+                <dt>{row.month}</dt><dd>{row.index} · {row.days} stoklu gün</dd>
+              </div>)}
+            </dl>
+          </details>}
+          <DemandCalendar start={istanbulDateKey(now)} />
         </div>}
       </> : <p className="text-sm text-muted-foreground">{catalogMatches ? "Aramaya uyan aktif ürün yok." : "İncelenecek kritik ürün yok."}</p>}
       {excessReview === null ? <Link className="text-sm underline" prefetch={false} href={{
-        query: { ...planningQuery,  period: selected, hold: "review" }, hash: "stock-intelligence",
+        query: { ...navigationQuery, period: selected, hold: "review" }, hash: "stock-intelligence",
       }}>Yeni siparişten önce incelenecek stokları göster</Link> : <div className="space-y-2 border-t pt-3">
         <h3 className="text-sm font-medium">Önce mevcut stoğu inceleyin</h3>
         <p className="text-sm text-muted-foreground">Mevcut stoku ürün minimumunun en az üç katı olan ilk 12 ürün. Bu karşılaştırma talep tahmini veya kesin fazla stok teşhisi değildir.</p>
         {!excessReview.length && <p className="text-sm">Bu eşiği karşılayan kayıt yok.</p>}
-        {excessReview.map(({ product, insight, ratio, pendingQuantity }) => <article key={product.id} className="rounded border p-2 text-sm">
+        {excessWithoutConflicts?.length !== excessReview.length && <p className="text-sm">Talep ve tedarik süresine göre sipariş adayı olan ürünler bu listede gösterilmiyor.</p>}
+        {excessWithoutConflicts?.map(({ product, insight, ratio, pendingQuantity }) => <article key={product.id} className="rounded border p-2 text-sm">
           <Link className="font-medium underline" href={`/products/${encodeURIComponent(product.id)}`}>{product.name}</Link>
           <p>Minimumun {ratio.toFixed(1)} katı · açık sipariş {pendingQuantity} temel birim
             {insight?.dormantDays ? ` · ${insight.dormantDays} gündür net satış kaydı yok` : ""}
             {insight?.inventoryValue != null ? ` · kayıtlı stok değeri ${money(new Decimal(insight.inventoryValue))}` : ""}.</p>
         </article>)}
       </div>}
-    </section>
-    <section id="inventory" className={panel}>
+    </AssistantDisclosure>
+    <AssistantDisclosure id="inventory" title="Stok ve sipariş planı" initialOpen={budget !== undefined || reserve !== undefined || commitments !== undefined || cashGuard !== undefined || lead !== undefined || safety !== undefined} className={panel}>
       <header className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
         <h2 className={`${signature.editorial} text-2xl`}>Kritik stok ve sipariş planı</h2>
         <dl className="flex flex-wrap gap-x-4 gap-y-2 text-xs tabular-nums">
@@ -727,7 +858,7 @@ export default async function SmartAssistantPage({ searchParams }: {
           <div><dt className="text-muted-foreground">KDV dahil sınır</dt><dd className="font-semibold">{grossLimit === null ? (cashScenario || automaticGuard ? "Hesaplanamadı" : "Uygulanmadı") : money(grossLimit)}</dd></div>
         </dl>
       </header>
-      <p className="text-sm text-muted-foreground">En düşük stoklu en fazla 8 kritik ürün. Talep stok geçmişinden tahmin edilir. Yetersiz geçmişte kayıtlı satış ortalaması düşük güvenle kullanılabilir; tutarsız verilerde sipariş önerilmez.</p>
+      <p className="text-sm text-muted-foreground">En düşük stoklu en fazla 24 kritik ürün. Talep stok geçmişinden tahmin edilir. Yetersiz geçmişte kayıtlı satış ortalaması düşük güvenle kullanılabilir; tutarsız verilerde sipariş önerilmez.</p>
       <form action="#inventory" className="flex flex-wrap items-end gap-3 text-sm">
         <input type="hidden" name="period" value={selected} />
         {catalogPage !== null && <><input type="hidden" name="catalog" value={catalogPage} /><input type="hidden" name="catalogFilter" value={catalogTerm} /></>}
@@ -788,17 +919,17 @@ export default async function SmartAssistantPage({ searchParams }: {
           </div>
         </article>;
       })}
-    </section>
+    </AssistantDisclosure>
     <nav aria-label="İşletme analizleri" className="flex flex-wrap gap-2">
       {([["Stok ve sipariş önerileri", "/products/analysis"], ["Açık siparişler", "/purchases/orders"], ["Satış analizi", "/insights"], ["Cari hesaplar", "/customers"], ["Kasa ve giderler", "/cash"]] as const)
         .map(([label, href]) => <Link className="rounded-lg border px-3 py-2 text-sm hover:bg-muted" key={href} href={href}>{label}</Link>)}
     </nav>
-    <section id="opportunities" className={panel}>
+    <AssistantDisclosure id="opportunities" title="Fırsatlar ve kampanyalar" initialOpen={baskets !== undefined || campaigns !== undefined} className={panel}>
       <h2 className="font-semibold">Fırsatlar ve kampanyalar</h2>
       <div className="space-y-2 border-b pb-3 text-sm">
-        <Link prefetch={false} className="underline" href={{ query: { ...planningQuery,  period: selected, hold: "review" }, hash: "stock-intelligence" }}>Kampanya adayı olabilecek stokları incele</Link>
-        {" · "}<Link prefetch={false} className="underline" href={{ query: { ...planningQuery,  period: selected, margin: "profit" }, hash: "profitability" }}>İndirim, marj ve başa baş senaryosu</Link>
-        {campaignResults === null ? <p><Link className="underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, campaigns: "review" }, hash: "opportunities" }}>Kampanya dönemlerinin gerçekleşen satışlarını karşılaştır</Link></p> : <>
+        <Link prefetch={false} className="underline" href={{ query: { ...navigationQuery, period: selected, hold: "review" }, hash: "stock-intelligence" }}>Kampanya adayı olabilecek stokları incele</Link>
+        {" · "}<Link prefetch={false} className="underline" href={{ query: { ...navigationQuery, period: selected, margin: "profit" }, hash: "profitability" }}>İndirim, marj ve başa baş senaryosu</Link>
+        {campaignResults === null ? <p><Link className="underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, campaigns: "review" }, hash: "opportunities" }}>Kampanya dönemlerinin gerçekleşen satışlarını karşılaştır</Link></p> : <>
           {!campaignResults.length && <p>Son 90 günde bitmiş ürün veya kategori kampanyası bulunamadı.</p>}
           {campaignResults.map(campaign => <article key={campaign.id} className="rounded border p-2">
             <h3 className="font-medium">{campaign.name}</h3>
@@ -813,7 +944,7 @@ export default async function SmartAssistantPage({ searchParams }: {
           <p>Bu, kapsamdaki tüm satış ve iadelerin dönem karşılaştırmasıdır; kampanya kullanım kaydı değildir. Stok erişimi, haftanın günleri, başka indirimler ve fiyat değişiklikleri sonucu etkileyebilir.</p>
         </>}
       </div>
-      {opportunities === null ? <Link className="text-sm underline" prefetch={false} href={{ query: { ...planningQuery,  period: selected, baskets: "review" }, hash: "opportunities" }}>Birlikte satılan ürünleri incele</Link> : <>
+      {opportunities === null ? <Link className="text-sm underline" prefetch={false} href={{ query: { ...navigationQuery, period: selected, baskets: "review" }, hash: "opportunities" }}>Birlikte satılan ürünleri incele</Link> : <>
         <p className="text-sm text-muted-foreground">Son 30 tamamlanmış günde en yeni 500 iadesiz satıştan, 1–20 satırlı {opportunities.sampleSize} sepet incelendi. En az 30 sepet ve 5 ortak alışveriş gerekir. Birliktelik satış artışı veya promosyon uygunluğu kanıtı değildir.</p>
         {!opportunities.pairs.length && <p className="text-sm">{opportunities.sampleSize < 30 ? "Örneklem yetersiz." : "Eşikleri geçen ürün çifti bulunmadı."}</p>}
         {opportunities.pairs.map(pair => <article key={JSON.stringify([pair.left, pair.right])} className="rounded-lg border p-3 text-sm">
@@ -821,7 +952,7 @@ export default async function SmartAssistantPage({ searchParams }: {
           <p>Birlikte: {pair.count} sepet · Destek: %{(pair.support * 100).toFixed(1)} · İlk üründen ikinciye güven: %{(pair.confidence * 100).toFixed(1)} · Lift: {pair.lift.toFixed(2)}</p>
         </article>)}
       </>}
-    </section>
+    </AssistantDisclosure>
     {settingsPanel}
   </main>;
 }

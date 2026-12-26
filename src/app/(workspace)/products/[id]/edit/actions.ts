@@ -54,6 +54,12 @@ export async function updateProduct(
   const salePrice = getNumber(formData, "salePrice");
   const vatRate = getNumber(formData, "vatRate");
   const minStock = getNumber(formData, "minStock");
+  const activateProduct = getText(formData, "activateProduct") === "on";
+  const confirmVat = getText(formData, "confirmVat") === "on";
+
+  if (activateProduct && !confirmVat) {
+    redirect(`${editUrl}?error=activation`);
+  }
 
   const invalid =
     name.length < 2 ||
@@ -141,7 +147,7 @@ export async function updateProduct(
       await lockStockValuation(tx, storeId);
       await tx.$queryRaw`SELECT "id" FROM "Product" WHERE "id" = ${productId} AND "storeId" = ${storeId} FOR UPDATE`;
       const currentProduct = await tx.product.findFirst({ where: { id: productId, storeId }, select: {
-        unit: true, purchasePrice: true, salePrice: true, vatRate: true,
+        active: true, unit: true, purchasePrice: true, salePrice: true, vatRate: true,
         inventory: { select: { averageCost: true } },
       } });
       if (!currentProduct) throw new Error("PRODUCT_NOT_FOUND");
@@ -161,6 +167,7 @@ export async function updateProduct(
           minStock,
           categoryId: categoryId || null,
           unit,
+          ...(activateProduct ? { active: true } : {}),
         },
       });
 
@@ -178,6 +185,24 @@ export async function updateProduct(
             averageCost: currentProduct.inventory?.averageCost?.toString() ?? null, reason,
           }),
         } });
+      }
+
+      if (activateProduct && !currentProduct.active) {
+        await tx.auditEvent.create({
+          data: {
+            storeId,
+            actorUserId: user.id,
+            action: `PRODUCT_ACTIVATED:${productId}`,
+            details: JSON.stringify({
+              previousActive: false,
+              nextActive: true,
+              salePrice,
+              vatRate,
+              vatConfirmed: true,
+              reason: "Ürün bilgileri tamamlandı ve satışa açıldı",
+            }),
+          },
+        });
       }
 
       await tx.productBarcode.deleteMany({

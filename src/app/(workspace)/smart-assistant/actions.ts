@@ -18,9 +18,14 @@ import { getSupplierPrices } from "@/lib/supplier-prices";
 import { parseDetailedQuestion } from "@/lib/smart-assistant/detailed-question";
 import { getProductProfitability, summarizeCategoryProfitability, getProductMarginReview } from "@/lib/smart-assistant/profitability";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { readMoney } from "@/lib/smart-assistant/decision";
 import Decimal from "decimal.js";
 import { assistantDraftHref } from "@/lib/smart-assistant/draft-proof";
+import { parseBusinessQuestion } from "@/lib/smart-assistant/business-question";
+import { answerBusinessQuestion } from "@/lib/smart-assistant/business-answer";
+import { formatTL as tl } from "@/lib/smart-assistant/money";
+import { assistantAnalysisQueryKeys, readRecommendationDecision, recommendationDecisionEvent, type RecommendationDecisionSnapshot } from "@/lib/smart-assistant/recommendation-history";
 
 export async function saveAssistantSettings(form: FormData) {
   const { storeId } = await requireRole(["OWNER"]);
@@ -42,13 +47,14 @@ export async function saveAssistantSettings(form: FormData) {
     ...(rawReserve === null ? {} : { cashReserve: cashReserve?.toFixed(2) ?? null }),
   };
   await prisma.smartAssistantSettings.upsert({ where: { storeId }, update: data, create: { storeId, ...data } });
+  revalidatePath("/smart-assistant");
+  revalidatePath("/intelligence");
   redirect("/smart-assistant?settings=saved");
 }
 
 export async function updateRecommendationState(form: FormData) {
   const { storeId, id: userId } = await requireRole(["OWNER", "MANAGER"]);
   const period = assistantPeriodFilter(form.get("period"));
-  const status = form.get("status");
   const recommendationId = form.get("recommendation");
   const now = new Date();
   const query = new URLSearchParams({ period });
@@ -59,31 +65,48 @@ export async function updateRecommendationState(form: FormData) {
     query.set(key, values.length === 1 && typeof value === "string" && value.length <= 64
       ? value : "invalid");
   }
+  for (const key of assistantAnalysisQueryKeys) {
+    const values = form.getAll(key);
+    if (values.length === 1 && typeof values[0] === "string" && values[0].length <= 64) query.set(key, values[0]);
+  }
   const back = "/smart-assistant?" + query.toString() + "#recommendations";
-  if (status !== "READ" && status !== "SNOOZED" && status !== "DISMISSED" && status !== "ACCEPTED") redirect(back);
+  const decision = readRecommendationDecision(form, now);
+  if (!decision) redirect(back);
   if ((await getAssistantSettings(storeId))?.enabled === false) redirect(back);
   const overview = await getAssistantOverview(storeId, period, now);
   const item = overviewRecommendations(overview).find(candidate => candidate.id === recommendationId);
   if (!item || String(item.evidence) !== form.get("evidence")) redirect(back);
   const fingerprint = recommendationKey(item.id, period);
-  const expiresAt = status === "SNOOZED" ? new Date(+now + 86_400_000) : null;
-  const data = { status, evidence: item.evidence, expiresAt };
-  await prisma.smartRecommendationState.upsert({
-    where: { storeId_userId_fingerprint: { storeId, userId, fingerprint } },
-    update: data,
-    create: { storeId, userId, fingerprint, ...data },
-  });
+  const data = { status: decision.status, evidence: item.evidence, expiresAt: decision.expiresAt };
+  const snapshot: RecommendationDecisionSnapshot = {
+    fingerprint, status: decision.status, title: item.label, reason: item.reason,
+    impact: item.impact ?? null, dismissalReason: decision.dismissalReason, evidence: item.evidence,
+    range: { from: +overview.range.from, to: +overview.range.to },
+  };
+  await prisma.$transaction([
+    prisma.smartRecommendationState.upsert({
+      where: { storeId_userId_fingerprint: { storeId, userId, fingerprint } },
+      update: data,
+      create: { storeId, userId, fingerprint, ...data },
+    }),
+    prisma.auditEvent.create({
+      data: { storeId, actorUserId: userId, action: recommendationDecisionEvent, details: JSON.stringify(snapshot) },
+    }),
+  ]);
+  revalidatePath("/smart-assistant");
+  revalidatePath("/intelligence");
   redirect(back);
 }
 
 export async function askAssistant(question: string, context?: unknown, scenario?: unknown) {
   const { storeId, id } = await requireRole(["OWNER", "MANAGER"]);
+  const business = typeof question === "string" ? parseBusinessQuestion(question) : null;
   const parsed = typeof question === "string" ? resolveAssistantQuestion(question, context) : null;
   const detailed = typeof question === "string" ? parseDetailedQuestion(question) : null;
   const debtQuestion = typeof question === "string" && question.length <= 240 ? question.trim().toLocaleLowerCase("tr-TR").replace(/[?!.]$/, "") : "";
   const overdueCustomer = /^(vadesi geçmiş alacaklarım|gecikmiş müşteri borçları|vadesi geçmiş alacaklarım ne kadar)$/.test(debtQuestion);
   const overdueSupplier = /^(vadesi geçmiş tedarikçi borçlarım|vadesi geçmiş tedarikçi borçlarım ne kadar)$/.test(debtQuestion);
-  if (!parsed && !detailed && !overdueCustomer && !overdueSupplier) return "Bu soruyu güvenilir biçimde yanıtlayamıyorum. Hazır sorulardan birini deneyin. Kâr ve ciro ayrı hesaplanır.";
+  if (!business && !parsed && !detailed && !overdueCustomer && !overdueSupplier) return "Bu soruyu güvenilir biçimde yanıtlayamıyorum. Hazır sorulardan birini deneyin. Kâr ve ciro ayrı hesaplanır.";
   if (parsed && "period" in parsed && parsed.period?.includes("..")) {
     const range = assistantPeriod(parsed.period, new Date());
     if (+range.from >= +range.to) return "Bu aralık için henüz gerçekleşmiş gün yok.";
@@ -93,8 +116,9 @@ export async function askAssistant(question: string, context?: unknown, scenario
   if (settings?.enabled === false) return "Akıllı Asistan bu mağazada kapalı.";
   const limit = await consumeRateLimit("smart-assistant-question", `${storeId}:${id}`, 15, 60_000);
   if (!limit.allowed) return `Çok sık soru gönderdiniz. ${limit.retryAfterSeconds} saniye sonra yeniden deneyin.`;
-  const tl = (amount: { toFixed: (digits: number) => string } | null) =>
-    amount === null ? "Bilinmiyor" : amount.toFixed(2).replace(".", ",") + " TL";
+  if (business && business !== "purchase-tomorrow") {
+    return answerBusinessQuestion(business, storeId, id, new Date(), settings?.cashReserve == null ? null : new Decimal(settings.cashReserve.toString()));
+  }
   if (overdueCustomer) {
     const review = await reviewOverdueCustomers(storeId, new Date());
     const total = review.results.reduce((sum, row) => sum.plus(row.overdue.toString()), new Decimal(0));
@@ -196,9 +220,17 @@ export async function askAssistant(question: string, context?: unknown, scenario
       || (paymentInput !== "" && commitments === null)
       || (input.cashGuard !== undefined && input.cashGuard !== "1");
     if (invalid) return "Kasa koruma bilgileri geçersiz; satın alma planı oluşturulmadı.";
-    const drawer = manual || automatic ? await getOpenCashEstimate(storeId) : null;
-    const liquidity = manual || automatic
-      ? await getOperatingLiquidity(storeId, now, drawer?.toString() ?? null, true) : null;
+    const usingCashGuard = manual || automatic;
+    const drawer = usingCashGuard ? await getOpenCashEstimate(storeId) : null;
+    const [liquidity, unguardedPayables] = await Promise.all([
+      usingCashGuard ? getOperatingLiquidity(storeId, now, drawer?.toString() ?? null, true, false, { receivables: false }) : null,
+      usingCashGuard ? null : reviewSupplierObligations(storeId, now, false),
+    ]);
+    const unguardedOverdue = unguardedPayables?.accounts
+      .filter(account => account.consistent).reduce((sum, account) => sum.plus(account.overdue.toString()), new Decimal(0));
+    const paymentNote = unguardedOverdue?.gt(0)
+      ? `Doğrulanan gecikmiş tedarikçi ödemeleri ${tl(unguardedOverdue)}; bu tutar plan bütçesinden düşülmedi.`
+      : unguardedPayables?.accounts.some(account => !account.consistent) ? "Bazı tedarikçi vadeleri doğrulanamadı." : "";
     const knownDue = liquidity?.payables.accounts.filter(account => account.consistent)
       .reduce((sum, account) => sum.plus(account.overdue.toString()).plus(account.due.toString()), new Decimal(0));
     const guard = resolvePurchaseGuard({
@@ -211,8 +243,10 @@ export async function askAssistant(question: string, context?: unknown, scenario
     });
     if (guard.blocked) return "Nakit sınırı doğrulanamadı; satın alma planı oluşturulmadı.";
     const gross = guard.limit;
+    const tomorrow = "horizon" in parsed && parsed.horizon === "tomorrow";
+    const planningLead = supply.leadTimeDays + (tomorrow ? 1 : 0);
     const { rows, plan } = await planCriticalPurchases(storeId, stock.lowStock, {
-      leadTimeDays: supply.leadTimeDays,
+      leadTimeDays: planningLead,
       safetyStock: supply.safetyStock,
     }, budget?.toFixed(2) ?? null, now, parsed.count, parsed.adjustment);
     if (!plan) return "İncelenen kritik ürünlerde doğrulanabilir pozitif sipariş önerisi yok. Stok ve Sipariş Planı bölümünden satış geçmişini ve açık siparişleri inceleyin.";
@@ -223,7 +257,7 @@ export async function askAssistant(question: string, context?: unknown, scenario
     const lowConfidence = new Set(rows.filter(
       row => row.demandSource.source === "RECORDED_SALES"
     ).map(row => row.product.id));
-    const balanced = budget === null && gross === null ? null : coordinatePurchasePlans(rows, plan, budget, gross, supply.leadTimeDays)[1];
+    const balanced = budget === null && gross === null ? null : coordinatePurchasePlans(rows, plan, budget, gross, planningLead)[1];
     const lines = plan.lines.filter(line => balanced ? balanced.ids.includes(line.productId) : line.fits);
     const lowConfidenceCount = lines.filter(
       line => lowConfidence.has(line.productId)
@@ -249,7 +283,7 @@ export async function askAssistant(question: string, context?: unknown, scenario
     }
     planQuery.set("budget", budget?.toFixed(2) ?? "");
     return {
-      summary: `${summary} ${lowConfidenceCount ? `${lowConfidenceCount} kalem düşük güvenli kayıtlı satış ortalamasına dayanıyor. ` : ""}${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "KDV hariç bütçe girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}${gross === null ? "Nakit sınırı uygulanmadı." : `Rezerv ve bilinen ödemeler sonrası KDV dahil sınır: ${tl(gross)}.`} ${liquidity?.incomplete ? "Bazı ödeme vadeleri doğrulanamadı. " : ""}Sipariş oluşturulmadı.`,
+      summary: `${tomorrow ? "Yarın sipariş varsayımı: stok ihtiyacı bir ek günle hesaplandı. " : ""}${summary} ${lowConfidenceCount ? `${lowConfidenceCount} kalem düşük güvenli kayıtlı satış ortalamasına dayanıyor. ` : ""}${budget && balanced ? `Kalan bütçe ${tl(budget.minus(balanced.net))}. ` : "KDV hariç bütçe girilmedi. "}${parsed.adjustment ? `Temel öneriye göre miktar değişimi: %${parsed.adjustment}. ` : ""}${unknown ? `${unknown} kalemin karşılaştırılabilir alış fiyatı yok. ` : ""}${gross === null ? "Nakit sınırı uygulanmadı." : `Rezerv ve bilinen ödemeler sonrası KDV dahil sınır: ${tl(gross)}.`} ${paymentNote ? paymentNote + " " : ""}${liquidity?.incomplete ? "Bazı ödeme vadeleri doğrulanamadı. " : ""}Sipariş oluşturulmadı.`,
       purchases: lines.map(line => ({
         id: line.productId, name: names.get(line.productId) ?? "Ürün",
         quantity: line.quantity, total: tl(priceOf(line)), supplier: line.price?.supplierName,

@@ -104,8 +104,9 @@ try {
     } else {
       env.RESET_DATABASE_URL = "";
     }
+    const patternArgument = process.argv.find(argument => argument.startsWith("--testNamePattern="));
     run(process.execPath, ["node_modules/vitest/vitest.mjs", "run",
-      migrationCompatibility ? "--testNamePattern=migration.*compatibility" : "--testNamePattern=PostgreSQL"]);
+      migrationCompatibility ? "--testNamePattern=migration.*compatibility" : patternArgument ?? "--testNamePattern=PostgreSQL"]);
   } else {
     const playwrightArgs = process.argv.slice(2);
     run(process.execPath, [

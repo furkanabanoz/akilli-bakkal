@@ -1,7 +1,8 @@
 import { parseTurkishMoney, MAX_MONEY } from "./money";
 import { monthWindow } from "@/lib/monthly-plan";
+import { businessQuestions, parseBusinessQuestion } from "./business-question";
 
-import { DAY_MS as dayMs, istanbulDateKey, istanbulDayStart, addCalendarDays, istanbulWeekdayIndex } from "./time";
+import { DAY_MS as dayMs, istanbulDateKey, istanbulDayBounds, istanbulDayStart, addCalendarDays, istanbulWeekdayIndex, parseCalendarDay } from "./time";
 
 export const assistantPeriods = { today: "Bugün", yesterday: "Dün", "7": "Son 7 gün", "30": "Son 30 gün", month: "Bu ay", "previous-month": "Geçen ay" };
 
@@ -37,18 +38,14 @@ export function assistantPeriod(value: string | undefined, now: Date) {
 function parseDateRange(value: string) {
   const parts = value.match(/^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/);
   if (!parts) return null;
-  const date = (key: string) => {
-    const target = new Date(key + "T00:00:00Z");
-    return Number.isFinite(+target) && target.toISOString().slice(0, 10) === key
-      ? istanbulDayStart(key) : null;
-  };
-  const from = date(parts[1]);
-  const until = date(parts[2]);
+  const from = parseCalendarDay(parts[1]);
+  const until = parseCalendarDay(parts[2]);
   if (!from || !until || +until < +from || +until - +from >= 93 * dayMs) return null;
-  return { from, to: new Date(+until + dayMs), label: `${parts[1]} – ${parts[2]}` };
+  return { from: istanbulDayStart(parts[1]), to: istanbulDayBounds(parts[2]).to, label: `${parts[1]} – ${parts[2]}` };
 }
 
 export const exampleQuestions = [
+  ...businessQuestions,
   "Bugünkü cirom ne kadar?",
   "Bu ay brüt kârım ne kadar?",
   "Hangi ürünlerin stoğu bitiyor?",
@@ -123,6 +120,7 @@ export function parseQuestion(question: string) {
     if (budget === null) return null;
     return { intent: "purchase", budget } as const;
   }
+  if (parseBusinessQuestion(question) === "purchase-tomorrow") return { intent: "purchase", budget: null, horizon: "tomorrow" } as const;
   if (/hangi urunleri siparis|^(?:once )?siparisleri halledelim/.test(input)) return { intent: "purchase", budget: null } as const;
   if (/en cok.{0,30}kar/.test(input) && /urun/.test(input)) {
     const requested = input.match(/\b(\d{1,2})\s+urun/);
@@ -145,7 +143,7 @@ export function parseQuestion(question: string) {
 }
 
 type DateIntent = "sales" | "profit" | "expense" | "card-sales" | "cash-sales" | "credit-sales" | "margin" | "transaction-count" | "operating-result";
-type PurchaseContext = { intent: "purchase"; budget: string | null; count: number; adjustment?: number };
+type PurchaseContext = { intent: "purchase"; budget: string | null; count: number; adjustment?: number; horizon?: "tomorrow" };
 export type AssistantContext = PurchaseContext | { intent: DateIntent };
 
 export function resolveAssistantQuestion(question: string, context: unknown) {
@@ -174,5 +172,6 @@ export function resolveAssistantQuestion(question: string, context: unknown) {
   const budget = change ? readBudget(change[1]) : previous.budget;
   if (change && budget === null) return null;
   return { intent: "purchase" as const, budget: budget ?? null, count: count ? Math.max(1, Math.min(8, Number(count[1]))) : previous.count!,
-    group: group || draft, draft, adjustment: scale ? Number(scale[1]) * (scale[2] === "azalt" ? -1 : 1) : previous.adjustment ?? 0 };
+    group: group || draft, draft, adjustment: scale ? Number(scale[1]) * (scale[2] === "azalt" ? -1 : 1) : previous.adjustment ?? 0,
+    ...(previous.horizon === "tomorrow" ? { horizon: "tomorrow" as const } : {}) };
 }

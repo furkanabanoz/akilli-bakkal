@@ -17,6 +17,9 @@ export default function QuestionPanel({ examples, proactive, scenario }: { examp
   const [failed, setFailed] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const composer = useRef<HTMLTextAreaElement>(null);
+  const suggestions = context?.intent === "purchase"
+    ? ["Bunlardan en acil 5 tanesi hangisi?", "Tedarikçilere göre ayır", "Peki 10.000 TL olursa?", "Taslağı hazırla"]
+    : context ? ["Peki dün?", ...examples] : examples;
   const suggest = (value: string) => {
     setQuestion(value);
     composer.current?.focus({ preventScroll: true });
@@ -31,7 +34,8 @@ export default function QuestionPanel({ examples, proactive, scenario }: { examp
         const answer = await askAssistant(submitted, context, scenario);
         const resolved = resolveAssistantQuestion(submitted, context);
         const intent = resolved?.intent;
-        if (intent === "purchase") setContext({ intent, budget: resolved.budget, count: resolved.count, adjustment: resolved.adjustment });
+        if (intent === "purchase") setContext({ intent, budget: resolved.budget, count: resolved.count,
+          adjustment: resolved.adjustment, horizon: "horizon" in resolved ? resolved.horizon : undefined });
         else if (intent === "sales" || intent === "profit" || intent === "expense" || intent === "card-sales" || intent === "cash-sales" || intent === "credit-sales" || intent === "margin" || intent === "transaction-count" || intent === "operating-result") setContext({ intent });
         else setContext(undefined);
         setMessages(previous => [...previous.slice(-9), { question: submitted, answer }]);
@@ -55,6 +59,16 @@ export default function QuestionPanel({ examples, proactive, scenario }: { examp
         <div className="min-w-0 space-y-2 leading-6">
         {typeof message.answer === "string" ? <p className="whitespace-pre-wrap">{message.answer}</p> : <>
           <p>{message.answer.summary}</p>
+          {"kind" in message.answer && message.answer.kind && <>
+            <p className="text-xs font-medium text-muted-foreground">{message.answer.kind}</p>
+            {message.answer.items.length > 0 && <ul className="divide-y rounded-xl border">
+              {message.answer.items.map((item, index) => <li key={index} className="px-3 py-2">
+                <Link href={item.href} className="font-medium underline">{item.label}</Link>
+                <p>{item.detail}</p>
+              </li>)}
+            </ul>}
+            <Link href={message.answer.source} className="font-medium underline">Kaynağı incele</Link>
+          </>}
           {"products" in message.answer && message.answer.products && <div className="overflow-x-auto rounded-xl border">
             <table className="w-full text-left tabular-nums">
               <thead className="bg-muted text-xs"><tr><th scope="col" className="px-2 py-2">Ürün</th><th scope="col" className="px-2 py-2 text-right">Net gelir</th><th scope="col" className="px-2 py-2 text-right">Brüt kâr</th></tr></thead>
@@ -91,9 +105,14 @@ export default function QuestionPanel({ examples, proactive, scenario }: { examp
     <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-5">
     <div className="order-2 flex flex-wrap gap-1.5">
       {!messages.length && proactive && <button title={proactive} type="button" className="min-h-9 rounded-md px-2 text-xs font-medium text-primary underline underline-offset-4" onClick={() => suggest("Bugün ne yapalım?")}>Bugünkü aksiyonları sor</button>}
-      {(context?.intent === "purchase" ? ["Bunlardan en acil 5 tanesi hangisi?", "Tedarikçilere göre ayır", "Peki 10.000 TL olursa?", "Taslağı hazırla"]
-        : context ? [...examples, "Peki dün?"] : examples)
-        .map(example => <button key={example} type="button" disabled={pending} className="min-h-10 rounded-xl border px-3 py-1 text-left text-xs font-medium hover:bg-muted" onClick={() => suggest(example)}>{example}</button>)}
+      {suggestions.slice(0, 4).map(example => <button key={example} type="button" disabled={pending} className="min-h-10 rounded-xl border px-3 py-1 text-left text-xs font-medium hover:bg-muted" onClick={() => suggest(example)}>{example}</button>)}
+      {suggestions.length > 4 && <details className="basis-full">
+        <summary className="min-h-9 cursor-pointer content-center text-xs font-medium text-primary">Daha fazla soru</summary>
+        <div className="flex flex-wrap gap-1.5 pt-1.5">
+          {suggestions.slice(4).map(example => <button key={example} type="button" disabled={pending}
+            className="min-h-10 rounded-xl border px-3 py-1 text-left text-xs font-medium hover:bg-muted" onClick={() => suggest(example)}>{example}</button>)}
+        </div>
+      </details>}
     </div>
     <form className="order-1 flex min-w-0 items-end gap-2 rounded-lg border bg-background p-1.5 focus-within:ring-2 focus-within:ring-primary/40" onSubmit={submit}>
       <label className="sr-only" htmlFor="assistant-question">Sorunuz</label>

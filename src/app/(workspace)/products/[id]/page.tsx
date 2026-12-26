@@ -87,13 +87,15 @@ export default async function ProductProfilePage({
   const sale = Number(product.salePrice);
   const vat = Number(product.vatRate);
 
-  const profit = sale - purchase;
-  const margin = sale > 0 ? (profit / sale) * 100 : 0;
-  const markup = purchase > 0 ? (profit / purchase) * 100 : 0;
+  const netSale = product.salePrice.div(product.vatRate.div(100).plus(1));
+  const netProfit = netSale.minus(product.purchasePrice);
+  const profit = netProfit.toNumber();
+  const margin = netSale.gt(0) ? netProfit.div(netSale).mul(100).toNumber() : 0;
+  const markup = product.purchasePrice.gt(0) ? netProfit.div(product.purchasePrice).mul(100).toNumber() : 0;
 
   const stockCost = stock * purchase;
   const potentialRevenue = stock * sale;
-  const potentialProfit = stock * profit;
+  const potentialProfit = netProfit.mul(product.inventory?.quantity ?? 0).toNumber();
 
   const isEmpty = stock <= 0;
   const isLow = !isEmpty && minimum > 0 && stock <= minimum;
@@ -425,7 +427,7 @@ export default async function ProductProfilePage({
                 {formatMoney(profit)}
               </p>
               <p className="mt-2 text-xs text-gray-600">
-                Satış fiyatı − alış fiyatı
+                KDV hariç satış fiyatı − alış maliyeti
               </p>
             </div>
 
@@ -458,7 +460,7 @@ export default async function ProductProfilePage({
                 <h4 className="font-semibold">Tahmini stok kârı</h4>
                 <p className="mt-1 text-xs text-gray-600">
                   Mevcut stokun tamamı mevcut satış fiyatından satılırsa
-                  oluşabilecek brüt fiyat farkı.
+                  oluşabilecek KDV hariç brüt kâr.
                 </p>
               </div>
             </div>
@@ -472,8 +474,9 @@ export default async function ProductProfilePage({
             </p>
 
             <p className="mt-2 text-xs leading-5 text-gray-600">
-              Bu tutar tahminidir. Vergiler, işletme giderleri, indirimler ve
-              diğer maliyetler hesaba katılmamıştır.
+              Bu tutar tahminidir ve mevcut alış maliyetine dayanır. Satış KDV’si
+              hariç tutulmuştur; işletme giderleri, indirimler ve diğer maliyetler
+              hesaba katılmamıştır.
             </p>
           </div>
         </section>

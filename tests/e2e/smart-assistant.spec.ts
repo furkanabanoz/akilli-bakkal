@@ -3,6 +3,49 @@ import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
 
+test("assistant catalog is tenant scoped and cashier access is denied", async ({ browser, baseURL }) => {
+  const db = new Client({ connectionString: process.env.DATABASE_URL });
+  const store = randomUUID();
+  const sibling = randomUUID();
+  const password = randomUUID() + "Aa1!";
+  await db.connect();
+  try {
+    const identity = await db.query("SELECT current_database() AS name");
+    expect(identity.rows[0].name).toMatch(/^akilli_bakkal_acceptance_test_[a-f0-9]{12}$/);
+    await db.query('INSERT INTO "Store"(id,name,"updatedAt") VALUES ($1,$1,now()),($2,$2,now())', [store, sibling]);
+    await db.query(`INSERT INTO "Product"(id,name,"storeId","salePrice","updatedAt")
+      VALUES ($1,'OnlyOwnStoreAssistantProduct',$1,10,now()),($2,'OnlySiblingAssistantProduct',$2,10,now())`, [store, sibling]);
+    const passwordHash = await hash(password, 10);
+    for (const role of ["MANAGER", "CASHIER"]) {
+      const email = `${randomUUID()}@integration.invalid`;
+      await db.query(`INSERT INTO "User"(id,name,email,"passwordHash",role,"storeId","updatedAt")
+        VALUES ($1,$1,$1,$2,$3::"UserRole",$4,now())`, [email, passwordHash, role, store]);
+      const context = await browser.newContext({ baseURL });
+      try {
+        const page = await context.newPage();
+        await page.goto("/login");
+        await page.getByLabel("E-posta adresi").fill(email);
+        await page.getByLabel("Parola").fill(password);
+        await page.getByRole("button", { name: "Giriş yap" }).click();
+        await expect(page).toHaveURL(/\/$/);
+        await page.goto("/smart-assistant?catalog=1");
+        if (role === "MANAGER") {
+          await expect(page.locator("#stock-intelligence")).toContainText("OnlyOwnStoreAssistantProduct");
+          await expect(page.locator("#stock-intelligence")).not.toContainText("OnlySiblingAssistantProduct");
+          await expect(page.locator("#assistant-settings")).toHaveCount(0);
+        } else {
+          await expect(page).toHaveURL(/\/$/);
+          await expect(page.locator("#stock-intelligence")).toHaveCount(0);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await db.end();
+  }
+});
+
 test("assistant budget safety and responsive financial presentation", async ({ page }) => {
   test.setTimeout(120000);
 
@@ -44,7 +87,7 @@ test("assistant budget safety and responsive financial presentation", async ({ p
     await page.getByRole("button", { name: "Giriş yap" }).click();
     await expect(page).toHaveURL(/\/$/);
 
-    const response = await page.goto("/smart-assistant?budget=-500&liquidity=review");
+    const response = await page.goto("/smart-assistant?budget=-500&liquidity=review&forecast=cash&capital=review");
     expect(response?.ok()).toBeTruthy();
 
     await expect(page.locator("#inventory")).toBeVisible();
@@ -54,6 +97,7 @@ test("assistant budget safety and responsive financial presentation", async ({ p
 
     await expect(page.locator("#finance")).toContainText("Eksik aylık gider bütçesi");
     await expect(page.locator("#finance")).toContainText("Hesaplanamadı");
+    await expect(page.locator("#stock-intelligence")).toContainText("Net ciro ABC");
 
     await page.goto("/smart-assistant?budget=0&liquidity=review");
     await expect(page.locator("#inventory")).not.toContainText("Bütçe geçersiz");
@@ -85,16 +129,19 @@ test("assistant budget safety and responsive financial presentation", async ({ p
     await page.getByRole("button", { name: "Yenile", exact: true }).click();
     await assertProtection();
 
+    await page.locator("#finance > summary").click();
     await page.getByRole("link", {
       name: "Dünkü gider sapmasını incele", exact: true
     }).click();
     await expect(page).toHaveURL(/expense=review/);
     await assertProtection();
 
+    await page.locator("#profitability > summary").click();
     await page.getByRole("link", {
       name: "Düşük marj ve eksik maliyet", exact: true
     }).click();
     await expect(page).toHaveURL(/margin=review/);
+    expect(new URL(page.url()).searchParams.get("expense")).toBe("review");
     await assertProtection();
 
     await page.goto("/smart-assistant?budget=10000&reserve=100&commitments=0&cashGuard=1&cashGuard=0");
@@ -135,7 +182,16 @@ test("assistant budget safety and responsive financial presentation", async ({ p
       ["Vadesi geçmiş alacaklarım ne kadar?", "belgeli gecikmiş alacak 0,00 TL"],
       ["Vadesi geçmiş tedarikçi borçlarım ne kadar?", "gecikmiş borç 0,00 TL"],
       ['"MissingProduct" tedarikçi fiyatları', "Ürün kesin olarak belirlenemedi"],
-    ]) {
+      ["Bugün işletmem nasıl gidiyor?", "Bugünkü KDV hariç net satış"],
+      ["Neden bu ay daha az kâr ettim?", "Brüt kâr farkı"],
+      ["Yarın hangi ürünleri sipariş etmeliyim?", "tedarik süresi ve güvenlik stoğu tanımlanmalı"],
+      ["Hangi ürünlere gereksiz para bağlıyorum?", /satışsız stok adayı|Ölçülebilir stok değeri bulunamadı/],
+      ["Önümüzdeki ay nakit sıkıntısı yaşar mıyım?", "30 günlük nakit riski kesin değerlendirilemiyor"],
+      ["Hangi müşterilerden tahsilat yapmalıyım?", "Belgeli gecikme ve tanımlı limit aşımına göre"],
+      ["Hangi tedarikçiyle çalışmak daha avantajlı?", "Kritik stok örnekleminde aynı ürün"],
+      ["Kârımı artırmak için ne yapmalıyım?", "Son 30 tamamlanmış günde"],
+      ["Bugün yapmam gereken en önemli üç işlem nedir?", "Güncel işletme sinyallerine göre"],
+    ] as const) {
       await page.getByLabel("Sorunuz").fill(question);
       await page.getByRole("button", { name: "Sor", exact: true }).click();
       await expect(page.getByRole("log", { name: "Sohbet mesajları" })).toContainText(answer);
@@ -349,10 +405,11 @@ test("assistant signed purchase and conversation", async ({ page }) => {
     // Recommendation actions must preserve the financial scenario.
     const taskCenter = page.locator("#recommendations");
     const stockTask = taskCenter.locator("article").filter({
-      has: page.locator('input[name="recommendation"][value="stock:threshold"]')
+      has: page.locator('input[name="recommendation"][value="stock:empty"]')
     });
 
     await expect(stockTask).toHaveCount(1);
+    await expect(taskCenter.locator('input[name="recommendation"][value="stock:threshold"]')).toHaveCount(0);
 
     await stockTask.getByRole("button", {
       name: "Okundu işaretle", exact: true
@@ -374,7 +431,7 @@ test("assistant signed purchase and conversation", async ({ page }) => {
     const states = await db.query(
       `SELECT status FROM "SmartRecommendationState"
        WHERE "storeId"=$1 AND "userId"=$1
-       AND fingerprint='stock:threshold'`, [id]
+       AND fingerprint='stock:empty'`, [id]
     );
 
     expect(states.rows).toEqual([{ status: "READ" }]);

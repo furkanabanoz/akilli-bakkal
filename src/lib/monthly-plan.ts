@@ -1,11 +1,12 @@
 import Decimal from "decimal.js";
+import { istanbulDayStart } from "./smart-assistant/time";
 
 export function monthWindow(month: string) {
   if (!/^(20[2-9]\d)-(0[1-9]|1[0-2])$/.test(month)) return null;
   const first = new Date(month + "-01T00:00:00Z");
   const boundary = (offset: number) => Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + offset, 1);
   return {
-    start: new Date(boundary(0) - 10800000), end: new Date(boundary(1) - 10800000),
+    start: istanbulDayStart(month + "-01"), end: istanbulDayStart(new Date(boundary(1)).toISOString().slice(0, 10)),
     previous: new Date(boundary(-1)).toISOString().slice(0, 7),
   };
 }

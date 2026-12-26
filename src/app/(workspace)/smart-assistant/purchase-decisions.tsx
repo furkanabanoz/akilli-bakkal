@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronDown } from "lucide-react";
 import type { choosePurchaseOptions } from "@/lib/smart-assistant/decision";
 import type { estimatePurchasePlan } from "@/lib/smart-assistant/purchasing";
 import { assistantDraftHref } from "@/lib/smart-assistant/draft-proof";
+import { formatTL } from "@/lib/smart-assistant/money";
 import signature from "./signature.module.css";
 
 type Props = {
@@ -14,12 +15,12 @@ type Props = {
 };
 
 const money = (amount: { toFixed: (digits: number) => string } | null) =>
-  amount === null ? "Hesaplanamadı" : amount.toFixed(2).replace(".", ",") + " TL";
+  amount === null ? "Hesaplanamadı" : formatTL(amount);
 
 export default function PurchaseDecisions({ options, plan, names, actor, catalogScope }: Props) {
   return <section className="space-y-3 border-t pt-5" aria-labelledby="alternatives-heading">
     <h3 id="alternatives-heading" className={`${signature.editorial} text-2xl`}>Karşılaştırmalı satın alma planları</h3>
-    <p className="text-sm text-muted-foreground">{catalogScope ? "Açık katalog grubundaki" : "İlk sekiz kritik üründeki"} fiyatı doğrulanmış tam ihtiyaç kalemleri karşılaştırılır. KDV dahil sınır kullanıldığında vergisi bilinmeyen kalem alınmaz. Tutarlar yukarı yuvarlanmış tarihsel tahminlerdir, güncel fiyat teklifi değildir.</p>
+    <p className="text-sm text-muted-foreground">{catalogScope ? "Açık katalog grubundaki" : "Kritik stok listesindeki"} fiyatı doğrulanmış ihtiyaçlar karşılaştırılır. Sekiz kalemden büyük aramalarda sonuç yaklaşık optimizasyondur. KDV dahil sınırda vergisi bilinmeyen kalem alınmaz. Tutarlar tarihsel tahmindir, güncel teklif değildir.</p>
     <div className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)]">
       {options.map((option, index) => {
         const selected = plan.lines.filter(line => option.ids.includes(line.productId));
@@ -48,8 +49,15 @@ export default function PurchaseDecisions({ options, plan, names, actor, catalog
                 <span className="block pb-2 text-xs text-muted-foreground">Kalem: {money(line.budgetCost)} hariç / {money(line.gross)} dahil · {line.price?.recordedAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</span>
               </li>)}
             </ul>
-            <Link className="my-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 font-medium text-primary-foreground" prefetch={false} href={assistantDraftHref(actor, id,
-              group.lines.map(({ productId, quantity }) => ({ productId, quantity })))}>Taslak önizlemesini aç <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" /></Link>
+            <div className="flex flex-wrap gap-2">
+              {Array.from({ length: Math.ceil(group.lines.length / 8) }, (_, index) => {
+                const batch = group.lines.slice(index * 8, (index + 1) * 8);
+                return <Link key={batch[0].productId} className="my-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 font-medium text-primary-foreground" prefetch={false}
+                  href={assistantDraftHref(actor, id, batch.map(({ productId, quantity }) => ({ productId, quantity })))}>
+                  {group.lines.length > 8 ? `${index + 1}. taslak önizlemesi` : "Taslak önizlemesini aç"} <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>;
+              })}
+            </div>
           </details>)}
         </article>;
       })}

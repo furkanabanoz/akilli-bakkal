@@ -105,13 +105,13 @@ export async function planCriticalPurchases(
   policy: { leadTimeDays?: number; safetyStock?: string },
   budget: string | null,
   now: Date,
-  maxRows = 8,
+  maxRows = 24,
   adjustment = 0,
 ) {
   if (!lowStock.length) return { rows: [], plan: null };
   const { rows, demands } = await prisma.$transaction(async tx => {
     const { rows } = await getInventoryInsights(tx, storeId, {
-      page: 1, productIds: lowStock.map(({ product }) => product.id), ...policy,
+      page: 1, pageSize: lowStock.length, productIds: lowStock.map(({ product }) => product.id), ...policy,
     }, now);
     const demands = await getProductsDemand(
       storeId, rows.map(row => row.product.id), now, tx,

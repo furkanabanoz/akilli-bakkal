@@ -255,12 +255,12 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
                         else next.add(product.id);
                         setSelection(next);
                       }} />
-                    <Link
+                    {canManage ? <Link
                       href={`/products/${product.id}`}
                       className="[overflow-wrap:anywhere] font-semibold text-gray-900 hover:text-emerald-700 hover:underline"
                     >
                       {product.name}
-                    </Link>
+                    </Link> : <span className="[overflow-wrap:anywhere] font-semibold text-gray-900">{product.name}</span>}
 
                     <div className="mt-1 flex items-center gap-2">
 
@@ -376,7 +376,7 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
 
                     <div className="flex flex-wrap justify-end gap-2">
 
-                      <Link
+                      {canManage && <><Link
                         href={`/products/${product.id}`}
                         className="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800"
                       >
@@ -388,7 +388,7 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
                         className="inline-flex items-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
                       >
                         Stok
-                      </Link>
+                      </Link></>}
 
                       {canManage && (
                         <Link

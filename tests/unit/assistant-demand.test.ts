@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { stockedDays, estimateDemand } from "@/lib/smart-assistant/demand";
+import { monthlyDemandProfile, upcomingDemandCalendar } from "@/lib/smart-assistant/seasonality";
+import { addCalendarDays } from "@/lib/smart-assistant/time";
 
 const day = 86_400_000;
 const start = Date.UTC(2026, 11, 1);
@@ -67,6 +69,23 @@ describe("Assistant stock availability", () => {
 });
 
 describe("Assistant demand forecasting", () => {
+  it("uses weekday history without shifting the calendar over a stockout", () => {
+    const days = Array.from({ length: 42 }, (_, day) => addCalendarDays("2026-02-02", day))
+      .filter(day => day !== "2026-02-04");
+    const values = days.map(day => new Date(day).getUTCDay() === 1 ? "20" : "1");
+    expect(estimateDemand(values, true, { days, forecastStart: "2026-03-16" }))
+      .toMatchObject({
+        method: "Haftanın günü ortalaması",
+        error: "0.000",
+        horizons: [{ expected: "26" }, { expected: "52" }, { expected: "125" }],
+      });
+  });
+
+  it("keeps a temporary in-day stockout out of the stocked sample", () => {
+    expect(stockedDays(0, 86_400_000, "10", [
+      { at: 1000, before: "10", after: "10", delta: "0", fullyStocked: false },
+    ])).toEqual(new Set());
+  });
   it("rejects insufficient history", () => {
     expect(estimateDemand(Array<string>(20).fill("2"), true)).toBeNull();
   });
@@ -113,5 +132,28 @@ describe("Assistant demand forecasting", () => {
     const values = Array<string>(35).fill("0");
     values[34] = "100";
     expect(estimateDemand(values, true)?.variabilityClass).toBe("Z");
+  });
+
+  it("can select stock-adjusted intermittent demand from enough observed events", () => {
+    const values = Array.from({ length: 46 }, (_, index) => index % 10 === 8 ? "10" : "0");
+    const result = estimateDemand(values, false);
+    expect(result?.method).toBe("Seyrek talep (Croston-SBA)");
+    expect(result?.variabilityClass).toBe("Z");
+  });
+});
+
+describe("Demand seasonality", () => {
+  it("describes monthly history only after 180 stocked observations", () => {
+    const observations = Array.from({ length: 181 }, (_, day) => ({
+      day: addCalendarDays("2026-01-01", day),
+      quantity: "3.25",
+    }));
+    expect(monthlyDemandProfile(observations.slice(0, 179))).toBeNull();
+    expect(monthlyDemandProfile(observations)?.months).toContainEqual({ month: "2026-01", index: "100", days: 31 });
+  });
+
+  it("warns about verified special days while avoiding unknown religious dates", () => {
+    expect(upcomingDemandCalendar("2026-03-18", 4)).toContainEqual({ day: "2026-03-20", label: "Ramazan Bayramı başlangıcı" });
+    expect(upcomingDemandCalendar("2028-04-22", 3)).toEqual([{ day: "2028-04-23", label: "Ulusal Egemenlik ve Çocuk Bayramı" }]);
   });
 });

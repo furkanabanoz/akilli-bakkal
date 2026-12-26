@@ -65,9 +65,13 @@ try {
   throw error;
 }
 
-  await prisma.rateLimitBucket.deleteMany({
-    where: { resetAt: { lt: now } },
-  });
+  if (Math.random() < 0.02) {
+    try {
+      await prisma.rateLimitBucket.deleteMany({ where: { resetAt: { lt: now } } });
+    } catch (error) {
+      console.warn("Expired rate limit buckets could not be removed:", error instanceof Error ? error.name : "Unknown");
+    }
+  }
 
   const state = states[0];
   if (!state) {
