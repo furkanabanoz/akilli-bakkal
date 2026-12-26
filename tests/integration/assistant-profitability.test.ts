@@ -756,3 +756,32 @@ describe("PostgreSQL posted refund cost coverage", () => {
     expect(later.unknownCostCount).toBe(0);
   });
 });
+
+describe("PostgreSQL posted source document coverage", () => {
+  it("flags missing or foreign sale sources without altering journal totals", async () => {
+    const f = await fixture();
+    const other = await fixture();
+    const foreign = await sale(other);
+    const { ensureDefaultAccountsInTransaction } = await import("@/lib/accounting/accounts");
+    const { createJournalEntry } = await import("@/lib/accounting/journal");
+    await prisma.$transaction(async tx => {
+      await ensureDefaultAccountsInTransaction(tx, f.store.id);
+      for (const sourceId of [randomUUID(), foreign.id]) {
+        await createJournalEntry(tx, {
+          storeId: f.store.id, sourceType: "SALE", sourceId,
+          entryDate: from, description: "Synthetic unmatched source",
+          idempotencyKey: "coverage-missing:" + sourceId,
+          lines: [
+            { accountCode: "100", debit: "120" },
+            { accountCode: "600", credit: "100" },
+            { accountCode: "391", credit: "20" },
+          ],
+        });
+      }
+    });
+    const totals = await prisma.$transaction(tx =>
+      getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(totals.netSales.toString()).toBe("200");
+    expect(totals.unknownCostCount).toBe(2);
+  });
+});
