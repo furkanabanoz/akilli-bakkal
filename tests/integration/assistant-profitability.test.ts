@@ -716,3 +716,43 @@ describe("PostgreSQL posted historical cost coverage", () => {
     }
   });
 });
+
+describe("PostgreSQL posted refund cost coverage", () => {
+  it("counts unknown refund costs only in the owning store and posting period", async () => {
+    const f = await fixture();
+    const other = await fixture();
+    const s = await sale(f, null, "2026-11-15T12:00:00Z");
+    const returned = await refund(f, s);
+    await prisma.saleReturnItem.updateMany({
+      where: { returnId: returned.id }, data: { costAmount: null },
+    });
+    const { ensureDefaultAccountsInTransaction } = await import("@/lib/accounting/accounts");
+    const { createJournalEntry } = await import("@/lib/accounting/journal");
+    await prisma.$transaction(async tx => {
+      await ensureDefaultAccountsInTransaction(tx, f.store.id);
+      await createJournalEntry(tx, {
+        storeId: f.store.id, sourceType: "SALE_RETURN", sourceId: returned.id,
+        entryDate: returned.createdAt, description: "Synthetic historical refund",
+        idempotencyKey: "coverage-refund:" + returned.id,
+        lines: [
+          { accountCode: "100", credit: "120" },
+          { accountCode: "610", debit: "100" },
+          { accountCode: "391", debit: "20" },
+          { accountCode: "621", credit: "60" },
+          { accountCode: "153", debit: "60" },
+        ],
+      });
+    });
+    const totals = await prisma.$transaction(tx =>
+      getFinancialSalesTotals(tx, f.store.id, from, to));
+    expect(totals.netSales.toString()).toBe("-100");
+    expect(totals.costOfGoods.toString()).toBe("-60");
+    expect(totals.unknownCostCount).toBe(1);
+    const foreign = await prisma.$transaction(tx =>
+      getFinancialSalesTotals(tx, other.store.id, from, to));
+    expect(foreign.unknownCostCount).toBe(0);
+    const later = await prisma.$transaction(tx =>
+      getFinancialSalesTotals(tx, f.store.id, to, new Date("2027-02-01T00:00:00Z")));
+    expect(later.unknownCostCount).toBe(0);
+  });
+});
