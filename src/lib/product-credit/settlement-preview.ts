@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { allocateProductCredit } from "./allocation";
 
@@ -27,5 +28,9 @@ export async function previewProductCreditSettlement(tx: Prisma.TransactionClien
     if (collectedAmount.gt(max) || originalAmount.gt(max)) throw new Error("PRODUCT_CREDIT_INVALID_TOTAL");
     return { creditLineId: line.id, quantity, unitPrice: product.salePrice, collectedAmount: amount, ...allocation };
   });
-  return { items, collectedAmount, originalAmount, difference: collectedAmount.minus(originalAmount) };
+  const quoteFingerprint = createHash("sha256").update(JSON.stringify([
+    storeId, customerId,
+    items.map(i => [i.creditLineId, i.quantity.toFixed(3), i.unitPrice.toFixed(2), i.originalAmount.toFixed(2), i.remainingQuantity.toFixed(3), i.remainingOriginalAmount.toFixed(2)]).sort((a,b) => a[0].localeCompare(b[0])),
+  ])).digest("hex");
+  return { items, collectedAmount, originalAmount, difference: collectedAmount.minus(originalAmount), quoteFingerprint };
 }
