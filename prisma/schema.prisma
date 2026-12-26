@@ -1245,7 +1245,9 @@ model ProductCreditSettlement {
   createdAt DateTime @default(now())
   store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  adjustmentDocumentReference String? @db.VarChar(128)
   lines ProductCreditSettlementLine[]
+  @@unique([storeId, adjustmentDocumentReference])
   @@unique([storeId, idempotencyKey])
   @@index([storeId, customerId, createdAt])
 }
