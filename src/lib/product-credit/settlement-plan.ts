@@ -19,6 +19,16 @@ export async function prepareProductCreditSettlement(
     select: { balance: true, productCreditEnabled: true },
   });
   if (!customer?.productCreditEnabled) throw new Error("PRODUCT_CREDIT_DISABLED");
+  // Lock the selected catalog prices until the accounting transaction commits.
+  if (!selections.length || selections.length > 1000) throw new Error("PRODUCT_CREDIT_INVALID_QUOTE");
+  await tx.$queryRaw`
+    SELECT p.id FROM "Product" p
+    WHERE p."storeId" = ${storeId} AND EXISTS (
+      SELECT 1 FROM "ProductCreditLine" l JOIN "SaleItem" i ON i.id = l."saleItemId"
+      WHERE l."storeId" = ${storeId} AND l."customerId" = ${customerId}
+        AND l.id IN (${Prisma.join(selections.map(s => s.id))}) AND i."productId" = p.id
+    ) ORDER BY p.id FOR UPDATE
+  `;
   const plan = await previewProductCreditSettlement(tx, storeId, customerId, selections);
   if (!/^[a-f0-9]{64}$/.test(expectedFingerprint) || plan.quoteFingerprint !== expectedFingerprint || !plan.collectedAmount.eq(new Prisma.Decimal(expectedTotal))) throw new Error("PRODUCT_CREDIT_PRICE_CHANGED");
   const reserved = await tx.productCreditLine.aggregate({
