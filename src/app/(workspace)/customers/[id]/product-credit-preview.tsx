@@ -27,6 +27,6 @@ export default function ProductCreditPreview({ customerId, lines }: { customerId
       <button type="button" disabled={busy} onClick={() => void calculate(true)} className="rounded border px-3 py-2">Tüm borcu hesapla</button>
     </div>
     {busy && <p role="status">Hesaplanıyor…</p>}
-    {result && (result.ok ? <div aria-live="polite"><p className="text-xl font-semibold">{result.total} TL</p><p className="text-sm">Güncel fiyat önizlemesi. Henüz tahsilat yapılmaz.</p></div> : <p role="alert">{result.error}</p>)}
+    {result && (result.ok ? <div aria-live="polite"><p className="text-xl font-semibold">{result.total} TL</p>{result.requiresDocument && <p role="status" className="text-sm">Fiyat farkı belgesi gerekli. Artış: {result.increase} TL · Düşüş: {result.decrease} TL</p>}<p className="text-sm">Güncel fiyat önizlemesi. Henüz tahsilat yapılmaz.</p></div> : <p role="alert">{result.error}</p>)}
   </div>;
 }
