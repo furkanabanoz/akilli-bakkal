@@ -30,6 +30,7 @@ export async function postProductCreditSettlement(tx: Prisma.TransactionClient, 
   if (updated.count !== 1) throw new Error("PRODUCT_CREDIT_CONCURRENT_CHANGE");
   const entry = await tx.customerLedgerEntry.create({ data: {
     storeId: scope.storeId, customerId: scope.customerId, userId: scope.actorUserId,
+    productCreditSettlementId: settlement.id,
     type: "PAYMENT", amount: plan.originalAmount.negated(), balanceAfter: plan.balanceAfter,
     method: scope.method, note: "Ürün veresiye tahsilatı " + settlement.id,
   } });
