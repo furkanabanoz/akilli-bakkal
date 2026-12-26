@@ -11,6 +11,8 @@ export async function postProductCreditSettlement(tx: Prisma.TransactionClient, 
   storeId: string; customerId: string; actorUserId: string; idempotencyKey: string; requestFingerprint: string; method: "CASH" | "CARD";
 }, selections: readonly { id: string; quantity: string }[], expectedTotal: string, expectedFingerprint: string) {
   await requireOperationalAccounting(tx, scope.storeId);
+  // Match the store-wide accounting/stock lock order before customer and catalog locks.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${scope.storeId}))`;
   await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${scope.customerId} AND "storeId" = ${scope.storeId} FOR UPDATE`;
   const existing = await tx.productCreditSettlement.findUnique({ where: { storeId_idempotencyKey: { storeId: scope.storeId, idempotencyKey: scope.idempotencyKey } } });
   if (existing) {
