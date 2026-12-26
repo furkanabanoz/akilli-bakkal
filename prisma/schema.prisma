@@ -93,6 +93,8 @@ enum AccountingStatus {
 }
 
 model Store {
+  productCreditLines ProductCreditLine[]
+  productCreditSettlements ProductCreditSettlement[]
   smartAssistantSettings SmartAssistantSettings?
   smartRecommendationStates SmartRecommendationState[]
   partyPositions PartyPosition[]
@@ -633,6 +635,7 @@ model SalePayment {
 }
 
 model SaleItem {
+  productCreditLine ProductCreditLine?
   id             String      @id @default(cuid())
   saleId         String
   productId      String
@@ -766,6 +769,9 @@ model AuditEvent {
 }
 
 model Customer {
+  productCreditEnabled Boolean @default(false)
+  productCreditLines ProductCreditLine[]
+  productCreditSettlements ProductCreditSettlement[]
   creditLimit Decimal? @db.Decimal(12, 2)
   creditPolicy String @default("BLOCK")
   paymentTermDays Int?
@@ -1206,4 +1212,54 @@ model AssistantDraftConsumption {
   expiresAt  DateTime
 
   @@index([storeId, expiresAt])
+}
+
+
+model ProductCreditLine {
+  id String @id @default(cuid())
+  storeId String
+  customerId String
+  saleItemId String @unique
+  originalQuantity Decimal @db.Decimal(12, 3)
+  remainingQuantity Decimal @db.Decimal(12, 3)
+  originalAmount Decimal @db.Decimal(12, 2)
+  remainingOriginalAmount Decimal @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  saleItem SaleItem @relation(fields: [saleItemId], references: [id], onDelete: Restrict)
+  settlementLines ProductCreditSettlementLine[]
+  @@index([storeId, customerId, createdAt])
+}
+
+model ProductCreditSettlement {
+  id String @id @default(cuid())
+  storeId String
+  customerId String
+  actorUserId String
+  idempotencyKey String
+  requestFingerprint String
+  method PaymentMethod
+  originalAmount Decimal @db.Decimal(12, 2)
+  collectedAmount Decimal @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  lines ProductCreditSettlementLine[]
+  @@unique([storeId, idempotencyKey])
+  @@index([storeId, customerId, createdAt])
+}
+
+model ProductCreditSettlementLine {
+  id String @id @default(cuid())
+  settlementId String
+  creditLineId String
+  quantity Decimal @db.Decimal(12, 3)
+  unitPrice Decimal @db.Decimal(12, 2)
+  originalAmount Decimal @db.Decimal(12, 2)
+  collectedAmount Decimal @db.Decimal(12, 2)
+  settlement ProductCreditSettlement @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  creditLine ProductCreditLine @relation(fields: [creditLineId], references: [id], onDelete: Restrict)
+  @@unique([settlementId, creditLineId])
+  @@index([creditLineId])
 }
