@@ -1244,6 +1244,11 @@ export async function completeSale(
               new Prisma.Decimal(0),
             );
 
+          // Until product-credit return allocation is implemented, fail closed.
+          if (await tx.productCreditLine.count({ where: { storeId: user.storeId, saleItem: { saleId: sale.id } } })) {
+            throw new Error("PRODUCT_CREDIT_RETURN_REQUIRES_RECONCILIATION");
+          }
+
           const saleReturn = await tx.saleReturn.create({
             data: {
               storeId: user.storeId,
