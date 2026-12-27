@@ -9,7 +9,7 @@ permissions:
 jobs:
   financial:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     env:
       DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/unused
       DIRECT_URL: postgresql://unused:unused@127.0.0.1:1/unused
@@ -37,3 +37,20 @@ jobs:
         run: node scripts/test-procurement.mjs --integration
       - name: Migration compatibility
         run: node scripts/test-procurement.mjs --migration-compatibility
+      - name: Validate Prisma schema
+        run: pnpm exec prisma validate
+      - name: Production build and deployment trace check
+        env:
+          APP_URL: http://127.0.0.1:3100
+          NEXTAUTH_URL: http://127.0.0.1:3100
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          export AUTH_SECRET="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
+          pnpm build
+      - name: Install Chromium for E2E
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Full isolated browser suite
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: node scripts/test-procurement.mjs tests/e2e

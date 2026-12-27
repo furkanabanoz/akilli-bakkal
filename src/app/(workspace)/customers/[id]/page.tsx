@@ -183,7 +183,7 @@ export default async function CustomerAccountPage({
         </div>
         <details className="mt-4 rounded-lg border p-3">
           <summary className="cursor-pointer font-semibold">Güncel fiyatlarla borcu hesapla</summary>
-          {productQuote !== null ? <><p className="mt-2 text-xl font-bold">{money(productQuote)}</p><p className="text-sm">Bilgilendirme amaçlı hesaplama; tahsilat henüz etkin değil.</p></> : <p role="alert">Güncel fiyat veya ürün birimi doğrulanamadı.</p>}
+          {productQuote !== null ? <><p className="mt-2 text-xl font-bold">{money(productQuote)}</p><p className="text-sm">Ürün seçimiyle tahsilat tutarını doğrulayın. Fiyat farkı olan işlemler belge ve muhasebe onayı olmadan kapatılamaz.</p></> : <p role="alert">Güncel fiyat veya ürün birimi doğrulanamadı.</p>}
           {completeProductList && productCreditLines.length <= 1000 && <ProductCreditPreview customerId={customer.id} lines={productCreditLines.map(l => ({ id: l.id, name: l.saleItem.productName, quantity: l.remainingQuantity.toString(), unit: l.saleItem.unit }))} />}
         </details>
       </section>}
