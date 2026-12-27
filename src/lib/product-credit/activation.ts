@@ -6,7 +6,8 @@ import { Prisma } from "@/generated/prisma/client";
  * still disable new activations immediately with the server-side kill switch.
  * This does not enable price-difference settlements or convert old debt. */
 export function isProductCreditActivationEnabled() {
-  return process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED !== "0";
+  const flag = process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
+  return flag === undefined || flag === "1";
 }
 
 export async function checkProductCreditActivation(tx: Prisma.TransactionClient, storeId: string, customerId: string) {
