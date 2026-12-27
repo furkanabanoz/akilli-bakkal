@@ -1,9 +1,12 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 
-/** Explicit server-side release switch; unset or any other value is disabled. */
+/** New product-quantity accounts are available to OWNER after accounting
+ * activation, zero legacy balance and documented agreement. Operators can
+ * still disable new activations immediately with the server-side kill switch.
+ * This does not enable price-difference settlements or convert old debt. */
 export function isProductCreditActivationEnabled() {
-  return process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED === "1";
+  return process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED !== "0";
 }
 
 export async function checkProductCreditActivation(tx: Prisma.TransactionClient, storeId: string, customerId: string) {
