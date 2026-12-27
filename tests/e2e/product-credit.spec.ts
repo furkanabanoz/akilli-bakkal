@@ -3,7 +3,7 @@ import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
 
-test("product credit browser: archive guard, card settlement and linked financial records", async ({ page }) => {
+test("product credit browser: archive guard, cash reversal, card settlement and linked financial records", async ({ page }) => {
   test.setTimeout(120000);
   const db = new Client({ connectionString: process.env.DATABASE_URL });
   const id = randomUUID();
@@ -35,22 +35,41 @@ test("product credit browser: archive guard, card settlement and linked financia
     await page.goto("/customers/" + id);
 
     await page.getByRole("button", {name: "Müşteriyi arşivle"}).click();
-    await expect(page.getByRole("alert")).toContainText("Açık ürün veresiye borcu olan müşteri arşivlenemez.");
+    await expect(page.getByRole("alert").filter({ hasText: "Açık ürün veresiye borcu olan müşteri arşivlenemez." })).toBeVisible();
     await expect(page.getByRole("heading", {name: "Ödenmemiş ürünler"})).toBeVisible();
 
-    await page.getByText("Güncel fiyatlarla borcu hesapla", {exact:true}).click();
-    await page.getByRole("button", {name:"Tüm borcu hesapla"}).click();
-    await page.getByLabel("Ödeme yöntemi").selectOption("CARD");
-    await page.getByRole("button", {name:"50.00 TL tahsil et", exact:true}).click();
+    // Cash collection and reversal must restore the original product debt before card settlement.
+    const quotePanel = page.locator("details").filter({ has: page.getByText("Güncel fiyatlarla borcu hesapla", {exact:true}) });
+    await quotePanel.getByText("Güncel fiyatlarla borcu hesapla", {exact:true}).click();
+    await quotePanel.getByLabel("Browser Test Product ödeme miktarı").fill("1");
+    await quotePanel.getByRole("button", {name:"Seçilenleri hesapla"}).click();
+    await quotePanel.getByLabel("Ödeme yöntemi").selectOption("CASH");
+    await quotePanel.getByRole("button", {name:"12.50 TL tahsil et", exact:true}).click();
+    await expect.poll(async () => (await db.query('SELECT count(*)::int AS count FROM "ProductCreditSettlement" WHERE "storeId"=$1', [id])).rows[0].count).toBe(1);
+    await page.goto("/customers/" + id);
+    const reversalPanel = page.locator("details").filter({ has: page.getByText("Nakit ürün tahsilatı tersleme", {exact:true}) });
+    await reversalPanel.getByText("Nakit ürün tahsilatı tersleme", {exact:true}).click();
+    await reversalPanel.getByLabel("Tersleme açıklaması").fill("Browser cash refund");
+    await reversalPanel.getByLabel("Nakit iadesi ve borcun yeniden açılmasını onaylıyorum.").check();
+    await reversalPanel.getByRole("button", {name:"Tahsilatı tersle", exact:true}).click();
+    await expect(page.getByText("Nakit ürün tahsilatı terslendi; cari borç ve ürün miktarı geri açıldı.")).toBeVisible();
+    expect((await db.query('SELECT balance::text FROM "Customer" WHERE id=$1',[id])).rows).toEqual([{balance:"50.00"}]);
+    expect((await db.query('SELECT "remainingQuantity"::text, "remainingOriginalAmount"::text FROM "ProductCreditLine" WHERE id=$1',[id])).rows).toEqual([{remainingQuantity:"4.000", remainingOriginalAmount:"50.00"}]);
+    expect((await db.query(`SELECT e.amount::text, m.amount::text AS "cashAmount" FROM "CustomerLedgerEntry" e JOIN "CashMovement" m ON m."customerLedgerEntryId"=e.id WHERE e."storeId"=$1 AND e."productCreditReversalOfId" IS NOT NULL`,[id])).rows).toEqual([{amount:"12.50",cashAmount:"-12.50"}]);
+
+    await quotePanel.getByText("Güncel fiyatlarla borcu hesapla", {exact:true}).click();
+    await quotePanel.getByRole("button", {name:"Tüm borcu hesapla"}).click();
+    await quotePanel.getByLabel("Ödeme yöntemi").selectOption("CARD");
+    await quotePanel.getByRole("button", {name:"50.00 TL tahsil et", exact:true}).click();
     await expect.poll(async () => (await db.query(
       'SELECT count(*)::int AS count FROM "ProductCreditSettlement" WHERE "storeId"=$1', [id],
-    )).rows[0].count).toBe(1);
+    )).rows[0].count).toBe(2);
 
     expect((await db.query('SELECT balance::text, active FROM "Customer" WHERE id=$1',[id])).rows).toEqual([{balance:"0.00", active:true}]);
     expect((await db.query('SELECT "remainingQuantity"::text, "remainingOriginalAmount"::text FROM "ProductCreditLine" WHERE id=$1',[id])).rows).toEqual([{remainingQuantity:"0.000", remainingOriginalAmount:"0.00"}]);
     const payment = await db.query(`SELECT e.id,e.amount::text,e.method::text, m.amount::text AS "cashAmount", m.method::text AS "cashMethod"
       FROM "CustomerLedgerEntry" e JOIN "ProductCreditSettlement" s ON s.id=e."productCreditSettlementId"
-      JOIN "CashMovement" m ON m."customerLedgerEntryId"=e.id WHERE e."storeId"=$1 AND e.type='PAYMENT'`,[id]);
+      JOIN "CashMovement" m ON m."customerLedgerEntryId"=e.id WHERE e."storeId"=$1 AND e.type='PAYMENT' AND e.method='CARD'`,[id]);
     expect(payment.rows).toHaveLength(1);
     expect(payment.rows[0]).toMatchObject({amount:"-50.00", method:"CARD",cashAmount:"50.00",cashMethod:"CARD"});
     expect((await db.query(`SELECT a.code,l.debit::text,l.credit::text FROM "JournalEntry" j

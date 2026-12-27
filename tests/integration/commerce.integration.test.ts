@@ -2367,13 +2367,53 @@ describe("migration compatibility", () => {
         VALUES ('legacy_sale_item', 'legacy_sale', 'legacy_product', 'Legacy product', 1.000, 12.50, 7.00, 'PIECE', 20.00, 12.50);
       `);
 
-      for (const migrationName of migrations.slice(featureStart)) {
+      const productCreditStart = migrations.indexOf("20261227000000_product_credit");
+      expect(productCreditStart).toBeGreaterThan(featureStart);
+      for (const migrationName of migrations.slice(featureStart, productCreditStart)) {
         const sql = await readFile(
           join(migrationRoot, migrationName, "migration.sql"),
           "utf8",
         );
         await admin.query(sql);
       }
+
+      // Simulate an existing unpaid traditional customer account at the
+      // precise boundary before the product-credit migrations.
+      await admin.query(`
+        INSERT INTO "Customer" (id,"storeId",name,balance,"updatedAt")
+        VALUES ('legacy_customer','legacy_store','Legacy debtor',37.50,NOW());
+        INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal)
+        VALUES ('legacy_credit_sale','legacy_store','legacy_user','legacy_customer','CREDIT',50,50);
+        INSERT INTO "SalePayment" (id,"storeId","saleId",method,amount)
+        VALUES ('legacy_credit_payment','legacy_store','legacy_credit_sale','CREDIT',50);
+        INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal")
+        VALUES ('legacy_credit_item','legacy_credit_sale','legacy_product','Legacy product',4,12.50,50);
+        INSERT INTO "CustomerLedgerEntry" (id,"storeId","customerId","userId","saleId",type,amount,"balanceAfter",method)
+        VALUES ('legacy_debit','legacy_store','legacy_customer','legacy_user','legacy_credit_sale','CREDIT_SALE',50,50,'CREDIT');
+        INSERT INTO "CustomerLedgerEntry" (id,"storeId","customerId","userId",type,amount,"balanceAfter",method)
+        VALUES ('legacy_payment','legacy_store','legacy_customer','legacy_user','PAYMENT',-12.50,37.50,'CASH');
+      `);
+      for (const migrationName of migrations.slice(productCreditStart)) {
+        const sql = await readFile(join(migrationRoot, migrationName, "migration.sql"), "utf8");
+        await admin.query(sql);
+      }
+
+      const preservedCustomer = await admin.query(`SELECT balance::text, "productCreditEnabled", "productCreditAgreementReference", "productCreditAgreedAt"
+        FROM "Customer" WHERE id='legacy_customer'`);
+      expect(preservedCustomer.rows).toEqual([{balance:"37.50",productCreditEnabled:false,productCreditAgreementReference:null,productCreditAgreedAt:null}]);
+      const preservedLedger = await admin.query(`SELECT id, amount::text, "balanceAfter"::text, "productCreditSettlementId", "productCreditReversalOfId"
+        FROM "CustomerLedgerEntry" WHERE "customerId"='legacy_customer' ORDER BY id`);
+      expect(preservedLedger.rows).toEqual([
+        {id:"legacy_debit",amount:"50.00",balanceAfter:"50.00",productCreditSettlementId:null,productCreditReversalOfId:null},
+        {id:"legacy_payment",amount:"-12.50",balanceAfter:"37.50",productCreditSettlementId:null,productCreditReversalOfId:null},
+      ]);
+      expect((await admin.query('SELECT count(*)::int AS count FROM "ProductCreditLine"')).rows[0].count).toBe(0);
+      expect((await admin.query(`SELECT relname, relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname='public' AND relname IN ('ProductCreditLine','ProductCreditSettlement','ProductCreditSettlementLine') ORDER BY relname`)).rows).toEqual([
+        {relname:"ProductCreditLine",relrowsecurity:true},
+        {relname:"ProductCreditSettlement",relrowsecurity:true},
+        {relname:"ProductCreditSettlementLine",relrowsecurity:true},
+      ]);
 
       const legacyRows = await admin.query<{
         authVersion: number;
@@ -5981,6 +6021,33 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   expect(journals).toHaveLength(1);
   expect(journals[0].lines.map(l => [l.account.code, l.debit.toFixed(2), l.credit.toFixed(2)]).sort()).toEqual([["108", "25.00", "0.00"], ["120", "0.00", "25.00"]]);
   expect(await prisma.customerLedgerEntry.count({ where: { storeId: scope.storeId, customerId: scope.customerId, type: "PAYMENT" } })).toBe(2);
+  // Even a direct role with explicit table privileges must be denied by RLS.
+  await prisma.$executeRawUnsafe('CREATE ROLE product_credit_rls_test NOLOGIN NOSUPERUSER NOBYPASSRLS');
+  try {
+    await prisma.$executeRawUnsafe('GRANT USAGE ON SCHEMA public TO product_credit_rls_test');
+    await prisma.$executeRawUnsafe('GRANT SELECT, INSERT, UPDATE, DELETE ON "ProductCreditLine", "ProductCreditSettlement", "ProductCreditSettlementLine" TO product_credit_rls_test');
+    await prisma.$transaction(async tx => {
+      await tx.$executeRawUnsafe('SET LOCAL ROLE product_credit_rls_test');
+      expect(await tx.productCreditLine.count({ where: { id: line.id } })).toBe(0);
+      expect(await tx.productCreditSettlement.count({ where: { id: paid.id } })).toBe(0);
+      expect(await tx.productCreditSettlementLine.count({ where: { settlementId: paid.id } })).toBe(0);
+      expect((await tx.productCreditLine.updateMany({ where: { id: line.id }, data: { remainingOriginalAmount: "0" } })).count).toBe(0);
+      expect((await tx.productCreditSettlementLine.deleteMany({ where: { settlementId: paid.id } })).count).toBe(0);
+      expect((await tx.productCreditSettlement.deleteMany({ where: { id: paid.id } })).count).toBe(0);
+    });
+    await expect(prisma.$transaction(async tx => {
+      await tx.$executeRawUnsafe('SET LOCAL ROLE product_credit_rls_test');
+      await tx.$executeRaw`
+        INSERT INTO "ProductCreditSettlement" (id,"storeId","customerId","actorUserId","idempotencyKey","requestFingerprint",method,"originalAmount","collectedAmount")
+        VALUES (${randomUUID()},${scope.storeId},${scope.customerId},${scope.actorUserId},${randomUUID()},'test','CASH',1,1)
+      `;
+    })).rejects.toThrow(/row-level security/i);
+    expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(2);
+    expect(await prisma.productCreditSettlementLine.count({ where: { settlementId: paid.id } })).toBe(1);
+  } finally {
+    await prisma.$executeRawUnsafe('DROP OWNED BY product_credit_rls_test');
+    await prisma.$executeRawUnsafe('DROP ROLE product_credit_rls_test');
+  }
   await expectRedirect(archiveCustomer(formData({ customerId: scope.customerId })), `/customers/${scope.customerId}?archived=1`);
   expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).active).toBe(false);
   if (process.env.RESET_DATABASE_URL) {
