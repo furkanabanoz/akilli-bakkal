@@ -3226,7 +3226,7 @@ describe("PostgreSQL commerce workflows", () => {
     );
     expect(customerAccount).toContain("Toplam veresiye satış");
     expect(customerAccount).toContain("Toplam tahsilat");
-    expect(customerAccount).toContain("Açık bakiye yok₺0,00");
+    expect(customerAccount).toContain("Muhasebe bakiyesi yok₺0,00");
     expect(customerAccount).toContain("12,50");
   });
 
