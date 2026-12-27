@@ -821,7 +821,7 @@ model CustomerLedgerEntry {
   user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   cashMovement CashMovement?
   productCreditSettlementId String? @unique
-  productCreditSettlement ProductCreditSettlement? @relation(fields: [productCreditSettlementId, storeId, customerId], references: [id, storeId, customerId], onDelete: Restrict, map: "CustomerLedgerEntry_productCreditSettlementId_storeId_customerId_fkey")
+  productCreditSettlement ProductCreditSettlement? @relation(fields: [productCreditSettlementId, storeId, customerId], references: [id, storeId, customerId], onDelete: Restrict, map: "CustomerLedgerEntry_productCreditSettlementId_storeId_customerI")
 
   @@unique([storeId, idempotencyKey])
   @@index([storeId, customerId, createdAt])
