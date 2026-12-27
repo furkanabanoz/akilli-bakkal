@@ -821,7 +821,9 @@ model CustomerLedgerEntry {
   user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   cashMovement CashMovement?
   productCreditSettlementId String? @unique
-  productCreditSettlement ProductCreditSettlement? @relation(fields: [productCreditSettlementId, storeId, customerId], references: [id, storeId, customerId], onDelete: Restrict, map: "CustomerLedgerEntry_productCreditSettlementId_storeId_customerI")
+  productCreditSettlement ProductCreditSettlement? @relation("ProductCreditSettlementOriginalLedger", fields: [productCreditSettlementId, storeId, customerId], references: [id, storeId, customerId], onDelete: Restrict, map: "CustomerLedgerEntry_productCreditSettlementId_storeId_customerI")
+  productCreditReversalOfId String? @unique(map: "CustomerLedgerEntry_pc_reversal_key")
+  productCreditReversalOf ProductCreditSettlement? @relation("ProductCreditSettlementReversalLedger", fields: [productCreditReversalOfId, storeId, customerId], references: [id, storeId, customerId], onDelete: Restrict, map: "CustomerLedgerEntry_pc_reversal_scope_fkey")
 
   @@unique([storeId, idempotencyKey])
   @@index([storeId, customerId, createdAt])
@@ -1251,7 +1253,8 @@ model ProductCreditSettlement {
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
   adjustmentDocumentReference String? @db.VarChar(128)
   lines ProductCreditSettlementLine[]
-  ledgerEntries CustomerLedgerEntry[]
+  ledgerEntries CustomerLedgerEntry[] @relation("ProductCreditSettlementOriginalLedger")
+  reversalLedgerEntries CustomerLedgerEntry[] @relation("ProductCreditSettlementReversalLedger")
   @@unique([id, storeId, customerId])
   @@unique([storeId, adjustmentDocumentReference])
   @@unique([storeId, idempotencyKey])

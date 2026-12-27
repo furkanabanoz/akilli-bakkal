@@ -1,0 +1,4 @@
+ALTER TABLE "CustomerLedgerEntry" ADD COLUMN "productCreditReversalOfId" TEXT;
+CREATE UNIQUE INDEX "CustomerLedgerEntry_pc_reversal_key" ON "CustomerLedgerEntry"("productCreditReversalOfId");
+ALTER TABLE "CustomerLedgerEntry" ADD CONSTRAINT "CustomerLedgerEntry_pc_reversal_scope_fkey" FOREIGN KEY ("productCreditReversalOfId", "storeId", "customerId") REFERENCES "ProductCreditSettlement"("id", "storeId", "customerId") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "CustomerLedgerEntry" ADD CONSTRAINT "CustomerLedgerEntry_pc_reversal_shape_check" CHECK ("productCreditReversalOfId" IS NULL OR ("type" = 'PAYMENT' AND "amount" > 0 AND "method" IS NOT NULL AND "method" = 'CASH' AND "productCreditSettlementId" IS NULL AND "saleId" IS NULL AND "saleReturnId" IS NULL AND "idempotencyKey" IS NOT NULL AND "requestFingerprint" IS NOT NULL));

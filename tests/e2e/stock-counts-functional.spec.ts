@@ -67,7 +67,7 @@ test("LEGACY stock-count list, draft controls, recount, cancel and CSV", async (
     await expect(title).toBeVisible();
     await title.fill("");
     await createForm.getByRole("button", { name: /Taslak olu.*tur/i }).click();
-    await expect(title).toHaveJSProperty('validity', expect.objectContaining({ valid: false }));
+    await expect.poll(() => title.evaluate(el => (el as HTMLInputElement).validity.valid)).toBe(false);
 
     await page.goto(listPath);
     await createForm.locator('input[name="title"]').fill(" ");

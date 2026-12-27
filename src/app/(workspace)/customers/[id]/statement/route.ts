@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const entries = await tx.customerLedgerEntry.findMany({
       where: { ...scope, createdAt: { gte: start, lt: end } },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { createdAt: true, type: true, amount: true, note: true },
+      select: { createdAt: true, type: true, amount: true, note: true, productCreditReversalOfId: true },
       take: 10001,
     });
     return { customer, opening: customer.balance.minus(totals._sum.amount ?? 0), entries };
@@ -41,7 +41,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   let balance = result.opening;
   for (const entry of result.entries) {
     balance = balance.plus(entry.amount);
-    rows.push([date.format(entry.createdAt), entry.type, money(entry.amount), money(balance), entry.note ?? ""]);
+    rows.push([date.format(entry.createdAt), entry.productCreditReversalOfId ? "PAYMENT_REVERSAL" : entry.type, money(entry.amount), money(balance), entry.note ?? ""]);
   }
   rows.push(["", "Kapanış", "", money(balance), ""]);
   if (search.get("format") === "print") {

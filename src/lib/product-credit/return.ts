@@ -17,7 +17,7 @@ type CreditReturnSale = {
 /**
  * Use the existing sale-return amount, not today's catalog price. Caller must
  * hold the accounting/store lock and run with stock, ledger and journal
- * writes in one transaction. A line with settlement history requires separate
+ * writes in one transaction. A line with effective settlement history requires separate
  * reviewed refund/reversal handling; never infer a cash refund from a return.
  */
 export async function reduceUnpaidProductCreditForReturn(
@@ -30,7 +30,7 @@ export async function reduceUnpaidProductCreditForReturn(
   const fail = () => { throw new Error("PRODUCT_CREDIT_RETURN_REQUIRES_RECONCILIATION"); };
   const lines = await tx.productCreditLine.findMany({
     where: { saleItem: { saleId: sale.id } },
-    include: { _count: { select: { settlementLines: true } } },
+    include: { _count: { select: { settlementLines: { where: { settlement: { reversalLedgerEntries: { none: {} } } } } } } },
   });
   if (!lines.length) return;
   const customerId = sale.customerId;

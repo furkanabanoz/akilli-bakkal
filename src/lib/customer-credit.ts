@@ -23,7 +23,7 @@ export function creditDueOn(soldAt: Date, termDays: number | null) {
   return date;
 }
 
-type Movement = { amount: Decimal.Value; type: string; saleId: string | null; dueOn: Date | null };
+type Movement = { amount: Decimal.Value; type: string; saleId: string | null; dueOn: Date | null; productCreditReversalOfId?: string | null };
 
 // Linked returns reduce their original invoice first. Unallocated credits reduce oldest outstanding debt.
 // The report is derived and never rewrites the ledger or creates due dates for legacy balances.
@@ -44,6 +44,11 @@ export function allocateCustomerDebt(entries: Movement[], balance: Decimal.Value
   for (const entry of entries) {
     if (entry.type === "OPENING" || (entry.type === "OFFSET" && entry.saleId)) continue;
     let credit = new Decimal(entry.amount).negated();
+    if (entry.type === "PAYMENT" && entry.productCreditReversalOfId && !entry.saleId && credit.lt(0)) {
+      // Original product settlement is an unallocated credit. Its append-only reversal cancels that credit.
+      credits = credits.plus(credit);
+      continue;
+    }
     if (credit.lte(0)) continue;
     const source = entry.type === "SALE_RETURN" || entry.type === "PAYMENT" ? bySale.get(entry.saleId) : undefined;
     if (source) {
@@ -53,6 +58,7 @@ export function allocateCustomerDebt(entries: Movement[], balance: Decimal.Value
     }
     credits = credits.plus(credit);
   }
+  credits = Decimal.max(0, credits);
   const ledger = entries.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
   const difference = new Decimal(balance).minus(ledger);
   const opening = entries.filter(row => row.type === "OPENING")

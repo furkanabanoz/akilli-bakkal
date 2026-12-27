@@ -19,7 +19,7 @@ test("product credit browser: archive guard, card settlement and linked financia
     // PostgreSQL commerce suite separately exercises its originating sale.
     await db.query('INSERT INTO "Store" (id,name,"updatedAt","accountingStatus","accountingActivatedAt") VALUES ($1,$1,NOW(),\'ACTIVE\',NOW())', [id]);
     await db.query('INSERT INTO "User" (id,name,email,"passwordHash",role,"emailVerified","storeId","updatedAt") VALUES ($1,$1,$2,$3,\'OWNER\',TRUE,$1,NOW())', [id,email,await hash(password,10)]);
-    await db.query('INSERT INTO "Customer" (id,"storeId",name,balance,"productCreditEnabled","productCreditAgreementReference","productCreditAgreedAt","updatedAt") VALUES ($1,$1,\'Browser Test Customer\',50,TRUE,$1,NOW(),NOW())', [id]);
+    await db.query('INSERT INTO "Customer" (id,"storeId",name,balance,"productCreditEnabled","productCreditAgreementReference","productCreditAgreedAt","updatedAt") VALUES ($1,$1,\'Browser Test Customer\',50,TRUE,$2,NOW(),NOW())', [id, 'BROWSER-' + id]);
     await db.query('INSERT INTO "Product" (id,"storeId",name,"salePrice","updatedAt") VALUES ($1,$1,\'Browser Test Product\',12.50,NOW())', [id]);
     await db.query('INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal) VALUES ($1,$1,$1,$1,\'CREDIT\',50,50)', [id]);
     await db.query('INSERT INTO "SalePayment" (id,"storeId","saleId",method,amount) VALUES ($1,$1,$1,\'CREDIT\',50)', [id]);

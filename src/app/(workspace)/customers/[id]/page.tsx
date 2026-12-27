@@ -1,4 +1,5 @@
 import ProductCreditPreview from "./product-credit-preview";
+import { reverseCustomerProductCredit } from "../product-credit-reversal-actions";
 import Link from "next/link";
 import { Prisma } from "@/generated/prisma/client";
 import { randomUUID } from "node:crypto";
@@ -19,6 +20,7 @@ type Props = {
     updated?: string;
     archived?: string;
     payment?: string;
+    reversed?: string;
     error?: string;
   }>;
 };
@@ -36,7 +38,7 @@ export default async function CustomerAccountPage({
 }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [customer, ledgerTotals, purchaseSummary] = await Promise.all([
+  const [customer, ledgerTotals, purchaseSummary, lastPaymentSummary] = await Promise.all([
     prisma.customer.findFirst({
       where: { id, storeId: user.storeId },
       select: {
@@ -62,6 +64,7 @@ export default async function CustomerAccountPage({
             balanceAfter: true,
             method: true,
             note: true,
+            productCreditReversalOfId: true,
             createdAt: true,
             user: { select: { name: true } },
           },
@@ -79,6 +82,7 @@ export default async function CustomerAccountPage({
       _sum: { total: true },
       _max: { createdAt: true },
     }),
+    prisma.customerLedgerEntry.aggregate({ where: { storeId: user.storeId, customerId: id, type: "PAYMENT", amount: { lt: 0 } }, _max: { createdAt: true } }),
   ]);
   if (!customer) notFound();
   const productCreditLines = await prisma.productCreditLine.findMany({
@@ -94,14 +98,19 @@ export default async function CustomerAccountPage({
   const phone = customer.phone?.replace(/[\s()-]/g, "") ?? "";
   const whatsappPhone = /^\+[1-9]\d{7,14}$/.test(phone) ? phone.slice(1)
     : /^0?5\d{9}$/.test(phone) ? `90${phone.slice(-10)}` : null;
-  const lastPayment = ledgerTotals.find(entry => entry.type === "PAYMENT")?._max.createdAt;
+  const lastPayment = lastPaymentSummary._max.createdAt;
+  const reversibleCashSettlements = user.role === "OWNER" && customer.active ? await prisma.productCreditSettlement.findMany({
+    where: { storeId: user.storeId, customerId: id, method: "CASH", adjustmentDocumentReference: null, reversalLedgerEntries: { none: {} } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100,
+    select: { id: true, createdAt: true, originalAmount: true, collectedAmount: true, lines: { select: { originalAmount: true, collectedAmount: true } } },
+  }) : [];
   const businessDate = (date: Date | null | undefined) => date?.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) ?? "—";
   const ageing = await prisma.$transaction(async tx => {
     const account = await tx.customer.findFirst({ where: { id, storeId: user.storeId }, select: { balance: true } });
     const entries = await tx.customerLedgerEntry.findMany({
       where: { customerId: id, storeId: user.storeId },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { amount: true, saleId: true, type: true, dueOn: true },
+      select: { amount: true, saleId: true, type: true, dueOn: true, productCreditReversalOfId: true },
       take: 10001,
     });
     return account && entries.length <= 10000
@@ -117,7 +126,7 @@ export default async function CustomerAccountPage({
     Number(ledgerTotals.find((entry) => entry.type === "SALE_RETURN")?._sum.amount ?? 0),
   );
 
-  const notice = query.created
+  const notice = query.reversed ? "Nakit ürün tahsilatı terslendi; cari borç ve ürün miktarı geri açıldı." : query.created
     ? "Müşteri oluşturuldu."
     : query.updated
       ? "Müşteri bilgileri güncellendi."
@@ -187,6 +196,23 @@ export default async function CustomerAccountPage({
           {completeProductList && productCreditLines.length <= 1000 && <ProductCreditPreview customerId={customer.id} lines={productCreditLines.map(l => ({ id: l.id, name: l.saleItem.productName, quantity: l.remainingQuantity.toString(), unit: l.saleItem.unit }))} />}
         </details>
       </section>}
+      {reversibleCashSettlements.some(settlement => settlement.originalAmount.eq(settlement.collectedAmount) && settlement.lines.length > 0 && settlement.lines.every(line => line.originalAmount.eq(line.collectedAmount))) && (
+        <details className="rounded-xl border p-4">
+          <summary className="cursor-pointer font-semibold">Nakit ürün tahsilatı tersleme</summary>
+          <p className="mt-2 text-sm">Yalnızca fiyat farkı olmayan nakit tahsilatlar. Onaylanan kayıt borcu yeniden açar. Başarılı kayıtla birlikte nakit iadeyi gerçekleştirin; kart iadeleri desteklenmez.</p>
+          {reversibleCashSettlements.filter(settlement => settlement.originalAmount.eq(settlement.collectedAmount) && settlement.lines.length > 0 && settlement.lines.every(line => line.originalAmount.eq(line.collectedAmount))).map(settlement => (
+            <form key={settlement.id} action={reverseCustomerProductCredit} className="mt-3 space-y-2 rounded-lg border p-3">
+              <input type="hidden" name="customerId" value={customer.id} />
+              <input type="hidden" name="settlementId" value={settlement.id} />
+              <input type="hidden" name="idempotencyKey" value={randomUUID()} />
+              <p>{businessDate(settlement.createdAt)} · <strong>{money(settlement.collectedAmount)}</strong></p>
+              <label className="block text-sm">Tersleme açıklaması<input name="reason" minLength={3} maxLength={200} required className="mt-1 block w-full rounded border p-2" /></label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="refundConfirmed" required /> Nakit iadesi ve borcun yeniden açılmasını onaylıyorum.</label>
+              <button type="submit" className="rounded border border-red-300 px-3 py-2 text-sm text-red-700">Tahsilatı tersle</button>
+            </form>
+          ))}
+        </details>
+      )}
       <section className="rounded-xl border p-4">
         <h2 className="font-semibold">Borç yaşlandırması</h2>
         {ageing ? <dl className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3 [&_dt]:text-xs [&_dt]:text-muted-foreground">
@@ -211,7 +237,7 @@ export default async function CustomerAccountPage({
           <p className="mt-2 text-xl font-bold tabular-nums">{money(totalCredit)}</p>
         </article>
         <article className="bg-card p-4">
-          <p className="text-sm text-gray-500">Toplam tahsilat</p>
+          <p className="text-sm text-gray-500">Toplam tahsilat (net)</p>
           <p className="mt-2 text-xl font-bold tabular-nums text-emerald-700">{money(totalPayments)}</p>
         </article>
         <article className="bg-card p-4">
@@ -227,6 +253,11 @@ export default async function CustomerAccountPage({
             ? "Tahsilat borç bakiyesini aşamaz."
             : query.error === "productCreditArchive"
               ? "Açık ürün veresiye borcu olan müşteri arşivlenemez. Önce borcu kapatın."
+              : query.error === "productCreditAlreadyReversed" ? "Bu tahsilat zaten terslendi."
+              : query.error === "productCreditReversalUnsupported" ? "Kart veya fiyat farkı içeren tahsilatlar bu işlemle terslenemez."
+              : query.error === "productCreditReversalCash" ? "Açık ve yeterli mutabık kasa bakiyesi gerekir."
+              : query.error === "productCreditReversalPeriod" ? "Kapalı muhasebe dönemindeki tahsilat terslenemez."
+              : query.error === "productCreditReversal" ? "Tersleme yapılamadı. Tahsilat geçmişini ve mutabakatı kontrol edin."
               : "Bilgileri kontrol edin veya işlemi tekrar deneyin."}
         </p>
       )}
@@ -324,7 +355,7 @@ export default async function CustomerAccountPage({
                   <tr key={entry.id}>
                     <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
                     <td className="px-3 py-3">
-                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `Tahsilat (${entry.method ?? "—"})` : "İade"}
+                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `${entry.productCreditReversalOfId ? "Tahsilat tersleme" : "Tahsilat"} (${entry.method ?? "—"})` : "İade"}
                     </td>
                     <td className="px-3 py-3 text-gray-600">{entry.note || "—"}</td>
                     <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>

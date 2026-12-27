@@ -29,7 +29,7 @@ export async function reviewOverdueCustomers(storeId: string, now: Date, client?
         ledgerEntries: {
           where: { storeId }, take: maximumEntries + 1,
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          select: { id: true, amount: true, saleId: true, type: true, dueOn: true },
+          select: { id: true, amount: true, saleId: true, type: true, dueOn: true, productCreditReversalOfId: true },
         },
       },
     });
@@ -49,7 +49,7 @@ export async function reviewOverdueCustomers(storeId: string, now: Date, client?
             where: { storeId, customerId: customer.id },
             cursor: { id: last.id }, skip: 1, take: maximumEntries,
             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-            select: { id: true, amount: true, saleId: true, type: true, dueOn: true },
+            select: { id: true, amount: true, saleId: true, type: true, dueOn: true, productCreditReversalOfId: true },
           });
           customer.ledgerEntries.push(...entries);
           more = entries.length === maximumEntries;

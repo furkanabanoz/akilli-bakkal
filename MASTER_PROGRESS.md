@@ -1,5 +1,17 @@
 # Akıllı Bakkal — Ultimate ERP ilerleme kaydı
 
+## 27 Aralık 2026 — Ürün veresiye iade, mutabakat ve yayın kapıları
+
+- PC-P0-04 VERIFIED (CI #57): ödenmemiş ürün veresiye satırında kısmi iade ve kalan satışın iptali satış anındaki bedel üzerinden atomik stok/cari/yevmiye kaydıyla çalışır. Tahsilat geçmişi bulunan satırlarda güvenli ret. Mağaza kapsamı ve eski teklif koruması test edildi. Commit `0b0c884`.
+- PC-P0-05 VERIFIED (CI #57): ürün bazlı satır/anapara/tahsilat, cari, kasa ve muhasebe bağlantı mutabakatı eklendi; kontrollü kasa hareketi tutarsızlığı yakalanıyor. 550 birim, 192 entegrasyon geçti, 1 atlandı; migration compatibility 1/1.
+- PC-P0-06 VERIFIED (CI #60): ürün veresiye tabloları mağaza reset kapsamına eklendi; şifreli yedekten ayrı PostgreSQL'e geri yükleme ve kalan kayıt sıfır kontrolü geçti. İlk CI #59'da Linux izole cluster socket başlatma sorunu bulundu; `2ba1001` ile düzeltildi. Canlı reset, veritabanı yazma veya migration yapılmadı.
+- PC-P1-01 PARTIAL: CI #58 ve #60 üretim derlemesi, Prisma validate ve backup trace güvenlik kontrolü geçti; CI #58 tam tarayıcı koşusunda 45 geçti, 1 atlandı, 2 başarısız (ürün veresiye fixture PostgreSQL parametre türü ve stok sayımı ValidityState serileştirmesi); iki test adayı düzeltildi ve CI tekrarına alındı. Ürün veresiye OWNER/kart tahsilatı özel E2E test kodu `d50dd3f` commit'inde.
+- PC-P0-07 BLOCKED: kullanıcı fiyat farkının SMMM/sözleşme/belge politikası doğrulanana kadar kapalı kalmasını açıkça onayladı. Fiyatı değişmiş borca otomatik kayıt açılmadı.
+- PC-P0-08 CANDIDATE: OWNER, aynı tutarlı nakit tahsilat için append-only tersleme, açık kasa satır kilidi, bakiye/anapara/muhasebe/mağaza ve idempotency kontrolleri; additive migration ve entegrasyon testi. Kart ve fiyat farkı tersleme kapalı. CI bekleniyor.
+- Açık: tahsilat tersleme kabulü (kart için dış ödeme iade/mutabakat kanıtı), tam E2E sonucu, gerçek production yedek/izole restore ve RLS/rol doğrulaması, migration geçiş sırası ve yayın sonrası smoke. Üretim hedefi `akilli-bakkal-son-surum` değişmedi. Production readiness NOT READY.
+- Kanıtlar: https://github.com/furkanabanoz/akilli-bakkal/actions/runs/52141655138 ; https://github.com/furkanabanoz/akilli-bakkal/actions/runs/52142334371
+
+
 ## 27 Aralık 2026 — Ürün veresiye kritik onarım checkpoint'i
 
 - PC-P0-01 VERIFIED: CI #52 Prisma P1012, 69 bayt FK adı. `83593ed` mevcut SQL'in PostgreSQL'de oluşan 63 bayt adını Prisma map ile eşleştirdi; migration checksum'ları değiştirilmedi. CI #53 başarılı.
