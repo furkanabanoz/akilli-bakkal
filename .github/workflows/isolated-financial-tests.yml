@@ -37,6 +37,8 @@ jobs:
         run: node scripts/test-procurement.mjs --integration
       - name: Migration compatibility
         run: node scripts/test-procurement.mjs --migration-compatibility
+      - name: Product credit isolated backup and reset verification
+        run: node scripts/test-procurement.mjs --reset-integration --testNamePattern="PostgreSQL registers product credit sales"
       - name: Validate Prisma schema
         run: pnpm exec prisma validate
       - name: Production build and deployment trace check

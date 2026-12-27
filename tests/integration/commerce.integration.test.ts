@@ -5983,6 +5983,24 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   expect(await prisma.customerLedgerEntry.count({ where: { storeId: scope.storeId, customerId: scope.customerId, type: "PAYMENT" } })).toBe(2);
   await expectRedirect(archiveCustomer(formData({ customerId: scope.customerId })), `/customers/${scope.customerId}?archived=1`);
   expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).active).toBe(false);
+  if (process.env.RESET_DATABASE_URL) {
+    const target = new URL(process.env.RESET_DATABASE_URL);
+    const testDatabase = new URL(process.env.DATABASE_URL!);
+    expect(target.hostname).toBe("127.0.0.1");
+    expect(target.host).toBe(testDatabase.host);
+    expect(target.pathname).toBe(testDatabase.pathname);
+    expect(target.pathname).toMatch(/^\/akilli_bakkal_acceptance_test_[a-f0-9]{12}$/);
+    const reset = (flags: string[]) => promisify(execFile)(process.execPath,
+      ["--import", "tsx", "scripts/production-data-reset.ts", `--store=${scope.storeId}`, ...flags]);
+    const plan = JSON.parse((await reset(["--dry-run"])).stdout);
+    expect(plan.counts).toMatchObject({ ProductCreditLine: 1, ProductCreditSettlement: 2, ProductCreditSettlementLine: 2 });
+    const applied = JSON.parse((await reset(["--apply", `--confirm=${plan.confirm}`])).stdout);
+    expect(applied.verifiedBackup).toBeTruthy();
+    expect(applied.remaining).toMatchObject({ ProductCreditLine: 0, ProductCreditSettlement: 0, ProductCreditSettlementLine: 0 });
+    const empty = await prisma.$transaction(tx => getAccountingReconciliation(tx, scope.storeId));
+    expect(empty.productCredit).toEqual({ invalidLines: 0, invalidCustomers: 0, invalidSettlements: 0 });
+    expect(empty.customers.difference.isZero()).toBe(true);
+  }
 });
 
 
