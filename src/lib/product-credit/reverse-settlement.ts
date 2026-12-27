@@ -20,6 +20,10 @@ export async function reverseCashProductCreditSettlement(tx: Prisma.TransactionC
   const reason = scope.reason.trim();
   if (scope.refundConfirmed !== true || reason.length < 3 || reason.length > 200 || !/^[a-f0-9]{64}$/.test(scope.requestFingerprint) ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(scope.idempotencyKey)) fail();
+  // Keep the same store -> customer -> cash-session lock order as sales, settlements
+  // and accounting. Without this, concurrent posting can deadlock against a
+  // reversal holding a customer lock while waiting for the store-wide lock.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${scope.storeId}))`;
   const accounting = await requireActiveAccounting(tx, scope.storeId);
   const owner = await tx.user.findFirst({
     where: { id: scope.actorUserId, storeId: scope.storeId, active: true, role: "OWNER" },
