@@ -94,6 +94,15 @@ export default async function CustomerAccountPage({
   const storeAccounting = await prisma.store.findFirst({
     where: { id: user.storeId }, select: { accountingStatus: true },
   });
+  const legacyCreditSales = !customer.productCreditEnabled ? await prisma.sale.findMany({
+    where: { storeId: user.storeId, customerId: id, paymentMethod: "CREDIT", status: { not: "VOIDED" } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 10,
+    select: {
+      id: true, createdAt: true, total: true,
+      items: { select: { id: true, productName: true, quantity: true, unit: true } },
+    },
+  }) : [];
   const activationAvailable = isProductCreditActivationEnabled();
   const accountingReady = storeAccounting?.accountingStatus === "ACTIVE";
   const productCreditLines = await prisma.productCreditLine.findMany({
@@ -199,6 +208,22 @@ export default async function CustomerAccountPage({
           {!activationAvailable && <p className="mt-2 text-sm" role="status">Ürün veresiye etkinleştirmesi bu yayında kapalı. Sunucuda PRODUCT_CREDIT_ACTIVATION_ENABLED=1 ile yayın kabulü sonrasında açılabilir.</p>}
           {!customer.balance.isZero() && <p className="mt-2 text-sm" role="status">Bu müşterinin mevcut TL bakiyesi sıfır değil. Borcu silmeden veya gerçek ürün eşlemesini doğrulamadan yeni takip türüne geçişe izin verilmez.</p>}
         </section>
+      )}
+      {!customer.productCreditEnabled && legacyCreditSales.length > 0 && (
+        <details className="rounded-xl border p-4">
+          <summary className="cursor-pointer font-semibold">Eski veresiye satışlarında verilen ürünler</summary>
+          <p className="mt-2 text-sm text-muted-foreground">Bu ürünler satış belgelerinden okunur. Daha önceki tahsilat ve iadeler ürünlere dağıtılmadığı için aşağıdaki miktarlar kalan borç miktarı değildir.</p>
+          <div className="mt-3 space-y-3">
+            {legacyCreditSales.map(sale => (
+              <div key={sale.id} className="rounded-lg border p-3">
+                <p className="text-sm font-semibold">{businessDate(sale.createdAt)} · Satış tutarı {money(sale.total)}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                  {sale.items.map(item => <li key={item.id}>{item.productName} — {item.quantity.toString()} {item.unit}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
       )}
       {customer.productCreditEnabled ? <section className="rounded-xl border p-4">
         <h2 className="font-semibold">Ürün veresiye etkin</h2>
