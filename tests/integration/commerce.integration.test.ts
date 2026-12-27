@@ -5943,4 +5943,30 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   expect((await settleCustomerProductCredit(scope.customerId, selections, "40.00", after.quoteFingerprint, "CASH", randomUUID())).ok).toBe(false);
   expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("25.00");
   expect((await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } })).remainingQuantity.toFixed(3)).toBe("2.000");
+
+  // Once the catalog returns to the original price, a concurrent CARD retry
+  // must post exactly one settlement, customer movement and balanced journal.
+  await prisma.product.update({ where: { id: data.product.id }, data: { salePrice: "12.50" } });
+  const finalQuote = await quote();
+  const cardKey = randomUUID();
+  const payCard = (requestKey: string) => settleCustomerProductCredit(scope.customerId, selections, "25.00", finalQuote.quoteFingerprint, "CARD", requestKey);
+  const [first, retry] = await Promise.all([payCard(cardKey), payCard(cardKey)]);
+  expect(first.ok).toBe(true);
+  if (!first.ok) throw new Error(first.error);
+  expect(retry).toEqual(first);
+  expect((await payCard(randomUUID())).ok).toBe(false);
+  expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(2);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("0.00");
+  const closed = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(closed.remainingQuantity.toFixed(3)).toBe("0.000");
+  expect(closed.remainingOriginalAmount.toFixed(2)).toBe("0.00");
+  const cardLedger = await prisma.customerLedgerEntry.findFirstOrThrow({ where: { productCreditSettlementId: first.id } });
+  expect(cardLedger.amount.toFixed(2)).toBe("-25.00");
+  expect(cardLedger.method).toBe("CARD");
+  const cardMovement = await prisma.cashMovement.findUniqueOrThrow({ where: { customerLedgerEntryId: cardLedger.id } });
+  expect(cardMovement.amount.toFixed(2)).toBe("25.00");
+  expect(cardMovement.method).toBe("CARD");
+  const journals = await prisma.journalEntry.findMany({ where: { storeId: scope.storeId, sourceType: "CUSTOMER_PAYMENT", sourceId: cardLedger.id }, include: { lines: { include: { account: true } } } });
+  expect(journals).toHaveLength(1);
+  expect(journals[0].lines.map(l => [l.account.code, l.debit.toFixed(2), l.credit.toFixed(2)]).sort()).toEqual([["108", "25.00", "0.00"], ["120", "0.00", "25.00"]]);
 });
