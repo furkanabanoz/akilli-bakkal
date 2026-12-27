@@ -8,7 +8,8 @@ Yeni müşteri ürün veresiye aktivasyonu için `PRODUCT_CREDIT_ACTIVATION_ENAB
 ## 1. İzole kabul ve kapsam
 
 - Tam CI başarılı olmalı: TypeScript, unit, PostgreSQL, migration compatibility, yedek/restore/reset, Prisma validate, production build/trace, hedefli E2E, tam E2E ve güncel offline POS browser recovery suite. Atlanan testlerin koşulu açıkça kaydedilmeli.
-- 8 yeni additive migration: `20261227000000_product_credit`, `20261227000001_product_credit_rls`, `20261227000002_product_credit_document`, `20261227000003_product_credit_document_guard`, `20261227000004_product_credit_line_document_guard`, `20261227000005_product_credit_agreement`, `20261227000006_product_credit_ledger_link`, `20261227000008_product_credit_reversal_link`.
+- 8 ürün veresiye migration'ı: `20261227000000_product_credit`, `20261227000001_product_credit_rls`, `20261227000002_product_credit_document`, `20261227000003_product_credit_document_guard`, `20261227000004_product_credit_line_document_guard`, `20261227000005_product_credit_agreement`, `20261227000006_product_credit_ledger_link`, `20261227000008_product_credit_reversal_link`.
+- Ayrı güvenlik migration'ı: `20261227000009_restrict_rls_trigger_execution`, `public.rls_auto_enable()` fonksiyonundan `PUBLIC`, `anon`, `authenticated` EXECUTE izinlerini kaldırır (fonksiyon mevcutsa); event trigger'ı değiştirmez. Gerçek Supabase'de migration sonrasında `has_function_privilege` ve Security Advisor ile doğrulanmalıdır.
 - Mevcut müşteri borçlarının otomatik olarak dönüştürülmemesi ve legacy ledger bağlantılarının NULL kalması doğrulanmalı.
 - Main ve development SHA'ları kaydedilmeli; main değiştiyse yeniden karşılaştırılmalı; force push kullanılmamalı.
 
@@ -18,7 +19,7 @@ Yeni müşteri ürün veresiye aktivasyonu için `PRODUCT_CREDIT_ACTIVATION_ENAB
 - `DIRECT_URL` migration hesabı ve `DATABASE_URL` uygulama hesabı doğru Supabase projesine ait olmalı. URL/parola/anahtar loglara konmamalı. Yetkili, güvenli yerel ortamda iki bağlantının hedefini doğrulasın; farklı DB veya rol beklentisi varsa DUR.
 - Gerçek production DB için şifreli yedek alınmış ve ayrı PostgreSQL ortamına geri yüklenerek doğrulanmış olmalı. Isolate CI yedeği production yedeği değildir.
 - Restore edilmiş kopyada yeni migration'lar, app ve eski app birlikte sınanmalı. Cari, stok, kasa, muhasebe temel toplamları ve migration öncesi/sonrası satır sayıları karşılaştırılsın. Gerçek kayıtlar değiştirilmeden, yalnız onaylı ve güvenli kopyada test.
-- `pnpm exec prisma migrate status`: beklenen 8 pending migration dışında drift, failed veya beklenmeyen migration varsa DUR. Aynı isimli migration değiştirildiyse DUR; checksum düzeltmek için geçmiş migration düzenleme veya otomatik resolve kullanma.
+- `pnpm exec prisma migrate status`: beklenen 9 pending migration (8 ürün veresiye + 1 güvenlik) dışında drift, failed veya beklenmeyen migration varsa DUR. Aynı isimli migration değiştirildiyse DUR; checksum düzeltmek için geçmiş migration düzenleme veya otomatik resolve kullanma.
 
 ## 3. Rol ve şema kanıtı (salt okunur)
 
