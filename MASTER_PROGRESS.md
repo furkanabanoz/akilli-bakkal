@@ -1,5 +1,15 @@
 # Akıllı Bakkal — Ultimate ERP ilerleme kaydı
 
+## 27 Aralık 2026 — Ürün veresiye kritik onarım checkpoint'i
+
+- PC-P0-01 VERIFIED: CI #52 Prisma P1012, 69 bayt FK adı. `83593ed` mevcut SQL'in PostgreSQL'de oluşan 63 bayt adını Prisma map ile eşleştirdi; migration checksum'ları değiştirilmedi. CI #53 başarılı.
+- PC-P0-02 VERIFIED: `d234a61` eşzamanlı CARD aynı anahtar tekrarının tek tahsilat oluşturmasını, farklı anahtarlı eski teklif reddini, sıfır kalan miktar/anapara, kasa hareketi ve 108/120 fişini doğruladı. CI #54 başarılı.
+- PC-P0-03 VERIFIED: `7d5e192` açık ürün borcu olan müşterinin arşivlenmesini store→customer kilit sırasıyla engeller; borç kapandıktan sonra arşivlemeyi, toplam PAYMENT sayısını ve hata mesajını doğrular. CI #55 başarılı; bağımsız salt okunur incelemede engelleyici bulgu yok.
+- Son kaynak commit'i: `7d5e192811bb7db00a3802b1c97241801a16f1df`. CI #55: 550 unit, 190 integration geçti / 1 atlandı / 0 başarısız; migration compatibility 1/1, Prisma generate ve TypeScript geçti. https://github.com/furkanabanoz/akilli-bakkal/actions/runs/52105123627
+- AÇIK: Fiyat farkı belgesi ve onaylı muhasebe/KDV politikası ile gerçek settlement; ürün veresiye iadesi/iptali, tahsilat tersleme, reset/yedek/mutabakat, eşzamanlı satış/arşiv testi, UI aktivasyon ve tarayıcı/E2E, production build. Fiyat farkı ve ürün veresiye iadesi şu an fail-closed. Production readiness NOT READY.
+- Yalnızca kullanıcı tarafından onaylanan `development/product-credit` branch'i değiştirildi; master, canlı DB, production migration veya deploy yok. Yerel kullanıcı çalışma ağacı bu ortamda mevcut değil.
+
+
 ## 26 Aralık 2026 — Nihai proje denetimi / Phase 1 Sprint 2
 
 ### Son doğrulanmış durum
