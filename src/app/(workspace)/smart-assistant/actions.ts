@@ -126,9 +126,9 @@ export async function askAssistant(question: string, context?: unknown, scenario
   }
   if (overdueSupplier) {
     const review = await reviewSupplierObligations(storeId, new Date(), false);
-    const valid = review.accounts.filter(row => row.consistent);
+    const valid = review.accounts.filter(row => row.consistent || row.overdue.gt(0));
     const total = valid.reduce((sum, row) => sum.plus(row.overdue.toString()), new Decimal(0));
-    return `Doğrulanabilen ${valid.length} tedarikçi hesabında gecikmiş borç ${tl(total)}. ${valid.filter(row => row.overdue.gt(0)).map(row => `${row.name}: ${tl(row.overdue)}`).join("; ")}. ${review.accounts.length - valid.length} hesap doğrulanamadı. ${review.limited ? "Hesap sınırı aşıldı. " : ""}Vadesiz borçlar dahil değil; tüm borçların toplamı değildir.`;
+    return `Doğrulanabilen ${valid.length} tedarikçi hesabında gecikmiş borç ${tl(total)}. ${valid.filter(row => row.overdue.gt(0)).map(row => `${row.name}: ${tl(row.overdue)}`).join("; ")}. ${review.accounts.filter(row => !row.consistent).length} hesap doğrulanamadı. ${review.limited ? "Hesap sınırı aşıldı. " : ""}Vadesiz borçlar dahil değil; tüm borçların toplamı değildir.`;
   }
   if (detailed) {
     const now = new Date();
@@ -227,11 +227,11 @@ export async function askAssistant(question: string, context?: unknown, scenario
       usingCashGuard ? null : reviewSupplierObligations(storeId, now, false),
     ]);
     const unguardedOverdue = unguardedPayables?.accounts
-      .filter(account => account.consistent).reduce((sum, account) => sum.plus(account.overdue.toString()), new Decimal(0));
+      .reduce((sum, account) => sum.plus(account.overdue.toString()), new Decimal(0));
     const paymentNote = unguardedOverdue?.gt(0)
       ? `Doğrulanan gecikmiş tedarikçi ödemeleri ${tl(unguardedOverdue)}; bu tutar plan bütçesinden düşülmedi.`
       : unguardedPayables?.accounts.some(account => !account.consistent) ? "Bazı tedarikçi vadeleri doğrulanamadı." : "";
-    const knownDue = liquidity?.payables.accounts.filter(account => account.consistent)
+    const knownDue = liquidity?.payables.accounts
       .reduce((sum, account) => sum.plus(account.overdue.toString()).plus(account.due.toString()), new Decimal(0));
     const guard = resolvePurchaseGuard({
       manual, automatic, invalid,

@@ -1,3 +1,4 @@
+import { istanbulDateKey, istanbulDayStart, addCalendarDays } from "@/lib/smart-assistant/time";
 import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import Link from "next/link";
 import { ArrowLeft, ChartNoAxesCombined } from "lucide-react";
@@ -56,7 +57,7 @@ function parsePage(value: string) {
 export default async function ReportsPage({ searchParams }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/reports");
   const params = await searchParams;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istanbulDateKey(new Date());
   const monthStart = `${today.slice(0, 7)}-01`;
   const requestedFrom = first(params.from);
   const requestedTo = first(params.to);
@@ -67,8 +68,9 @@ export default async function ReportsPage({ searchParams }: Props) {
   if ((toDate.getTime() - fromDate.getTime()) / 86_400_000 >= MAX_RANGE_DAYS) {
     fromDate = new Date(toDate.getTime() - (MAX_RANGE_DAYS - 1) * 86_400_000);
   }
-  const endExclusive = new Date(toDate.getTime() + 86_400_000);
-  const dateWhere = { gte: fromDate, lt: endExclusive };
+  const startInclusive = istanbulDayStart(fromDate.toISOString().slice(0, 10));
+  const endExclusive = istanbulDayStart(addCalendarDays(toDate.toISOString().slice(0, 10), 1));
+  const dateWhere = { gte: startInclusive, lt: endExclusive };
   const dateRange = { storeId: user.storeId, createdAt: dateWhere };
   const [salesCount, completedSalesCount] = await Promise.all([
     prisma.sale.count({ where: dateRange }),
@@ -150,7 +152,7 @@ export default async function ReportsPage({ searchParams }: Props) {
         FROM "SalePayment" sp
         JOIN "Sale" s ON s."id" = sp."saleId"
         WHERE sp."storeId" = ${user.storeId}
-          AND s."createdAt" >= ${fromDate}
+          AND s."createdAt" >= ${startInclusive}
           AND s."createdAt" < ${endExclusive}
         GROUP BY sp."method"
       `,
@@ -173,23 +175,26 @@ export default async function ReportsPage({ searchParams }: Props) {
           COALESCE(SUM(si."quantity"), 0) AS "quantity",
           COALESCE(SUM(si."lineTotal"), 0) AS "revenue",
           COALESCE(SUM(si."lineTotal" * 100 / (100 + si."vatRate")), 0) AS "netSales",
-          COALESCE(SUM(COALESCE(si."costAmount", si."unitCost" * si."quantity")), 0) AS "costOfGoods",
+          COALESCE(SUM((CASE WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0 THEN COALESCE(si."costAmount", si."unitCost" * si."quantity") ELSE NULL END)), 0) AS "costOfGoods",
           COALESCE(SUM(CASE
-            WHEN COALESCE(si."costAmount", si."unitCost") IS NOT NULL
+            WHEN (CASE WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0 THEN COALESCE(si."costAmount", si."unitCost" * si."quantity") ELSE NULL END) >= 0
             THEN
               si."lineTotal" * 100 / (100 + si."vatRate")
-              - COALESCE(
+              - (CASE WHEN COALESCE(
                   si."costAmount",
                   si."unitCost" * si."quantity"
-                )
+                ) >= 0 THEN COALESCE(
+                  si."costAmount",
+                  si."unitCost" * si."quantity"
+                ) ELSE NULL END)
             ELSE 0
           END), 0) AS "grossProfit",
           COUNT(*)::INTEGER AS "itemCount",
-          COALESCE(SUM(CASE WHEN COALESCE(si."costAmount", si."unitCost") IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
+          COALESCE(SUM(CASE WHEN (CASE WHEN COALESCE(si."costAmount", si."unitCost" * si."quantity") >= 0 THEN COALESCE(si."costAmount", si."unitCost" * si."quantity") ELSE NULL END) IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
         FROM "SaleItem" si
         JOIN "Sale" s ON s."id" = si."saleId"
         WHERE s."storeId" = ${user.storeId}
-          AND s."createdAt" >= ${fromDate}
+          AND s."createdAt" >= ${startInclusive}
           AND s."createdAt" < ${endExclusive}
         GROUP BY si."productId"
       `,
@@ -200,30 +205,39 @@ export default async function ReportsPage({ searchParams }: Props) {
           COALESCE(SUM(sri."quantity"), 0) AS "quantity",
           COALESCE(SUM(sri."lineTotal"), 0) AS "revenue",
           COALESCE(SUM(sri."lineTotal" * 100 / (100 + si."vatRate")), 0) AS "netSales",
-          COALESCE(SUM(COALESCE(
+          COALESCE(SUM((CASE WHEN COALESCE(
             sri."costAmount",
             si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
             si."unitCost" * sri."quantity"
-          )), 0) AS "costOfGoods",
+          ) >= 0 THEN COALESCE(
+            sri."costAmount",
+            si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+            si."unitCost" * sri."quantity"
+          ) ELSE NULL END)), 0) AS "costOfGoods",
           COALESCE(SUM(CASE
-            WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NOT NULL
+            WHEN (CASE WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0 THEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") ELSE NULL END) >= 0
             THEN
               sri."lineTotal" * 100 / (100 + si."vatRate")
-              - COALESCE(
+              - (CASE WHEN COALESCE(
                   sri."costAmount",
                   si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
                   si."unitCost" * sri."quantity"
-                )
+                ) >= 0 THEN COALESCE(
+                  sri."costAmount",
+                  si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0),
+                  si."unitCost" * sri."quantity"
+                ) ELSE NULL END)
             ELSE 0
           END), 0) AS "grossProfit",
           COUNT(*)::INTEGER AS "itemCount",
-          COALESCE(SUM(CASE WHEN COALESCE(sri."costAmount", si."costAmount", si."unitCost") IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
+          COALESCE(SUM(CASE WHEN (CASE WHEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") >= 0 THEN COALESCE(sri."costAmount", si."costAmount" * sri."quantity" / NULLIF(si."quantity", 0), si."unitCost" * sri."quantity") ELSE NULL END) IS NULL THEN 1 ELSE 0 END), 0)::INTEGER AS "unknownCostCount"
         FROM "SaleReturnItem" sri
         JOIN "SaleReturn" sr ON sr."id" = sri."returnId"
         JOIN "SaleItem" si ON si."id" = sri."saleItemId"
-        JOIN "Sale" s ON s."id" = sr."saleId"
+        JOIN "Sale" s ON s."id" = sr."saleId" AND si."saleId" = s."id"
         WHERE sr."storeId" = ${user.storeId}
-          AND sr."createdAt" >= ${fromDate}
+          AND s."storeId" = ${user.storeId}
+          AND sr."createdAt" >= ${startInclusive}
           AND sr."createdAt" < ${endExclusive}
         GROUP BY si."productId"
       `,
@@ -347,7 +361,7 @@ export default async function ReportsPage({ searchParams }: Props) {
     (tx) => getFinancialSalesTotals(
       tx,
       user.storeId,
-      fromDate,
+      startInclusive,
       endExclusive,
     ),
     { isolationLevel: "RepeatableRead" },

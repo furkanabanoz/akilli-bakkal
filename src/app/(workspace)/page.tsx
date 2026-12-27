@@ -63,8 +63,7 @@ export default async function Home() {
   const now = new Date();
   const assistantPayables = showAssistant ? await reviewSupplierObligations(storeId, now, false) : null;
   const dueBy = new Date(+now + 7 * 86400000 + 10800000).toISOString().slice(0, 10);
-  const dueSoon = assistantPayables?.accounts.some(account => account.consistent &&
-    (account.overdue.gt(0) || account.schedule.some(item => item.date <= dueBy)));
+  const dueSoon = assistantPayables?.accounts.some(account => account.overdue.gt(0) || account.schedule.some(item => item.date <= dueBy));
   const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
   const todayStart = new Date(dayKey.format(now) + "T00:00:00+03:00");
   const tomorrowStart = new Date(todayStart.getTime() + 86_400_000);

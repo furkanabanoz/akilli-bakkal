@@ -53,7 +53,10 @@ async function main() {
       });
     });
     stage = "start-isolated-cluster";
-    await control(["-D", cluster, "-l", path.join(temporary, "postgres.log"), "-o", `-h 127.0.0.1 -p ${port}`, "-w", "start"]);
+    // Use the private temporary socket directory on Unix; a CI runner may not
+    // be allowed to create a socket in the system PostgreSQL directory.
+    const socketOption = process.platform === "win32" ? "" : ` -k "${temporary}"`;
+    await control(["-D", cluster, "-l", path.join(temporary, "postgres.log"), "-o", `-h 127.0.0.1 -p ${port}${socketOption}`, "-w", "start"]);
     started = true;
     stage = "restore-public-schema";
     const env = postgresEnvironment(`postgresql://backup_verify:${password}@127.0.0.1:${port}/postgres?sslmode=disable`);

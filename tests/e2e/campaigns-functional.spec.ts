@@ -399,25 +399,38 @@ test("campaign edit rejects foreign hidden id and product mutation without write
     await page.getByLabel("Parola").fill(password);
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/$/);
-    await page.goto(`/products/campaigns?edit=${localCampaignId}`);
-    const campaignForm = main().locator("form").first();
-    await expect(campaignForm.locator('input[name="campaignId"]')).toHaveValue(localCampaignId);
-    await campaignForm.locator('input[name="campaignId"]').evaluate((input, id) => {
-      (input as HTMLInputElement).value = String(id);
-    }, foreignCampaignId);
-    await campaignForm.locator('select[name="productId"]').evaluate((select, id) => {
-      if (!(select instanceof HTMLSelectElement)) throw new Error("Expected product select");
-      select.add(new Option("Foreign scope product", id));
-      select.value = String(id);
-    }, foreignProductId);
-    await campaignForm.locator('select[name="categoryId"]').selectOption("");
-    await campaignForm.getByRole("button").click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("error")).toBe("scope");
-    expect((await db.query(
-      'SELECT id, "storeId", name, "productId", "categoryId", kind, value::text, priority, active FROM "Campaign" WHERE id IN ($1, $2) ORDER BY id',
-      [localCampaignId, foreignCampaignId],
-    )).rows).toEqual(before);
-    expect((await db.query('SELECT count(*)::int AS count FROM "AuditEvent" WHERE "storeId" IN ($1, $2)', [storeId, foreignStoreId])).rows[0].count).toBe(auditBefore);
+    const hydrationErrors: string[] = [];
+    page.on("pageerror", error => { if (/hydration/i.test(error.message)) hydrationErrors.push(error.message); });
+    for (const attack of ["foreign-id", "foreign-product", "both"] as const) {
+      await page.goto(`/products/campaigns?edit=${localCampaignId}`);
+      const campaignForm = main().locator("form").first();
+      await expect(campaignForm).toHaveAttribute("data-hydrated", "true");
+      await expect(campaignForm.locator('input[name="campaignId"]')).toHaveValue(localCampaignId);
+      await expect(campaignForm.locator('select[name="productId"]')).toHaveValue(localProductId);
+      if (attack !== "foreign-product") {
+        await campaignForm.locator('input[name="campaignId"]').evaluate((input, id) => {
+          (input as HTMLInputElement).value = String(id);
+        }, foreignCampaignId);
+        await expect(campaignForm.locator('input[name="campaignId"]')).toHaveValue(foreignCampaignId);
+      }
+      if (attack !== "foreign-id") {
+        await campaignForm.locator('select[name="productId"]').evaluate((select, id) => {
+          if (!(select instanceof HTMLSelectElement)) throw new Error("Expected product select");
+          select.add(new Option("Foreign scope product", id));
+          select.value = String(id);
+        }, foreignProductId);
+        await expect(campaignForm.locator('select[name="productId"]')).toHaveValue(foreignProductId);
+      }
+      await campaignForm.locator('select[name="categoryId"]').selectOption("");
+      await campaignForm.getByRole("button").click();
+      await expect.poll(() => new URL(page.url()).searchParams.get("error")).toBe("scope");
+      expect((await db.query(
+        'SELECT id, "storeId", name, "productId", "categoryId", kind, value::text, priority, active FROM "Campaign" WHERE id IN ($1, $2) ORDER BY id',
+        [localCampaignId, foreignCampaignId],
+      )).rows).toEqual(before);
+      expect((await db.query('SELECT count(*)::int AS count FROM "AuditEvent" WHERE "storeId" IN ($1, $2)', [storeId, foreignStoreId])).rows[0].count).toBe(auditBefore);
+    }
+    expect(hydrationErrors).toEqual([]);
   } finally {
     await db.end().catch(() => undefined);
   }

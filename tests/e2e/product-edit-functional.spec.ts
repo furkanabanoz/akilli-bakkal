@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
+import { submitMutatedForm } from "./helpers/submit-mutated-form";
 
 test("product edit updates fields, activation and barcode scope", async ({ page }) => {
   test.setTimeout(60_000);
@@ -160,8 +161,7 @@ test("product edit updates fields, activation and barcode scope", async ({ page 
     await page.goto(editPath());
 
     const packageBarcodeForm = form();
-    await packageBarcodeForm.locator('textarea[name="barcodes"]').fill(`${updatedBarcode}\n${packageBarcode}`);
-    await packageBarcodeForm.getByRole("button", { name: /de.*iklikleri kaydet/i }).click();
+    await submitMutatedForm(packageBarcodeForm, { barcodes: `${updatedBarcode}\n${packageBarcode}` });
     await expectError("package");
     expect((await db.query('SELECT barcode FROM "ProductBarcode" WHERE "productId" = $1 ORDER BY barcode', [productId])).rows)
       .toEqual([{ barcode: updatedBarcode }, { barcode: `${updatedBarcode}2` }, { barcode: packageBarcode }].sort((a, b) => a.barcode.localeCompare(b.barcode)));

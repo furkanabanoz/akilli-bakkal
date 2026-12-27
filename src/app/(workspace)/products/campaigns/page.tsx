@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createCampaign, setCampaignActive } from "./actions";
+import { CampaignForm } from "./campaign-form";
 
 const fieldClass = "min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-background px-3 py-2 text-base font-normal tabular-nums focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600 sm:text-sm";
 
@@ -25,7 +26,7 @@ export default async function CampaignPage({ searchParams }: { searchParams: Pro
     </header>
     {search.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">Kampanya bilgilerini ve mağaza kapsamını kontrol edin.</p>}
     {search.saved && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Kampanya kaydedildi.</p>}
-    <form key={selected?.id ?? "new"} action={createCampaign} className="grid items-end gap-4 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 sm:p-5">
+    <CampaignForm key={selected?.id ?? "new"} action={createCampaign} className="grid items-end gap-4 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 sm:p-5">
       <h2 className="font-semibold sm:col-span-2">{selected ? "Kampanyayı düzenle" : "Yeni kampanya"}</h2>
       {selected && <input type="hidden" name="campaignId" value={selected.id} />}
       <label className="grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-2">Kampanya adı <input className={fieldClass} name="name" defaultValue={selected?.name} required maxLength={120} /></label>
@@ -45,7 +46,7 @@ export default async function CampaignPage({ searchParams }: { searchParams: Pro
       <p className="text-xs text-muted-foreground sm:col-span-2">Bitiş tarihi ve saati başlangıçtan sonra olmalıdır.</p>
       <button className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">{selected ? "Değişiklikleri kaydet" : "Taslak oluştur"}</button>
       {selected && <Link className="py-3 text-center text-sm underline" href="/products/campaigns">Düzenlemeden vazgeç</Link>}
-    </form>
+    </CampaignForm>
     <h2 id="campaign-list" className="scroll-mt-24 text-lg font-semibold">Kayıtlı kampanyalar</h2>
     {campaigns.length === 0 && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Henüz kampanya yok. Yukarıdaki formdan taslak oluşturabilirsiniz.</p>}
     <ul className="empty:hidden divide-y rounded-xl border bg-card text-sm shadow-sm">

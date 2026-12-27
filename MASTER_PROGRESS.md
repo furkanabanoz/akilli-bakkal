@@ -1,5 +1,30 @@
 # Akıllı Bakkal — Ultimate ERP ilerleme kaydı
 
+## 27 Aralık 2026 — Ürün veresiye iade, mutabakat ve yayın kapıları
+
+- PC-P0-04 VERIFIED (CI #57): ödenmemiş ürün veresiye satırında kısmi iade ve kalan satışın iptali satış anındaki bedel üzerinden atomik stok/cari/yevmiye kaydıyla çalışır. Tahsilat geçmişi bulunan satırlarda güvenli ret. Mağaza kapsamı ve eski teklif koruması test edildi. Commit `0b0c884`.
+- PC-P0-05 VERIFIED (CI #57): ürün bazlı satır/anapara/tahsilat, cari, kasa ve muhasebe bağlantı mutabakatı eklendi; kontrollü kasa hareketi tutarsızlığı yakalanıyor. 550 birim, 192 entegrasyon geçti, 1 atlandı; migration compatibility 1/1.
+- PC-P0-06 VERIFIED (CI #60): ürün veresiye tabloları mağaza reset kapsamına eklendi; şifreli yedekten ayrı PostgreSQL'e geri yükleme ve kalan kayıt sıfır kontrolü geçti. İlk CI #59'da Linux izole cluster socket başlatma sorunu bulundu; `2ba1001` ile düzeltildi. Canlı reset, veritabanı yazma veya migration yapılmadı.
+- PC-P1-01 PARTIAL: CI #58 ve #60 üretim derlemesi, Prisma validate ve backup trace güvenlik kontrolü geçti; CI #58 tam tarayıcı koşusunda 45 geçti, 1 atlandı, 2 başarısız (ürün veresiye fixture PostgreSQL parametre türü ve stok sayımı ValidityState serileştirmesi); iki test adayı düzeltildi ve CI tekrarına alındı. Ürün veresiye OWNER/kart tahsilatı özel E2E test kodu `d50dd3f` commit'inde.
+- PC-P0-07 BLOCKED: kullanıcı fiyat farkının SMMM/sözleşme/belge politikası doğrulanana kadar kapalı kalmasını açıkça onayladı. Fiyatı değişmiş borca otomatik kayıt açılmadı.
+- PC-P0-08 VERIFIED (CI #61, isolated PostgreSQL): OWNER, aynı tutarlı nakit tahsilat için append-only tersleme, açık kasa satır kilidi, bakiye/anapara/muhasebe/mağaza ve idempotency kontrolleri; additive migration ve entegrasyon testi. Kart ve fiyat farkı tersleme kapalı. 550 birim / 193 entegrasyon geçti, 1 atlandı; migration compatibility, backup/restore/reset, Prisma, build ve trace kapıları geçti.
+- PC-P1-02 VERIFIED (CI #62 targeted browser + migration/RLS): CI #61 üç stok sayımı E2E testini doğruladı; ürün veresiye tarayıcı testi gerçek arşiv koruma mesajını aldı, Next.js route announcer nedeniyle strict locator çakıştı. Hedefli alert, nakit tersleme ve kart tahsilatı tarayıcı akışı, RLS saldırısız test ve mevcut cari kayıt migration koruması eklendi. CI #62: bütün finans/preflight ve hedefli tarayıcı kontrolleri geçti; tam E2E koşusu devam ediyor. Eski, retire edilen WebAuthn/PIN offline testi skip; yerine kullanılan güncel offline recovery browser suite ayrı CI job olarak eklendi.
+- PC-P0-09 CANDIDATE: müşteri ekranında OWNER-only, aktif muhasebe, sıfır mevcut bakiye, anlaşma referansı ve onay ile yeni ürün veresiye etkinleştirme hazırlandı. `PRODUCT_CREDIT_ACTIVATION_ENABLED=1` server-side release flag varsayılan kapalı, yalnız CI tarayıcı fixture'larında açıldı. Fiyat farkı/otomatik eski borç dönüşümü yok. CI #63 offline 16/16 geçti.
+- PC-P1-03 CANDIDATE: CI #62 full E2E 44 geçti, 3 başarısız, 1 eski onboarding skip. Cash budget foreign category, product edit protected package barcode, staff forged target testleri form hydration/reset yarışından şüpheli (backend kapsam/guard kodu incelendi; root cause test ile yeniden doğrulanmalı). Hydration sonrası aynı browser task içinde FormData içeriğini doğrulayan atomik forged-form submit helper ve hedefli üç test eklendi. Backend guard'lar gevşetilmedi.
+- Açık: son tarayıcı kabulü, tahsilat tersleme kapsamı (kart için dış ödeme iade/mutabakat kanıtı), tam E2E sonucu, gerçek production yedek/izole restore ve RLS/rol doğrulaması, migration geçiş sırası ve yayın sonrası smoke. Üretim hedefi `akilli-bakkal-son-surum` değişmedi. Production readiness NOT READY.
+- Kanıtlar: https://github.com/furkanabanoz/akilli-bakkal/actions/runs/52141655138 ; https://github.com/furkanabanoz/akilli-bakkal/actions/runs/52142334371
+
+
+## 27 Aralık 2026 — Ürün veresiye kritik onarım checkpoint'i
+
+- PC-P0-01 VERIFIED: CI #52 Prisma P1012, 69 bayt FK adı. `83593ed` mevcut SQL'in PostgreSQL'de oluşan 63 bayt adını Prisma map ile eşleştirdi; migration checksum'ları değiştirilmedi. CI #53 başarılı.
+- PC-P0-02 VERIFIED: `d234a61` eşzamanlı CARD aynı anahtar tekrarının tek tahsilat oluşturmasını, farklı anahtarlı eski teklif reddini, sıfır kalan miktar/anapara, kasa hareketi ve 108/120 fişini doğruladı. CI #54 başarılı.
+- PC-P0-03 VERIFIED: `7d5e192` açık ürün borcu olan müşterinin arşivlenmesini store→customer kilit sırasıyla engeller; borç kapandıktan sonra arşivlemeyi, toplam PAYMENT sayısını ve hata mesajını doğrular. CI #55 başarılı; bağımsız salt okunur incelemede engelleyici bulgu yok.
+- Son kaynak commit'i: `7d5e192811bb7db00a3802b1c97241801a16f1df`. CI #55: 550 unit, 190 integration geçti / 1 atlandı / 0 başarısız; migration compatibility 1/1, Prisma generate ve TypeScript geçti. https://github.com/furkanabanoz/akilli-bakkal/actions/runs/52105123627
+- AÇIK: Fiyat farkı belgesi ve onaylı muhasebe/KDV politikası ile gerçek settlement; ürün veresiye iadesi/iptali, tahsilat tersleme, reset/yedek/mutabakat, eşzamanlı satış/arşiv testi, UI aktivasyon ve tarayıcı/E2E, production build. Fiyat farkı ve ürün veresiye iadesi şu an fail-closed. Production readiness NOT READY.
+- Yalnızca kullanıcı tarafından onaylanan `development/product-credit` branch'i değiştirildi; master, canlı DB, production migration veya deploy yok. Yerel kullanıcı çalışma ağacı bu ortamda mevcut değil.
+
+
 ## 26 Aralık 2026 — Nihai proje denetimi / Phase 1 Sprint 2
 
 ### Son doğrulanmış durum

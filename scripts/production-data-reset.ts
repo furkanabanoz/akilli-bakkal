@@ -17,6 +17,8 @@ const order: [string, string][] = [
   ["PartyPositionEvent", childOf("PartyPosition", "positionId")], ["PartyPosition", scoped],
   ["StockCountLine", childOf("StockCount", "stockCountId")], ["StockCount", scoped],
   ["CustomerLedgerEntry", scoped], ["SupplierLedgerEntry", scoped],
+  ["ProductCreditSettlementLine", childOf("ProductCreditSettlement", "settlementId")],
+  ["ProductCreditSettlement", scoped], ["ProductCreditLine", scoped],
   ["SaleReturnPayment", scoped], ["SaleReturnItem", childOf("SaleReturn", "returnId")],
   ["StockMovement", scoped], ["SalePayment", scoped], ["SaleReturn", scoped],
   ["SaleItem", childOf("Sale", "saleId")], ["Sale", scoped],

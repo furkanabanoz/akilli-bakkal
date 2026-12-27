@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
+import { submitMutatedForm } from "./helpers/submit-mutated-form";
 
 test("cash plan budgets, expenses, filters and tenant controls", async ({ page }) => {
   page.setDefaultTimeout(15_000);
@@ -200,14 +201,12 @@ test("cash plan budgets, expenses, filters and tenant controls", async ({ page }
 
     await page.goto(`/cash/plan?month=${month}`);
     const foreignBudget = budgetForm(rentId);
-    await foreignBudget.locator('input[name="categoryId"]').evaluate((input, id) => {
-      (input as HTMLInputElement).value = String(id);
-    }, foreignCategoryId);
-    await foreignBudget.locator('input[name="amount"]').fill("999");
-    await foreignBudget.getByRole("button").click();
+    await submitMutatedForm(foreignBudget, { categoryId: foreignCategoryId, amount: "999" });
     await expectUrl("/cash/plan", { month, error: "1" });
     expect((await db.query('SELECT count(*)::int AS count FROM "ExpenseBudget" WHERE "storeId" = $1 AND "categoryId" = $2', [storeId, foreignCategoryId])).rows)
       .toEqual([{ count: 0 }]);
+    expect((await db.query('SELECT amount::text FROM "ExpenseBudget" WHERE "storeId"=$1 AND month=$2 AND "categoryId"=$3', [storeId, month, rentId])).rows)
+      .toEqual([{ amount: "100.00" }]);
 
     await page.goto(`/cash/plan?month=${month}`);
     const updatedRentBudget = budgetForm(rentId);

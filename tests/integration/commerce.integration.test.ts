@@ -1970,7 +1970,8 @@ it("PostgreSQL activates an empty LEGACY store and serializes repeated activatio
   expect(await prisma.store.findUnique({ where: { id: empty.id } })).toMatchObject({
     accountingStatus: "ACTIVE", accountingActivatedAt: expect.any(Date),
   });
-  expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id, isActive: true } })).toBe(24);
+  expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id, isActive: true } })).toBe(25);
+  expect(await prisma.chartOfAccount.findFirst({ where: { storeId: empty.id, code: "611", isActive: true, isSystem: true, type: "REVENUE" } })).not.toBeNull();
   expect(await prisma.auditEvent.count({ where: { storeId: empty.id, action: "ACCOUNTING_ACTIVATED" } })).toBe(1);
 });
 
@@ -2366,13 +2367,53 @@ describe("migration compatibility", () => {
         VALUES ('legacy_sale_item', 'legacy_sale', 'legacy_product', 'Legacy product', 1.000, 12.50, 7.00, 'PIECE', 20.00, 12.50);
       `);
 
-      for (const migrationName of migrations.slice(featureStart)) {
+      const productCreditStart = migrations.indexOf("20261227000000_product_credit");
+      expect(productCreditStart).toBeGreaterThan(featureStart);
+      for (const migrationName of migrations.slice(featureStart, productCreditStart)) {
         const sql = await readFile(
           join(migrationRoot, migrationName, "migration.sql"),
           "utf8",
         );
         await admin.query(sql);
       }
+
+      // Simulate an existing unpaid traditional customer account at the
+      // precise boundary before the product-credit migrations.
+      await admin.query(`
+        INSERT INTO "Customer" (id,"storeId",name,balance,"updatedAt")
+        VALUES ('legacy_customer','legacy_store','Legacy debtor',37.50,NOW());
+        INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal)
+        VALUES ('legacy_credit_sale','legacy_store','legacy_user','legacy_customer','CREDIT',50,50);
+        INSERT INTO "SalePayment" (id,"storeId","saleId",method,amount)
+        VALUES ('legacy_credit_payment','legacy_store','legacy_credit_sale','CREDIT',50);
+        INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal")
+        VALUES ('legacy_credit_item','legacy_credit_sale','legacy_product','Legacy product',4,12.50,50);
+        INSERT INTO "CustomerLedgerEntry" (id,"storeId","customerId","userId","saleId",type,amount,"balanceAfter",method)
+        VALUES ('legacy_debit','legacy_store','legacy_customer','legacy_user','legacy_credit_sale','CREDIT_SALE',50,50,'CREDIT');
+        INSERT INTO "CustomerLedgerEntry" (id,"storeId","customerId","userId",type,amount,"balanceAfter",method)
+        VALUES ('legacy_payment','legacy_store','legacy_customer','legacy_user','PAYMENT',-12.50,37.50,'CASH');
+      `);
+      for (const migrationName of migrations.slice(productCreditStart)) {
+        const sql = await readFile(join(migrationRoot, migrationName, "migration.sql"), "utf8");
+        await admin.query(sql);
+      }
+
+      const preservedCustomer = await admin.query(`SELECT balance::text, "productCreditEnabled", "productCreditAgreementReference", "productCreditAgreedAt"
+        FROM "Customer" WHERE id='legacy_customer'`);
+      expect(preservedCustomer.rows).toEqual([{balance:"37.50",productCreditEnabled:false,productCreditAgreementReference:null,productCreditAgreedAt:null}]);
+      const preservedLedger = await admin.query(`SELECT id, amount::text, "balanceAfter"::text, "productCreditSettlementId", "productCreditReversalOfId"
+        FROM "CustomerLedgerEntry" WHERE "customerId"='legacy_customer' ORDER BY id`);
+      expect(preservedLedger.rows).toEqual([
+        {id:"legacy_debit",amount:"50.00",balanceAfter:"50.00",productCreditSettlementId:null,productCreditReversalOfId:null},
+        {id:"legacy_payment",amount:"-12.50",balanceAfter:"37.50",productCreditSettlementId:null,productCreditReversalOfId:null},
+      ]);
+      expect((await admin.query('SELECT count(*)::int AS count FROM "ProductCreditLine"')).rows[0].count).toBe(0);
+      expect((await admin.query(`SELECT relname, relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname='public' AND relname IN ('ProductCreditLine','ProductCreditSettlement','ProductCreditSettlementLine') ORDER BY relname`)).rows).toEqual([
+        {relname:"ProductCreditLine",relrowsecurity:true},
+        {relname:"ProductCreditSettlement",relrowsecurity:true},
+        {relname:"ProductCreditSettlementLine",relrowsecurity:true},
+      ]);
 
       const legacyRows = await admin.query<{
         authVersion: number;
@@ -5101,7 +5142,7 @@ describe("PostgreSQL commerce workflows", () => {
       where: { id: saleA.saleId },
       select: { createdAt: true },
     });
-    const saleDate = saleARecord.createdAt.toISOString().slice(0, 10);
+    const saleDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(saleARecord.createdAt);
     const exportResponse = await exportReports(
       new Request(
         `http://localhost/reports/export?type=activity&from=${saleDate}&to=${saleDate}`,
@@ -5152,7 +5193,7 @@ describe("PostgreSQL commerce workflows", () => {
     if (!cashSale.success || !mixedSale.success) return;
 
     signIn(data.owner);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const monthStart = `${today.slice(0, 7)}-01`;
     const daily = reportDashboardProps(
       await ReportsPage({
@@ -5868,4 +5909,393 @@ describe("PostgreSQL assistant expense anomaly accuracy", () => {
     expect((await getExpenseAnomaly(a.f.store.id, now))?.actual.toString()).toBe("500");
     expect(await getExpenseAnomaly(b.f.store.id, now)).toBeNull();
   });
+});
+
+it("PostgreSQL activates product credit only for eligible customers and rejects foreign previews", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await expect(prisma.$transaction(tx => activateProductCredit(tx, scope, ""))).rejects.toThrow("PRODUCT_CREDIT_AGREEMENT_REQUIRED");
+  await expect(prisma.$transaction(tx => activateProductCredit(tx, { ...scope, customerId: foreign.customer.id }, "TEST-AGREEMENT"))).rejects.toThrow("CUSTOMER_NOT_FOUND");
+  await prisma.$transaction(tx => activateProductCredit(tx, scope, "TEST-AGREEMENT"));
+  const customer = await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } });
+  expect(customer.productCreditEnabled).toBe(true);
+  expect(customer.productCreditAgreementReference).toBe("TEST-AGREEMENT");
+  expect(customer.balance.isZero()).toBe(true);
+  await expect(prisma.$transaction(tx => activateProductCredit(tx, scope, "OTHER"))).rejects.toThrow("ALREADY_ENABLED");
+  signIn(foreign.owner);
+  expect((await previewCustomerProductCredit(data.customer.id, [])).ok).toBe(false);
+  signIn(data.cashier);
+  await expectRedirect(previewCustomerProductCredit(data.customer.id, []), "/");
+});
+
+it("PostgreSQL registers product credit sales and recalculates remaining quantities at fresh catalog prices", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewProductCreditSettlement } = await import("@/lib/product-credit/settlement-preview");
+  const data = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await prisma.store.update({ where: { id: scope.storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "7", inventoryValue: "70" } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, scope.storeId);
+    await createTestOpeningJournal(tx, { storeId: scope.storeId, userId: data.owner.id, description: "Product credit opening stock", sourceType: "OPENING_BALANCE", idempotencyKey: randomUUID(), lines: [{ accountCode: "153", debit: "70" }, { accountCode: "500", credit: "70" }] });
+    await activateProductCredit(tx, scope, "TEST-PRODUCT-AGREEMENT");
+  });
+  await openTill(data.owner, "0.00");
+  const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 4 }], "CREDIT", data.customer.id);
+  if (!sale.success) throw new Error(sale.error);
+  const line = await prisma.productCreditLine.findFirstOrThrow({ where: { storeId: scope.storeId, customerId: scope.customerId } });
+  expect(line.remainingQuantity.toFixed(3)).toBe("4.000");
+  expect(line.remainingOriginalAmount.toFixed(2)).toBe("50.00");
+  const { archiveCustomer } = await import("@/app/(workspace)/customers/actions");
+  await expectRedirect(archiveCustomer(formData({ customerId: scope.customerId })), `/customers/${scope.customerId}?error=productCreditArchive`);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).active).toBe(true);
+  const ordinaryPayment = await collectPosCustomerPayment(formData({ customerId: scope.customerId, amount: "10.00", method: "CASH", idempotencyKey: randomUUID() }));
+  expect(ordinaryPayment.success).toBe(false);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("50.00");
+  const selections = [{ id: line.id, quantity: "2" }];
+  const quote = () => prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
+  const before = await quote();
+  expect(before.collectedAmount.toFixed(2)).toBe("25.00");
+  const { settleCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const key = randomUUID();
+  const paid = await settleCustomerProductCredit(scope.customerId, selections, "25.00", before.quoteFingerprint, "CASH", key);
+  expect(paid.ok).toBe(true);
+  if (!paid.ok) throw new Error(paid.error);
+  const linkedLedger = await prisma.customerLedgerEntry.findFirstOrThrow({ where: { productCreditSettlementId: paid.id } });
+  expect(linkedLedger.customerId).toBe(scope.customerId);
+  expect(linkedLedger.storeId).toBe(scope.storeId);
+  expect(linkedLedger.amount.toFixed(2)).toBe("-25.00");
+  expect(linkedLedger.type).toBe("PAYMENT");
+
+  expect(await settleCustomerProductCredit(scope.customerId, selections, "25.00", before.quoteFingerprint, "CASH", key)).toEqual(paid);
+  expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(1);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("25.00");
+  expect((await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } })).remainingQuantity.toFixed(3)).toBe("2.000");
+
+  await prisma.product.update({ where: { id: data.product.id }, data: { salePrice: "20" } });
+  const after = await quote();
+  expect(after.collectedAmount.toFixed(2)).toBe("40.00");
+  expect(after.originalAmount.toFixed(2)).toBe("25.00");
+  expect(after.quoteFingerprint).not.toBe(before.quoteFingerprint);
+  expect((await settleCustomerProductCredit(scope.customerId, selections, "25.00", before.quoteFingerprint, "CASH", randomUUID())).ok).toBe(false);
+  expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(1);
+
+  expect((await settleCustomerProductCredit(scope.customerId, selections, "40.00", after.quoteFingerprint, "CASH", randomUUID())).ok).toBe(false);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("25.00");
+  expect((await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } })).remainingQuantity.toFixed(3)).toBe("2.000");
+
+  // Once the catalog returns to the original price, a concurrent CARD retry
+  // must post exactly one settlement, customer movement and balanced journal.
+  await prisma.product.update({ where: { id: data.product.id }, data: { salePrice: "12.50" } });
+  const finalQuote = await quote();
+  const cardKey = randomUUID();
+  const payCard = (requestKey: string) => settleCustomerProductCredit(scope.customerId, selections, "25.00", finalQuote.quoteFingerprint, "CARD", requestKey);
+  const [first, retry] = await Promise.all([payCard(cardKey), payCard(cardKey)]);
+  expect(first.ok).toBe(true);
+  if (!first.ok) throw new Error(first.error);
+  expect(retry).toEqual(first);
+  expect((await payCard(randomUUID())).ok).toBe(false);
+  expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(2);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("0.00");
+  const closed = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(closed.remainingQuantity.toFixed(3)).toBe("0.000");
+  expect(closed.remainingOriginalAmount.toFixed(2)).toBe("0.00");
+  const cardLedger = await prisma.customerLedgerEntry.findFirstOrThrow({ where: { productCreditSettlementId: first.id } });
+  expect(cardLedger.amount.toFixed(2)).toBe("-25.00");
+  expect(cardLedger.method).toBe("CARD");
+  const cardMovement = await prisma.cashMovement.findUniqueOrThrow({ where: { customerLedgerEntryId: cardLedger.id } });
+  expect(cardMovement.amount.toFixed(2)).toBe("25.00");
+  expect(cardMovement.method).toBe("CARD");
+  const reconciliation = await prisma.$transaction(tx => getAccountingReconciliation(tx, scope.storeId));
+  expect(reconciliation.productCredit).toEqual({ invalidLines: 0, invalidCustomers: 0, invalidSettlements: 0 });
+  // An isolated deliberate mismatch must be detected rather than netted out.
+  await prisma.$transaction(async tx => {
+    await tx.cashMovement.update({ where: { id: cardMovement.id }, data: { amount: "24.00" } });
+    expect((await getAccountingReconciliation(tx, scope.storeId)).productCredit.invalidSettlements).toBe(1);
+    await tx.cashMovement.update({ where: { id: cardMovement.id }, data: { amount: "25.00" } });
+  });
+  const journals = await prisma.journalEntry.findMany({ where: { storeId: scope.storeId, sourceType: "CUSTOMER_PAYMENT", sourceId: cardLedger.id }, include: { lines: { include: { account: true } } } });
+  expect(journals).toHaveLength(1);
+  expect(journals[0].lines.map(l => [l.account.code, l.debit.toFixed(2), l.credit.toFixed(2)]).sort()).toEqual([["108", "25.00", "0.00"], ["120", "0.00", "25.00"]]);
+  expect(await prisma.customerLedgerEntry.count({ where: { storeId: scope.storeId, customerId: scope.customerId, type: "PAYMENT" } })).toBe(2);
+  // Even a direct role with explicit table privileges must be denied by RLS.
+  await prisma.$executeRawUnsafe('CREATE ROLE product_credit_rls_test NOLOGIN NOSUPERUSER NOBYPASSRLS');
+  try {
+    await prisma.$executeRawUnsafe('GRANT USAGE ON SCHEMA public TO product_credit_rls_test');
+    await prisma.$executeRawUnsafe('GRANT SELECT, INSERT, UPDATE, DELETE ON "ProductCreditLine", "ProductCreditSettlement", "ProductCreditSettlementLine" TO product_credit_rls_test');
+    await prisma.$transaction(async tx => {
+      await tx.$executeRawUnsafe('SET LOCAL ROLE product_credit_rls_test');
+      expect(await tx.productCreditLine.count({ where: { id: line.id } })).toBe(0);
+      expect(await tx.productCreditSettlement.count({ where: { id: paid.id } })).toBe(0);
+      expect(await tx.productCreditSettlementLine.count({ where: { settlementId: paid.id } })).toBe(0);
+      expect((await tx.productCreditLine.updateMany({ where: { id: line.id }, data: { remainingOriginalAmount: "0" } })).count).toBe(0);
+      expect((await tx.productCreditSettlementLine.deleteMany({ where: { settlementId: paid.id } })).count).toBe(0);
+      expect((await tx.productCreditSettlement.deleteMany({ where: { id: paid.id } })).count).toBe(0);
+    });
+    await expect(prisma.$transaction(async tx => {
+      await tx.$executeRawUnsafe('SET LOCAL ROLE product_credit_rls_test');
+      await tx.$executeRaw`
+        INSERT INTO "ProductCreditSettlement" (id,"storeId","customerId","actorUserId","idempotencyKey","requestFingerprint",method,"originalAmount","collectedAmount")
+        VALUES (${randomUUID()},${scope.storeId},${scope.customerId},${scope.actorUserId},${randomUUID()},'test','CASH',1,1)
+      `;
+    })).rejects.toThrow(/row-level security/i);
+    expect(await prisma.productCreditSettlement.count({ where: { storeId: scope.storeId, customerId: scope.customerId } })).toBe(2);
+    expect(await prisma.productCreditSettlementLine.count({ where: { settlementId: paid.id } })).toBe(1);
+  } finally {
+    await prisma.$executeRawUnsafe('DROP OWNED BY product_credit_rls_test');
+    await prisma.$executeRawUnsafe('DROP ROLE product_credit_rls_test');
+  }
+  await expectRedirect(archiveCustomer(formData({ customerId: scope.customerId })), `/customers/${scope.customerId}?archived=1`);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).active).toBe(false);
+  if (process.env.RESET_DATABASE_URL) {
+    const target = new URL(process.env.RESET_DATABASE_URL);
+    const testDatabase = new URL(process.env.DATABASE_URL!);
+    expect(target.hostname).toBe("127.0.0.1");
+    expect(target.host).toBe(testDatabase.host);
+    expect(target.pathname).toBe(testDatabase.pathname);
+    expect(target.pathname).toMatch(/^\/akilli_bakkal_acceptance_test_[a-f0-9]{12}$/);
+    const reset = (flags: string[]) => promisify(execFile)(process.execPath,
+      ["--import", "tsx", "scripts/production-data-reset.ts", `--store=${scope.storeId}`, ...flags]);
+    const plan = JSON.parse((await reset(["--dry-run"])).stdout);
+    expect(plan.counts).toMatchObject({ ProductCreditLine: 1, ProductCreditSettlement: 2, ProductCreditSettlementLine: 2 });
+    const applied = JSON.parse((await reset(["--apply", `--confirm=${plan.confirm}`])).stdout);
+    expect(applied.verifiedBackup).toBeTruthy();
+    expect(applied.remaining).toMatchObject({ ProductCreditLine: 0, ProductCreditSettlement: 0, ProductCreditSettlementLine: 0 });
+    const empty = await prisma.$transaction(tx => getAccountingReconciliation(tx, scope.storeId));
+    expect(empty.productCredit).toEqual({ invalidLines: 0, invalidCustomers: 0, invalidSettlements: 0 });
+    expect(empty.customers.difference.isZero()).toBe(true);
+  }
+});
+
+
+it("PostgreSQL returns unpaid product credit using original invoice principal and cancels the remainder", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewProductCreditSettlement } = await import("@/lib/product-credit/settlement-preview");
+  const { settleCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await prisma.store.update({ where: { id: scope.storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "7", inventoryValue: "70" } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, scope.storeId);
+    await createTestOpeningJournal(tx, { storeId: scope.storeId, userId: data.owner.id, description: "Product credit returns opening", sourceType: "OPENING_BALANCE", idempotencyKey: randomUUID(), lines: [{ accountCode: "153", debit: "70" }, { accountCode: "500", credit: "70" }] });
+    await activateProductCredit(tx, scope, "TEST-RETURN-AGREEMENT");
+  });
+  await openTill(data.owner, "0.00");
+  const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 4 }], "CREDIT", scope.customerId);
+  if (!sale.success) throw new Error(sale.error);
+  const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.saleId } });
+  const line = await prisma.productCreditLine.findUniqueOrThrow({ where: { saleItemId: item.id } });
+  const selections = [{ id: line.id, quantity: "4" }];
+  const originalQuote = await prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
+  const partial = { saleId: sale.saleId, returnVersion: "0", saleItemId: item.id, [`quantity_${item.id}`]: "1" };
+  signIn(foreign.owner);
+  await expectRedirect(submitReturn(formData(partial)), "/sales/history?error=sale");
+  signIn(data.owner);
+  await prisma.product.update({ where: { id: data.product.id }, data: { salePrice: "20" } });
+  await expectRedirect(submitReturn(formData(partial)), /NEXT_REDIRECT:\/sales\/history\?reversed=/);
+  expect(await prisma.sale.findUniqueOrThrow({ where: { id: sale.saleId } })).toMatchObject({ status: "PARTIALLY_RETURNED", returnVersion: 1 });
+  const remaining = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(remaining.remainingQuantity.toFixed(3)).toBe("3.000");
+  expect(remaining.remainingOriginalAmount.toFixed(2)).toBe("37.50");
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("37.50");
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toFixed(3)).toBe("7.000");
+  const partialReturn = await prisma.saleReturn.findFirstOrThrow({ where: { saleId: sale.saleId } });
+  expect(partialReturn.total.toFixed(2)).toBe("12.50");
+  expect(partialReturn.method).toBe("CREDIT");
+  await expectRedirect(submitReturn(formData(partial)), "/sales/history?error=sale");
+  expect((await settleCustomerProductCredit(scope.customerId, selections, "50.00", originalQuote.quoteFingerprint, "CASH", randomUUID())).ok).toBe(false);
+
+  await expectRedirect(submitCancellation(formData({ saleId: sale.saleId, returnVersion: "1", saleItemId: item.id, note: "Kalan ürünler iade edildi" })), /NEXT_REDIRECT:\/sales\/history\?reversed=/);
+  const closed = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(closed.remainingQuantity.toFixed(3)).toBe("0.000");
+  expect(closed.remainingOriginalAmount.toFixed(2)).toBe("0.00");
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.isZero()).toBe(true);
+  expect(await prisma.sale.findUniqueOrThrow({ where: { id: sale.saleId } })).toMatchObject({ status: "VOIDED", returnVersion: 2 });
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toFixed(3)).toBe("10.000");
+  expect(await prisma.saleReturn.count({ where: { storeId: scope.storeId, saleId: sale.saleId } })).toBe(2);
+  expect(await prisma.cashMovement.count({ where: { storeId: scope.storeId, type: { in: ["RETURN", "CUSTOMER_PAYMENT"] } } })).toBe(0);
+  expect((await prisma.customerLedgerEntry.aggregate({ where: { storeId: scope.storeId, customerId: scope.customerId }, _sum: { amount: true } }))._sum.amount?.toFixed(2)).toBe("0.00");
+  const reconciliation = await prisma.$transaction(tx => getAccountingReconciliation(tx, scope.storeId));
+  expect(reconciliation.customers.difference.isZero()).toBe(true);
+  expect(reconciliation.stock.difference.isZero()).toBe(true);
+  expect(reconciliation.journalDifference.isZero()).toBe(true);
+  expect(reconciliation.invalidJournalCount).toBe(0);
+  expect(reconciliation.productCredit).toEqual({ invalidLines: 0, invalidCustomers: 0, invalidSettlements: 0 });
+});
+
+it("PostgreSQL blocks returns of partly paid product credit lines without changing stock, balance or return state", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewProductCreditSettlement } = await import("@/lib/product-credit/settlement-preview");
+  const { settleCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const data = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await prisma.store.update({ where: { id: scope.storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "7", inventoryValue: "70" } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, scope.storeId);
+    await createTestOpeningJournal(tx, { storeId: scope.storeId, userId: data.owner.id, description: "Product credit paid return opening", sourceType: "OPENING_BALANCE", idempotencyKey: randomUUID(), lines: [{ accountCode: "153", debit: "70" }, { accountCode: "500", credit: "70" }] });
+    await activateProductCredit(tx, scope, "TEST-PAID-RETURN-AGREEMENT");
+  });
+  await openTill(data.owner, "0.00");
+  const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 4 }], "CREDIT", scope.customerId);
+  if (!sale.success) throw new Error(sale.error);
+  const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.saleId } });
+  const line = await prisma.productCreditLine.findUniqueOrThrow({ where: { saleItemId: item.id } });
+  const selections = [{ id: line.id, quantity: "1" }];
+  const quote = await prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
+  expect((await settleCustomerProductCredit(scope.customerId, selections, "12.50", quote.quoteFingerprint, "CASH", randomUUID())).ok).toBe(true);
+  await expectRedirect(submitReturn(formData({ saleId: sale.saleId, returnVersion: "0", saleItemId: item.id, [`quantity_${item.id}`]: "1" })), "/sales/history?error=productCreditReturn");
+  await expectRedirect(submitCancellation(formData({ saleId: sale.saleId, returnVersion: "0", saleItemId: item.id, note: "Paid line cancellation" })), "/sales/history?error=productCreditReturn");
+  expect(await prisma.sale.findUniqueOrThrow({ where: { id: sale.saleId } })).toMatchObject({ status: "COMPLETED", returnVersion: 0 });
+  expect(await prisma.saleReturn.count({ where: { storeId: scope.storeId, saleId: sale.saleId } })).toBe(0);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("37.50");
+  const remaining = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(remaining.remainingQuantity.toFixed(3)).toBe("3.000");
+  expect(remaining.remainingOriginalAmount.toFixed(2)).toBe("37.50");
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toFixed(3)).toBe("6.000");
+  expect(await prisma.journalEntry.count({ where: { storeId: scope.storeId, sourceType: "SALE_RETURN" } })).toBe(0);
+  expect(await prisma.cashMovement.count({ where: { storeId: scope.storeId, type: "RETURN" } })).toBe(0);
+});
+
+
+
+it("PostgreSQL reverses a confirmed same-price CASH product settlement append-only and restores due debt and return eligibility", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewProductCreditSettlement } = await import("@/lib/product-credit/settlement-preview");
+  const { settleCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const { reverseCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-reversal-actions");
+  const { allocateCustomerDebt } = await import("@/lib/customer-credit");
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await prisma.store.update({ where: { id: scope.storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "7", inventoryValue: "70" } });
+  await prisma.customer.update({ where: { id: scope.customerId }, data: { paymentTermDays: 10 } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, scope.storeId);
+    await createTestOpeningJournal(tx, { storeId: scope.storeId, userId: data.owner.id, description: "Product reversal opening", sourceType: "OPENING_BALANCE", idempotencyKey: randomUUID(), lines: [{ accountCode: "153", debit: "70" }, { accountCode: "500", credit: "70" }] });
+    await activateProductCredit(tx, scope, "TEST-CASH-REVERSAL");
+  });
+  const session = await openTill(data.owner, "0.00");
+  const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 4 }], "CREDIT", scope.customerId);
+  if (!sale.success) throw new Error(sale.error);
+  const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.saleId } });
+  const line = await prisma.productCreditLine.findUniqueOrThrow({ where: { saleItemId: item.id } });
+  const selections = [{ id: line.id, quantity: "1" }];
+  const quote = await prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
+  const settled = await settleCustomerProductCredit(scope.customerId, selections, "12.50", quote.quoteFingerprint, "CASH", randomUUID());
+  expect(settled.ok).toBe(true);
+  if (!settled.ok) throw new Error(settled.error);
+  const original = await prisma.customerLedgerEntry.findFirstOrThrow({ where: { productCreditSettlementId: settled.id } });
+  const key = randomUUID();
+  const form = (requestKey: string = key, reason = "Confirmed mistaken cash collection", confirmed = true) => formData({
+    customerId: scope.customerId, settlementId: settled.id, idempotencyKey: requestKey, reason,
+    ...(confirmed ? { refundConfirmed: "on" } : {}),
+  });
+  const path = "/customers/" + scope.customerId;
+  await expectRedirect(reverseCustomerProductCredit(form(key, "Unconfirmed refund", false)), path + "?error=productCreditReversal");
+  signIn(foreign.owner);
+  await expectRedirect(reverseCustomerProductCredit(form()), path + "?error=productCreditReversal");
+  signIn(data.manager);
+  await expectRedirect(reverseCustomerProductCredit(form()), "/");
+  signIn(data.owner);
+  await Promise.all([
+    expectRedirect(reverseCustomerProductCredit(form()), path + "?reversed=1"),
+    expectRedirect(reverseCustomerProductCredit(form()), path + "?reversed=1"),
+  ]);
+  await expectRedirect(reverseCustomerProductCredit(form(randomUUID())), path + "?error=productCreditAlreadyReversed");
+  await expectRedirect(reverseCustomerProductCredit(form(key, "Changed reason")), path + "?error=productCreditReversal");
+  const reversal = await prisma.customerLedgerEntry.findFirstOrThrow({ where: { productCreditReversalOfId: settled.id } });
+  expect(reversal.amount.toFixed(2)).toBe("12.50");
+  expect(reversal.balanceAfter.toFixed(2)).toBe("50.00");
+  expect((await prisma.customerLedgerEntry.findUniqueOrThrow({ where: { id: original.id } })).amount.toFixed(2)).toBe("-12.50");
+  expect(await prisma.customerLedgerEntry.count({ where: { productCreditReversalOfId: settled.id } })).toBe(1);
+  const movement = await prisma.cashMovement.findUniqueOrThrow({ where: { customerLedgerEntryId: reversal.id } });
+  expect(movement.amount.toFixed(2)).toBe("-12.50");
+  expect(movement.cashSessionId).toBe(session.id);
+  const journals = await prisma.journalEntry.findMany({ where: { storeId: scope.storeId, sourceType: "CUSTOMER_PAYMENT", sourceId: reversal.id }, include: { lines: { include: { account: true } } } });
+  expect(journals).toHaveLength(1);
+  expect(journals[0].lines.map(line => [line.account.code, line.debit.toFixed(2), line.credit.toFixed(2)]).sort()).toEqual([["100", "0.00", "12.50"], ["120", "12.50", "0.00"]]);
+  const restored = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(restored.remainingQuantity.toFixed(3)).toBe("4.000");
+  expect(restored.remainingOriginalAmount.toFixed(2)).toBe("50.00");
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toFixed(3)).toBe("6.000");
+  const entries = await prisma.customerLedgerEntry.findMany({ where: { storeId: scope.storeId, customerId: scope.customerId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  const aged = allocateCustomerDebt(entries.map(entry => ({ ...entry, amount: entry.amount.toFixed(2) })), "50.00");
+  expect(aged.invoices).toHaveLength(1);
+  expect(aged.invoices[0].dueOn).toEqual(entries.find(entry => entry.type === "CREDIT_SALE")?.dueOn);
+  expect(aged.invoices[0].remaining.toFixed(2)).toBe("50.00");
+  expect(aged.undatedOpening.isZero()).toBe(true);
+  const reconciliation = await prisma.$transaction(tx => getAccountingReconciliation(tx, scope.storeId));
+  expect(reconciliation.cash.isZero()).toBe(true);
+  expect(reconciliation.customers.difference.isZero()).toBe(true);
+  expect(reconciliation.stock.difference.isZero()).toBe(true);
+  expect(reconciliation.journalDifference.isZero()).toBe(true);
+  expect(reconciliation.productCredit).toMatchObject({ invalidLines: 0, invalidCustomers: 0, invalidSettlements: 0 });
+  await expectRedirect(submitCancellation(formData({ saleId: sale.saleId, returnVersion: "0", saleItemId: item.id, note: "Return after original cash reversal" })), /NEXT_REDIRECT:\/sales\/history\?reversed=/);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.isZero()).toBe(true);
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toFixed(3)).toBe("10.000");
+
+  const cardSale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 1 }], "CREDIT", scope.customerId);
+  if (!cardSale.success) throw new Error(cardSale.error);
+  const cardItem = await prisma.saleItem.findFirstOrThrow({ where: { saleId: cardSale.saleId } });
+  const cardLine = await prisma.productCreditLine.findUniqueOrThrow({ where: { saleItemId: cardItem.id } });
+  const cardSelection = [{ id: cardLine.id, quantity: "1" }];
+  const cardQuote = await prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, cardSelection));
+  const card = await settleCustomerProductCredit(scope.customerId, cardSelection, "12.50", cardQuote.quoteFingerprint, "CARD", randomUUID());
+  if (!card.ok) throw new Error(card.error);
+  await expectRedirect(reverseCustomerProductCredit(formData({ customerId: scope.customerId, settlementId: card.id, idempotencyKey: randomUUID(), reason: "Card refund unsupported", refundConfirmed: "on" })), path + "?error=productCreditReversalUnsupported");
+  expect(await prisma.customerLedgerEntry.count({ where: { productCreditReversalOfId: card.id } })).toBe(0);
+});
+
+
+it("PostgreSQL product-credit activation is release-gated, OWNER only, scoped, documented and zero-balance", async () => {
+  const { enableCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-activation-actions");
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const path = "/customers/" + data.customer.id;
+  const previous = process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
+  const request = (reference = "SYNTHETIC-AGREEMENT", confirmed = true) => formData({
+    customerId: data.customer.id, agreementReference: reference, ...(confirmed ? { agreementConfirmed: "on" } : {}),
+  });
+  const activationCount = () => prisma.auditEvent.count({ where: { storeId: data.store.id, action: "PRODUCT_CREDIT_ACTIVATED" } });
+  try {
+    delete process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
+    signIn(data.owner);
+    await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivationDisabled");
+    process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED = "1";
+    await expectRedirect(enableCustomerProductCredit(request("", true)), path + "?error=productCreditActivationAgreement");
+    await expectRedirect(enableCustomerProductCredit(request("TEST", false)), path + "?error=productCreditActivationAgreement");
+    await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivationAccounting");
+    await prisma.store.update({ where: { id: data.store.id }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+    await prisma.store.update({ where: { id: foreign.store.id }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+    signIn(foreign.owner);
+    await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivation");
+    signIn(data.manager);
+    await expectRedirect(enableCustomerProductCredit(request()), "/");
+    signIn(data.owner);
+    await prisma.customer.update({ where: { id: data.customer.id }, data: { balance: "1.00" } });
+    await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivationBalance");
+    expect(await activationCount()).toBe(0);
+    await prisma.customer.update({ where: { id: data.customer.id }, data: { balance: "0.00" } });
+    await Promise.all([
+      expectRedirect(enableCustomerProductCredit(request()), /NEXT_REDIRECT:.*(?:productCreditActivated=1|error=productCreditActivation)/),
+      expectRedirect(enableCustomerProductCredit(request()), /NEXT_REDIRECT:.*(?:productCreditActivated=1|error=productCreditActivation)/),
+    ]);
+    const active = await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } });
+    expect(active.productCreditEnabled).toBe(true);
+    expect(active.productCreditAgreementReference).toBe("SYNTHETIC-AGREEMENT");
+    expect(active.productCreditAgreedAt).not.toBeNull();
+    expect(active.balance.isZero()).toBe(true);
+    expect(await activationCount()).toBe(1);
+    expect(await prisma.productCreditLine.count({ where: { customerId: data.customer.id } })).toBe(0);
+  } finally {
+    if (previous === undefined) delete process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
+    else process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED = previous;
+  }
 });

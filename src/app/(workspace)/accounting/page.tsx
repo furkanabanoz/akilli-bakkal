@@ -231,6 +231,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
     reconciliation.missingInventoryCount === 0 &&
     reconciliation.invalidInventoryCount === 0 &&
     reconciliation.invalidJournalCount === 0 &&
+    Object.values(reconciliation.productCredit).every(count => count === 0) &&
     reconciliation.journalDifference.isZero() &&
     reconciliation.unvaluedStockCount === 0 &&
     reconciliation.stock.difference.isZero() &&
@@ -492,6 +493,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
                   <p>Tutarsız envanter: {reconciliation.invalidInventoryCount}</p>
                   <p>Yevmiye denge farkı: {money(reconciliation.journalDifference)}</p>
                   <p>Tutarsız kesinleşmiş fiş: {reconciliation.invalidJournalCount}</p>
+                  <p>Ürün veresiye mutabakat hatası: {Object.values(reconciliation.productCredit).reduce((sum, count) => sum + count, 0)}</p>
                   <p>Açık kasa: {reconciliation.openCashSessions}</p>
                   <p>Stok farkı: {money(reconciliation.stock.difference)}</p>
                   <p>Müşteri farkı: {money(reconciliation.customers.difference)}</p>
@@ -792,6 +794,9 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
             {reconciliation.invalidJournalCount} kesinleşmiş fişte satır, mağaza kapsamı veya borç/alacak dengesi tutarsız.
           </p>}
 
+          {Object.values(reconciliation.productCredit).some(count => count > 0) && <p role="alert" className="rounded border border-amber-400 p-3">
+            Ürün veresiye mutabakatı: {reconciliation.productCredit.invalidLines} ürün satırı, {reconciliation.productCredit.invalidCustomers} müşteri, {reconciliation.productCredit.invalidSettlements} tahsilat tutarsız. Kayıtları inceleyin.
+          </p>}
           <div role="region" aria-label="Muhasebe mutabakatı" tabIndex={0} className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700">
             <table className="[&_.text-right]:whitespace-nowrap w-full min-w-[540px] text-left text-sm">
               <thead className="border-b text-left text-gray-600">

@@ -115,11 +115,28 @@ export async function archiveCustomer(formData: FormData) {
   const customerId = field(formData, "customerId", 200);
   if (!customerId) redirect("/customers?error=notfound");
 
-  const result = await prisma.customer.updateMany({
-    where: { id: customerId, storeId: user.storeId, active: true },
-    data: { active: false },
+  // Serialize with sales, activation and product-credit settlement so an
+  // account cannot be archived while an outstanding quantity is being created.
+  const result = await prisma.$transaction(async tx => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.storeId}))`;
+    await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customerId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+    const customer = await tx.customer.findFirst({
+      where: { id: customerId, storeId: user.storeId, active: true },
+      select: { productCreditEnabled: true, balance: true },
+    });
+    if (!customer) return "notfound";
+    const open = await tx.productCreditLine.count({
+      where: { storeId: user.storeId, customerId, remainingQuantity: { gt: 0 } },
+    });
+    if (open || (customer.productCreditEnabled && !customer.balance.isZero())) return "productCreditArchive";
+    const archived = await tx.customer.updateMany({
+      where: { id: customerId, storeId: user.storeId, active: true },
+      data: { active: false },
+    });
+    return archived.count === 1 ? "archived" : "notfound";
   });
-  if (result.count !== 1) redirect("/customers?error=notfound");
+  if (result === "productCreditArchive") redirect(`/customers/${encodeURIComponent(customerId)}?error=productCreditArchive`);
+  if (result !== "archived") redirect("/customers?error=notfound");
 
   revalidatePath("/customers");
   revalidatePath("/accounting");
@@ -210,6 +227,17 @@ export async function recordCustomerPayment(formData: FormData) {
         throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
       }
 
+      await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customerId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+      const reserved = await tx.productCreditLine.aggregate({
+        where: { storeId: user.storeId, customerId, remainingQuantity: { gt: 0 } },
+        _sum: { remainingOriginalAmount: true },
+      });
+      const protectedAmount = reserved._sum.remainingOriginalAmount ?? new Prisma.Decimal(0);
+      if (protectedAmount.gt(0)) {
+        const account = await tx.customer.findFirst({ where: { id: customerId, storeId: user.storeId }, select: { balance: true } });
+        if (!account || amount.gt(account.balance.minus(protectedAmount))) return false;
+      }
+      if (documentId && await tx.productCreditLine.count({ where: { storeId: user.storeId, customerId, saleItem: { saleId: documentId } } })) return false;
       if (documentId && amount.gt(await tradeDocumentBalance(tx, user.storeId, { customerId, supplierId: null }, documentId))) {
         return false;
       }

@@ -28,6 +28,7 @@ const DEFAULT_ACCOUNTS: {
   { code: "500", name: "Sermaye", type: "EQUITY" },
   { code: "600", name: "Satış Gelirleri", type: "REVENUE" },
   { code: "610", name: "Satıştan İadeler", type: "REVENUE" },
+  { code: "611", name: "Satış İskontoları", type: "REVENUE" },
   { code: "621", name: "Satılan Malların Maliyeti", type: "EXPENSE" },
   { code: "679", name: "Diğer Olağandışı Gelir ve Kârlar", type: "REVENUE" },
   { code: "689", name: "Diğer Olağandışı Gider ve Zararlar", type: "EXPENSE" },

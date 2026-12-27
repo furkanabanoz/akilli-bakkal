@@ -7,6 +7,7 @@ import { assistantPeriod } from "./conversation";
 
 type DueRow = { supplierId: string; name: string; consistent: boolean; due: Prisma.Decimal; overdue: Prisma.Decimal; undated: Prisma.Decimal;
   documentedDue: Prisma.Decimal; documentedOverdue: Prisma.Decimal;
+  reconciliationVerified: boolean; balance: Prisma.Decimal; documented: Prisma.Decimal; unreconciled: Prisma.Decimal;
   schedule: { date: string; amount: string }[] };
 type PositionRow = { side: string; kind: string; amount: Prisma.Decimal; inconsistent: number };
 type SupplierVolume = { supplierId: string; name: string; documents: number; volume: Prisma.Decimal; share: Prisma.Decimal };
@@ -18,37 +19,52 @@ export async function reviewSupplierObligations(storeId: string, now: Date, deta
   const read = async (tx: Prisma.TransactionClient) => {
     const accounts = await tx.$queryRaw<DueRow[]>`
       WITH sample AS (
-        SELECT id, name, balance FROM "Supplier"
-        WHERE "storeId"=${storeId} AND balance>0 ORDER BY balance DESC, id
+        SELECT id, name, balance FROM "Supplier" WHERE "storeId"=${storeId} AND balance>0
       ), linked AS (
-        SELECT p.id, p."supplierId", p."dueDate",
-               SUM(e.amount) AS amount,
-               COUNT(*) FILTER (WHERE e.type='PURCHASE' AND e.amount=p.total)=1
-                 AND COUNT(*) FILTER (WHERE e.type='PURCHASE')=1 AS has_origin
+        SELECT p.id, p."supplierId", p."dueDate", COALESCE(SUM(e.amount),0) AS amount,
+          COUNT(*) FILTER (WHERE e.type='PURCHASE' AND e.amount=p.total)=1
+          AND COUNT(*) FILTER (WHERE e.type='PURCHASE')=1
+          AND COALESCE(BOOL_AND(CASE WHEN e.type IN ('PAYMENT','PURCHASE_RETURN') THEN e.amount<=0
+            WHEN e.type='OPENING' THEN false ELSE true END),false) AS has_origin
         FROM sample s JOIN "Purchase" p ON p."supplierId"=s.id AND p."storeId"=${storeId}
-        JOIN "SupplierLedgerEntry" e ON e."purchaseId"=p.id AND e."supplierId"=s.id AND e."storeId"=${storeId}
+        LEFT JOIN "SupplierLedgerEntry" e ON e."purchaseId"=p.id AND e."supplierId"=s.id AND e."storeId"=${storeId}
         GROUP BY p.id
-      ), unlinked AS (
-        SELECT DISTINCT e."supplierId" FROM sample s JOIN "SupplierLedgerEntry" e
-          ON e."supplierId"=s.id AND e."storeId"=${storeId}
-        WHERE e."purchaseId" IS NULL AND e.amount<>0
-      ), scheduled AS (
-        SELECT "supplierId", "dueDate", SUM(amount) AS amount
-        FROM linked WHERE "dueDate">=${today} AND "dueDate"<${horizon} AND amount>0
-        GROUP BY "supplierId","dueDate"
+      ), residual AS (
+        SELECT s.id, COALESCE(SUM(e.amount),0) AS total,
+          COALESCE(SUM(-e.amount) FILTER (WHERE e.amount<0 AND NOT EXISTS (
+            SELECT 1 FROM linked l WHERE l.id=e."purchaseId" AND l."supplierId"=s.id AND l.has_origin AND l.amount>=0)),0) AS reductions,
+          COUNT(*) FILTER (WHERE e.amount<>0 AND NOT EXISTS (
+            SELECT 1 FROM linked l WHERE l.id=e."purchaseId" AND l."supplierId"=s.id AND l.has_origin AND l.amount>=0)) AS unmatched
+        FROM sample s LEFT JOIN "SupplierLedgerEntry" e ON e."supplierId"=s.id AND e."storeId"=${storeId} GROUP BY s.id
+      ), totals AS (
+        SELECT s.id, s.name, s.balance, r.total, r.reductions, r.unmatched,
+          COALESCE(SUM(l.amount) FILTER (WHERE l.has_origin AND l.amount>=0),0) AS documented,
+          COALESCE(BOOL_AND(l.has_origin AND l.amount>=0),false) AS valid
+        FROM sample s JOIN residual r ON r.id=s.id LEFT JOIN linked l ON l."supplierId"=s.id
+        GROUP BY s.id,s.name,s.balance,r.total,r.reductions,r.unmatched
+      ), bounds AS (
+        SELECT *, GREATEST(reductions, documented-balance, 0) AS uncertainty,
+          (total=balance AND documented=balance AND unmatched=0 AND valid) AS consistent
+        FROM totals
+      ), dated AS (
+        SELECT l."supplierId", l."dueDate", SUM(l.amount) AS amount
+        FROM linked l WHERE l.has_origin AND l.amount>0 GROUP BY l."supplierId",l."dueDate"
+      ), safe AS (
+        SELECT d.*, CASE WHEN b.total=b.balance THEN GREATEST(d.amount-b.uncertainty,0) ELSE 0 END AS confirmed
+        FROM dated d JOIN bounds b ON b.id=d."supplierId"
       )
-      SELECT s.id AS "supplierId", s.name,
-        (COALESCE(SUM(l.amount),0)=s.balance AND COALESCE(BOOL_AND(l.amount>=0 AND l.has_origin),false)
-          AND u."supplierId" IS NULL) AS consistent,
-        COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate">=${today} AND l."dueDate"<${horizon}),0) AS due,
-        COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate"<${today}),0) AS overdue,
-        COALESCE(SUM(l.amount) FILTER (WHERE l."dueDate" IS NULL),0) AS undated,
-        COALESCE(SUM(l.amount) FILTER (WHERE l.has_origin AND l.amount>0 AND l."dueDate">=${today} AND l."dueDate"<${horizon}),0) AS "documentedDue",
-        COALESCE(SUM(l.amount) FILTER (WHERE l.has_origin AND l.amount>0 AND l."dueDate"<${today}),0) AS "documentedOverdue",
-        (SELECT COALESCE(json_agg(json_build_object('date',to_char(d."dueDate",'YYYY-MM-DD'),'amount',d.amount::text)
-          ORDER BY d."dueDate"),'[]'::json) FROM scheduled d WHERE d."supplierId"=s.id) AS schedule
-      FROM sample s LEFT JOIN linked l ON l."supplierId"=s.id LEFT JOIN unlinked u ON u."supplierId"=s.id
-      GROUP BY s.id,s.name,s.balance,u."supplierId" ORDER BY s.balance DESC,s.id
+      SELECT b.id AS "supplierId", b.name,b.consistent,b.balance,b.documented,
+        (b.total=b.balance) AS "reconciliationVerified",
+        GREATEST(b.balance-COALESCE(SUM(d.confirmed),0),0) AS unreconciled,
+        COALESCE(SUM(d.confirmed) FILTER (WHERE d."dueDate">=${today} AND d."dueDate"<${horizon}),0) AS due,
+        COALESCE(SUM(d.confirmed) FILTER (WHERE d."dueDate"<${today}),0) AS overdue,
+        COALESCE(SUM(d.confirmed) FILTER (WHERE d."dueDate" IS NULL),0) AS undated,
+        COALESCE(SUM(d.amount) FILTER (WHERE d."dueDate">=${today} AND d."dueDate"<${horizon}),0) AS "documentedDue",
+        COALESCE(SUM(d.amount) FILTER (WHERE d."dueDate"<${today}),0) AS "documentedOverdue",
+        COALESCE(json_agg(json_build_object('date',to_char(d."dueDate",'YYYY-MM-DD'),'amount',d.confirmed::text)
+          ORDER BY d."dueDate") FILTER (WHERE d.confirmed>0 AND d."dueDate">=${today} AND d."dueDate"<${horizon}),'[]'::json) AS schedule
+      FROM bounds b LEFT JOIN safe d ON d."supplierId"=b.id
+      GROUP BY b.id,b.name,b.consistent,b.balance,b.documented,b.total ORDER BY b.balance DESC,b.id
     `;
     const positions = details ? await tx.$queryRaw<PositionRow[]>`
       WITH position_totals AS (

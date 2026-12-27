@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
+import { submitMutatedForm } from "./helpers/submit-mutated-form";
 
 test("staff creation, role/status updates, scope and session revocation", async ({ browser, page, baseURL }) => {
   page.setDefaultTimeout(15_000);
@@ -173,28 +174,20 @@ test("staff creation, role/status updates, scope and session revocation", async 
 
     await page.goto("/staff");
     const forgedOwnerForm = staffForm(cashierName);
-    await forgedOwnerForm.locator('input[name="staffId"]').evaluate((input, id) => {
-      (input as HTMLInputElement).value = String(id);
-    }, ownerId);
-    await forgedOwnerForm.locator('select[name="role"]').selectOption("MANAGER");
-    await forgedOwnerForm.locator('input[name="active"]').check();
-    await forgedOwnerForm.getByRole("button").click();
+    await submitMutatedForm(forgedOwnerForm, { staffId: ownerId, role: "MANAGER", active: "true" });
     await expectUrl("/staff", { error: "staff" });
     expect((await db.query('SELECT role, active, "authVersion" FROM "User" WHERE id = $1', [ownerId])).rows)
       .toEqual([{ role: "OWNER", active: true, authVersion: 0 }]);
 
     await page.goto("/staff");
     const forgedForeignForm = staffForm(cashierName);
-    await forgedForeignForm.locator('input[name="staffId"]').evaluate((input, id) => {
-      (input as HTMLInputElement).value = String(id);
-    }, foreignUserId);
-    await forgedForeignForm.locator('select[name="role"]').selectOption("MANAGER");
-    await forgedForeignForm.locator('input[name="active"]').check();
-    await forgedForeignForm.getByRole("button").click();
+    await submitMutatedForm(forgedForeignForm, { staffId: foreignUserId, role: "MANAGER", active: "true" });
     await expectUrl("/staff", { error: "staff" });
     expect((await db.query('SELECT role, active, "authVersion", "storeId" FROM "User" WHERE id = $1', [foreignUserId])).rows)
       .toEqual([{ role: "MANAGER", active: true, authVersion: 0, storeId: foreignStoreId }]);
     await expect(ownerMain().getByText(foreignEmail)).toHaveCount(0);
+    expect((await db.query('SELECT role, active, "authVersion" FROM "User" WHERE email=$1', [cashierEmail])).rows)
+      .toEqual([{role:"CASHIER",active:true,authVersion:2}]);
 
     expect((await db.query(
       'SELECT action, "targetUserId", details FROM "AuditEvent" WHERE "storeId" = $1 AND action LIKE \'STAFF_%\' ORDER BY "createdAt", id',

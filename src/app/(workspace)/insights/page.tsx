@@ -4,6 +4,7 @@ import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { monthWindow } from "@/lib/monthly-plan";
+import { getFinancialSalesTotals } from "@/lib/accounting/report-totals";
 import {
   getProductProfitability,
   summarizeCategoryProfitability,
@@ -29,10 +30,22 @@ export default async function Insights({
   const ago = (days: number) => new Date(today.getTime() - days * 86400000);
   const month = monthWindow(day.slice(0,7))!;
   const previous = monthWindow(month.previous)!;
-  const period = async (start: Date, end: Date) => prisma.sale.aggregate({
-    where: { storeId, status: { not: "VOIDED" }, createdAt: { gte: start, lt: end } },
-    _sum: { total: true }, _count: true, _avg: { total: true },
-  });
+  const period = async (start: Date, end: Date) =>
+    prisma.$transaction(async (tx) => {
+      const financial = await getFinancialSalesTotals(
+        tx, storeId, start, end,
+      );
+      const activity = await tx.sale.aggregate({
+        where: {
+          storeId,
+          status: { not: "VOIDED" },
+          createdAt: { gte: start, lt: end },
+        },
+        _count: true,
+        _avg: { total: true },
+      });
+      return { ...activity, financial };
+    }, { isolationLevel: "RepeatableRead" });
   const [week, priorWeek, currentMonth, priorMonth, hours, payments, products, missing, late, cash, debt, returns] = await Promise.all([
     period(ago(6),now), period(ago(13),ago(6)), period(month.start,now), period(previous.start,month.start),
     prisma.$queryRaw<(Total & { hour: number })[]>`
@@ -70,7 +83,7 @@ export default async function Insights({
         <h1 className="text-xl font-semibold">İşletme analizi</h1>
         <time dateTime={day} className="text-gray-600">{now.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "long" })}</time>
       </div>
-      <p className="mt-1 text-xs leading-5 text-gray-600">Haftalık ve aylık satış hacmi ile sepet göstergelerinde iadeler düşülmemiştir. Ürün ve kategori analizinde satış ve iade satırları kendi kayıt tarihlerinde, KDV hariç hesaplanır. Kategoriler güncel sınıflandırmadır. Brüt kâr işletmenin giderler sonrası net kârı değildir. İptaller ters kayıt tarihinde değerlendirilir. Fiş yuvarlamaları ve muhasebe kayıt tarihleri nedeniyle muhasebe raporundan farklılık olabilir. Bugün ve bu ay henüz tamamlanmamıştır.</p>
+      <p className="mt-1 text-xs leading-5 text-gray-600">Haftalık ve aylık net satış ile brüt kâr, muhasebeleştirilmiş kayıtlar ve eski satış kayıtları üzerinden iadeler dahil, KDV hariç hesaplanır. Satış adedi ve ortalama sepet, iptal edilmemiş satış fişlerini esas alır; ortalama sepet KDV dahildir ve iadeler düşülmemiştir. Saatlik satış ve ödeme yöntemi göstergeleri de iadeler düşülmeden gösterilir. Ürün ve kategori analizinde satış ve iade satırları kendi kayıt tarihlerinde, KDV hariç hesaplanır. Kategoriler güncel sınıflandırmadır. Brüt kâr işletmenin giderler sonrası net kârı değildir. İptaller ters kayıt tarihinde değerlendirilir. Fiş yuvarlamaları ve muhasebe kayıt tarihleri nedeniyle muhasebe raporundan farklılık olabilir. Bugün ve bu ay henüz tamamlanmamıştır.</p>
     </header>
     <div className="grid gap-3 md:grid-cols-2">
       {([
@@ -83,8 +96,19 @@ export default async function Insights({
             {periods.map(([label, data]) => (
               <div key={label} className="min-w-0 p-4">
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-lg font-semibold tracking-tight sm:text-xl">{data._sum.total ? money(data._sum.total) : "Satış yok"}</dd>
-                <dd className="mt-1 text-xs leading-5 text-muted-foreground">{data._count} satış · Ort. sepet: {data._avg.total ? money(data._avg.total) : "—"}</dd>
+                <dd className="mt-1 text-lg font-semibold tracking-tight sm:text-xl">{money(data.financial.netSales)}</dd>
+                <dd className="text-xs text-muted-foreground">Net satış · KDV hariç</dd>
+                <dd className="mt-2 text-sm font-medium">
+                  Brüt kâr: {data.financial.unknownCostCount === 0
+                    ? money(data.financial.grossProfit)
+                    : "Maliyet eksik"}
+                </dd>
+                {data.financial.unknownCostCount > 0 && (
+                  <dd className="mt-1 text-xs text-muted-foreground">
+                    {data.financial.unknownCostCount} maliyet kaydı eksik.
+                  </dd>
+                )}
+                <dd className="mt-1 text-xs leading-5 text-muted-foreground">{data._count} satış · Ort. fiş (iade öncesi): {data._avg.total ? money(data._avg.total) : "—"}</dd>
               </div>
             ))}
           </dl>
@@ -103,7 +127,7 @@ export default async function Insights({
     </section>
     <div className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">
       <section className={panel}>
-        <h2 className="mb-2">Bu ay · En yoğun saatler</h2>
+        <h2 className="mb-2">Bu ay · En yoğun satış saatleri (iade öncesi)</h2>
         {!hours.length && <p>Bu ay satış yok.</p>}
         {hours.slice(0,5).map(h => (
           <p className={row} key={h.hour}>
@@ -114,7 +138,7 @@ export default async function Insights({
         <p className="rounded-lg bg-gray-50 p-2">İade içeren satış oranı: {currentMonth._count ? "%" + (100*returns/currentMonth._count).toFixed(1).replace(".", ",") : "—"}</p>
       </section>
       <section className={panel}>
-        <h2 className="mb-2">Bu ay · Ödeme yöntemleri</h2>
+        <h2 className="mb-2">Bu ay · Satış ödeme yöntemleri (iade öncesi)</h2>
         {!payments.length && <p>Ödeme kaydı yok.</p>}
         {payments.map(p => (
           <p className={row} key={p.method}>

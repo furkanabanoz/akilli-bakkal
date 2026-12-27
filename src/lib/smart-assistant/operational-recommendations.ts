@@ -11,7 +11,7 @@ function finiteAmount(value: unknown): Decimal | null {
 type Amount = { toString(): string };
 export function operationalRecommendations(data: {
   stock: { lowStock: { quantity: string; product: { id: string } }[] };
-  suppliers: { accounts: { supplierId: string; consistent: boolean; overdue: Amount }[]; limited: boolean };
+  suppliers: { accounts: { supplierId: string; consistent: boolean; reconciliationVerified?: boolean; overdue: Amount }[]; limited: boolean };
   anomaly: { actual: Amount; baseline: Amount; days: number; day?: string; category?: string } | null;
 }): Recommendation[] {
   const rows: Recommendation[] = [];
@@ -21,12 +21,12 @@ export function operationalRecommendations(data: {
     label: "Stoksuz ürünleri kontrol edin", reason: `${empty.length} ürün incelenen düşük stok kayıtlarında sıfır veya negatif miktarda.`,
     category: "Stok", priority: 4, method: "Kayıtlı miktar; satış kaybı tahmini veya otomatik sipariş değildir.", destination: "/products/analysis",
   });
-  const overdue = data.suppliers.accounts.filter(row => row.consistent && finiteAmount(row.overdue)?.gt(0) === true);
+  const overdue = data.suppliers.accounts.filter(row => (row.consistent || row.reconciliationVerified === true) && finiteAmount(row.overdue)?.gt(0) === true);
   if (overdue.length) {
     const total = overdue.reduce((sum, row) => sum.plus(row.overdue.toString()), new Decimal(0));
     rows.push({ id: "supplier:overdue", evidence: evidenceToken("overdue", JSON.stringify(overdue.map(row => [row.supplierId, row.overdue.toString()]).sort())),
-      label: "Gecikmiş tedarikçi ödemelerini inceleyin", reason: `${overdue.length} doğrulanmış tedarikçi hesabında gecikmiş borç var.`,
-      category: "Finans", priority: 4, method: "Pozitif bakiyeli hesapların tutarlı belge bağlantıları; vadesiz ve kısmi kayıtlar dahil değildir.",
+      label: "Gecikmiş tedarikçi ödemelerini inceleyin", reason: `${overdue.length} tam veya kısmen doğrulanmış tedarikçi hesabında gecikmiş borç var.`,
+      category: "Finans", priority: 4, method: "Pozitif bakiyeli hesapların tutarlı belge bağlantıları; vadesiz kayıtlar hariç; kısmi hesaplarda güvenli alt sınır.",
       destination: "/suppliers", impact: total.toFixed(2) + " TL incelenen gecikmiş borç" });
   }
   if (data.anomaly) {

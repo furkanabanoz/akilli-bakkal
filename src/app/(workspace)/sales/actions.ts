@@ -1,5 +1,8 @@
 
 "use server";
+
+import { registerProductCreditSale } from "@/lib/product-credit/register-sale";
+import { reduceUnpaidProductCreditForReturn } from "@/lib/product-credit/return";
 import { saleProfitabilityWarnings } from "@/lib/sale-profitability";
 import { creditDecision, creditDueOn } from "@/lib/customer-credit";
 
@@ -820,9 +823,15 @@ export async function completeSale(
         await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customer.id} AND "storeId" = ${user.storeId} FOR UPDATE`;
         const terms = await tx.customer.findFirst({
           where: { id: customer.id, storeId: user.storeId, active: true },
-          select: { balance: true, creditLimit: true, creditPolicy: true, paymentTermDays: true },
+          select: { balance: true, creditLimit: true, creditPolicy: true, paymentTermDays: true, productCreditEnabled: true },
         });
         if (!terms) throw new Error("INVALID_CUSTOMER");
+        if (terms.productCreditEnabled) {
+          if (paymentMethod !== "CREDIT" || !creditAmount.eq(total) || signedOfflineSale || expectedCashSessionId !== undefined || terms.balance.lt(0)) {
+            throw new Error("PRODUCT_CREDIT_UNSUPPORTED_SALE");
+          }
+          await registerProductCreditSale(tx, user.storeId, customer.id, sale.id);
+        }
         const decision = creditDecision(terms.balance.toString(), creditAmount.toString(), terms.creditLimit?.toString() ?? null, terms.creditPolicy,
           approveCreditLimit === true && !signedOfflineSale && expectedCashSessionId === undefined && (user.role === "OWNER" || user.role === "MANAGER"));
         if (decision === "BLOCK") throw new Error("CUSTOMER_CREDIT_POLICY_BLOCK");
@@ -1236,6 +1245,8 @@ export async function completeSale(
               new Prisma.Decimal(0),
             );
 
+          await reduceUnpaidProductCreditForReturn(tx, user.storeId, sale, returnItems, creditAmount);
+
           const saleReturn = await tx.saleReturn.create({
             data: {
               storeId: user.storeId,
@@ -1494,6 +1505,7 @@ export async function completeSale(
           CUSTOMER_CREDIT_LIMIT: "balance",
           CASH_SESSION_REQUIRED: "session",
           REVERSE_POSITION_OFFSET_FIRST: "positionOffset",
+          PRODUCT_CREDIT_RETURN_REQUIRES_RECONCILIATION: "productCreditReturn",
         };
         const code = error instanceof Error ? errors[error.message] : undefined;
         if (code) redirect(`/sales/history?error=${code}`);

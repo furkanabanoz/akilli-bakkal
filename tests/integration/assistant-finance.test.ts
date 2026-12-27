@@ -52,3 +52,57 @@ it("PostgreSQL assistant financial reads retain the original snapshot after a co
   const { getTradeExposure } = await import("@/lib/smart-assistant/finance");
   expect((await getTradeExposure(store.id)).customers._sum.balance?.toString()).toBe("20");
 });
+
+
+it("PostgreSQL FIN03 partial supplier reconciliation preserves safe dates", async () => {
+  const { reviewSupplierObligations } = await import("@/lib/smart-assistant/supplier-due");
+  const { randomUUID } = await import("node:crypto");
+  const store = await prisma.store.create({ data: { name: "FIN03 synthetic" } });
+  const user = await prisma.user.create({ data: { storeId: store.id, name: "Owner", email: `${randomUUID()}@test.invalid`, passwordHash: "test-only", role: "OWNER" } });
+  const supplier = await prisma.supplier.create({ data: { storeId: store.id, name: "Partial", balance: 150 } });
+  const purchase = await prisma.purchase.create({ data: { storeId: store.id, supplierId: supplier.id, userId: user.id, total: 100, dueDate: new Date("2026-12-28T00:00:00Z") } });
+  await prisma.supplierLedgerEntry.createMany({ data: [
+    { storeId: store.id, supplierId: supplier.id, purchaseId: purchase.id, type: "PURCHASE", amount: 100, balanceAfter: 100 },
+    { storeId: store.id, supplierId: supplier.id, type: "OPENING", amount: 50, balanceAfter: 150 },
+  ] });
+  const read = async () => (await reviewSupplierObligations(store.id, new Date("2026-12-25T12:00:00Z"), false)).accounts[0];
+  let row = await read();
+  expect(row.consistent).toBe(false);
+  expect(row.reconciliationVerified).toBe(true);
+  expect(row.due.toString()).toBe("100");
+  expect(row.unreconciled.toString()).toBe("50");
+  await prisma.supplierLedgerEntry.create({ data: { storeId: store.id, supplierId: supplier.id, type: "PAYMENT", amount: -30, balanceAfter: 120 } });
+  await prisma.supplier.update({ where: { id: supplier.id }, data: { balance: 120 } });
+  row = await read();
+  expect(row.documentedDue.toString()).toBe("100");
+  expect(row.due.toString()).toBe("70");
+  expect(row.unreconciled.toString()).toBe("50");
+  await prisma.supplier.update({ where: { id: supplier.id }, data: { balance: 119 } });
+  row = await read();
+  expect(row.reconciliationVerified).toBe(false);
+  expect(row.due.toString()).toBe("0");
+  expect(row.schedule).toEqual([]);
+});
+
+it("PostgreSQL FIN04 supplier display limit never truncates obligations or share denominator", async () => {
+  const { reviewSupplierObligations } = await import("@/lib/smart-assistant/supplier-due");
+  const { randomUUID } = await import("node:crypto");
+  const store = await prisma.store.create({ data: { name: "FIN04 synthetic" } });
+  const user = await prisma.user.create({ data: { storeId: store.id, name: "Owner", email: `${randomUUID()}@test.invalid`, passwordHash: "test-only", role: "OWNER" } });
+  for (let i = 0; i < 12; i++) {
+    const supplier = await prisma.supplier.create({ data: { storeId: store.id, name: `Supplier ${i}`, balance: 100 } });
+    const purchase = await prisma.purchase.create({ data: { storeId: store.id, supplierId: supplier.id, userId: user.id, total: 100, createdAt: new Date("2026-12-10T12:00:00Z"), dueDate: new Date("2026-12-28T00:00:00Z") } });
+    await prisma.supplierLedgerEntry.create({ data: { storeId: store.id, supplierId: supplier.id, purchaseId: purchase.id, type: "PURCHASE", amount: 100, balanceAfter: 100 } });
+  }
+  const now = new Date("2026-12-25T12:00:00Z");
+  const result = await reviewSupplierObligations(store.id, now);
+  expect(result.accounts).toHaveLength(12);
+  expect(result.limited).toBe(false);
+  expect(result.accounts.every(row => row.consistent && row.due.eq(100))).toBe(true);
+  expect(result.volume).toHaveLength(10);
+  expect(result.volume.every(row => row.share.toFixed(2) === "8.33")).toBe(true);
+  const { getOperatingLiquidity } = await import("@/lib/smart-assistant/finance");
+  const liquidity = await getOperatingLiquidity(store.id, now, "2000", false, false, { payables: result });
+  expect(liquidity.horizons[0].outgoing.toString()).toBe("1200");
+  expect(liquidity.incomplete).toBe(false);
+});

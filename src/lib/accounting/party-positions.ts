@@ -57,6 +57,11 @@ async function readParty(tx: Tx, storeId: string, party: Party, activeOnly = tru
 }
 
 async function moveTrade(tx: Tx, actor: Actor, party: Party, delta: Prisma.Decimal, note: string, documentId?: string) {
+  if (party.customerId) {
+    await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${party.customerId} AND "storeId" = ${actor.storeId} FOR UPDATE`;
+    const openProductCredit = await tx.productCreditLine.count({ where: { storeId: actor.storeId, customerId: party.customerId, remainingQuantity: { gt: 0 } } });
+    if (openProductCredit) throw new Error("POSITION_DOCUMENT_PRODUCT_CREDIT");
+  }
   const before = await readParty(tx, actor.storeId, party, false);
   const balanceAfter = before.plus(delta);
   if (balanceAfter.abs().gt(maximum)) throw new Error("POSITION_AMOUNT");

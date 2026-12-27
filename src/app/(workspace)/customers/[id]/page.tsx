@@ -1,8 +1,14 @@
+import ProductCreditPreview from "./product-credit-preview";
+import { reverseCustomerProductCredit } from "../product-credit-reversal-actions";
+import { enableCustomerProductCredit } from "../product-credit-activation-actions";
+import { isProductCreditActivationEnabled } from "@/lib/product-credit/activation";
 import Link from "next/link";
+import { Prisma } from "@/generated/prisma/client";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { CampaignForm as HydratedForm } from "../../products/campaigns/campaign-form";
 import { archiveCustomer, recordCustomerPayment, updateCustomer, saveCreditTerms } from "../actions";
 import PaymentReminder from "./payment-reminder";
 import { ageCustomerDebt } from "@/lib/customer-credit";
@@ -16,6 +22,8 @@ type Props = {
     updated?: string;
     archived?: string;
     payment?: string;
+    reversed?: string;
+    productCreditActivated?: string;
     error?: string;
   }>;
 };
@@ -33,7 +41,7 @@ export default async function CustomerAccountPage({
 }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [customer, ledgerTotals, purchaseSummary] = await Promise.all([
+  const [customer, ledgerTotals, purchaseSummary, lastPaymentSummary] = await Promise.all([
     prisma.customer.findFirst({
       where: { id, storeId: user.storeId },
       select: {
@@ -43,6 +51,7 @@ export default async function CustomerAccountPage({
         email: true,
         active: true,
         balance: true,
+        productCreditEnabled: true,
         creditLimit: true,
         creditPolicy: true,
         paymentTermDays: true,
@@ -59,6 +68,7 @@ export default async function CustomerAccountPage({
             balanceAfter: true,
             method: true,
             note: true,
+            productCreditReversalOfId: true,
             createdAt: true,
             user: { select: { name: true } },
           },
@@ -76,19 +86,35 @@ export default async function CustomerAccountPage({
       _sum: { total: true },
       _max: { createdAt: true },
     }),
+    prisma.customerLedgerEntry.aggregate({ where: { storeId: user.storeId, customerId: id, type: "PAYMENT", amount: { lt: 0 } }, _max: { createdAt: true } }),
   ]);
   if (!customer) notFound();
+  const productCreditLines = await prisma.productCreditLine.findMany({
+    where: { storeId: user.storeId, customerId: id, remainingQuantity: { gt: 0 }, saleItem: { sale: { storeId: user.storeId, customerId: id }, product: { storeId: user.storeId } } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 10001,
+    select: { id: true, remainingQuantity: true, createdAt: true, saleItem: { select: { productName: true, unit: true, product: { select: { salePrice: true, active: true, unit: true } } } } },
+  });
+  const completeProductList = productCreditLines.length <= 10000;
+  const validProductPrices = completeProductList && productCreditLines.every(l => l.saleItem.product.active && l.saleItem.product.unit === l.saleItem.unit && l.saleItem.product.salePrice.gt(0));
+  const productQuote = validProductPrices ? productCreditLines.reduce((sum, l) => sum.plus(l.remainingQuantity.mul(l.saleItem.product.salePrice).toDecimalPlaces(2)), new Prisma.Decimal(0)) : null;
+
   const phone = customer.phone?.replace(/[\s()-]/g, "") ?? "";
   const whatsappPhone = /^\+[1-9]\d{7,14}$/.test(phone) ? phone.slice(1)
     : /^0?5\d{9}$/.test(phone) ? `90${phone.slice(-10)}` : null;
-  const lastPayment = ledgerTotals.find(entry => entry.type === "PAYMENT")?._max.createdAt;
+  const lastPayment = lastPaymentSummary._max.createdAt;
+  const reversibleCashSettlements = user.role === "OWNER" && customer.active ? await prisma.productCreditSettlement.findMany({
+    where: { storeId: user.storeId, customerId: id, method: "CASH", adjustmentDocumentReference: null, reversalLedgerEntries: { none: {} } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100,
+    select: { id: true, createdAt: true, originalAmount: true, collectedAmount: true, lines: { select: { originalAmount: true, collectedAmount: true } } },
+  }) : [];
   const businessDate = (date: Date | null | undefined) => date?.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) ?? "—";
   const ageing = await prisma.$transaction(async tx => {
     const account = await tx.customer.findFirst({ where: { id, storeId: user.storeId }, select: { balance: true } });
     const entries = await tx.customerLedgerEntry.findMany({
       where: { customerId: id, storeId: user.storeId },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { amount: true, saleId: true, type: true, dueOn: true },
+      select: { amount: true, saleId: true, type: true, dueOn: true, productCreditReversalOfId: true },
       take: 10001,
     });
     return account && entries.length <= 10000
@@ -104,7 +130,7 @@ export default async function CustomerAccountPage({
     Number(ledgerTotals.find((entry) => entry.type === "SALE_RETURN")?._sum.amount ?? 0),
   );
 
-  const notice = query.created
+  const notice = query.productCreditActivated ? "Ürün veresiye hesabı etkinleştirildi. Fiyat farkı tahsilatı kapalıdır." : query.reversed ? "Nakit ürün tahsilatı terslendi; cari borç ve ürün miktarı geri açıldı." : query.created
     ? "Müşteri oluşturuldu."
     : query.updated
       ? "Müşteri bilgileri güncellendi."
@@ -157,6 +183,59 @@ export default async function CustomerAccountPage({
         </form>
       </details>}
       {query.error === "creditTerms" && <p role="alert">Veresiye limiti, vade veya politika geçersiz.</p>}
+      {customer.productCreditEnabled ? <section className="rounded-xl border p-4">
+        <h2 className="font-semibold">Ürün veresiye etkin</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Fiyat farkı içeren tahsilatlar kapalıdır.</p>
+      </section> : user.role === "OWNER" && customer.active && isProductCreditActivationEnabled() ? (
+        <details className="rounded-xl border p-4">
+          <summary className="cursor-pointer font-semibold">Ürün veresiye hesabını etkinleştir</summary>
+          {customer.balance.isZero() && productCreditLines.length === 0 ? (
+            <form action={enableCustomerProductCredit} className="mt-3 space-y-3">
+              <input type="hidden" name="customerId" value={customer.id} />
+              <p className="text-sm">Yeni veresiye satışları ürün ve miktar bazında takip edilir. Fiyat farkı tahsilatı kapalı kalır. Geçmiş kayıtlar dönüştürülmez.</p>
+              <label className="block text-sm">Anlaşma referansı
+                <input name="agreementReference" required maxLength={128} className="mt-1 block w-full rounded border p-2" />
+              </label>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="agreementConfirmed" required /> Müşteriyle belgelenmiş ürün veresiye anlaşması bulunduğunu onaylıyorum.</label>
+              <button type="submit" className="rounded border px-3 py-2">Ürün veresiye hesabını aç</button>
+            </form>
+          ) : <p className="mt-2 text-sm">Mevcut cari bakiye veya açık ürün borcu sıfırlanmadan hesap etkinleştirilemez.</p>}
+        </details>
+      ) : null}
+      {productCreditLines.length > 0 && <section className="rounded-xl border p-4">
+        <h2 className="font-semibold">Ödenmemiş ürünler</h2>
+        {!completeProductList && <p role="alert">Ürün listesi sınırı aşıldı. Tahsilat hesaplanamaz.</p>}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead><tr><th>Ürün</th><th>Kalan miktar</th><th>Birim</th><th>Veriliş tarihi</th></tr></thead>
+            <tbody>{productCreditLines.slice(0, 10000).map(l => <tr key={l.id} className="border-t">
+              <td className="py-2">{l.saleItem.productName}</td><td>{l.remainingQuantity.toString()}</td><td>{l.saleItem.unit}</td><td>{businessDate(l.createdAt)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <details className="mt-4 rounded-lg border p-3">
+          <summary className="cursor-pointer font-semibold">Güncel fiyatlarla borcu hesapla</summary>
+          {productQuote !== null ? <><p className="mt-2 text-xl font-bold">{money(productQuote)}</p><p className="text-sm">Ürün seçimiyle tahsilat tutarını doğrulayın. Fiyat farkı olan işlemler belge ve muhasebe onayı olmadan kapatılamaz.</p></> : <p role="alert">Güncel fiyat veya ürün birimi doğrulanamadı.</p>}
+          {completeProductList && productCreditLines.length <= 1000 && <ProductCreditPreview customerId={customer.id} lines={productCreditLines.map(l => ({ id: l.id, name: l.saleItem.productName, quantity: l.remainingQuantity.toString(), unit: l.saleItem.unit }))} />}
+        </details>
+      </section>}
+      {reversibleCashSettlements.some(settlement => settlement.originalAmount.eq(settlement.collectedAmount) && settlement.lines.length > 0 && settlement.lines.every(line => line.originalAmount.eq(line.collectedAmount))) && (
+        <details className="rounded-xl border p-4">
+          <summary className="cursor-pointer font-semibold">Nakit ürün tahsilatı tersleme</summary>
+          <p className="mt-2 text-sm">Yalnızca fiyat farkı olmayan nakit tahsilatlar. Onaylanan kayıt borcu yeniden açar. Başarılı kayıtla birlikte nakit iadeyi gerçekleştirin; kart iadeleri desteklenmez.</p>
+          {reversibleCashSettlements.filter(settlement => settlement.originalAmount.eq(settlement.collectedAmount) && settlement.lines.length > 0 && settlement.lines.every(line => line.originalAmount.eq(line.collectedAmount))).map(settlement => (
+            <form key={settlement.id} action={reverseCustomerProductCredit} className="mt-3 space-y-2 rounded-lg border p-3">
+              <input type="hidden" name="customerId" value={customer.id} />
+              <input type="hidden" name="settlementId" value={settlement.id} />
+              <input type="hidden" name="idempotencyKey" value={randomUUID()} />
+              <p>{businessDate(settlement.createdAt)} · <strong>{money(settlement.collectedAmount)}</strong></p>
+              <label className="block text-sm">Tersleme açıklaması<input name="reason" minLength={3} maxLength={200} required className="mt-1 block w-full rounded border p-2" /></label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="refundConfirmed" required /> Nakit iadesi ve borcun yeniden açılmasını onaylıyorum.</label>
+              <button type="submit" className="rounded border border-red-300 px-3 py-2 text-sm text-red-700">Tahsilatı tersle</button>
+            </form>
+          ))}
+        </details>
+      )}
       <section className="rounded-xl border p-4">
         <h2 className="font-semibold">Borç yaşlandırması</h2>
         {ageing ? <dl className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3 [&_dt]:text-xs [&_dt]:text-muted-foreground">
@@ -181,7 +260,7 @@ export default async function CustomerAccountPage({
           <p className="mt-2 text-xl font-bold tabular-nums">{money(totalCredit)}</p>
         </article>
         <article className="bg-card p-4">
-          <p className="text-sm text-gray-500">Toplam tahsilat</p>
+          <p className="text-sm text-gray-500">Toplam tahsilat (net)</p>
           <p className="mt-2 text-xl font-bold tabular-nums text-emerald-700">{money(totalPayments)}</p>
         </article>
         <article className="bg-card p-4">
@@ -195,13 +274,25 @@ export default async function CustomerAccountPage({
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {query.error === "balance"
             ? "Tahsilat borç bakiyesini aşamaz."
-            : "Bilgileri kontrol edin veya işlemi tekrar deneyin."}
+            : query.error === "productCreditArchive"
+              ? "Açık ürün veresiye borcu olan müşteri arşivlenemez. Önce borcu kapatın."
+              : query.error === "productCreditActivationDisabled" ? "Ürün veresiye etkinleştirme henüz yayına açılmadı."
+              : query.error === "productCreditActivationAgreement" ? "Anlaşma referansı ve onayı zorunludur."
+              : query.error === "productCreditActivationBalance" ? "Mevcut açık bakiye varken ürün veresiye etkinleştirilemez."
+              : query.error === "productCreditActivationAccounting" ? "Etkin muhasebe gereklidir."
+              : query.error === "productCreditActivation" ? "Ürün veresiye hesabı etkinleştirilemedi."
+              : query.error === "productCreditAlreadyReversed" ? "Bu tahsilat zaten terslendi."
+              : query.error === "productCreditReversalUnsupported" ? "Kart veya fiyat farkı içeren tahsilatlar bu işlemle terslenemez."
+              : query.error === "productCreditReversalCash" ? "Açık ve yeterli mutabık kasa bakiyesi gerekir."
+              : query.error === "productCreditReversalPeriod" ? "Kapalı muhasebe dönemindeki tahsilat terslenemez."
+              : query.error === "productCreditReversal" ? "Tersleme yapılamadı. Tahsilat geçmişini ve mutabakatı kontrol edin."
+              : "Bilgileri kontrol edin veya işlemi tekrar deneyin."}
         </p>
       )}
 
       <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 id="bilgiler" tabIndex={-1} className="scroll-mt-24 font-semibold text-gray-900">Müşteri bilgileri</h2>
-        <form action={updateCustomer} className="mt-4 grid gap-3 sm:grid-cols-3">
+        <HydratedForm action={updateCustomer} className="mt-4 grid gap-3 sm:grid-cols-3">
           <input type="hidden" name="customerId" value={customer.id} />
           <label className="block min-w-0 text-sm font-medium">
             Ad soyad
@@ -218,7 +309,7 @@ export default async function CustomerAccountPage({
           <button className="rounded-lg border px-4 py-2 text-sm font-semibold sm:col-span-3 sm:justify-self-start">
             Bilgileri güncelle
           </button>
-        </form>
+        </HydratedForm>
       </section>
 
       {customer.balance.greaterThan(0) && (
@@ -292,7 +383,7 @@ export default async function CustomerAccountPage({
                   <tr key={entry.id}>
                     <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
                     <td className="px-3 py-3">
-                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `Tahsilat (${entry.method ?? "—"})` : "İade"}
+                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `${entry.productCreditReversalOfId ? "Tahsilat tersleme" : "Tahsilat"} (${entry.method ?? "—"})` : "İade"}
                     </td>
                     <td className="px-3 py-3 text-gray-600">{entry.note || "—"}</td>
                     <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>

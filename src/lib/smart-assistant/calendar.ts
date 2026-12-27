@@ -35,7 +35,7 @@ export async function getOperatingCalendar(storeId: string, userId: string, wind
 
   const startLabel = new Date(dateStart).toISOString().slice(0, 10);
   const endLabel = new Date(dateStart + length * day).toISOString().slice(0, 10);
-  const datedBills = payables.filter(account => account.consistent).flatMap(account => account.schedule
+  const datedBills = payables.flatMap(account => account.schedule
     .filter(row => row.date >= startLabel && row.date < endLabel)
     .map(row => ({ key: `${account.supplierId}:${row.date}`, date: row.date, category: "Belgeli tedarikçi ödemesi",
       title: `${account.name} · ${row.amount.replace(".", ",")} TL`, href: `/suppliers/${encodeURIComponent(account.supplierId)}` })))
