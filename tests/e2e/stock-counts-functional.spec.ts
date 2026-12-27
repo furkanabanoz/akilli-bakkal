@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
+import { submitMutatedForm } from "./helpers/submit-mutated-form";
 
 test("LEGACY stock-count list, draft controls, recount, cancel and CSV", async ({ page }) => {
   test.setTimeout(60_000);
@@ -77,16 +78,17 @@ test("LEGACY stock-count list, draft controls, recount, cancel and CSV", async (
     await expect(main().locator('[role="alert"]')).toHaveCount(1);
 
     await page.goto(listPath);
-    const foreignCategorySelect = main().locator('select[name="categoryId"]');
-    await foreignCategorySelect.evaluate((select, id) => {
-      if (!(select instanceof HTMLSelectElement)) throw new Error("Expected category select");
-      select.add(new Option("Foreign count category", id));
-      select.value = id;
-    }, foreignCategoryId);
-    await createForm.locator('input[name="title"]').fill("Foreign category count");
-    await createForm.getByRole("button", { name: /Taslak olu.*tur/i }).click();
+    // Submit the forged category in the same hydrated browser task. Editing
+    // React-controlled select options before hydration caused the legitimate
+    // empty category value to be posted instead of the foreign category.
+    await submitMutatedForm(createForm, {
+      title: "Foreign category count",
+      categoryId: foreignCategoryId,
+    });
     await expect(page).toHaveURL(/\/products\/counts\?error=COUNT_INVALID_CATEGORY$/);
     await expect(main().locator('[role="alert"]')).toHaveCount(1);
+    expect((await db.query('SELECT count(*)::int AS count FROM "StockCount" WHERE "storeId" = $1', [storeId])).rows)
+      .toEqual([{ count: 0 }]);
 
     await page.goto(listPath);
     await createForm.locator('input[name="title"]').fill("Legacy shelf count");
