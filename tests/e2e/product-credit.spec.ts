@@ -32,6 +32,17 @@ test("product credit browser: archive guard, cash reversal, card settlement and 
     await page.getByLabel("Parola").fill(password);
     await page.getByRole("button", { name: "Giriş yap" }).click();
     await expect(page).toHaveURL(/\/$/);
+    const activationId = randomUUID();
+    await db.query('INSERT INTO "Customer" (id,"storeId",name,"updatedAt") VALUES ($1,$2,\'Browser New Customer\',NOW())', [activationId,id]);
+    await page.goto("/customers/" + activationId);
+    const activationPanel = page.locator("details").filter({ has: page.getByText("Ürün veresiye hesabını etkinleştir", {exact:true}) });
+    await activationPanel.getByText("Ürün veresiye hesabını etkinleştir", {exact:true}).click();
+    await activationPanel.getByLabel("Anlaşma referansı").fill("BROWSER-ACTIVATION");
+    await activationPanel.getByLabel("Müşteriyle belgelenmiş ürün veresiye anlaşması bulunduğunu onaylıyorum.").check();
+    await activationPanel.getByRole("button", {name:"Ürün veresiye hesabını aç"}).click();
+    await expect(page.getByText("Ürün veresiye hesabı etkinleştirildi. Fiyat farkı tahsilatı kapalıdır.", {exact:true})).toBeVisible();
+    expect((await db.query('SELECT "productCreditEnabled", "productCreditAgreementReference", balance::text FROM "Customer" WHERE id=$1',[activationId])).rows).toEqual([{productCreditEnabled:true,productCreditAgreementReference:"BROWSER-ACTIVATION",balance:"0.00"}]);
+
     await page.goto("/customers/" + id);
 
     await page.getByRole("button", {name: "Müşteriyi arşivle"}).click();

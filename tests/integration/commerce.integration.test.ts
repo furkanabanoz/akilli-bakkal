@@ -6253,3 +6253,49 @@ it("PostgreSQL reverses a confirmed same-price CASH product settlement append-on
   expect(await prisma.customerLedgerEntry.count({ where: { productCreditReversalOfId: card.id } })).toBe(0);
 });
 
+
+it("PostgreSQL product-credit activation is release-gated, OWNER only, scoped, documented and zero-balance", async () => {
+  const { enableCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-activation-actions");
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const path = "/customers/" + data.customer.id;
+  const previous = process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
+  const request = (reference = "SYNTHETIC-AGREEMENT", confirmed = true) => formData({
+    customerId: data.customer.id, agreementReference: reference, ...(confirmed ? { agreementConfirmed: "on" } : {}),
+  });
+  const activationCount = () => prisma.auditEvent.count({ where: { storeId: data.store.id, action: "PRODUCT_CREDIT_ACTIVATED" } });
+  try {
+    delete process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
+    signIn(data.owner);
+    await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivationDisabled");
+    process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED = "1";
+    await expectRedirect(enableCustomerProductCredit(request("", true)), path + "?error=productCreditActivationAgreement");
+    await expectRedirect(enableCustomerProductCredit(request("TEST", false)), path + "?error=productCreditActivationAgreement");
+    await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivationAccounting");
+    await prisma.store.update({ where: { id: data.store.id }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+    await prisma.store.update({ where: { id: foreign.store.id }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+    signIn(foreign.owner);
+    await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivation");
+    signIn(data.manager);
+    await expectRedirect(enableCustomerProductCredit(request()), "/");
+    signIn(data.owner);
+    await prisma.customer.update({ where: { id: data.customer.id }, data: { balance: "1.00" } });
+    await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivationBalance");
+    expect(await activationCount()).toBe(0);
+    await prisma.customer.update({ where: { id: data.customer.id }, data: { balance: "0.00" } });
+    await Promise.all([
+      expectRedirect(enableCustomerProductCredit(request()), /NEXT_REDIRECT:.*(?:productCreditActivated=1|error=productCreditActivation)/),
+      expectRedirect(enableCustomerProductCredit(request()), /NEXT_REDIRECT:.*(?:productCreditActivated=1|error=productCreditActivation)/),
+    ]);
+    const active = await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } });
+    expect(active.productCreditEnabled).toBe(true);
+    expect(active.productCreditAgreementReference).toBe("SYNTHETIC-AGREEMENT");
+    expect(active.productCreditAgreedAt).not.toBeNull();
+    expect(active.balance.isZero()).toBe(true);
+    expect(await activationCount()).toBe(1);
+    expect(await prisma.productCreditLine.count({ where: { customerId: data.customer.id } })).toBe(0);
+  } finally {
+    if (previous === undefined) delete process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
+    else process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED = previous;
+  }
+});

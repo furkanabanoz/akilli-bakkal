@@ -54,11 +54,13 @@ jobs:
       - name: Targeted product credit and stock count browser regression
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+          PRODUCT_CREDIT_ACTIVATION_ENABLED: "1" # isolated browser fixtures only
           NEXT_TELEMETRY_DISABLED: "1"
         run: node scripts/test-procurement.mjs tests/e2e/product-credit.spec.ts tests/e2e/stock-counts-functional.spec.ts
       - name: Full isolated browser suite
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+          PRODUCT_CREDIT_ACTIVATION_ENABLED: "1" # isolated browser fixtures only
           NEXT_TELEMETRY_DISABLED: "1"
         run: node scripts/test-procurement.mjs tests/e2e
   offline-browser:

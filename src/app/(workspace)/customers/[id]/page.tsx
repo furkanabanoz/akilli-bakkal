@@ -1,5 +1,7 @@
 import ProductCreditPreview from "./product-credit-preview";
 import { reverseCustomerProductCredit } from "../product-credit-reversal-actions";
+import { enableCustomerProductCredit } from "../product-credit-activation-actions";
+import { isProductCreditActivationEnabled } from "@/lib/product-credit/activation";
 import Link from "next/link";
 import { Prisma } from "@/generated/prisma/client";
 import { randomUUID } from "node:crypto";
@@ -21,6 +23,7 @@ type Props = {
     archived?: string;
     payment?: string;
     reversed?: string;
+    productCreditActivated?: string;
     error?: string;
   }>;
 };
@@ -48,6 +51,7 @@ export default async function CustomerAccountPage({
         email: true,
         active: true,
         balance: true,
+        productCreditEnabled: true,
         creditLimit: true,
         creditPolicy: true,
         paymentTermDays: true,
@@ -126,7 +130,7 @@ export default async function CustomerAccountPage({
     Number(ledgerTotals.find((entry) => entry.type === "SALE_RETURN")?._sum.amount ?? 0),
   );
 
-  const notice = query.reversed ? "Nakit ürün tahsilatı terslendi; cari borç ve ürün miktarı geri açıldı." : query.created
+  const notice = query.productCreditActivated ? "Ürün veresiye hesabı etkinleştirildi. Fiyat farkı tahsilatı kapalıdır." : query.reversed ? "Nakit ürün tahsilatı terslendi; cari borç ve ürün miktarı geri açıldı." : query.created
     ? "Müşteri oluşturuldu."
     : query.updated
       ? "Müşteri bilgileri güncellendi."
@@ -179,6 +183,25 @@ export default async function CustomerAccountPage({
         </form>
       </details>}
       {query.error === "creditTerms" && <p role="alert">Veresiye limiti, vade veya politika geçersiz.</p>}
+      {customer.productCreditEnabled ? <section className="rounded-xl border p-4">
+        <h2 className="font-semibold">Ürün veresiye etkin</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Fiyat farkı içeren tahsilatlar kapalıdır.</p>
+      </section> : user.role === "OWNER" && customer.active && isProductCreditActivationEnabled() ? (
+        <details className="rounded-xl border p-4">
+          <summary className="cursor-pointer font-semibold">Ürün veresiye hesabını etkinleştir</summary>
+          {customer.balance.isZero() && productCreditLines.length === 0 ? (
+            <form action={enableCustomerProductCredit} className="mt-3 space-y-3">
+              <input type="hidden" name="customerId" value={customer.id} />
+              <p className="text-sm">Yeni veresiye satışları ürün ve miktar bazında takip edilir. Fiyat farkı tahsilatı kapalı kalır. Geçmiş kayıtlar dönüştürülmez.</p>
+              <label className="block text-sm">Anlaşma referansı
+                <input name="agreementReference" required maxLength={128} className="mt-1 block w-full rounded border p-2" />
+              </label>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="agreementConfirmed" required /> Müşteriyle belgelenmiş ürün veresiye anlaşması bulunduğunu onaylıyorum.</label>
+              <button type="submit" className="rounded border px-3 py-2">Ürün veresiye hesabını aç</button>
+            </form>
+          ) : <p className="mt-2 text-sm">Mevcut cari bakiye veya açık ürün borcu sıfırlanmadan hesap etkinleştirilemez.</p>}
+        </details>
+      ) : null}
       {productCreditLines.length > 0 && <section className="rounded-xl border p-4">
         <h2 className="font-semibold">Ödenmemiş ürünler</h2>
         {!completeProductList && <p role="alert">Ürün listesi sınırı aşıldı. Tahsilat hesaplanamaz.</p>}
@@ -253,6 +276,11 @@ export default async function CustomerAccountPage({
             ? "Tahsilat borç bakiyesini aşamaz."
             : query.error === "productCreditArchive"
               ? "Açık ürün veresiye borcu olan müşteri arşivlenemez. Önce borcu kapatın."
+              : query.error === "productCreditActivationDisabled" ? "Ürün veresiye etkinleştirme henüz yayına açılmadı."
+              : query.error === "productCreditActivationAgreement" ? "Anlaşma referansı ve onayı zorunludur."
+              : query.error === "productCreditActivationBalance" ? "Mevcut açık bakiye varken ürün veresiye etkinleştirilemez."
+              : query.error === "productCreditActivationAccounting" ? "Etkin muhasebe gereklidir."
+              : query.error === "productCreditActivation" ? "Ürün veresiye hesabı etkinleştirilemedi."
               : query.error === "productCreditAlreadyReversed" ? "Bu tahsilat zaten terslendi."
               : query.error === "productCreditReversalUnsupported" ? "Kart veya fiyat farkı içeren tahsilatlar bu işlemle terslenemez."
               : query.error === "productCreditReversalCash" ? "Açık ve yeterli mutabık kasa bakiyesi gerekir."

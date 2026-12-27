@@ -3,6 +3,8 @@
 Durum: **NOT READY**. Ana branch `akilli-bakkal-son-surum` ve production DB değiştirilmedi.
 Geliştirme: `development/product-credit`. Fiyat farkı belgesi/muhasebe politikası onaylanmadığından fiyat farkı tahsilatı kapalı; kart tersleme kapalı. Bunlar açık özellik olarak advertise edilmemelidir. Fiyat farkı ile kapanış yalnızca mali müşavir ve sözleşme/belge politikası onayından sonra ayrı iş olacaktır.
 
+Yeni müşteri ürün veresiye aktivasyonu için `PRODUCT_CREDIT_ACTIVATION_ENABLED=1` sunucu ortam değişkeni açıkça ayarlanmalıdır; varsayılan KAPALI. Üretimde bu değişkeni yalnız yayın kabulü, anlaşma politikası ve işletme sahibi onayı tamamlandığında aç. Fiyat farkı tahsilatı bu switch ile açılmaz.
+
 ## 1. İzole kabul ve kapsam
 
 - Tam CI başarılı olmalı: TypeScript, unit, PostgreSQL, migration compatibility, yedek/restore/reset, Prisma validate, production build/trace, hedefli E2E, tam E2E ve güncel offline POS browser recovery suite. Atlanan testlerin koşulu açıkça kaydedilmeli.

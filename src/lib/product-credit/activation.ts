@@ -1,6 +1,11 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 
+/** Explicit server-side release switch; unset or any other value is disabled. */
+export function isProductCreditActivationEnabled() {
+  return process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED === "1";
+}
+
 export async function checkProductCreditActivation(tx: Prisma.TransactionClient, storeId: string, customerId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${storeId}))`;
   await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customerId} AND "storeId" = ${storeId} FOR UPDATE`;
@@ -13,7 +18,7 @@ export async function checkProductCreditActivation(tx: Prisma.TransactionClient,
   return { eligible: true as const };
 }
 
-/** Internal only: caller must authorize OWNER and keep activation disabled until release acceptance. */
+/** Internal: callers must authorize OWNER, require active accounting and enforce the release switch for user-facing activation. */
 export async function activateProductCredit(tx: Prisma.TransactionClient, scope: { storeId: string; customerId: string; actorUserId: string }, agreementReference: string) {
   const reference = agreementReference.trim();
   if (!reference || reference.length > 128) throw new Error("PRODUCT_CREDIT_AGREEMENT_REQUIRED");
