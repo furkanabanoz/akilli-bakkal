@@ -195,7 +195,7 @@ export default async function CustomerAccountPage({
           <h2 className="font-semibold">Bu müşteri TL bazlı eski veresiye sisteminde</h2>
           <p className="mt-2 text-sm">Yukarıdaki TL tutarı ürün-adet borcu değildir. Eski satışların ürün miktarları, sonradan yapılan tahsilatlar ve iadelerle güvenilir biçimde eşleştirilmeden kalan ürün adedi hesaplanamaz. Geçmiş borç otomatik dönüştürülmez.</p>
           <p className="mt-2 text-sm">Yeni ürün-adet veresiye işlemleri için işletme sahibi tarafından ayrı hesap etkinleştirmesi gerekir.</p>
-          {!accountingReady && <p className="mt-2 text-sm" role="status">Mağaza muhasebesi henüz ACTIVE değil; ürün veresiye hesabı bu durumda açılamaz. Önce muhasebe açılış ve mutabakat işlemleri tamamlanmalı.</p>}
+          {!accountingReady && <div className="mt-2 text-sm" role="status">Mağaza muhasebesi henüz ACTIVE değil; ürün veresiye hesabı bu durumda açılamaz. Önce muhasebe açılış ve mutabakat işlemleri tamamlanmalı. {user.role === "OWNER" && <Link href="/accounting" className="font-semibold underline underline-offset-2">Muhasebe açılışını incele</Link>}</div>}
           {!activationAvailable && <p className="mt-2 text-sm" role="status">Ürün veresiye etkinleştirmesi bu yayında kapalı. Sunucuda PRODUCT_CREDIT_ACTIVATION_ENABLED=1 ile yayın kabulü sonrasında açılabilir.</p>}
           {!customer.balance.isZero() && <p className="mt-2 text-sm" role="status">Bu müşterinin mevcut TL bakiyesi sıfır değil. Borcu silmeden veya gerçek ürün eşlemesini doğrulamadan yeni takip türüne geçişe izin verilmez.</p>}
         </section>
