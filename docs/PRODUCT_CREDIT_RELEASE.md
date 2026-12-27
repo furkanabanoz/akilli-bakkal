@@ -5,7 +5,7 @@ Geliştirme: `development/product-credit`. Fiyat farkı belgesi/muhasebe politik
 
 ## 1. İzole kabul ve kapsam
 
-- Tam CI başarılı olmalı: TypeScript, unit, PostgreSQL, migration compatibility, yedek/restore/reset, Prisma validate, production build/trace, hedefli E2E ve tam E2E. Atlanan testlerin koşulu açıkça kaydedilmeli.
+- Tam CI başarılı olmalı: TypeScript, unit, PostgreSQL, migration compatibility, yedek/restore/reset, Prisma validate, production build/trace, hedefli E2E, tam E2E ve güncel offline POS browser recovery suite. Atlanan testlerin koşulu açıkça kaydedilmeli.
 - 8 yeni additive migration: `20261227000000_product_credit`, `20261227000001_product_credit_rls`, `20261227000002_product_credit_document`, `20261227000003_product_credit_document_guard`, `20261227000004_product_credit_line_document_guard`, `20261227000005_product_credit_agreement`, `20261227000006_product_credit_ledger_link`, `20261227000008_product_credit_reversal_link`.
 - Mevcut müşteri borçlarının otomatik olarak dönüştürülmemesi ve legacy ledger bağlantılarının NULL kalması doğrulanmalı.
 - Main ve development SHA'ları kaydedilmeli; main değiştiyse yeniden karşılaştırılmalı; force push kullanılmamalı.
