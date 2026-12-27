@@ -89,6 +89,22 @@ export default async function CustomerAccountPage({
     prisma.customerLedgerEntry.aggregate({ where: { storeId: user.storeId, customerId: id, type: "PAYMENT", amount: { lt: 0 } }, _max: { createdAt: true } }),
   ]);
   if (!customer) notFound();
+  // The financial journal retains TL values, but quantity-denominated debts
+  // exist only for customers explicitly activated for the new mode.
+  const storeAccounting = await prisma.store.findFirst({
+    where: { id: user.storeId }, select: { accountingStatus: true },
+  });
+  const legacyCreditSales = !customer.productCreditEnabled ? await prisma.sale.findMany({
+    where: { storeId: user.storeId, customerId: id, paymentMethod: "CREDIT", status: { not: "VOIDED" } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 10,
+    select: {
+      id: true, createdAt: true, total: true,
+      items: { select: { id: true, productName: true, quantity: true, unit: true } },
+    },
+  }) : [];
+  const activationAvailable = isProductCreditActivationEnabled();
+  const accountingReady = storeAccounting?.accountingStatus === "ACTIVE";
   const productCreditLines = await prisma.productCreditLine.findMany({
     where: { storeId: user.storeId, customerId: id, remainingQuantity: { gt: 0 }, saleItem: { sale: { storeId: user.storeId, customerId: id }, product: { storeId: user.storeId } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -157,7 +173,7 @@ export default async function CustomerAccountPage({
           </p>
         </div>
         <section aria-label="Cari bakiye" className="rounded-xl bg-[#10382e] p-4 text-[#effbf4] sm:p-5">
-          <p className="text-sm font-medium text-[#c2e0d0]">{customer.balance.lt(0) ? "Müşteri alacağı" : customer.balance.gt(0) ? "Müşteri borcu" : "Açık bakiye yok"}</p>
+          <p className="text-sm font-medium text-[#c2e0d0]">{customer.balance.lt(0) ? "Müşteri alacağı (TL)" : customer.balance.gt(0) ? "Muhasebe borcu (TL)" : "Muhasebe bakiyesi yok"}</p>
           <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
             {money(customer.balance.abs())}
           </p>
@@ -183,10 +199,36 @@ export default async function CustomerAccountPage({
         </form>
       </details>}
       {query.error === "creditTerms" && <p role="alert">Veresiye limiti, vade veya politika geçersiz.</p>}
+      {!customer.productCreditEnabled && (
+        <section aria-label="Veresiye takip türü" className="rounded-xl border p-4">
+          <h2 className="font-semibold">Bu müşteri TL bazlı eski veresiye sisteminde</h2>
+          <p className="mt-2 text-sm">Yukarıdaki TL tutarı ürün-adet borcu değildir. Eski satışların ürün miktarları, sonradan yapılan tahsilatlar ve iadelerle güvenilir biçimde eşleştirilmeden kalan ürün adedi hesaplanamaz. Geçmiş borç otomatik dönüştürülmez.</p>
+          <p className="mt-2 text-sm">Yeni ürün-adet veresiye işlemleri için işletme sahibi tarafından ayrı hesap etkinleştirmesi gerekir.</p>
+          {!accountingReady && <div className="mt-2 text-sm" role="status">Mağaza muhasebesi henüz ACTIVE değil; ürün veresiye hesabı bu durumda açılamaz. Önce muhasebe açılış ve mutabakat işlemleri tamamlanmalı. {user.role === "OWNER" && <Link href="/accounting" className="font-semibold underline underline-offset-2">Muhasebe açılışını incele</Link>}</div>}
+          {!activationAvailable && <p className="mt-2 text-sm" role="status">Ürün veresiye etkinleştirmesi bu yayında kapalı. Sunucuda PRODUCT_CREDIT_ACTIVATION_ENABLED=0 kapatma ayarı etkin. Tekrar açmak için bu ayarı kaldırın.</p>}
+          {!customer.balance.isZero() && <p className="mt-2 text-sm" role="status">Bu müşterinin mevcut TL bakiyesi sıfır değil. Borcu silmeden veya gerçek ürün eşlemesini doğrulamadan yeni takip türüne geçişe izin verilmez.</p>}
+        </section>
+      )}
+      {!customer.productCreditEnabled && legacyCreditSales.length > 0 && (
+        <details className="rounded-xl border p-4">
+          <summary className="cursor-pointer font-semibold">Eski veresiye satışlarında verilen ürünler</summary>
+          <p className="mt-2 text-sm text-muted-foreground">Bu ürünler satış belgelerinden okunur. Daha önceki tahsilat ve iadeler ürünlere dağıtılmadığı için aşağıdaki miktarlar kalan borç miktarı değildir.</p>
+          <div className="mt-3 space-y-3">
+            {legacyCreditSales.map(sale => (
+              <div key={sale.id} className="rounded-lg border p-3">
+                <p className="text-sm font-semibold">{businessDate(sale.createdAt)} · Satış tutarı {money(sale.total)}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                  {sale.items.map(item => <li key={item.id}>{item.productName} — {item.quantity.toString()} {item.unit}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       {customer.productCreditEnabled ? <section className="rounded-xl border p-4">
         <h2 className="font-semibold">Ürün veresiye etkin</h2>
         <p className="mt-1 text-sm text-muted-foreground">Fiyat farkı içeren tahsilatlar kapalıdır.</p>
-      </section> : user.role === "OWNER" && customer.active && isProductCreditActivationEnabled() ? (
+      </section> : user.role === "OWNER" && customer.active && activationAvailable && accountingReady ? (
         <details className="rounded-xl border p-4">
           <summary className="cursor-pointer font-semibold">Ürün veresiye hesabını etkinleştir</summary>
           {customer.balance.isZero() && productCreditLines.length === 0 ? (
@@ -203,7 +245,7 @@ export default async function CustomerAccountPage({
         </details>
       ) : null}
       {productCreditLines.length > 0 && <section className="rounded-xl border p-4">
-        <h2 className="font-semibold">Ödenmemiş ürünler</h2>
+        <h2 className="font-semibold">Ürün-adet bazlı açık veresiye borcu</h2>
         {!completeProductList && <p role="alert">Ürün listesi sınırı aşıldı. Tahsilat hesaplanamaz.</p>}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

@@ -3,7 +3,7 @@
 Durum: **NOT READY**. Ana branch `akilli-bakkal-son-surum` ve production DB değiştirilmedi.
 Geliştirme: `development/product-credit`. Fiyat farkı belgesi/muhasebe politikası onaylanmadığından fiyat farkı tahsilatı kapalı; kart tersleme kapalı. Bunlar açık özellik olarak advertise edilmemelidir. Fiyat farkı ile kapanış yalnızca mali müşavir ve sözleşme/belge politikası onayından sonra ayrı iş olacaktır.
 
-Yeni müşteri ürün veresiye aktivasyonu için `PRODUCT_CREDIT_ACTIVATION_ENABLED=1` sunucu ortam değişkeni açıkça ayarlanmalıdır; varsayılan KAPALI. Üretimde bu değişkeni yalnız yayın kabulü, anlaşma politikası ve işletme sahibi onayı tamamlandığında aç. Fiyat farkı tahsilatı bu switch ile açılmaz.
+Yeni müşteri ürün veresiye aktivasyonu OWNER tarafından yalnızca ACTIVE muhasebe, sıfır mevcut parasal bakiye ve belgeli anlaşmayla yapılabilir. Varsayılan olarak yeni hesap etkinleştirme ekranı kullanılabilir; `PRODUCT_CREDIT_ACTIVATION_ENABLED=0` sunucu ortam değişkeni acil kapatma anahtarıdır. Bu anahtar fiyat farkı tahsilatını açmaz. Eski TL borçları otomatik dönüştürülmez.
 
 ## 1. İzole kabul ve kapsam
 

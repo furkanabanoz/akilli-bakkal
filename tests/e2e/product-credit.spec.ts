@@ -47,7 +47,7 @@ test("product credit browser: archive guard, cash reversal, card settlement and 
 
     await page.getByRole("button", {name: "Müşteriyi arşivle"}).click();
     await expect(page.getByRole("alert").filter({ hasText: "Açık ürün veresiye borcu olan müşteri arşivlenemez." })).toBeVisible();
-    await expect(page.getByRole("heading", {name: "Ödenmemiş ürünler"})).toBeVisible();
+    await expect(page.getByRole("heading", {name: "Ürün-adet bazlı açık veresiye borcu"})).toBeVisible();
 
     // Cash collection and reversal must restore the original product debt before card settlement.
     const quotePanel = page.locator("details").filter({ has: page.getByText("Güncel fiyatlarla borcu hesapla", {exact:true}) });
