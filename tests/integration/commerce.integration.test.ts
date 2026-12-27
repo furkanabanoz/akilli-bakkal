@@ -5909,6 +5909,9 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   const line = await prisma.productCreditLine.findFirstOrThrow({ where: { storeId: scope.storeId, customerId: scope.customerId } });
   expect(line.remainingQuantity.toFixed(3)).toBe("4.000");
   expect(line.remainingOriginalAmount.toFixed(2)).toBe("50.00");
+  const { archiveCustomer } = await import("@/app/(workspace)/customers/actions");
+  await expectRedirect(archiveCustomer(formData({ customerId: scope.customerId })), `/customers/${scope.customerId}?error=productCreditArchive`);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).active).toBe(true);
   const ordinaryPayment = await collectPosCustomerPayment(formData({ customerId: scope.customerId, amount: "10.00", method: "CASH", idempotencyKey: randomUUID() }));
   expect(ordinaryPayment.success).toBe(false);
   expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("50.00");
@@ -5969,4 +5972,7 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   const journals = await prisma.journalEntry.findMany({ where: { storeId: scope.storeId, sourceType: "CUSTOMER_PAYMENT", sourceId: cardLedger.id }, include: { lines: { include: { account: true } } } });
   expect(journals).toHaveLength(1);
   expect(journals[0].lines.map(l => [l.account.code, l.debit.toFixed(2), l.credit.toFixed(2)]).sort()).toEqual([["108", "25.00", "0.00"], ["120", "0.00", "25.00"]]);
+  expect(await prisma.customerLedgerEntry.count({ where: { storeId: scope.storeId, customerId: scope.customerId, type: "PAYMENT" } })).toBe(2);
+  await expectRedirect(archiveCustomer(formData({ customerId: scope.customerId })), `/customers/${scope.customerId}?archived=1`);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).active).toBe(false);
 });

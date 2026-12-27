@@ -225,7 +225,9 @@ export default async function CustomerAccountPage({
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {query.error === "balance"
             ? "Tahsilat borç bakiyesini aşamaz."
-            : "Bilgileri kontrol edin veya işlemi tekrar deneyin."}
+            : query.error === "productCreditArchive"
+              ? "Açık ürün veresiye borcu olan müşteri arşivlenemez. Önce borcu kapatın."
+              : "Bilgileri kontrol edin veya işlemi tekrar deneyin."}
         </p>
       )}
 
