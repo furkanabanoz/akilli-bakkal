@@ -235,6 +235,7 @@ export default async function SalesHistoryPage({ searchParams }: Props) {
     balance: "Müşteri hesap bakiyesi sınırını aşıyor.",
     session: "Nakit/kart iadesi için önce kasa oturumu açın.",
     positionOffset: "İade veya iptalden önce muhasebede bu satışa bağlı cari mahsubu tersleyin.",
+    productCreditReturn: "Tahsilat geçmişi bulunan veya tutarsız ürün veresiye satırı için iade/iptal yapılamadı. Önce finansal mutabakat ve gerekiyorsa tahsilat tersleme işlemi yapın.",
   };
 
   return (

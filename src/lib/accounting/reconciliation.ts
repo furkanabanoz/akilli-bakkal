@@ -2,6 +2,7 @@ import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
 import { lockStockValuation } from "./stock-lock";
+import { getProductCreditReconciliation } from "@/lib/product-credit/reconciliation";
 
 export async function getAccountingReconciliation(
   tx: Prisma.TransactionClient,
@@ -176,7 +177,10 @@ export async function getAccountingReconciliation(
     where: { storeId, closedAt: null },
   });
 
+  const productCredit = await getProductCreditReconciliation(tx, storeId);
+
   return {
+    productCredit,
     missingInventoryCount,
     invalidInventoryCount,
     journalDifference,

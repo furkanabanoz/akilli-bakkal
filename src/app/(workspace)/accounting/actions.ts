@@ -232,6 +232,7 @@ export async function activateAccounting(formData: FormData) {
       result.missingInventoryCount !== 0 ||
       result.invalidInventoryCount !== 0 ||
       result.invalidJournalCount !== 0 ||
+      Object.values(result.productCredit).some(count => count !== 0) ||
       result.positionControls.some(control => !control.difference.isZero()) ||
       !result.journalDifference.isZero() ||
       result.unvaluedStockCount !== 0 ||

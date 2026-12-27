@@ -2,6 +2,7 @@
 "use server";
 
 import { registerProductCreditSale } from "@/lib/product-credit/register-sale";
+import { reduceUnpaidProductCreditForReturn } from "@/lib/product-credit/return";
 import { saleProfitabilityWarnings } from "@/lib/sale-profitability";
 import { creditDecision, creditDueOn } from "@/lib/customer-credit";
 
@@ -1244,10 +1245,7 @@ export async function completeSale(
               new Prisma.Decimal(0),
             );
 
-          // Until product-credit return allocation is implemented, fail closed.
-          if (await tx.productCreditLine.count({ where: { storeId: user.storeId, saleItem: { saleId: sale.id } } })) {
-            throw new Error("PRODUCT_CREDIT_RETURN_REQUIRES_RECONCILIATION");
-          }
+          await reduceUnpaidProductCreditForReturn(tx, user.storeId, sale, returnItems, creditAmount);
 
           const saleReturn = await tx.saleReturn.create({
             data: {
@@ -1507,6 +1505,7 @@ export async function completeSale(
           CUSTOMER_CREDIT_LIMIT: "balance",
           CASH_SESSION_REQUIRED: "session",
           REVERSE_POSITION_OFFSET_FIRST: "positionOffset",
+          PRODUCT_CREDIT_RETURN_REQUIRES_RECONCILIATION: "productCreditReturn",
         };
         const code = error instanceof Error ? errors[error.message] : undefined;
         if (code) redirect(`/sales/history?error=${code}`);

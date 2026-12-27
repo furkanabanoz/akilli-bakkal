@@ -5969,6 +5969,14 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   const cardMovement = await prisma.cashMovement.findUniqueOrThrow({ where: { customerLedgerEntryId: cardLedger.id } });
   expect(cardMovement.amount.toFixed(2)).toBe("25.00");
   expect(cardMovement.method).toBe("CARD");
+  const reconciliation = await prisma.$transaction(tx => getAccountingReconciliation(tx, scope.storeId));
+  expect(reconciliation.productCredit).toEqual({ invalidLines: 0, invalidCustomers: 0, invalidSettlements: 0 });
+  // An isolated deliberate mismatch must be detected rather than netted out.
+  await prisma.$transaction(async tx => {
+    await tx.cashMovement.update({ where: { id: cardMovement.id }, data: { amount: "24.00" } });
+    expect((await getAccountingReconciliation(tx, scope.storeId)).productCredit.invalidSettlements).toBe(1);
+    await tx.cashMovement.update({ where: { id: cardMovement.id }, data: { amount: "25.00" } });
+  });
   const journals = await prisma.journalEntry.findMany({ where: { storeId: scope.storeId, sourceType: "CUSTOMER_PAYMENT", sourceId: cardLedger.id }, include: { lines: { include: { account: true } } } });
   expect(journals).toHaveLength(1);
   expect(journals[0].lines.map(l => [l.account.code, l.debit.toFixed(2), l.credit.toFixed(2)]).sort()).toEqual([["108", "25.00", "0.00"], ["120", "0.00", "25.00"]]);
@@ -5976,3 +5984,96 @@ it("PostgreSQL registers product credit sales and recalculates remaining quantit
   await expectRedirect(archiveCustomer(formData({ customerId: scope.customerId })), `/customers/${scope.customerId}?archived=1`);
   expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).active).toBe(false);
 });
+
+
+it("PostgreSQL returns unpaid product credit using original invoice principal and cancels the remainder", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewProductCreditSettlement } = await import("@/lib/product-credit/settlement-preview");
+  const { settleCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await prisma.store.update({ where: { id: scope.storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "7", inventoryValue: "70" } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, scope.storeId);
+    await createTestOpeningJournal(tx, { storeId: scope.storeId, userId: data.owner.id, description: "Product credit returns opening", sourceType: "OPENING_BALANCE", idempotencyKey: randomUUID(), lines: [{ accountCode: "153", debit: "70" }, { accountCode: "500", credit: "70" }] });
+    await activateProductCredit(tx, scope, "TEST-RETURN-AGREEMENT");
+  });
+  await openTill(data.owner, "0.00");
+  const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 4 }], "CREDIT", scope.customerId);
+  if (!sale.success) throw new Error(sale.error);
+  const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.saleId } });
+  const line = await prisma.productCreditLine.findUniqueOrThrow({ where: { saleItemId: item.id } });
+  const selections = [{ id: line.id, quantity: "4" }];
+  const originalQuote = await prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
+  const partial = { saleId: sale.saleId, returnVersion: "0", saleItemId: item.id, [`quantity_${item.id}`]: "1" };
+  signIn(foreign.owner);
+  await expectRedirect(submitReturn(formData(partial)), "/sales/history?error=sale");
+  signIn(data.owner);
+  await prisma.product.update({ where: { id: data.product.id }, data: { salePrice: "20" } });
+  await expectRedirect(submitReturn(formData(partial)), /NEXT_REDIRECT:\/sales\/history\?reversed=/);
+  expect(await prisma.sale.findUniqueOrThrow({ where: { id: sale.saleId } })).toMatchObject({ status: "PARTIALLY_RETURNED", returnVersion: 1 });
+  const remaining = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(remaining.remainingQuantity.toFixed(3)).toBe("3.000");
+  expect(remaining.remainingOriginalAmount.toFixed(2)).toBe("37.50");
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("37.50");
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toFixed(3)).toBe("7.000");
+  const partialReturn = await prisma.saleReturn.findFirstOrThrow({ where: { saleId: sale.saleId } });
+  expect(partialReturn.total.toFixed(2)).toBe("12.50");
+  expect(partialReturn.method).toBe("CREDIT");
+  await expectRedirect(submitReturn(formData(partial)), "/sales/history?error=sale");
+  expect((await settleCustomerProductCredit(scope.customerId, selections, "50.00", originalQuote.quoteFingerprint, "CASH", randomUUID())).ok).toBe(false);
+
+  await expectRedirect(submitCancellation(formData({ saleId: sale.saleId, returnVersion: "1", saleItemId: item.id, note: "Kalan ürünler iade edildi" })), /NEXT_REDIRECT:\/sales\/history\?reversed=/);
+  const closed = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(closed.remainingQuantity.toFixed(3)).toBe("0.000");
+  expect(closed.remainingOriginalAmount.toFixed(2)).toBe("0.00");
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.isZero()).toBe(true);
+  expect(await prisma.sale.findUniqueOrThrow({ where: { id: sale.saleId } })).toMatchObject({ status: "VOIDED", returnVersion: 2 });
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toFixed(3)).toBe("10.000");
+  expect(await prisma.saleReturn.count({ where: { storeId: scope.storeId, saleId: sale.saleId } })).toBe(2);
+  expect(await prisma.cashMovement.count({ where: { storeId: scope.storeId, type: { in: ["RETURN", "CUSTOMER_PAYMENT"] } } })).toBe(0);
+  expect((await prisma.customerLedgerEntry.aggregate({ where: { storeId: scope.storeId, customerId: scope.customerId }, _sum: { amount: true } }))._sum.amount?.toFixed(2)).toBe("0.00");
+  const reconciliation = await prisma.$transaction(tx => getAccountingReconciliation(tx, scope.storeId));
+  expect(reconciliation.customers.difference.isZero()).toBe(true);
+  expect(reconciliation.stock.difference.isZero()).toBe(true);
+  expect(reconciliation.journalDifference.isZero()).toBe(true);
+  expect(reconciliation.invalidJournalCount).toBe(0);
+  expect(reconciliation.productCredit).toEqual({ invalidLines: 0, invalidCustomers: 0, invalidSettlements: 0 });
+});
+
+it("PostgreSQL blocks returns of partly paid product credit lines without changing stock, balance or return state", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const { previewProductCreditSettlement } = await import("@/lib/product-credit/settlement-preview");
+  const { settleCustomerProductCredit } = await import("@/app/(workspace)/customers/product-credit-actions");
+  const data = await createFixture();
+  const scope = { storeId: data.store.id, customerId: data.customer.id, actorUserId: data.owner.id };
+  await prisma.store.update({ where: { id: scope.storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.inventory.update({ where: { productId: data.product.id }, data: { averageCost: "7", inventoryValue: "70" } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, scope.storeId);
+    await createTestOpeningJournal(tx, { storeId: scope.storeId, userId: data.owner.id, description: "Product credit paid return opening", sourceType: "OPENING_BALANCE", idempotencyKey: randomUUID(), lines: [{ accountCode: "153", debit: "70" }, { accountCode: "500", credit: "70" }] });
+    await activateProductCredit(tx, scope, "TEST-PAID-RETURN-AGREEMENT");
+  });
+  await openTill(data.owner, "0.00");
+  const sale = await completeSale(randomUUID(), [{ productId: data.product.id, quantity: 4 }], "CREDIT", scope.customerId);
+  if (!sale.success) throw new Error(sale.error);
+  const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.saleId } });
+  const line = await prisma.productCreditLine.findUniqueOrThrow({ where: { saleItemId: item.id } });
+  const selections = [{ id: line.id, quantity: "1" }];
+  const quote = await prisma.$transaction(tx => previewProductCreditSettlement(tx, scope.storeId, scope.customerId, selections));
+  expect((await settleCustomerProductCredit(scope.customerId, selections, "12.50", quote.quoteFingerprint, "CASH", randomUUID())).ok).toBe(true);
+  await expectRedirect(submitReturn(formData({ saleId: sale.saleId, returnVersion: "0", saleItemId: item.id, [`quantity_${item.id}`]: "1" })), "/sales/history?error=productCreditReturn");
+  await expectRedirect(submitCancellation(formData({ saleId: sale.saleId, returnVersion: "0", saleItemId: item.id, note: "Paid line cancellation" })), "/sales/history?error=productCreditReturn");
+  expect(await prisma.sale.findUniqueOrThrow({ where: { id: sale.saleId } })).toMatchObject({ status: "COMPLETED", returnVersion: 0 });
+  expect(await prisma.saleReturn.count({ where: { storeId: scope.storeId, saleId: sale.saleId } })).toBe(0);
+  expect((await prisma.customer.findUniqueOrThrow({ where: { id: scope.customerId } })).balance.toFixed(2)).toBe("37.50");
+  const remaining = await prisma.productCreditLine.findUniqueOrThrow({ where: { id: line.id } });
+  expect(remaining.remainingQuantity.toFixed(3)).toBe("3.000");
+  expect(remaining.remainingOriginalAmount.toFixed(2)).toBe("37.50");
+  expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).quantity.toFixed(3)).toBe("6.000");
+  expect(await prisma.journalEntry.count({ where: { storeId: scope.storeId, sourceType: "SALE_RETURN" } })).toBe(0);
+  expect(await prisma.cashMovement.count({ where: { storeId: scope.storeId, type: "RETURN" } })).toBe(0);
+});
+
