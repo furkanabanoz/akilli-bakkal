@@ -6265,10 +6265,12 @@ it("PostgreSQL product-credit activation is release-gated, OWNER only, scoped, d
   });
   const activationCount = () => prisma.auditEvent.count({ where: { storeId: data.store.id, action: "PRODUCT_CREDIT_ACTIVATED" } });
   try {
-    delete process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
+    process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED = "0";
     signIn(data.owner);
     await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivationDisabled");
-    process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED = "1";
+    // Release default is now open, but ACTIVE accounting and the agreement
+    // remain mandatory before the customer can switch to product quantities.
+    delete process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
     await expectRedirect(enableCustomerProductCredit(request("", true)), path + "?error=productCreditActivationAgreement");
     await expectRedirect(enableCustomerProductCredit(request("TEST", false)), path + "?error=productCreditActivationAgreement");
     await expectRedirect(enableCustomerProductCredit(request()), path + "?error=productCreditActivationAccounting");
