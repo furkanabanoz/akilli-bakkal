@@ -1,3 +1,4 @@
+import ShoppingHistory from "./shopping-history";
 import ProductCreditPreview from "./product-credit-preview";
 import { reverseCustomerProductCredit } from "../product-credit-reversal-actions";
 import { enableCustomerProductCredit } from "../product-credit-activation-actions";
@@ -18,10 +19,14 @@ export const dynamic = "force-dynamic";
 type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
+    from?: string;
+    to?: string;
+    payment?: string;
+    page?: string;
+    tab?: string;
     created?: string;
     updated?: string;
     archived?: string;
-    payment?: string;
     reversed?: string;
     productCreditActivated?: string;
     error?: string;
@@ -179,6 +184,7 @@ export default async function CustomerAccountPage({
           </p>
         </section>
       </header>
+      <ShoppingHistory storeId={user.storeId} customerId={customer.id} filters={query} />
       <nav aria-label="Cari hesap işlemleri" className="flex flex-wrap gap-2 text-sm font-semibold">
         {customer.balance.gt(0) && <a href="#odeme" className="rounded-lg bg-emerald-700 px-4 py-2.5 text-white hover:bg-emerald-800">Tahsilat yap</a>}
         <a href="#bilgiler" className="rounded-lg border px-3 py-2.5 hover:underline">Bilgileri düzenle</a>
