@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Client } from "pg";
 import { createBackup } from "../src/lib/backup/archive";
+import { requireResetTestTarget, verifyResetTestIdentity } from "./reset-target";
 
 const execute = promisify(execFile);
 const quote = (identifier: string) => '"' + identifier.replaceAll('"', '""') + '"';
@@ -87,18 +88,18 @@ async function main() {
   if (!connectionString) throw new Error("RESET_DATABASE_URL is required; no fallback to the application database");
   const url = new URL(connectionString);
   if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error("Invalid database URL");
-  const disposable = url.hostname === "127.0.0.1" && /^\/akilli_bakkal_acceptance_test_[a-f0-9]{12}$/.test(url.pathname);
-  // This script deletes the catalog, barcodes, parties and inventory records.
-  // Never run its destructive mode against a persistent database: the
-  // transaction-only reset has different retention requirements and must be
-  // separately verified with a production backup and isolated restore.
-  if (apply && !disposable) {
-    throw new Error("FULL_WIPE_PRODUCTION_FORBIDDEN: use a verified catalog-preserving reset workflow");
-  }
+  // Dry-run remains read-only. Full wipe is available only in the verified test harness.
+  const testTarget = apply ? requireResetTestTarget(url, process.env) : undefined;
 
   const db = new Client({ connectionString, connectionTimeoutMillis: 10_000 });
   await db.connect();
   try {
+    if (testTarget) {
+      const { rows } = await db.query<{ database: string; host: string; port: number; directory: string }>(
+        "SELECT current_database() AS database, host(inet_server_addr()) AS host, inet_server_port() AS port, current_setting('data_directory') AS directory",
+      );
+      verifyResetTestIdentity(testTarget, rows[0]);
+    }
     await db.query(apply ? "BEGIN" : "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     await db.query("SET LOCAL lock_timeout = '5s'");
     await db.query("SET LOCAL statement_timeout = '60s'");

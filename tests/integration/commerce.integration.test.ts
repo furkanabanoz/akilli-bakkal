@@ -2,7 +2,8 @@
 import { ensureDefaultAccountsInTransaction as ensureTestAccounts } from "@/lib/accounting/accounts";
 import { createJournalEntry as createTestOpeningJournal } from "@/lib/accounting/journal";
 import { randomUUID, generateKeyPairSync, sign, createPublicKey, diffieHellman, hkdfSync, createCipheriv } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ReactElement, ReactNode } from "react";
 import { Client } from "pg";
@@ -1896,6 +1897,39 @@ it("PostgreSQL trial balance separates devir and period movement at the Istanbul
   signIn((await createFixture()).owner);
   expect(await (await exportTrialBalance(request)).text()).not.toContain("15,00");
   expect(await (await exportBook(request)).text()).not.toContain("OPENING_BALANCE");
+});
+
+it.skipIf(!process.env.RESET_DATABASE_URL)("PostgreSQL verifies physical reset target before any destructive action", async () => {
+  const data = await createFixture();
+  const storeId = data.store.id;
+  const target = new URL(process.env.RESET_DATABASE_URL!);
+  const testDatabase = new URL(process.env.DATABASE_URL!);
+  expect(target.hostname).toBe("127.0.0.1");
+  expect(target.host).toBe(testDatabase.host);
+  expect(target.pathname).toBe(testDatabase.pathname);
+  const snapshot = () => prisma.product.findMany({ where: { storeId }, orderBy: { id: "asc" } });
+  const before = await snapshot();
+  expect(before.length).toBeGreaterThan(0);
+  const reset = (flags: string[], environment = process.env) => promisify(execFile)(process.execPath,
+    ["--import", "tsx", "scripts/production-data-reset.ts", `--store=${storeId}`, ...flags], { env: environment });
+  const { stdout } = await reset(["--dry-run"]);
+  const plan = JSON.parse(stdout);
+  expect(plan.counts.Product).toBe(before.length);
+  const applyFlags = ["--apply", `--confirm=${plan.confirm}`];
+  await expect(reset(applyFlags, { ...process.env, AKILLI_BAKKAL_RESET_TEST_DATA_DIRECTORY: "",
+    AKILLI_BAKKAL_ALLOW_PRODUCTION_RESET: "YES" })).rejects.toThrow("FULL_WIPE_PRODUCTION_FORBIDDEN");
+  await expect(reset(applyFlags, { ...process.env, RESET_DATABASE_URL: `${target.href}&host=192.0.2.1` }))
+    .rejects.toThrow("FULL_WIPE_PRODUCTION_FORBIDDEN");
+  const wrongRoot = await mkdtemp(join(tmpdir(), "ak-procurement-"));
+  try {
+    const wrongDirectory = join(wrongRoot, "cluster");
+    await mkdir(wrongDirectory);
+    await expect(reset(applyFlags, { ...process.env, AKILLI_BAKKAL_RESET_TEST_DATA_DIRECTORY: wrongDirectory }))
+      .rejects.toThrow("FULL_WIPE_PRODUCTION_FORBIDDEN");
+  } finally { await rm(wrongRoot, { recursive: true, force: true }); }
+  // Correct physical instance reaches the confirmation gate, but never invokes backup or DELETE.
+  await expect(reset(["--apply", "--confirm=incorrect"])).rejects.toThrow("Confirmation mismatch");
+  expect(await snapshot()).toEqual(before);
 });
 
 it("PostgreSQL reconciles a fresh store through purchase, sales, return, payments and expense", async () => {

@@ -67,7 +67,15 @@ function executable(name: string) {
 export function postgresEnvironment(connection: string): NodeJS.ProcessEnv {
   const url = new URL(connection);
   if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error("BACKUP_DATABASE_URL_INVALID");
-  return { ...process.env, PGHOST: url.hostname, PGPORT: url.port || "5432",
+  // libpq's PGHOSTADDR can override PGHOST; a service file can supply
+  // additional connection settings. Do not inherit a different target.
+  const env = { ...process.env };
+  const connectionKeys = new Set(["PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE", "PGHOST", "PGPORT",
+    "PGUSER", "PGPASSWORD", "PGDATABASE", "PGCONNECT_TIMEOUT", "PGSSLMODE", "PGAPPNAME"]);
+  for (const key of Object.keys(env)) {
+    if (connectionKeys.has(key.toUpperCase())) delete env[key];
+  }
+  return { ...env, PGHOST: url.hostname, PGPORT: url.port || "5432",
     PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password),
     PGDATABASE: decodeURIComponent(url.pathname.slice(1)), PGCONNECT_TIMEOUT: "20",
     PGSSLMODE: url.searchParams.get("sslmode") || "require", PGAPPNAME: "akilli-bakkal-backup" };

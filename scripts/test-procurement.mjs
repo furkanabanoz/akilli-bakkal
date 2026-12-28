@@ -18,8 +18,12 @@ const key = randomBytes(32).toString("hex");
 const name = "akilli_bakkal_acceptance_test_" + randomBytes(6).toString("hex");
 const url = "postgresql://tester:" + key + "@127.0.0.1:" + port + "/" + name;
 const env = { ...process.env, DATABASE_URL: url, DIRECT_URL: url, PGPASSWORD: key, PROCUREMENT_TEST_APP: app,
-  BACKUP_DIRECTORY: join(dir, "backups"), BACKUP_MIRROR_DIRECTORY: "", RESET_DATABASE_URL: "",
+  BACKUP_DIRECTORY: join(dir, "backups"), BACKUP_MIRROR_DIRECTORY: "", RESET_DATABASE_URL: "", AKILLI_BAKKAL_RESET_TEST_DATA_DIRECTORY: "",
   PLAYWRIGHT_BASE_URL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100", AUTH_SECRET: randomBytes(32).toString("hex") };
+// A caller's libpq configuration must not redirect createdb or psql away from the test cluster.
+for (const key of Object.keys(env)) {
+  if (["PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE"].includes(key.toUpperCase())) delete env[key];
+}
 function run(bin, args, stdio = "inherit") {
   const result = spawnSync(bin, args, { stdio, env, windowsHide: true });
   if (result.status !== 0) throw result.error ?? new Error(bin + " failed");
@@ -109,6 +113,7 @@ try {
     env.AKILLI_BAKKAL_TEST_SERVER = name;
     if (process.argv.includes("--reset-integration")) {
       env.RESET_DATABASE_URL = url + "?sslmode=disable";
+      env.AKILLI_BAKKAL_RESET_TEST_DATA_DIRECTORY = directory;
       env.BACKUP_DIRECTORY = join(dir, "backups");
       env.BACKUP_MIRROR_DIRECTORY = "";
       env.BACKUP_ENCRYPTION_KEY = randomBytes(32).toString("base64");

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Writable } from "node:stream";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { backupDirectory, encryptionKey, fileSha256, openArchive, postgresEnvironment, sealArchive } from "../../src/lib/backup/archive";
 
 describe("encrypted backup boundary", () => {
@@ -36,4 +36,20 @@ describe("encrypted backup boundary", () => {
     expect(env.PGPASSWORD).toBe("p@ss");
     expect(env.PGSSLMODE).toBe("disable");
   });
+  it("does not inherit libpq host-address or service overrides", () => {
+    vi.stubEnv("PGHOSTADDR", "192.0.2.1");
+    vi.stubEnv("PGSERVICE", "unrelated-service");
+    vi.stubEnv("PGSERVICEFILE", "/unrelated/service.conf");
+    if (process.platform !== "win32") vi.stubEnv("pghostaddr", "192.0.2.2");
+    try {
+      const env = postgresEnvironment("postgresql://test:synthetic@127.0.0.1:5544/testdb?sslmode=disable");
+      expect(env).toMatchObject({ PGHOST: "127.0.0.1", PGPORT: "5544", PGDATABASE: "testdb", PGUSER: "test" });
+      expect(env.PGHOSTADDR).toBeUndefined();
+      expect(env.PGSERVICE).toBeUndefined();
+      expect(env.PGSERVICEFILE).toBeUndefined();
+      expect(env.pghostaddr).toBeUndefined();
+      expect(process.env.PGHOSTADDR).toBe("192.0.2.1");
+    } finally { vi.unstubAllEnvs(); }
+  });
+
 });
