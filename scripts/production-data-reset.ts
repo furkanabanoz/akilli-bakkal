@@ -88,8 +88,12 @@ async function main() {
   const url = new URL(connectionString);
   if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error("Invalid database URL");
   const disposable = url.hostname === "127.0.0.1" && /^\/akilli_bakkal_acceptance_test_[a-f0-9]{12}$/.test(url.pathname);
-  if (apply && !disposable && process.env.AKILLI_BAKKAL_ALLOW_PRODUCTION_RESET !== "YES") {
-    throw new Error("Production reset is not armed");
+  // This script deletes the catalog, barcodes, parties and inventory records.
+  // Never run its destructive mode against a persistent database: the
+  // transaction-only reset has different retention requirements and must be
+  // separately verified with a production backup and isolated restore.
+  if (apply && !disposable) {
+    throw new Error("FULL_WIPE_PRODUCTION_FORBIDDEN: use a verified catalog-preserving reset workflow");
   }
 
   const db = new Client({ connectionString, connectionTimeoutMillis: 10_000 });
