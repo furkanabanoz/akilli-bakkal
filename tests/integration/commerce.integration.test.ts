@@ -86,7 +86,7 @@ import { createPurchase } from "@/app/(workspace)/purchases/actions";
 import { createProcurementDraft, changeProcurementStatus } from "@/app/(workspace)/purchases/orders/actions";
 import { recordCustomerPayment } from "@/app/(workspace)/customers/actions";
 import { collectPosCustomerPayment, savePosFavorites } from "@/app/(workspace)/sales/pos-tools-actions";
-import { recordSupplierPayment } from "@/app/(workspace)/suppliers/actions";
+import { archiveSupplier, recordSupplierPayment } from "@/app/(workspace)/suppliers/actions";
 import HomePage from "@/app/(workspace)/page";
 import { GET as searchCustomers } from "@/app/api/customers/search/route";
 import { GET as searchProducts } from "@/app/api/products/search/route";
@@ -511,6 +511,107 @@ it("PostgreSQL rejects customer collection and supplier payment from negative tr
   expect(await prisma.supplierLedgerEntry.count({ where: { storeId, type: "PAYMENT" } })).toBe(0);
   expect(await prisma.cashMovement.count({ where: { storeId } })).toBe(0);
   expect(await prisma.journalEntry.count({ where: { storeId } })).toBe(0);
+});
+
+it("PostgreSQL keeps suppliers with balances or pending orders active until resolved", async () => {
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const storeId = data.store.id;
+  signIn(data.owner);
+  const request = () => archiveSupplier(formData({ supplierId: data.supplier.id }));
+  await prisma.supplier.update({ where: { id: data.supplier.id }, data: { balance: "8.00" } });
+  await expectRedirect(request(), "/suppliers?error=open-balance");
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).active).toBe(true);
+  await prisma.supplier.update({ where: { id: data.supplier.id }, data: { balance: "0.00" } });
+  const order = await prisma.procurementOrder.create({
+    data: { storeId, supplierId: data.supplier.id, reference: "SYNTHETIC-PENDING-" + randomUUID(), status: "APPROVED" },
+  });
+  await expectRedirect(request(), "/suppliers?error=open-orders");
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).active).toBe(true);
+  await prisma.procurementOrder.update({ where: { id: order.id }, data: { status: "CANCELLED" } });
+  await expectRedirect(request(), "/suppliers?archived=1");
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).active).toBe(false);
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: foreign.supplier.id } })).active).toBe(true);
+  expect(await prisma.supplierLedgerEntry.count({ where: { storeId } })).toBe(0);
+});
+
+it("PostgreSQL rejects a second supplier payment exceeding a linked purchase document", async () => {
+  const data = await createFixture();
+  const storeId = data.store.id;
+  const actor = { storeId, userId: data.owner.id };
+  await prisma.store.update({ where: { id: storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  const purchase = await prisma.purchase.create({ data: {
+    storeId, supplierId: data.supplier.id, userId: data.owner.id, total: "10.00",
+  } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, storeId);
+    await tx.supplier.update({ where: { id: data.supplier.id }, data: { balance: "20.00" } });
+    await tx.supplierLedgerEntry.createMany({ data: [
+      { storeId, supplierId: data.supplier.id, type: "OPENING", amount: "10.00", balanceAfter: "10.00" },
+      { storeId, supplierId: data.supplier.id, purchaseId: purchase.id, type: "PURCHASE", amount: "10.00", balanceAfter: "20.00" },
+    ] });
+    await createTestOpeningJournal(tx, {
+      ...actor, description: "Other supplier opening", sourceType: "OPENING_BALANCE",
+      idempotencyKey: `SUPPLIER-DOC-OTHER:${purchase.id}`,
+      lines: [{ accountCode: "500", debit: "10.00" }, { accountCode: "320", credit: "10.00" }],
+    });
+    await createTestOpeningJournal(tx, {
+      ...actor, description: "Linked supplier purchase", sourceType: "PURCHASE", sourceId: purchase.id,
+      idempotencyKey: `SUPPLIER-DOC-PURCHASE:${purchase.id}`,
+      lines: [{ accountCode: "153", debit: "10.00" }, { accountCode: "320", credit: "10.00" }],
+    });
+  });
+  signIn(data.owner);
+  const request = () => recordSupplierPayment(formData({
+    supplierId: data.supplier.id, documentId: purchase.id,
+    amount: "8.00", method: "BANK_TRANSFER", idempotencyKey: randomUUID(),
+  }));
+  const outcome = await Promise.allSettled([request(), request()]);
+  const redirects = outcome.map(result => result.status === "rejected" ? String(result.reason) : "fulfilled").sort();
+  expect(redirects).toEqual([
+    `Error: NEXT_REDIRECT:/suppliers/${data.supplier.id}?error=balance`,
+    `Error: NEXT_REDIRECT:/suppliers/${data.supplier.id}?payment=1`,
+  ].sort());
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).balance.toFixed(2)).toBe("12.00");
+  expect(await prisma.supplierLedgerEntry.count({ where: { storeId, purchaseId: purchase.id, type: "PAYMENT" } })).toBe(1);
+});
+
+it("PostgreSQL serializes concurrent supplier payment retries without double ledger posting", async () => {
+  const data = await createFixture();
+  const storeId = data.store.id;
+  const actor = { storeId, userId: data.owner.id };
+  await prisma.store.update({ where: { id: storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, storeId);
+    await tx.supplier.update({ where: { id: data.supplier.id }, data: { balance: "20.00" } });
+    await tx.supplierLedgerEntry.create({ data: {
+      storeId, supplierId: data.supplier.id, type: "OPENING",
+      amount: "20.00", balanceAfter: "20.00", note: "Concurrent payment fixture",
+    } });
+    await createTestOpeningJournal(tx, {
+      ...actor, description: "Concurrent supplier opening", sourceType: "OPENING_BALANCE",
+      idempotencyKey: `CONCURRENT-SUPPLIER-PAYMENT:${data.supplier.id}`,
+      lines: [{ accountCode: "500", debit: "20.00" }, { accountCode: "320", credit: "20.00" }],
+    });
+  });
+  signIn(data.owner);
+  const key = randomUUID();
+  const request = () => recordSupplierPayment(formData({
+    supplierId: data.supplier.id, amount: "12.00", method: "BANK_TRANSFER",
+    idempotencyKey: key, note: "Same supplier payment retried at once",
+  }));
+  const outcome = await Promise.allSettled([request(), request()]);
+  expect(outcome).toHaveLength(2);
+  for (const result of outcome) {
+    expect(result.status).toBe("rejected");
+    if (result.status === "rejected") expect(String(result.reason)).toContain(`NEXT_REDIRECT:/suppliers/${data.supplier.id}?payment=1`);
+  }
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).balance.toFixed(2)).toBe("8.00");
+  expect(await prisma.supplierLedgerEntry.count({ where: { storeId, supplierId: data.supplier.id, type: "PAYMENT" } })).toBe(1);
+  expect(await prisma.journalEntry.count({ where: { storeId, sourceType: "SUPPLIER_PAYMENT" } })).toBe(1);
+  expect(await prisma.auditEvent.count({ where: { storeId, action: "SUPPLIER_PAYMENT" } })).toBe(1);
+  const reconciled = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(reconciled.suppliers.difference.toFixed(2)).toBe("0.00");
 });
 
 it("PostgreSQL positive payment channels independent ledger journals and replay", async () => {

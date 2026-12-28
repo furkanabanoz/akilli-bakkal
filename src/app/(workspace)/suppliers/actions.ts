@@ -91,13 +91,29 @@ export async function archiveSupplier(formData: FormData) {
 
   if (!supplierId) redirect("/suppliers?error=notfound");
 
-  const updated = await prisma.supplier.updateMany({
-    where: { id: supplierId, storeId: user.storeId, active: true },
-    data: { active: false },
+  // Open debts must remain payable and approved/partial orders receivable.
+  // Serialize with the supplier payment row lock before archiving.
+  const result = await prisma.$transaction(async tx => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.storeId}))`;
+    await tx.$queryRaw`SELECT id FROM "Supplier" WHERE id = ${supplierId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+    const supplier = await tx.supplier.findFirst({
+      where: { id: supplierId, storeId: user.storeId, active: true },
+      select: { balance: true },
+    });
+    if (!supplier) return "notfound";
+    if (!supplier.balance.isZero()) return "open-balance";
+    const pending = await tx.procurementOrder.count({
+      where: { storeId: user.storeId, supplierId, status: { in: ["DRAFT", "APPROVED", "PARTIAL"] } },
+    });
+    if (pending) return "open-orders";
+    const updated = await tx.supplier.updateMany({
+      where: { id: supplierId, storeId: user.storeId, active: true, balance: 0 },
+      data: { active: false },
+    });
+    return updated.count === 1 ? "archived" : "notfound";
   });
 
-  if (updated.count !== 1) redirect("/suppliers?error=notfound");
-
+  if (result !== "archived") redirect(`/suppliers?error=${result}`);
   revalidatePath("/suppliers");
   revalidatePath(`/suppliers/${supplierId}`);
   redirect("/suppliers?archived=1");
@@ -231,6 +247,17 @@ export async function recordSupplierPayment(formData: FormData) {
         throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
       }
 
+      // Serialize all payments for this supplier before evaluating the remaining
+      // amount on any linked purchase document. Without the row lock, two
+      // requests can both see the same open document balance.
+      await tx.$queryRaw`SELECT id FROM "Supplier" WHERE id = ${supplierId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+      // A retry might have completed while this request waited for the lock.
+      const committed = await tx.supplierLedgerEntry.findUnique({ where: idempotencyWhere });
+      if (committed) {
+        if (committed.supplierId === supplierId && committed.userId === user.id &&
+            committed.requestFingerprint === requestFingerprint) return true;
+        throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
+      }
       if (documentId && amount.gt(await tradeDocumentBalance(tx, user.storeId, { customerId: null, supplierId }, documentId))) {
         return false;
       }
@@ -299,6 +326,21 @@ export async function recordSupplierPayment(formData: FormData) {
       return true;
     });
   } catch (error) {
+    // When two identical requests race, the unique ledger key may be won by
+    // either transaction. Treat the second commit as a replay, not an HTTP 500.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      const completed = await prisma.supplierLedgerEntry.findUnique({
+        where: idempotencyWhere,
+        select: { supplierId: true, userId: true, requestFingerprint: true },
+      });
+      if (completed) {
+        if (completed.supplierId === supplierId && completed.userId === user.id &&
+            completed.requestFingerprint === requestFingerprint) {
+          redirect(`/suppliers/${supplierId}?payment=1`);
+        }
+        redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
+      }
+    }
 
     if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
       redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
