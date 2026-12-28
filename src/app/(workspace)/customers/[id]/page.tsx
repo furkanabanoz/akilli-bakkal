@@ -377,8 +377,10 @@ export default async function CustomerAccountPage({
       {customer.balance.greaterThan(0) && (
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 tabIndex={-1} id="odeme" className="scroll-mt-24 font-semibold text-gray-900">Borç tahsilatı</h2>
+          {query.error === "staleBalance" && <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Müşteri bakiyesi değişti. Güncel tutarı kontrol ederek tahsilatı yeniden onaylayın.</p>}
           <form action={recordCustomerPayment} className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto]">
             <input type="hidden" name="customerId" value={customer.id} />
+            <input type="hidden" name="expectedBalance" value={customer.balance.toFixed(2)} />
             <input type="hidden" name="idempotencyKey" value={randomUUID()} />
             <label className="col-span-full block text-sm">Satış belgesi kimliği (isteğe bağlı)
               <input name="documentId" maxLength={128} className="mt-1 block w-full max-w-sm rounded-lg border px-3 py-2" />
@@ -386,7 +388,7 @@ export default async function CustomerAccountPage({
             {query.error === "document" && <p role="alert" className="col-span-full text-sm text-red-700">Belge açık değil veya bu cariye ait değil.</p>}
             <label className="block min-w-0 text-sm font-medium">
               Tahsilat tutarı (₺)
-              <input name="amount" inputMode="decimal" type="number" required min="0.01" step="0.01" defaultValue={!customer.productCreditEnabled ? customer.balance.toFixed(2) : undefined} max={Number(customer.balance)} placeholder="Tutar (₺)" aria-label="Tahsilat tutarı" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
+              <input name="amount" inputMode="decimal" type="number" required min="0.01" step="0.01" max={Number(customer.balance)} placeholder="Tutar (₺)" aria-label="Tahsilat tutarı" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
             </label>
             <label className="block text-sm font-medium">Tahsilat yöntemi
               <select aria-label="Tahsilat yöntemi" name="method" defaultValue="CASH" className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm">
@@ -398,6 +400,8 @@ export default async function CustomerAccountPage({
               Açıklama <span className="text-xs font-normal text-gray-500">(isteğe bağlı)</span>
               <input name="note" maxLength={300} aria-label="İşlem açıklaması" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
             </label>
+            <p className="col-span-full text-sm text-gray-600">Güncel borç: {money(customer.balance)}. Tam kapatma için bu tutarı, kısmi tahsilat için daha düşük bir tutarı girin. Ürün veresiye bakiyesi ayrı kapatılır.</p>
+            <label className="col-span-full flex items-start gap-2 text-sm"><input type="checkbox" name="paymentConfirmed" required className="mt-1" /> Tutarı ve ödeme yöntemini kontrol ettim; tahsilatı onaylıyorum.</label>
             <button className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">
               Tahsilatı onayla
             </button>
