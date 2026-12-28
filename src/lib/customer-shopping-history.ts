@@ -16,33 +16,35 @@ export function historyDate(value?: string) {
   return date;
 }
 export async function customerShoppingHistory(storeId: string, customerId: string, filters: { from?: string; to?: string; historyPayment?: string; page?: string; tab?: string }) {
-  const from = historyDate(filters.from);
-  const to = historyDate(filters.to);
-  const date = { ...(from ? { gte: from } : {}), ...(to ? { lt: new Date(to.getTime()+86400000) } : {}) };
-  const payment = filters.historyPayment;
-  const where: Prisma.SaleWhereInput = { storeId, customerId, createdAt: date,
-    ...(payment === "CASH" || payment === "CARD" || payment === "CREDIT" || payment === "MIXED" ? { paymentMethod: payment } : {}) };
-  const valid: Prisma.SaleWhereInput = { AND: [where, { status: { not: "VOIDED" } }] };
-  const returnsWhere: Prisma.SaleReturnWhereInput = { storeId, sale: { is: where } };
-  const ledgerWhere: Prisma.CustomerLedgerEntryWhereInput = { storeId, customerId, type: "PAYMENT", createdAt: date };
-  const tab = filters.tab === "payments" || filters.tab === "returns" || filters.tab === "products" ? filters.tab : "sales";
-  const productWhere: Prisma.SaleItemWhereInput = { sale: { is: valid }, product: { storeId } };
-  const [gross, refunds, saleCount, returnCount, paymentCount, productGroups] = await Promise.all([
-    prisma.sale.aggregate({ where: valid, _sum: { total: true }, _count: true, _max: { createdAt: true } }),
-    prisma.saleReturn.aggregate({ where: { storeId, type: "RETURN", sale: { is: valid } }, _sum: { total: true } }),
-    prisma.sale.count({ where }),
-    prisma.saleReturn.count({ where: returnsWhere }),
-    prisma.customerLedgerEntry.count({ where: ledgerWhere }),
-    tab === "products" ? prisma.saleItem.groupBy({ by: ["productId","productName","unit"], where: productWhere, _sum: { quantity: true, lineTotal: true }, orderBy: [{ productName: "asc" }, { productId: "asc" }, { unit: "asc" }] }) : Promise.resolve([]),
-  ]);
-  const count = tab === "sales" ? saleCount : tab === "returns" ? returnCount : tab === "payments" ? paymentCount : productGroups.length;
-  const pages = Math.max(1, Math.ceil(count/HISTORY_PAGE_SIZE));
-  const page = Math.min(historyPage(filters.page), pages);
-  const paging = { skip: (page-1)*HISTORY_PAGE_SIZE, take: HISTORY_PAGE_SIZE };
-  const [sales, returns, payments] = await Promise.all([
-    tab === "sales" ? prisma.sale.findMany({ where, ...paging, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id:true, createdAt:true, total:true, status:true, paymentMethod:true, payments:{where:{storeId},select:{method:true,amount:true}}, items:{select:{id:true,productName:true,quantity:true,unit:true,unitPrice:true,lineTotal:true}}, returns:{where:{storeId},select:{total:true,type:true}} } }) : Promise.resolve([]),
-    tab === "returns" ? prisma.saleReturn.findMany({ where: returnsWhere, ...paging, orderBy:[{createdAt:"desc"},{id:"desc"}], select:{id:true,saleId:true,createdAt:true,total:true,type:true,method:true,items:{select:{id:true,productName:true,quantity:true,lineTotal:true}}} }) : Promise.resolve([]),
-    tab === "payments" ? prisma.customerLedgerEntry.findMany({ where:ledgerWhere,...paging,orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,createdAt:true,amount:true,method:true,balanceAfter:true,note:true,productCreditReversalOfId:true} }) : Promise.resolve([]),
-  ]);
-  return { tab, page, pages, count, sales, returns, payments, products:productGroups.slice(paging.skip,paging.skip+paging.take), gross:gross._sum.total, net:netShoppingTotal(gross._sum.total,refunds._sum.total), refunds:refunds._sum.total, visits:gross._count, last:gross._max.createdAt };
+  return prisma.$transaction(async tx => {
+    const from = historyDate(filters.from);
+    const to = historyDate(filters.to);
+    const date = { ...(from ? { gte: from } : {}), ...(to ? { lt: new Date(to.getTime()+86400000) } : {}) };
+    const payment = filters.historyPayment;
+    const where: Prisma.SaleWhereInput = { storeId, customerId, createdAt: date,
+      ...(payment === "CASH" || payment === "CARD" || payment === "CREDIT" || payment === "MIXED" ? { paymentMethod: payment } : {}) };
+    const valid: Prisma.SaleWhereInput = { AND: [where, { status: { not: "VOIDED" } }] };
+    const returnsWhere: Prisma.SaleReturnWhereInput = { storeId, sale: { is: where } };
+    const ledgerWhere: Prisma.CustomerLedgerEntryWhereInput = { storeId, customerId, type: "PAYMENT", createdAt: date };
+    const tab = filters.tab === "payments" || filters.tab === "returns" || filters.tab === "products" ? filters.tab : "sales";
+    const productWhere: Prisma.SaleItemWhereInput = { sale: { is: valid }, product: { storeId } };
+    const [gross, refunds, saleCount, returnCount, paymentCount, productGroups] = await Promise.all([
+      tx.sale.aggregate({ where: valid, _sum: { total: true }, _count: true, _max: { createdAt: true } }),
+      tx.saleReturn.aggregate({ where: { storeId, type: "RETURN", sale: { is: valid } }, _sum: { total: true } }),
+      tx.sale.count({ where }),
+      tx.saleReturn.count({ where: returnsWhere }),
+      tx.customerLedgerEntry.count({ where: ledgerWhere }),
+      tab === "products" ? tx.saleItem.groupBy({ by: ["productId","productName","unit"], where: productWhere, _sum: { quantity: true, lineTotal: true }, orderBy: [{ productName: "asc" }, { productId: "asc" }, { unit: "asc" }] }) : Promise.resolve([]),
+    ]);
+    const count = tab === "sales" ? saleCount : tab === "returns" ? returnCount : tab === "payments" ? paymentCount : productGroups.length;
+    const pages = Math.max(1, Math.ceil(count/HISTORY_PAGE_SIZE));
+    const page = Math.min(historyPage(filters.page), pages);
+    const paging = { skip: (page-1)*HISTORY_PAGE_SIZE, take: HISTORY_PAGE_SIZE };
+    const [sales, returns, payments] = await Promise.all([
+      tab === "sales" ? tx.sale.findMany({ where, ...paging, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id:true, createdAt:true, total:true, status:true, paymentMethod:true, payments:{where:{storeId},select:{method:true,amount:true}}, items:{select:{id:true,productName:true,quantity:true,unit:true,unitPrice:true,lineTotal:true}}, returns:{where:{storeId},select:{total:true,type:true}} } }) : Promise.resolve([]),
+      tab === "returns" ? tx.saleReturn.findMany({ where: returnsWhere, ...paging, orderBy:[{createdAt:"desc"},{id:"desc"}], select:{id:true,saleId:true,createdAt:true,total:true,type:true,method:true,items:{select:{id:true,productName:true,quantity:true,lineTotal:true}}} }) : Promise.resolve([]),
+      tab === "payments" ? tx.customerLedgerEntry.findMany({ where:ledgerWhere,...paging,orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,createdAt:true,amount:true,method:true,balanceAfter:true,note:true,productCreditReversalOfId:true} }) : Promise.resolve([]),
+    ]);
+    return { tab, page, pages, count, sales, returns, payments, products:productGroups.slice(paging.skip,paging.skip+paging.take), gross:gross._sum.total, net:netShoppingTotal(gross._sum.total,refunds._sum.total), refunds:refunds._sum.total, visits:gross._count, last:gross._max.createdAt };
+  }, { isolationLevel: "RepeatableRead" });
 }
