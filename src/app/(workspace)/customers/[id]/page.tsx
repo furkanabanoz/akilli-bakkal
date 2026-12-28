@@ -185,6 +185,16 @@ export default async function CustomerAccountPage({
           </p>
         </section>
       </header>
+      <section aria-label="Dijital veresiye defteri" className="space-y-3 rounded-2xl border bg-card p-4">
+        <h2 className="text-xl font-semibold">Dijital veresiye defteri</h2>
+        <p className="text-sm text-muted-foreground">Teslim edilen ürünler satış tarihinde kaydedilir. Hesap kapatma yalnızca tahsilattır; stok ve KDV ikinci kez işlenmez.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><p className="text-sm">Cari hesap durumu</p><p className="text-xl font-semibold">{customer.balance.gt(0) ? money(customer.balance) + " açık borç" : customer.balance.lt(0) ? money(customer.balance.abs()) + " müşteri alacağı" : "Açık borç yok"}</p></div>
+          {customer.balance.gt(0) && !customer.productCreditEnabled && <a href="#odeme" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Hesabı kapat / kısmi ödeme</a>}
+        </div>
+        {customer.productCreditEnabled ? <p className="text-sm">Ürün bazlı borçlar aşağıdaki mevcut ürün tahsilat bölümünden kapatılır.</p> : <p className="text-sm">Geçmiş ürün listesi alışveriş belgesidir; eski toplu tahsilatlar belirli ürünlere bağlanmadıysa kalan ürün miktarı olarak yorumlanmaz.</p>}
+        <Link href={`/customers/${customer.id}?tab=sales&historyPayment=CREDIT#alisveris`} className="inline-block text-sm font-medium underline">Veresiye alışverişlerini göster</Link>
+      </section>
       <ShoppingHistory storeId={user.storeId} customerId={customer.id} filters={query} />
       <nav aria-label="Cari hesap işlemleri" className="flex flex-wrap gap-2 text-sm font-semibold">
         {customer.balance.gt(0) && <a href="#odeme" className="rounded-lg bg-emerald-700 px-4 py-2.5 text-white hover:bg-emerald-800">Tahsilat yap</a>}
@@ -373,7 +383,7 @@ export default async function CustomerAccountPage({
             {query.error === "document" && <p role="alert" className="col-span-full text-sm text-red-700">Belge açık değil veya bu cariye ait değil.</p>}
             <label className="block min-w-0 text-sm font-medium">
               Tahsilat tutarı (₺)
-              <input name="amount" inputMode="decimal" type="number" required min="0.01" step="0.01" max={Number(customer.balance)} placeholder="Tutar (₺)" aria-label="Tahsilat tutarı" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
+              <input name="amount" inputMode="decimal" type="number" required min="0.01" step="0.01" defaultValue={!customer.productCreditEnabled ? customer.balance.toFixed(2) : undefined} max={Number(customer.balance)} placeholder="Tutar (₺)" aria-label="Tahsilat tutarı" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
             </label>
             <label className="block text-sm font-medium">Tahsilat yöntemi
               <select aria-label="Tahsilat yöntemi" name="method" defaultValue="CASH" className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm">
@@ -386,7 +396,7 @@ export default async function CustomerAccountPage({
               <input name="note" maxLength={300} aria-label="İşlem açıklaması" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
             </label>
             <button className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">
-              Tahsil et
+              Tahsilatı onayla
             </button>
           </form>
         </section>
