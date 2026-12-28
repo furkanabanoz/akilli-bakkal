@@ -173,8 +173,11 @@ test("isolated POS users contend for the last item in 1, 2, 5 and 10 browser con
         const client = await page.evaluate(() => {
           const click = performance.getEntriesByName("bench-sale-click").at(-1)?.startTime;
           const requests = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const phases = Object.fromEntries(performance.getEntriesByType("mark")
+            .filter(entry => entry.name.startsWith("pos-checkout:") && click !== undefined && entry.startTime >= click)
+            .map(entry => [entry.name.slice("pos-checkout:".length), Math.round(entry.startTime - click!)]));
           return {
-            click,
+            click, phases,
             sinceClickMs: click === undefined ? undefined : performance.now() - click,
             requestsSinceClick: click === undefined ? undefined : requests.filter(entry => entry.startTime >= click)
               .reduce((counts, entry) => {
@@ -193,7 +196,7 @@ test("isolated POS users contend for the last item in 1, 2, 5 and 10 browser con
         const responseEndEpoch = timing.responseEnd >= 0 ? timing.startTime + timing.responseEnd : undefined;
         return { success: await success.isVisible(), readyMs,
           dispatchMs: clickEpoch === undefined ? undefined : Math.round(clickEpoch - startedAtEpoch),
-          sinceClickMs: client.sinceClickMs, requestsSinceClick: client.requestsSinceClick,
+          sinceClickMs: client.sinceClickMs, requestsSinceClick: client.requestsSinceClick, checkoutPhasesMs: client.phases,
           ttfbMs: timing.responseStart,
           requestDurationMs: timing.responseEnd >= 0 ? timing.responseEnd : undefined,
           clickToRequestMs: clickEpoch === undefined ? undefined : Math.round(timing.startTime - clickEpoch),

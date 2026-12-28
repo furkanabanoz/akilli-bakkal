@@ -46,7 +46,10 @@ import PosCustomerDebt from "./pos-customer-debt";
 import PosCollection from "./pos-collection";
 import { assertPreparedPosSession, isCurrentPosUser, subscribePosSession } from "@/lib/offline/recovery-session";
 import { retryOfflineSale } from "@/lib/offline/queue";
-import type { OfflineSalePayload } from "@/lib/offline/sale-types";
+import type { OfflineProduct } from "@/lib/offline/catalog-types";
+import { queueReservationKey, queueReservationsFromKey } from "@/lib/offline/queue-reservations";
+import { createPosCatalogSearch } from "@/lib/pos-catalog-search";
+import { markCheckoutPhase } from "@/lib/pos-checkout-timing";
 import { useSaleDrafts } from "@/lib/offline/use-sale-drafts";
 import { isEmptyDraft, type DraftContent, type SaleDraft } from "@/lib/offline/sale-drafts";
 import { draftReservationKey, draftReservationsFromKey } from "@/lib/offline/draft-reservations";
@@ -148,6 +151,8 @@ function subscribeToBrowserConnection(callback: () => void) {
 }
 
 const EMPTY_FAVORITES: string[] = [];
+const EMPTY_SERVER_PRODUCTS: Product[] = [];
+const EMPTY_OFFLINE_PRODUCTS: OfflineProduct[] = [];
 type PosProps = { products: Product[]; storeId: string; userId: string;
   favoriteIds?: string[]; favoritesAvailable?: boolean; canManageFavorites?: boolean; canCollect?: boolean;
   onFavoritesSaved?: (ids: string[]) => void;
@@ -398,17 +403,14 @@ function PosTerminalView({
     }
   }, [isOffline, offlineSync.lastSyncAt, router]);
 
+  // The inactive catalog may refresh in the background. It must not invalidate
+  // the active catalog, nor should identical queue polls rebuild product indexes.
+  const onlineSource = isOffline ? EMPTY_SERVER_PRODUCTS : serverProducts;
+  const offlineSource = isOffline ? offlineCatalog.products : EMPTY_OFFLINE_PRODUCTS;
+  const queueKey = useMemo(() => queueReservationKey(offlineSync.operations, isOffline),
+    [offlineSync.operations, isOffline]);
   const products = useMemo<Product[]>(() => {
-    const queuedByProduct = new Map<string, Decimal>();
-    for (const operation of offlineSync.operations) {
-      if (operation.type !== "SALE" || (operation.status === "SYNCED" &&
-        (!isOffline || operation.catalogReconciledAt))) continue;
-      const payload = operation.payload as OfflineSalePayload;
-      if (!Array.isArray(payload?.items)) continue;
-      for (const item of payload.items) {
-        queuedByProduct.set(item.productId, (queuedByProduct.get(item.productId) ?? new Decimal(0)).plus(item.quantity));
-      }
-    }
+    const queuedByProduct = queueReservationsFromKey(queueKey);
     const remaining = (id: string, stock: string | number) => {
       const reserved = reservations[id] ?? 0;
       const queued = queuedByProduct.get(id);
@@ -416,13 +418,12 @@ function PosTerminalView({
       return Decimal.max(0, new Decimal(stock).sub(reserved).sub(queued ?? 0)).toNumber();
     };
     if (!isOffline) {
-      return serverProducts.map((product) => {
+      return onlineSource.map((product) => {
         const stock = remaining(product.id, product.stock);
         return stock === product.stock ? product : { ...product, stock };
       });
     }
-
-    return offlineCatalog.products.map((product) => ({
+    return offlineSource.map((product) => ({
       id: product.id,
       name: product.name,
       price: Number(product.salePrice),
@@ -434,13 +435,7 @@ function PosTerminalView({
       unit: product.unit as ProductUnit,
       vatRate: Number(product.vatRate),
     }));
-  }, [
-    isOffline,
-    offlineCatalog.products,
-    offlineSync.operations,
-    serverProducts,
-    reservations,
-  ]);
+  }, [isOffline, onlineSource, offlineSource, queueKey, reservations]);
 
   const [barkodOkuBarcode, setBarkodOkuBarcode] = useState("");
   const [barkodOkuItems, setBarkodOkuItems] = useState<BarkodOkuItem[]>([]);
@@ -566,25 +561,10 @@ function PosTerminalView({
     [products],
   );
 
-  // Ürün arama.
-  const filteredProducts = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase("tr-TR");
-
-    return products.filter((product) => {
-      if (barcodelessOnly && (product.barcode.trim() || product.allBarcodes?.length || product.packageBarcodes?.length)) return false;
-      const matchesCategory =
-        category === "Tümü" || product.category === category;
-
-      const matchesSearch =
-        !q ||
-        product.name.toLocaleLowerCase("tr-TR").includes(q) ||
-        product.barcode.toLocaleLowerCase("tr-TR").includes(q) ||
-        product.allBarcodes?.some(code => code.toLocaleLowerCase("tr-TR").includes(q)) ||
-        product.packageBarcodes?.some(pack => pack.barcode.toLocaleLowerCase("tr-TR").includes(q));
-
-      return matchesCategory && matchesSearch;
-    });
-  }, [products, query, category, barcodelessOnly]);
+  // Reuse localized searchable strings across keystrokes in this catalog.
+  const searchCatalog = useMemo(() => createPosCatalogSearch(products), [products]);
+  const filteredProducts = useMemo(() => searchCatalog(query, category, barcodelessOnly),
+    [searchCatalog, query, category, barcodelessOnly]);
 
   // Keep the entire local catalog searchable without mounting all its cards.
   const productPageSize = 60;
@@ -1519,6 +1499,7 @@ if (items.length === 0) {
       return;
     }
 
+    markCheckoutPhase("start");
     checkoutInFlight.current = true;
     setBusy(true);
     setError("");
@@ -1533,7 +1514,9 @@ if (items.length === 0) {
           fingerprint: "RECOVERY", idempotencyKey: args[0],
         }, "ONLINE", args);
       }
+      markCheckoutPhase("staged");
       const savedArgs = await claimOnlineCheckout(scope, args, owner);
+      markCheckoutPhase("claimed");
       if (!savedArgs) {
         settle(initialDraft.id, true);
         setError("Bekleyen bir online satış var. Diğer sekmedeki işlem bittikten sonra sonucu doğrulayın.");
@@ -1548,9 +1531,11 @@ if (items.length === 0) {
         });
       }, 15_000);
       const result = await completeSale(...savedArgs);
+      markCheckoutPhase("server-result");
       if (!result.success) {
         if (result.code !== "SALE_SAVE_FAILED") {
           await updateOnlineCheckout(scope, owner, "finish");
+          markCheckoutPhase("finished");
           setUnconfirmedSale(null);
           settle(initialDraft.id, false);
         } else {
@@ -1571,9 +1556,11 @@ if (items.length === 0) {
       }
 
       await updateOnlineCheckout(scope, owner, "finish");
+      markCheckoutPhase("finished");
       setUnconfirmedSale(null);
       creditApproval.current = null;
       await onCompleted(initialDraft.id, result.saleId);
+      markCheckoutPhase("draft-removed");
       setShowPos(false);
 
       setCart([]);
