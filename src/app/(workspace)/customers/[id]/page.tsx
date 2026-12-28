@@ -377,6 +377,7 @@ export default async function CustomerAccountPage({
       {customer.balance.greaterThan(0) && (
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 tabIndex={-1} id="odeme" className="scroll-mt-24 font-semibold text-gray-900">Borç tahsilatı</h2>
+          {query.error === "paymentConfirmation" && <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Tahsilat tutarını ve ödeme yöntemini kontrol edip onay kutusunu işaretleyin.</p>}
           {query.error === "staleBalance" && <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Müşteri bakiyesi değişti. Güncel tutarı kontrol ederek tahsilatı yeniden onaylayın.</p>}
           <form action={recordCustomerPayment} className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto]">
             <input type="hidden" name="customerId" value={customer.id} />
