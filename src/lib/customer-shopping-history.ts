@@ -45,6 +45,23 @@ export async function customerShoppingHistory(storeId: string, customerId: strin
       tab === "returns" ? tx.saleReturn.findMany({ where: returnsWhere, ...paging, orderBy:[{createdAt:"desc"},{id:"desc"}], select:{id:true,saleId:true,createdAt:true,total:true,type:true,method:true,items:{select:{id:true,productName:true,quantity:true,lineTotal:true}}} }) : Promise.resolve([]),
       tab === "payments" ? tx.customerLedgerEntry.findMany({ where:ledgerWhere,...paging,orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,createdAt:true,amount:true,method:true,balanceAfter:true,note:true,productCreditReversalOfId:true} }) : Promise.resolve([]),
     ]);
-    return { tab, page, pages, count, sales, returns, payments, products:productGroups.slice(paging.skip,paging.skip+paging.take), gross:gross._sum.total, net:netShoppingTotal(gross._sum.total,refunds._sum.total), refunds:refunds._sum.total, visits:gross._count, last:gross._max.createdAt };
+    const visibleProducts = productGroups.slice(paging.skip,paging.skip+paging.take);
+    const products = await Promise.all(visibleProducts.map(async product => {
+      const refunded = await tx.saleReturnItem.aggregate({
+        where: {
+          saleItem: { is: { ...productWhere, productId: product.productId, productName: product.productName, unit: product.unit } },
+          saleReturn: { is: { storeId, type: "RETURN", sale: { is: valid } } },
+        },
+        _sum: { quantity: true, lineTotal: true },
+      });
+      return {
+        ...product,
+        returnedQuantity: refunded._sum.quantity ?? new Prisma.Decimal(0),
+        returnedAmount: refunded._sum.lineTotal ?? new Prisma.Decimal(0),
+        netQuantity: netShoppingTotal(product._sum.quantity, refunded._sum.quantity),
+        netAmount: netShoppingTotal(product._sum.lineTotal, refunded._sum.lineTotal),
+      };
+    }));
+    return { tab, page, pages, count, sales, returns, payments, products, gross:gross._sum.total, net:netShoppingTotal(gross._sum.total,refunds._sum.total), refunds:refunds._sum.total, visits:gross._count, last:gross._max.createdAt };
   }, { isolationLevel: "RepeatableRead" });
 }
