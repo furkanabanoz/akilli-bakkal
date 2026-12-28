@@ -228,6 +228,12 @@ export async function recordCustomerPayment(formData: FormData) {
       }
 
       await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customerId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+      // A concurrent retry may have committed while this request waited for the customer lock.
+      const committed = await tx.customerLedgerEntry.findUnique({ where: idempotencyWhere });
+      if (committed) {
+        if (committed.customerId === customerId && committed.userId === user.id && committed.requestFingerprint === requestFingerprint) return true;
+        throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
+      }
       const reserved = await tx.productCreditLine.aggregate({
         where: { storeId: user.storeId, customerId, remainingQuantity: { gt: 0 } },
         _sum: { remainingOriginalAmount: true },
