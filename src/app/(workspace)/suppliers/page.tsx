@@ -102,7 +102,11 @@ export default async function SuppliersPage({ searchParams }: Props) {
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {param(params.error) === "cannot-delete"
             ? "Bu tedarikçinin alış veya ödeme geçmişi var. Kalıcı olarak silinemez."
-            : "İşlem tamamlanamadı. Bilgileri kontrol edin."}
+            : param(params.error) === "open-balance"
+              ? "Tedarikçinin açık cari bakiyesi varken arşivlenemez. Borç veya alacağı önce kapatın."
+              : param(params.error) === "open-orders"
+                ? "Taslak, onaylı veya kısmi teslim alınmış satın alma siparişleri varken tedarikçi arşivlenemez."
+                : "İşlem tamamlanamadı. Bilgileri kontrol edin."}
         </p>
       )}
 
