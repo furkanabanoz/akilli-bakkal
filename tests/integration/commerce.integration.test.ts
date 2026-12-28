@@ -513,6 +513,44 @@ it("PostgreSQL rejects customer collection and supplier payment from negative tr
   expect(await prisma.journalEntry.count({ where: { storeId } })).toBe(0);
 });
 
+it("PostgreSQL serializes concurrent supplier payment retries without double ledger posting", async () => {
+  const data = await createFixture();
+  const storeId = data.store.id;
+  const actor = { storeId, userId: data.owner.id };
+  await prisma.store.update({ where: { id: storeId }, data: { accountingStatus: "ACTIVE", accountingActivatedAt: new Date() } });
+  await prisma.$transaction(async tx => {
+    await ensureTestAccounts(tx, storeId);
+    await tx.supplier.update({ where: { id: data.supplier.id }, data: { balance: "20.00" } });
+    await tx.supplierLedgerEntry.create({ data: {
+      storeId, supplierId: data.supplier.id, type: "OPENING",
+      amount: "20.00", balanceAfter: "20.00", note: "Concurrent payment fixture",
+    } });
+    await createTestOpeningJournal(tx, {
+      ...actor, description: "Concurrent supplier opening", sourceType: "OPENING_BALANCE",
+      idempotencyKey: `CONCURRENT-SUPPLIER-PAYMENT:${data.supplier.id}`,
+      lines: [{ accountCode: "500", debit: "20.00" }, { accountCode: "320", credit: "20.00" }],
+    });
+  });
+  signIn(data.owner);
+  const key = randomUUID();
+  const request = () => recordSupplierPayment(formData({
+    supplierId: data.supplier.id, amount: "12.00", method: "BANK_TRANSFER",
+    idempotencyKey: key, note: "Same supplier payment retried at once",
+  }));
+  const outcome = await Promise.allSettled([request(), request()]);
+  expect(outcome).toHaveLength(2);
+  for (const result of outcome) {
+    expect(result.status).toBe("rejected");
+    if (result.status === "rejected") expect(String(result.reason)).toContain(`NEXT_REDIRECT:/suppliers/${data.supplier.id}?payment=1`);
+  }
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).balance.toFixed(2)).toBe("8.00");
+  expect(await prisma.supplierLedgerEntry.count({ where: { storeId, supplierId: data.supplier.id, type: "PAYMENT" } })).toBe(1);
+  expect(await prisma.journalEntry.count({ where: { storeId, sourceType: "SUPPLIER_PAYMENT" } })).toBe(1);
+  expect(await prisma.auditEvent.count({ where: { storeId, action: "SUPPLIER_PAYMENT" } })).toBe(1);
+  const reconciled = await prisma.$transaction(tx => getAccountingReconciliation(tx, storeId));
+  expect(reconciled.suppliers.difference.toFixed(2)).toBe("0.00");
+});
+
 it("PostgreSQL positive payment channels independent ledger journals and replay", async () => {
   const data = await createFixture();
   const storeId = data.store.id;
