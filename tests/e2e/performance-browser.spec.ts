@@ -183,10 +183,21 @@ test("isolated POS users contend for the last item in 1, 2, 5 and 10 browser con
               }, {} as Record<string, number>),
           };
         });
-        return { success: await success.isVisible(), readyMs: Math.round(performance.now() - startedAt),
-          dispatchMs: client.click === undefined ? undefined : Math.round(clock + client.click - startedAtEpoch),
+        const readyMs = Math.round(performance.now() - startedAt);
+        // Some streamed responses can outlive visible UI readiness. Never block
+        // the financial assertions for an optional response-end diagnostic.
+        // Incomplete timing fields are reported as absent.
+        const timing = response.request().timing();
+        const clickEpoch = client.click === undefined ? undefined : clock + client.click;
+        const readyEpoch = clickEpoch === undefined || client.sinceClickMs === undefined ? undefined : clickEpoch + client.sinceClickMs;
+        const responseEndEpoch = timing.responseEnd >= 0 ? timing.startTime + timing.responseEnd : undefined;
+        return { success: await success.isVisible(), readyMs,
+          dispatchMs: clickEpoch === undefined ? undefined : Math.round(clickEpoch - startedAtEpoch),
           sinceClickMs: client.sinceClickMs, requestsSinceClick: client.requestsSinceClick,
-          ttfbMs: response.request().timing().responseStart };
+          ttfbMs: timing.responseStart,
+          requestDurationMs: timing.responseEnd >= 0 ? timing.responseEnd : undefined,
+          clickToRequestMs: clickEpoch === undefined ? undefined : Math.round(timing.startTime - clickEpoch),
+          responseEndToReadyMs: readyEpoch === undefined || responseEndEpoch === undefined ? undefined : Math.round(readyEpoch - responseEndEpoch) };
       }));
       expect(results.filter(result => result.success)).toHaveLength(1);
       console.log("MULTI_POS " + JSON.stringify({ size, results }));

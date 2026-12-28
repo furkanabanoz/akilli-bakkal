@@ -36,3 +36,11 @@ export function belongsToScope(
     record.deviceId === scope.deviceId
   );
 }
+
+/** Keep operation displays fail-closed when their authenticated device scope changes. */
+export function filterScopedRecords<T extends OfflineScope>(
+  records: readonly T[],
+  scope: OfflineScope | null,
+): T[] {
+  return scope ? records.filter((record) => belongsToScope(record, scope)) : [];
+}

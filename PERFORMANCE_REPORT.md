@@ -57,3 +57,18 @@ Bir ısınma ardından beş `EXPLAIN ANALYZE`. Bunlar tarayıcı veya HTTP süre
 Tekrar koşusunda dashboard stok medyanı 8,241 → 20,471 ms; sonuç boyutu değişmedi. Ölçümler yerel yüke duyarlı; üretim için gecikme garantisi değildir.
 
 Muhasebe satırı, gerçek tam mizan/yevmiye ekranı ölçümü değildir; performans fikstüründe gerçek muhasebe fişleri veya dolu stok değerleme tablosu bulunmaz. POS'un yerel arama ve katalog yükleme süresi, eşzamanlı kullanıcı yükü, tam defter ve uçtan uca sayfa süreleri hâlâ açık.
+
+## 28 Aralık 2026 — POS stable reservations / yeniden ölçme
+
+Tekillik ve stok koruması değiştirilmeden, aktif sepet düzenlemelerinin diğer taslak rezervasyonlarının ve kapsamlı offline kuyruk dizilerinin referansını gereksiz yere değiştirmesi önlendi. Tam katalog indeksinin ilgisiz render'larda yeniden üretilmemesi hedeflenir. Karşılaştırılabilir önce/sonra hız deneyi yok; garanti edilmiş hız artışı iddia edilmez.
+
+Gerçek, geçici PostgreSQL 17.12 + alternatif Chromium headless 156 (Playwright sabit browser CDN'ine erişilemedi), 20.000 ürün, 100.000 satış, 500.000 satış satırı ve 1.000.000 stok hareketi. İkinci koşu 2/2 geçti (3,3 dakika). İlk koşuda opsiyonel `response.finished()` tanısı görünür sonuçtan sonra takılıp timeout yaptı; finansal assertion değiştirilmeden bloklayan bekleme kaldırıldı. Tamamlanmamış response-end verisi raporlanmaz.
+
+| Eşzamanlı kasa | Başarılı satış | Hazır olma min–maks | Medyan | Maks TTFB | Maks tıklama→istek |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 2.813–2.813 ms | 2.813 ms | 100 ms | 226 ms |
+| 2 | 1 | 3.958–8.159 ms | 6.059 ms | 114 ms | 7.664 ms |
+| 5 | 1 | 3.741–8.276 ms | 4.534 ms | 191 ms | 7.622 ms |
+| 10 | 1 | 2.224–12.110 ms | 3.287 ms | 1.010 ms | 11.563 ms |
+
+Her yarışta son ürün için yalnızca tek satış, stok 0, tek kasa hareketi, tek yevmiye, tek stok hareketi. Kart, çoklu ödeme ve veresiye eşzamanlı akışlarının kayıtları ile aynı satışın 10 kasa tarafından iadesinde tek iade ve sıfır finansal fark doğrulandı. Tek kullanıcı nakit satış örnekleri 1.491, 5.335, 6.305 ms. 10 kasa için tek yarış, üretim SLA/P95 garantisi değildir; yanıt süresi hedefi açık. Tıklama→istek bölgesinde taslak kalıcı kayıt, checkout kilidi, katalog/re-render ve event loop ayrı ölçülmeli; güvenlik garantilerini azaltma. Başarı sonrası kalıcı sonlandırma, UI onayı ve refresh de ayrı incelenmeli.

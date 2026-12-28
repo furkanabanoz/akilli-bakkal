@@ -49,6 +49,7 @@ import { retryOfflineSale } from "@/lib/offline/queue";
 import type { OfflineSalePayload } from "@/lib/offline/sale-types";
 import { useSaleDrafts } from "@/lib/offline/use-sale-drafts";
 import { isEmptyDraft, type DraftContent, type SaleDraft } from "@/lib/offline/sale-drafts";
+import { draftReservationKey, draftReservationsFromKey } from "@/lib/offline/draft-reservations";
 import {
   claimOnlineCheckout,
   readOnlineCheckout,
@@ -187,6 +188,10 @@ export default function PosTerminal(props: PosProps) {
     setLastCompleted({ saleId, text: saleId ? `Satış tamamlandı · No: ${saleId}` : "Offline satış kalıcı kuyruğa kaydedildi. Aktarılmayı bekliyor." });
   }, [removeDraft]);
   const active = workspace?.drafts.find((draft) => draft.id === workspace.activeId);
+  // Updating the active draft clones the workspace. Its reference alone cannot
+  // tell us whether any other draft's reservation actually changed.
+  const reservationKey = draftReservationKey(workspace?.drafts ?? [], active?.id);
+  const reservations = useMemo(() => draftReservationsFromKey(reservationKey), [reservationKey]);
   const { add, select } = drafts;
   useEffect(() => {
     function shortcuts(event: globalThis.KeyboardEvent) {
@@ -206,12 +211,6 @@ export default function PosTerminal(props: PosProps) {
   if (sessionLocked) return <p role="alert" className="rounded border p-4">Oturum değişti veya çıkış yapıldı. Sepetler ve bekleyen satışlar korundu. <Link href="/sales">Güncel kullanıcıyla satış ekranını aç</Link></p>;
   if (!workspace || !active) return <p role="status">{drafts.error || "Sepetler yükleniyor…"}</p>;
   const locked = workspace.drafts.some((draft) => draft.status === "SUBMITTING");
-  const reservations: Record<string, string> = {};
-  for (const draft of workspace.drafts) {
-    if (draft.id === active.id) continue;
-    for (const item of draft.items) reservations[item.productId] =
-      new Decimal(reservations[item.productId] ?? 0).add(item.quantity).toString();
-  }
   function summary(draft: SaleDraft) {
     try {
       const totals = calculateSaleTotals(draft.items.map((item) => ({ ...item,

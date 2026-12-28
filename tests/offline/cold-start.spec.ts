@@ -137,11 +137,14 @@ test("same POS survives browser restart offline, syncs once and respects logout/
     await page.getByRole("button", { name: "Satışı tamamla", exact: true }).click();
     await expect.poll(async () => (await records<Operation>(page, "operations")).length).toBe(2);
     await context.setOffline(false);
+    // The offline shell deliberately navigates back to the online POS once it
+    // can hand off. Wait for that document before reading IndexedDB; evaluating
+    // against the old document during navigation can destroy the context.
+    await page.waitForFunction(() => typeof window.RecoveryTest?.logout === "function", undefined, { timeout: 90_000 });
     await expect.poll(async () => (await records<Operation>(page, "operations")).filter((op) => op.status === "SYNCED").length,
       { timeout: 90_000 }).toBe(2);
     expect(sales.size).toBe(2); expect([...sales.values()].every((sale) => sale.userId === "recovery-a")).toBe(true);
     expect(responseDropped).toBe(true);
-    await expect.poll(() => page.evaluate(() => typeof window.RecoveryTest?.logout)).toBe("function");
     await page.getByPlaceholder("Ürün adı yaz veya barkod okut...").fill("8690000000001");
     await page.getByPlaceholder("Ürün adı yaz veya barkod okut...").press("Enter");
     await page.getByLabel("Satış notu").fill("A only private draft");

@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -12,6 +13,7 @@ import {
   getQueuedOperations,
 } from "./queue";
 import { syncPendingSales } from "./sync-engine";
+import { filterScopedRecords } from "./scope";
 
 type SyncState = {
   pending: number;
@@ -207,17 +209,14 @@ export function useOfflineSync(
     };
   }, [scope, refresh, synchronize]);
 
+  // These arrays drive the POS stock/catalog indexes. Keep their references
+  // stable on unrelated input renders, but always re-filter on a scope change.
+  const scopedOperations = useMemo(() => filterScopedRecords(operations, scope), [operations, scope]);
+  const scopedReview = useMemo(() => filterScopedRecords(review, scope), [review, scope]);
+
   return {
-    operations: operations.filter((operation) =>
-      operation.storeId === scope?.storeId &&
-      operation.userId === scope?.userId &&
-      operation.deviceId === scope?.deviceId
-    ),
-    review: review.filter((operation) =>
-      operation.storeId === scope?.storeId &&
-      operation.userId === scope?.userId &&
-      operation.deviceId === scope?.deviceId
-    ),
+    operations: scopedOperations,
+    review: scopedReview,
     counts: scope ? counts : emptyState,
     unsyncedCount: scope ? counts.pending +
       counts.syncing +
