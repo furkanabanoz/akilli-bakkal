@@ -19,6 +19,7 @@ import { prisma } from "@/lib/prisma";
 import {
   initializeAccounting,
   valueOpeningStock,
+  valueEmptyOpeningStock,
   reconcileOpeningBalance,
   reconcileFinancialBalance,
   reverseOpeningBalance,
@@ -177,6 +178,16 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
         take: 100,
       })
     : [];
+
+  const emptyUnvaluedStockCount = canValueStock ? await prisma.inventory.count({
+    where: {
+      storeId: user.storeId,
+      quantity: 0,
+      inventoryValue: null,
+      averageCost: null,
+      product: { storeId: user.storeId },
+    },
+  }) : 0;
 
   const valuedStockCount = await prisma.inventory.count({
     where: {
@@ -711,6 +722,17 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
               Gösterilen: {pendingInventory.length} ·
               Kalan: {reconciliation.unvaluedStockCount}
             </p>
+            {emptyUnvaluedStockCount > 0 && (
+              <form action={valueEmptyOpeningStock} className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm">
+                <h3 className="font-semibold">Sıfır stoklar için toplu değerleme</h3>
+                <p>{emptyUnvaluedStockCount} ürünün stok miktarı sıfır ve değerlemesi boş. Her tıklamada en fazla 100 ürün sıfır maliyetle değerlenir; stok adedi değişmez. Miktarı sıfırdan büyük ürünlerin gerçek birim maliyeti ayrıca doğrulanmalıdır.</p>
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" name="confirmed" value="yes" required />
+                  Yalnızca sıfır stokları sıfır maliyetle değerlemeyi onaylıyorum.
+                </label>
+                <button className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">İlk 100 sıfır stoku değerle</button>
+              </form>
+            )}
 
             {pendingInventory.map(item => (
               <form
