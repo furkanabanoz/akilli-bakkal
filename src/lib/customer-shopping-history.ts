@@ -15,11 +15,11 @@ export function historyDate(value?: string) {
   if (!Number.isFinite(date.getTime()) || new Date(date.getTime()+10800000).toISOString().slice(0,10) !== value) return undefined;
   return date;
 }
-export async function customerShoppingHistory(storeId: string, customerId: string, filters: { from?: string; to?: string; payment?: string; page?: string; tab?: string }) {
+export async function customerShoppingHistory(storeId: string, customerId: string, filters: { from?: string; to?: string; historyPayment?: string; page?: string; tab?: string }) {
   const from = historyDate(filters.from);
   const to = historyDate(filters.to);
   const date = { ...(from ? { gte: from } : {}), ...(to ? { lt: new Date(to.getTime()+86400000) } : {}) };
-  const payment = filters.payment;
+  const payment = filters.historyPayment;
   const where: Prisma.SaleWhereInput = { storeId, customerId, createdAt: date,
     ...(payment === "CASH" || payment === "CARD" || payment === "CREDIT" || payment === "MIXED" ? { paymentMethod: payment } : {}) };
   const valid: Prisma.SaleWhereInput = { AND: [where, { status: { not: "VOIDED" } }] };
