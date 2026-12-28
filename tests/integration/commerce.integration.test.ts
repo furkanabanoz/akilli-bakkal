@@ -86,7 +86,7 @@ import { createPurchase } from "@/app/(workspace)/purchases/actions";
 import { createProcurementDraft, changeProcurementStatus } from "@/app/(workspace)/purchases/orders/actions";
 import { recordCustomerPayment } from "@/app/(workspace)/customers/actions";
 import { collectPosCustomerPayment, savePosFavorites } from "@/app/(workspace)/sales/pos-tools-actions";
-import { recordSupplierPayment } from "@/app/(workspace)/suppliers/actions";
+import { archiveSupplier, recordSupplierPayment } from "@/app/(workspace)/suppliers/actions";
 import HomePage from "@/app/(workspace)/page";
 import { GET as searchCustomers } from "@/app/api/customers/search/route";
 import { GET as searchProducts } from "@/app/api/products/search/route";
@@ -511,6 +511,28 @@ it("PostgreSQL rejects customer collection and supplier payment from negative tr
   expect(await prisma.supplierLedgerEntry.count({ where: { storeId, type: "PAYMENT" } })).toBe(0);
   expect(await prisma.cashMovement.count({ where: { storeId } })).toBe(0);
   expect(await prisma.journalEntry.count({ where: { storeId } })).toBe(0);
+});
+
+it("PostgreSQL keeps suppliers with balances or pending orders active until resolved", async () => {
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const storeId = data.store.id;
+  signIn(data.owner);
+  const request = () => archiveSupplier(formData({ supplierId: data.supplier.id }));
+  await prisma.supplier.update({ where: { id: data.supplier.id }, data: { balance: "8.00" } });
+  await expectRedirect(request(), "/suppliers?error=open-balance");
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).active).toBe(true);
+  await prisma.supplier.update({ where: { id: data.supplier.id }, data: { balance: "0.00" } });
+  const order = await prisma.procurementOrder.create({
+    data: { storeId, supplierId: data.supplier.id, reference: "SYNTHETIC-PENDING-" + randomUUID(), status: "APPROVED" },
+  });
+  await expectRedirect(request(), "/suppliers?error=open-orders");
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).active).toBe(true);
+  await prisma.procurementOrder.update({ where: { id: order.id }, data: { status: "CANCELLED" } });
+  await expectRedirect(request(), "/suppliers?archived=1");
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).active).toBe(false);
+  expect((await prisma.supplier.findUniqueOrThrow({ where: { id: foreign.supplier.id } })).active).toBe(true);
+  expect(await prisma.supplierLedgerEntry.count({ where: { storeId } })).toBe(0);
 });
 
 it("PostgreSQL serializes concurrent supplier payment retries without double ledger posting", async () => {
