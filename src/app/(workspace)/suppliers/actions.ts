@@ -235,6 +235,13 @@ export async function recordSupplierPayment(formData: FormData) {
       // amount on any linked purchase document. Without the row lock, two
       // requests can both see the same open document balance.
       await tx.$queryRaw`SELECT id FROM "Supplier" WHERE id = ${supplierId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+      // A retry might have completed while this request waited for the lock.
+      const committed = await tx.supplierLedgerEntry.findUnique({ where: idempotencyWhere });
+      if (committed) {
+        if (committed.supplierId === supplierId && committed.userId === user.id &&
+            committed.requestFingerprint === requestFingerprint) return true;
+        throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
+      }
       if (documentId && amount.gt(await tradeDocumentBalance(tx, user.storeId, { customerId: null, supplierId }, documentId))) {
         return false;
       }
