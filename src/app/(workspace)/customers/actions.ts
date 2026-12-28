@@ -150,6 +150,12 @@ export async function recordCustomerPayment(formData: FormData) {
   const customerId = field(formData, "customerId", 200);
   const idempotencyKey = field(formData, "idempotencyKey", 36);
   const amount = parseAmount(field(formData, "amount", 32));
+  const expectedBalanceText = field(formData, "expectedBalance", 32);
+  const expectedBalance = expectedBalanceText ? parseAmount(expectedBalanceText) : null;
+  const paymentConfirmed = field(formData, "paymentConfirmed", 8) === "on";
+  if (expectedBalanceText && !paymentConfirmed) {
+    redirect(`/customers/${encodeURIComponent(customerId)}?error=paymentConfirmation#odeme`);
+  }
   const methodValue = field(formData, "method", 16);
   const note = field(formData, "note", 300);
   const documentId = field(formData, "documentId", 200);
@@ -164,6 +170,7 @@ export async function recordCustomerPayment(formData: FormData) {
       idempotencyKey,
     ) ||
     !amount ||
+    (expectedBalanceText !== "" && !expectedBalance) ||
     !method
   ) {
     redirect(`/customers/${encodeURIComponent(customerId)}?error=validation`);
@@ -178,6 +185,7 @@ export async function recordCustomerPayment(formData: FormData) {
         method,
         note,
         ...(documentId ? { documentId } : {}),
+        ...(expectedBalance ? { expectedBalance: expectedBalance.toFixed(2) } : {}),
       }),
     )
     .digest("hex");
@@ -228,6 +236,16 @@ export async function recordCustomerPayment(formData: FormData) {
       }
 
       await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customerId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+      // A concurrent retry may have committed while this request waited for the customer lock.
+      const committed = await tx.customerLedgerEntry.findUnique({ where: idempotencyWhere });
+      if (committed) {
+        if (committed.customerId === customerId && committed.userId === user.id && committed.requestFingerprint === requestFingerprint) return true;
+        throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
+      }
+      if (expectedBalance) {
+        const account = await tx.customer.findFirst({ where: { id: customerId, storeId: user.storeId }, select: { balance: true } });
+        if (!account || !account.balance.eq(expectedBalance)) throw new Error("CUSTOMER_PAYMENT_STALE_BALANCE");
+      }
       const reserved = await tx.productCreditLine.aggregate({
         where: { storeId: user.storeId, customerId, remainingQuantity: { gt: 0 } },
         _sum: { remainingOriginalAmount: true },
@@ -338,6 +356,9 @@ export async function recordCustomerPayment(formData: FormData) {
       }
     }
 
+    if (error instanceof Error && error.message === "CUSTOMER_PAYMENT_STALE_BALANCE") {
+      redirect(`/customers/${encodeURIComponent(customerId)}?error=staleBalance`);
+    }
     if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
       redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
     }

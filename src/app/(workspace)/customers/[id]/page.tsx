@@ -1,3 +1,5 @@
+import { statementEntryLabel } from "@/lib/statement-export";
+import ShoppingHistory from "./shopping-history";
 import ProductCreditPreview from "./product-credit-preview";
 import { reverseCustomerProductCredit } from "../product-credit-reversal-actions";
 import { enableCustomerProductCredit } from "../product-credit-activation-actions";
@@ -18,10 +20,15 @@ export const dynamic = "force-dynamic";
 type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
+    from?: string;
+    to?: string;
+    historyPayment?: string;
+    payment?: string;
+    page?: string;
+    tab?: string;
     created?: string;
     updated?: string;
     archived?: string;
-    payment?: string;
     reversed?: string;
     productCreditActivated?: string;
     error?: string;
@@ -118,6 +125,8 @@ export default async function CustomerAccountPage({
   const phone = customer.phone?.replace(/[\s()-]/g, "") ?? "";
   const whatsappPhone = /^\+[1-9]\d{7,14}$/.test(phone) ? phone.slice(1)
     : /^0?5\d{9}$/.test(phone) ? `90${phone.slice(-10)}` : null;
+  const statementToday = new Date(Date.now()+3*3600000).toISOString().slice(0,10);
+  const statementFrom = statementToday.slice(0,7)+"-01";
   const lastPayment = lastPaymentSummary._max.createdAt;
   const reversibleCashSettlements = user.role === "OWNER" && customer.active ? await prisma.productCreditSettlement.findMany({
     where: { storeId: user.storeId, customerId: id, method: "CASH", adjustmentDocumentReference: null, reversalLedgerEntries: { none: {} } },
@@ -179,6 +188,17 @@ export default async function CustomerAccountPage({
           </p>
         </section>
       </header>
+      <section aria-label="Dijital veresiye defteri" className="space-y-3 rounded-2xl border bg-card p-4">
+        <h2 className="text-xl font-semibold">Dijital veresiye defteri</h2>
+        <p className="text-sm text-muted-foreground">Teslim edilen ürünler satış tarihinde kaydedilir. Hesap kapatma yalnızca tahsilattır; stok ve KDV ikinci kez işlenmez.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><p className="text-sm">Cari hesap durumu</p><p className="text-xl font-semibold">{customer.balance.gt(0) ? money(customer.balance) + " açık borç" : customer.balance.lt(0) ? money(customer.balance.abs()) + " müşteri alacağı" : "Açık borç yok"}</p></div>
+          {customer.balance.gt(0) && !customer.productCreditEnabled && <a href="#odeme" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Hesabı kapat / kısmi ödeme</a>}
+        </div>
+        {customer.productCreditEnabled ? <p className="text-sm">Ürün bazlı borçlar aşağıdaki mevcut ürün tahsilat bölümünden kapatılır.</p> : <p className="text-sm">Geçmiş ürün listesi alışveriş belgesidir; eski toplu tahsilatlar belirli ürünlere bağlanmadıysa kalan ürün miktarı olarak yorumlanmaz.</p>}
+        <Link href={`/customers/${customer.id}?tab=sales&historyPayment=CREDIT#alisveris`} className="inline-block text-sm font-medium underline">Veresiye alışverişlerini göster</Link>
+      </section>
+      <ShoppingHistory storeId={user.storeId} customerId={customer.id} filters={query} />
       <nav aria-label="Cari hesap işlemleri" className="flex flex-wrap gap-2 text-sm font-semibold">
         {customer.balance.gt(0) && <a href="#odeme" className="rounded-lg bg-emerald-700 px-4 py-2.5 text-white hover:bg-emerald-800">Tahsilat yap</a>}
         <a href="#bilgiler" className="rounded-lg border px-3 py-2.5 hover:underline">Bilgileri düzenle</a>
@@ -357,8 +377,11 @@ export default async function CustomerAccountPage({
       {customer.balance.greaterThan(0) && (
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 tabIndex={-1} id="odeme" className="scroll-mt-24 font-semibold text-gray-900">Borç tahsilatı</h2>
+          {query.error === "paymentConfirmation" && <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Tahsilat tutarını ve ödeme yöntemini kontrol edip onay kutusunu işaretleyin.</p>}
+          {query.error === "staleBalance" && <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Müşteri bakiyesi değişti. Güncel tutarı kontrol ederek tahsilatı yeniden onaylayın.</p>}
           <form action={recordCustomerPayment} className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto]">
             <input type="hidden" name="customerId" value={customer.id} />
+            <input type="hidden" name="expectedBalance" value={customer.balance.toFixed(2)} />
             <input type="hidden" name="idempotencyKey" value={randomUUID()} />
             <label className="col-span-full block text-sm">Satış belgesi kimliği (isteğe bağlı)
               <input name="documentId" maxLength={128} className="mt-1 block w-full max-w-sm rounded-lg border px-3 py-2" />
@@ -378,8 +401,10 @@ export default async function CustomerAccountPage({
               Açıklama <span className="text-xs font-normal text-gray-500">(isteğe bağlı)</span>
               <input name="note" maxLength={300} aria-label="İşlem açıklaması" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm" />
             </label>
+            <p className="col-span-full text-sm text-gray-600">Güncel borç: {money(customer.balance)}. Tam kapatma için bu tutarı, kısmi tahsilat için daha düşük bir tutarı girin. Ürün veresiye bakiyesi ayrı kapatılır.</p>
+            <label className="col-span-full flex items-start gap-2 text-sm"><input type="checkbox" name="paymentConfirmed" required className="mt-1" /> Tutarı ve ödeme yöntemini kontrol ettim; tahsilatı onaylıyorum.</label>
             <button className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">
-              Tahsil et
+              Tahsilatı onayla
             </button>
           </form>
         </section>
@@ -396,14 +421,14 @@ export default async function CustomerAccountPage({
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="border-b border-gray-100 px-3 py-3">
-          <h2 tabIndex={-1} id="ekstre" className="scroll-mt-24 font-semibold text-gray-900">Hesap ekstresi</h2>
+          <h2 tabIndex={-1} id="ekstre" className="scroll-mt-24 text-xl font-semibold text-foreground">Müşteri hesap ekstresi</h2><p className="mt-1 text-sm text-muted-foreground">Tarih aralığı seçerek açılış, hareket ve kapanış bakiyesini inceleyin. En fazla 366 gün.</p>
           <form action={`/customers/${customer.id}/statement`} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
-            <label>Başlangıç <input name="from" type="date" min="2017-01-01" required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
-            <label>Bitiş <input name="to" type="date" min="2017-01-01" required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
-            <button type="submit" className="min-h-10 rounded-lg border px-3 py-2">CSV ekstresi indir</button>
+            <label>Başlangıç <input name="from" type="date" min="2017-01-01" defaultValue={statementFrom} required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+            <label>Bitiş <input name="to" type="date" min="2017-01-01" defaultValue={statementToday} required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+            <button type="submit" name="format" value="preview" className="min-h-10 rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white">Ekstreyi görüntüle</button><button type="submit" name="format" value="csv" className="min-h-10 rounded-lg border px-3 py-2">CSV ekstresi indir</button>
             <button type="submit" name="format" value="print" formTarget="_blank" className="min-h-10 rounded-lg border px-3 py-2">Yazdır / PDF</button>
           </form>
-          <p className="mt-1 text-xs text-gray-500">Son {customer.ledgerEntries.length} hareket</p>
+          <p className="mt-1 text-xs text-gray-500">Aşağıda son {customer.ledgerEntries.length} hareket gösterilir. Tarih aralığı yalnızca ekstre çıktısına uygulanır.</p>
         </div>
         {customer.ledgerEntries.length === 0 ? (
           <p className="p-10 text-center text-sm text-gray-500">Hesap hareketi bulunmuyor.</p>
@@ -423,9 +448,9 @@ export default async function CustomerAccountPage({
               <tbody className="divide-y divide-gray-100">
                 {customer.ledgerEntries.map((entry) => (
                   <tr key={entry.id}>
-                    <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
+                    <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</td>
                     <td className="px-3 py-3">
-                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `${entry.productCreditReversalOfId ? "Tahsilat tersleme" : "Tahsilat"} (${entry.method ?? "—"})` : "İade"}
+                      {statementEntryLabel(entry.type, Boolean(entry.productCreditReversalOfId)) + (entry.type === "PAYMENT" ? ` (${entry.method ?? "—"})` : "")}
                     </td>
                     <td className="px-3 py-3 text-gray-600">{entry.note || "—"}</td>
                     <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>

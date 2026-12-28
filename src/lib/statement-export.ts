@@ -19,3 +19,15 @@ export function statementCsvText(value: string) {
   const safe = /^[\s\u0000-\u001f]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value;
   return `"${safe.replaceAll('"', '""')}"`;
 }
+
+export function statementEntryLabel(type: string, reversed = false) {
+  if (reversed) return "Tahsilat tersleme";
+  switch (type) {
+    case "OFFSET": return "Mahsup / sınıflandırma";
+    case "OPENING": return "Devir farkı";
+    case "CREDIT_SALE": return "Veresiye satış";
+    case "PAYMENT": return "Tahsilat";
+    case "SALE_RETURN": return "Satış iadesi";
+    default: return "Diğer hareket";
+  }
+}
