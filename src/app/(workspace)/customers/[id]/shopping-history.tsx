@@ -2,7 +2,7 @@ import Link from "next/link";
 import { customerShoppingHistory } from "@/lib/customer-shopping-history";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 
-type Filters = { from?: string; to?: string; payment?: string; page?: string; tab?: string };
+type Filters = { from?: string; to?: string; historyPayment?: string; page?: string; tab?: string };
 const money = (v: unknown) => Number(v ?? 0).toLocaleString("tr-TR",{style:"currency",currency:"TRY"});
 const date = (v: Date) => v.toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",dateStyle:"medium",timeStyle:"short"});
 const statuses = { COMPLETED:"Tamamlandı", PARTIALLY_RETURNED:"Kısmi iade", RETURNED:"İade edildi", VOIDED:"İptal" };
@@ -11,7 +11,7 @@ export default async function ShoppingHistory({storeId,customerId,filters}:{stor
   const base = "/customers/"+encodeURIComponent(customerId);
   const href = (tab:string,page=1) => {
     const q = new URLSearchParams({tab,page:String(page)});
-    for (const k of ["from","to","payment"] as const) if(filters[k]) q.set(k,filters[k]);
+    for (const k of ["from","to","historyPayment"] as const) if(filters[k]) q.set(k,filters[k]);
     return base+"?"+q.toString()+"#alisveris";
   };
   return <section id="alisveris" className="space-y-4 rounded-2xl border bg-card p-4">
@@ -27,7 +27,7 @@ export default async function ShoppingHistory({storeId,customerId,filters}:{stor
       <input type="hidden" name="tab" value={h.tab}/>
       <label className="text-sm">Başlangıç<input className="block rounded border bg-background p-2" type="date" name="from" defaultValue={filters.from}/></label>
       <label className="text-sm">Bitiş<input className="block rounded border bg-background p-2" type="date" name="to" defaultValue={filters.to}/></label>
-      {h.tab!=="payments"&&<label className="text-sm">Satış ödeme türü<select className="block rounded border bg-background p-2" name="payment" defaultValue={filters.payment??""}><option value="">Tümü</option>{(["CASH","CARD","CREDIT","MIXED"] as const).map(m=><option key={m} value={m}>{paymentMethodLabel(m)}</option>)}</select></label>}
+      {h.tab!=="payments"&&<label className="text-sm">Satış ödeme türü<select className="block rounded border bg-background p-2" name="historyPayment" defaultValue={filters.historyPayment??""}><option value="">Tümü</option>{(["CASH","CARD","CREDIT","MIXED"] as const).map(m=><option key={m} value={m}>{paymentMethodLabel(m)}</option>)}</select></label>}
       <button className="rounded-lg border px-4 py-2 text-sm font-semibold">Filtrele</button><Link href={base+"?tab="+h.tab+"#alisveris"} className="p-2 text-sm underline">Temizle</Link>
     </form>
     {h.tab==="returns"&&<p className="text-xs text-muted-foreground">Tarih ve ödeme filtreleri orijinal satış belgesine uygulanır.</p>}
