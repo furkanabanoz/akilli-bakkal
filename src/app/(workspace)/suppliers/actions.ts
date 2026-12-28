@@ -231,6 +231,10 @@ export async function recordSupplierPayment(formData: FormData) {
         throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
       }
 
+      // Serialize all payments for this supplier before evaluating the remaining
+      // amount on any linked purchase document. Without the row lock, two
+      // requests can both see the same open document balance.
+      await tx.$queryRaw`SELECT id FROM "Supplier" WHERE id = ${supplierId} AND "storeId" = ${user.storeId} FOR UPDATE`;
       if (documentId && amount.gt(await tradeDocumentBalance(tx, user.storeId, { customerId: null, supplierId }, documentId))) {
         return false;
       }
@@ -299,6 +303,21 @@ export async function recordSupplierPayment(formData: FormData) {
       return true;
     });
   } catch (error) {
+    // When two identical requests race, the unique ledger key may be won by
+    // either transaction. Treat the second commit as a replay, not an HTTP 500.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      const completed = await prisma.supplierLedgerEntry.findUnique({
+        where: idempotencyWhere,
+        select: { supplierId: true, userId: true, requestFingerprint: true },
+      });
+      if (completed) {
+        if (completed.supplierId === supplierId && completed.userId === user.id &&
+            completed.requestFingerprint === requestFingerprint) {
+          redirect(`/suppliers/${supplierId}?payment=1`);
+        }
+        redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
+      }
+    }
 
     if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
       redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
