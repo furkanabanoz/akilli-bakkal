@@ -1,3 +1,4 @@
+import { statementEntryLabel } from "@/lib/statement-export";
 import ShoppingHistory from "./shopping-history";
 import ProductCreditPreview from "./product-credit-preview";
 import { reverseCustomerProductCredit } from "../product-credit-reversal-actions";
@@ -124,6 +125,8 @@ export default async function CustomerAccountPage({
   const phone = customer.phone?.replace(/[\s()-]/g, "") ?? "";
   const whatsappPhone = /^\+[1-9]\d{7,14}$/.test(phone) ? phone.slice(1)
     : /^0?5\d{9}$/.test(phone) ? `90${phone.slice(-10)}` : null;
+  const statementToday = new Date(Date.now()+3*3600000).toISOString().slice(0,10);
+  const statementFrom = statementToday.slice(0,7)+"-01";
   const lastPayment = lastPaymentSummary._max.createdAt;
   const reversibleCashSettlements = user.role === "OWNER" && customer.active ? await prisma.productCreditSettlement.findMany({
     where: { storeId: user.storeId, customerId: id, method: "CASH", adjustmentDocumentReference: null, reversalLedgerEntries: { none: {} } },
@@ -413,14 +416,14 @@ export default async function CustomerAccountPage({
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="border-b border-gray-100 px-3 py-3">
-          <h2 tabIndex={-1} id="ekstre" className="scroll-mt-24 font-semibold text-gray-900">Hesap ekstresi</h2>
+          <h2 tabIndex={-1} id="ekstre" className="scroll-mt-24 text-xl font-semibold text-foreground">Müşteri hesap ekstresi</h2><p className="mt-1 text-sm text-muted-foreground">Tarih aralığı seçerek açılış, hareket ve kapanış bakiyesini inceleyin. En fazla 366 gün.</p>
           <form action={`/customers/${customer.id}/statement`} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
-            <label>Başlangıç <input name="from" type="date" min="2017-01-01" required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
-            <label>Bitiş <input name="to" type="date" min="2017-01-01" required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
-            <button type="submit" className="min-h-10 rounded-lg border px-3 py-2">CSV ekstresi indir</button>
+            <label>Başlangıç <input name="from" type="date" min="2017-01-01" defaultValue={statementFrom} required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+            <label>Bitiş <input name="to" type="date" min="2017-01-01" defaultValue={statementToday} required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+            <button type="submit" name="format" value="preview" className="min-h-10 rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white">Ekstreyi görüntüle</button><button type="submit" name="format" value="csv" className="min-h-10 rounded-lg border px-3 py-2">CSV ekstresi indir</button>
             <button type="submit" name="format" value="print" formTarget="_blank" className="min-h-10 rounded-lg border px-3 py-2">Yazdır / PDF</button>
           </form>
-          <p className="mt-1 text-xs text-gray-500">Son {customer.ledgerEntries.length} hareket</p>
+          <p className="mt-1 text-xs text-gray-500">Aşağıda son {customer.ledgerEntries.length} hareket gösterilir. Tarih aralığı yalnızca ekstre çıktısına uygulanır.</p>
         </div>
         {customer.ledgerEntries.length === 0 ? (
           <p className="p-10 text-center text-sm text-gray-500">Hesap hareketi bulunmuyor.</p>
@@ -440,9 +443,9 @@ export default async function CustomerAccountPage({
               <tbody className="divide-y divide-gray-100">
                 {customer.ledgerEntries.map((entry) => (
                   <tr key={entry.id}>
-                    <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
+                    <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</td>
                     <td className="px-3 py-3">
-                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `${entry.productCreditReversalOfId ? "Tahsilat tersleme" : "Tahsilat"} (${entry.method ?? "—"})` : "İade"}
+                      {statementEntryLabel(entry.type, Boolean(entry.productCreditReversalOfId)) + (entry.type === "PAYMENT" ? ` (${entry.method ?? "—"})` : "")}
                     </td>
                     <td className="px-3 py-3 text-gray-600">{entry.note || "—"}</td>
                     <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>
