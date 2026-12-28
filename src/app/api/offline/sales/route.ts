@@ -184,6 +184,7 @@ export async function POST(request: Request) {
       "INSUFFICIENT_STOCK",
       "INVALID_PRODUCTS",
       "INVALID_CUSTOMER",
+      "PRODUCT_CREDIT_UNSUPPORTED_SALE",
       "CUSTOMER_CREDIT_LIMIT",
       "INVALID_PRICE",
       "MISSING_INVENTORY",

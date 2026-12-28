@@ -7,6 +7,8 @@ import { Prisma } from "@/generated/prisma/client";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
+import RecoverablePaymentForm from "@/components/recoverable-payment-form";
+import { paymentStorageKey, type PaymentScope } from "@/lib/payment-recovery";
 import { prisma } from "@/lib/prisma";
 import { CampaignForm as HydratedForm } from "../../products/campaigns/campaign-form";
 import { archiveCustomer, recordCustomerPayment, updateCustomer, saveCreditTerms } from "../actions";
@@ -155,6 +157,10 @@ export default async function CustomerAccountPage({
         : query.payment
           ? "Tahsilat kaydedildi."
           : "";
+
+  const paymentScope: PaymentScope = {
+    storeId: user.storeId, userId: user.id, targetId: customer.id, operation: "CUSTOMER_PAYMENT",
+  };
 
   return (
     <main data-ui-page="business" className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
@@ -354,12 +360,10 @@ export default async function CustomerAccountPage({
         </HydratedForm>
       </section>
 
-      {customer.balance.greaterThan(0) && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 tabIndex={-1} id="odeme" className="scroll-mt-24 font-semibold text-gray-900">Borç tahsilatı</h2>
-          <form action={recordCustomerPayment} className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto]">
-            <input type="hidden" name="customerId" value={customer.id} />
-            <input type="hidden" name="idempotencyKey" value={randomUUID()} />
+          <RecoverablePaymentForm key={paymentStorageKey(paymentScope)} scope={paymentScope} action={recordCustomerPayment} className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto]">
+            {customer.balance.greaterThan(0) && <>
             <label className="col-span-full block text-sm">Satış belgesi kimliği (isteğe bağlı)
               <input name="documentId" maxLength={128} className="mt-1 block w-full max-w-sm rounded-lg border px-3 py-2" />
             </label>
@@ -381,9 +385,10 @@ export default async function CustomerAccountPage({
             <button className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">
               Tahsil et
             </button>
-          </form>
-        </section>
-      )}
+            </>}
+          </RecoverablePaymentForm>
+        {!customer.balance.greaterThan(0) && <p className="mt-2 text-sm text-gray-600">Tahsil edilecek açık borç bulunmuyor.</p>}
+      </section>
 
       {customer.active && (
         <form action={archiveCustomer} className="flex justify-end">

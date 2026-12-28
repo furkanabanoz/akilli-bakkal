@@ -1001,6 +1001,7 @@ export async function completeSale(
         DISCOUNT_ALLOCATION_FAILED: "İndirim kalemlere dağıtılamadı.",
         INSUFFICIENT_CASH: "Alınan nakit satış toplamından az olamaz.",
         INVALID_CUSTOMER: "Müşteri bulunamadı veya artık veresiye satışa uygun değil.",
+        PRODUCT_CREDIT_UNSUPPORTED_SALE: "Ürün veresiye kaydı yalnızca çevrimiçi tam veresiye satışta ve uygun müşteri bakiyesiyle oluşturulabilir. Yöneticiye başvurun.",
         CUSTOMER_CREDIT_LIMIT: "Müşteri bakiyesi izin verilen üst sınırı aşıyor.",
         CUSTOMER_CREDIT_POLICY_BLOCK: "Müşteri veresiye limiti aşıldı.",
         CUSTOMER_CREDIT_APPROVAL_REQUIRED: "Limit aşımı için yetkili kullanıcı onayı gerekiyor.",

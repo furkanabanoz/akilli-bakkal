@@ -125,7 +125,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
   const entries = [...manifest.matchAll(/^\| \[(src\/app\/\(workspace\)\/[^\r\n]+?\.ts)\]\(<[^>]+>\) \| (.+) \|$/gm)]
     .filter(([, path]) => /(?:^|[-/])actions?\.ts$/.test(path))
     .flatMap(([, path, names]) => [...names.matchAll(/`(\w+)`/g)].map(([, name]) => ({ path, name })));
-  expect(entries).toHaveLength(63);
+  expect(entries).toHaveLength(71);
   const operations = await Promise.all(entries.map(async ({ path, name }) => {
     const load = modules[`../../${path}`];
     expect(load, path).toBeTypeOf("function");
@@ -135,7 +135,8 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
   }));
   const ownerOnly = new Set(["closeAccountingPeriod", "beginAccountingTransition", "valueOpeningStock",
     "reconcileOpeningBalance", "activateAccounting", "reconcileFinancialBalance", "reverseOpeningBalance",
-    "cancelAccountingTransition", "undoOpeningStock", "submitPartyOpening", "createStaff", "updateStaff"]);
+    "cancelAccountingTransition", "undoOpeningStock", "submitPartyOpening", "createStaff", "updateStaff",
+    "valueEmptyOpeningStock", "enableCustomerProductCredit", "reverseCustomerProductCredit", "saveAssistantSettings"]);
   const shared = new Set(["completeSale", "openCashSession", "closeCashSession"]);
   const readState = () => prisma.$queryRaw`
     SELECT
@@ -172,7 +173,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
     if (label === "inactive") await prisma.user.update({ where: { id: data.owner.id }, data: { active: true } });
     expect(await readState(), label).toEqual(before);
   }
-  expect(cases).toBe(324);
+  expect(cases).toBe(368);
 }, 120_000);
 
 type ReportDashboardTestProps = {
@@ -6104,6 +6105,47 @@ it("PostgreSQL activates product credit only for eligible customers and rejects 
   expect((await previewCustomerProductCredit(data.customer.id, [])).ok).toBe(false);
   signIn(data.cashier);
   await expectRedirect(previewCustomerProductCredit(data.customer.id, []), "/");
+});
+
+it("PostgreSQL rejects unsupported product credit tenders without any financial or stock writes", async () => {
+  const { activateProductCredit } = await import("@/lib/product-credit/activation");
+  const data = await createFixture();
+  const scope = { storeId: data.store.id };
+  await prisma.$transaction(tx => activateProductCredit(tx, { ...scope, customerId: data.customer.id, actorUserId: data.owner.id }, "TEST-AGREEMENT"));
+  const till = await openTill(data.owner);
+  signIn(data.cashier);
+  const snapshot = async () => ({
+    sales: await prisma.sale.count({ where: scope }),
+    movements: await prisma.cashMovement.count({ where: scope }),
+    journal: await prisma.journalEntry.count({ where: scope }),
+    ledger: await prisma.customerLedgerEntry.count({ where: scope }),
+    productCredit: await prisma.productCreditLine.count({ where: scope }),
+    inventory: await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } }),
+    balance: (await prisma.customer.findUniqueOrThrow({ where: { id: data.customer.id } })).balance,
+  });
+  const before = await snapshot();
+  const key = randomUUID();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    expect(await completeSale(key, [{ productId: data.product.id, quantity: 2 }], "MIXED", data.customer.id, "0", "10.00", [
+      { method: "CASH", amount: "10.00" }, { method: "CREDIT", amount: "15.00" },
+    ])).toMatchObject({ success: false, code: "PRODUCT_CREDIT_UNSUPPORTED_SALE" });
+    expect(await snapshot()).toEqual(before);
+  }
+  const offlineKey = randomUUID();
+  const request = () => new Request("http://localhost/api/offline/sales", {
+    method: "POST", body: JSON.stringify({ idempotencyKey: offlineKey, cashSessionId: till.id,
+      storeId: data.store.id, userId: data.cashier.id, deviceId: randomUUID(),
+      payload: { items: [{ productId: data.product.id, quantity: 2 }], paymentMethod: "CREDIT", customerId: data.customer.id,
+        discountInput: "0", cashReceivedInput: "", financialSnapshot: {
+          products: [{ productId: data.product.id, unitPrice: "12.50", vatRate: "20" }], subtotal: "25.00", discountTotal: "0", total: "25.00",
+        } } }),
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await postOfflineSale(request());
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ success: false, code: "PRODUCT_CREDIT_UNSUPPORTED_SALE" });
+    expect(await snapshot()).toEqual(before);
+  }
 });
 
 it("PostgreSQL registers product credit sales and recalculates remaining quantities at fresh catalog prices", async () => {

@@ -40,6 +40,8 @@ jobs:
       - run: pnpm exec tsc --noEmit
       - name: Lint (no warnings)
         run: pnpm lint --max-warnings=0
+      - name: Security inventory parity
+        run: node scripts/security-inventory.mjs
       - name: Unit tests
         run: pnpm exec vitest run --config vitest.unit.config.mts
       - name: Full isolated PostgreSQL integration suite

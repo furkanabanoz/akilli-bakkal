@@ -2,17 +2,20 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (68)
+## Server Actions (76)
 
 | Kaynak | İşlemler |
 |---|---|
-| [src/app/(workspace)/accounting/actions.ts](<src/app/(workspace)/accounting/actions.ts>) | `initializeAccounting`, `closeAccountingPeriod`, `beginAccountingTransition`, `valueOpeningStock`, `reconcileOpeningBalance`, `activateAccounting`, `reconcileFinancialBalance`, `reverseOpeningBalance`, `cancelAccountingTransition`, `undoOpeningStock` |
+| [src/app/(workspace)/accounting/actions.ts](<src/app/(workspace)/accounting/actions.ts>) | `initializeAccounting`, `closeAccountingPeriod`, `beginAccountingTransition`, `valueEmptyOpeningStock`, `valueOpeningStock`, `reconcileOpeningBalance`, `activateAccounting`, `reconcileFinancialBalance`, `reverseOpeningBalance`, `cancelAccountingTransition`, `undoOpeningStock` |
 | [src/app/(workspace)/accounting/party-opening-actions.ts](<src/app/(workspace)/accounting/party-opening-actions.ts>) | `submitPartyOpening` |
 | [src/app/(workspace)/accounting/position-action.ts](<src/app/(workspace)/accounting/position-action.ts>) | `submitPosition` |
 | [src/app/(workspace)/cash/actions.ts](<src/app/(workspace)/cash/actions.ts>) | `openCashSession`, `closeCashSession`, `createExpenseCategory`, `updateExpenseCategory`, `archiveExpenseCategory`, `restoreExpenseCategory`, `recordExpense`, `recordCashAdjustment` |
 | [src/app/(workspace)/cash/plan/actions.ts](<src/app/(workspace)/cash/plan/actions.ts>) | `savePlan` |
 | [src/app/(workspace)/categories/actions.ts](<src/app/(workspace)/categories/actions.ts>) | `createCategory`, `updateCategory`, `deleteCategory` |
 | [src/app/(workspace)/customers/actions.ts](<src/app/(workspace)/customers/actions.ts>) | `saveCreditTerms`, `createCustomer`, `updateCustomer`, `archiveCustomer`, `recordCustomerPayment` |
+| [src/app/(workspace)/customers/product-credit-actions.ts](<src/app/(workspace)/customers/product-credit-actions.ts>) | `previewCustomerProductCredit`, `settleCustomerProductCredit` |
+| [src/app/(workspace)/customers/product-credit-activation-actions.ts](<src/app/(workspace)/customers/product-credit-activation-actions.ts>) | `enableCustomerProductCredit` |
+| [src/app/(workspace)/customers/product-credit-reversal-actions.ts](<src/app/(workspace)/customers/product-credit-reversal-actions.ts>) | `reverseCustomerProductCredit` |
 | [src/app/(workspace)/pos-devices/actions.ts](<src/app/(workspace)/pos-devices/actions.ts>) | `registerPosDevice`, `grantPosDeviceStaff`, `revokePosDevice`, `revokePosDeviceStaff` |
 | [src/app/(workspace)/pos-devices/history/actions.ts](<src/app/(workspace)/pos-devices/history/actions.ts>) | `reviewOfflineReceipt` |
 | [src/app/(workspace)/products/[id]/edit/actions.ts](<src/app/(workspace)/products/[id]/edit/actions.ts>) | `updateProduct` |
@@ -27,6 +30,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/(workspace)/purchases/orders/actions.ts](<src/app/(workspace)/purchases/orders/actions.ts>) | `createProcurementDraft`, `changeProcurementStatus` |
 | [src/app/(workspace)/sales/actions.ts](<src/app/(workspace)/sales/actions.ts>) | `completeSale`, `returnSale`, `cancelSale` |
 | [src/app/(workspace)/sales/pos-tools-actions.ts](<src/app/(workspace)/sales/pos-tools-actions.ts>) | `savePosFavorites`, `collectPosCustomerPayment` |
+| [src/app/(workspace)/smart-assistant/actions.ts](<src/app/(workspace)/smart-assistant/actions.ts>) | `saveAssistantSettings`, `updateRecommendationState`, `askAssistant` |
 | [src/app/(workspace)/staff/actions.ts](<src/app/(workspace)/staff/actions.ts>) | `createStaff`, `updateStaff` |
 | [src/app/(workspace)/suppliers/[id]/return-action.ts](<src/app/(workspace)/suppliers/[id]/return-action.ts>) | `submitSupplierReturn` |
 | [src/app/(workspace)/suppliers/actions.ts](<src/app/(workspace)/suppliers/actions.ts>) | `createSupplier`, `updateSupplier`, `archiveSupplier`, `restoreSupplier`, `deleteArchivedSupplier`, `recordSupplierPayment` |
@@ -57,7 +61,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Sunucu sayfaları (39, ayrı okuma yüzeyi)
+## Sunucu sayfaları (41, ayrı okuma yüzeyi)
 
 - [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
 - [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
@@ -67,6 +71,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/(workspace)/customers/[id]/page.tsx](<src/app/(workspace)/customers/[id]/page.tsx>)
 - [src/app/(workspace)/customers/page.tsx](<src/app/(workspace)/customers/page.tsx>)
 - [src/app/(workspace)/insights/page.tsx](<src/app/(workspace)/insights/page.tsx>)
+- [src/app/(workspace)/intelligence/page.tsx](<src/app/(workspace)/intelligence/page.tsx>)
 - [src/app/(workspace)/offline-setup/page.tsx](<src/app/(workspace)/offline-setup/page.tsx>)
 - [src/app/(workspace)/page.tsx](<src/app/(workspace)/page.tsx>)
 - [src/app/(workspace)/pos-devices/history/page.tsx](<src/app/(workspace)/pos-devices/history/page.tsx>)
@@ -91,6 +96,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/(workspace)/sales/history/[id]/page.tsx](<src/app/(workspace)/sales/history/[id]/page.tsx>)
 - [src/app/(workspace)/sales/history/page.tsx](<src/app/(workspace)/sales/history/page.tsx>)
 - [src/app/(workspace)/sales/page.tsx](<src/app/(workspace)/sales/page.tsx>)
+- [src/app/(workspace)/smart-assistant/page.tsx](<src/app/(workspace)/smart-assistant/page.tsx>)
 - [src/app/(workspace)/staff/page.tsx](<src/app/(workspace)/staff/page.tsx>)
 - [src/app/(workspace)/suppliers/[id]/page.tsx](<src/app/(workspace)/suppliers/[id]/page.tsx>)
 - [src/app/(workspace)/suppliers/page.tsx](<src/app/(workspace)/suppliers/page.tsx>)

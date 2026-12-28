@@ -15,6 +15,7 @@ import { redirect } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
 import { prisma } from "@/lib/prisma";
+import { samePaymentScope, type PaymentReceipt, type PaymentScope } from "@/lib/payment-recovery";
 
 const MAX_AMOUNT = new Prisma.Decimal("9999999999.99");
 
@@ -161,10 +162,31 @@ export async function deleteArchivedSupplier(formData: FormData) {
   redirect("/suppliers?deleted=1");
 }
 
-export async function recordSupplierPayment(formData: FormData) {
+export async function recordSupplierPayment(formData: FormData, receiptScope?: PaymentScope): Promise<PaymentReceipt> {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
   const supplierId = field(formData, "supplierId", 200);
   const idempotencyKey = field(formData, "idempotencyKey", 36);
+  const scope: PaymentScope = {
+    storeId: user.storeId, userId: user.id, targetId: supplierId, operation: "SUPPLIER_PAYMENT",
+  };
+  const receiptBase = { scope, idempotencyKey };
+  // The pending browser command must never be applied to a newly signed-in account.
+  if (receiptScope !== undefined && !samePaymentScope(receiptScope, scope)) {
+    return { ...receiptBase, status: "unresolved", reason: "scope" };
+  }
+  function complete(): PaymentReceipt {
+    if (receiptScope !== undefined) return { ...receiptBase, status: "confirmed" };
+    redirect(`/suppliers/${supplierId}?payment=1`);
+  }
+  function reject(reason: "validation" | "balance" | "document" | "accountingTransition" | "session-required" | "idempotency"): PaymentReceipt {
+    if (receiptScope !== undefined) {
+      return reason === "idempotency"
+        ? { ...receiptBase, status: "unresolved", reason }
+        : { ...receiptBase, status: "rejected", reason };
+    }
+    if (reason === "accountingTransition" || reason === "session-required") redirect(`/cash?error=${reason}`);
+    redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=${reason}`);
+  }
   const amount = parseAmount(field(formData, "amount", 32));
   const methodValue = field(formData, "method", 16);
   const note = field(formData, "note", 300);
@@ -188,7 +210,7 @@ export async function recordSupplierPayment(formData: FormData) {
     !channel ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)
   ) {
-    redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=validation`);
+    return reject("validation");
   }
 
   const requestFingerprint = paymentHash("sha256")
@@ -219,10 +241,10 @@ export async function recordSupplierPayment(formData: FormData) {
       existing.userId === user.id &&
       existing.requestFingerprint === requestFingerprint
     ) {
-      redirect(`/suppliers/${supplierId}?payment=1`);
+      return complete();
     }
 
-    redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
+    return reject("idempotency");
   }
 
   let paid: boolean;
@@ -278,7 +300,7 @@ export async function recordSupplierPayment(formData: FormData) {
         select: { balance: true },
       });
 
-      if (!supplier) return false;
+      if (!supplier) throw new Error("PAYMENT_ACCOUNT_MISSING_AFTER_UPDATE");
 
       const entry = await tx.supplierLedgerEntry.create({
         data: {
@@ -336,30 +358,30 @@ export async function recordSupplierPayment(formData: FormData) {
       if (completed) {
         if (completed.supplierId === supplierId && completed.userId === user.id &&
             completed.requestFingerprint === requestFingerprint) {
-          redirect(`/suppliers/${supplierId}?payment=1`);
+          return complete();
         }
-        redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
+        return reject("idempotency");
       }
     }
 
     if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
-      redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=idempotency`);
+      return reject("idempotency");
     }
     if (error instanceof Error && error.message.startsWith("POSITION_DOCUMENT")) {
-      redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=document`);
+      return reject("document");
     }
 
     if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
-      redirect("/cash?error=accountingTransition");
+      return reject("accountingTransition");
     }
     if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
-      redirect("/cash?error=session-required");
+      return reject("session-required");
     }
     throw error;
   }
 
   if (!paid) {
-    redirect(`/suppliers/${encodeURIComponent(supplierId)}?error=balance`);
+    return reject("balance");
   }
 
   revalidatePath("/accounting");
@@ -367,5 +389,5 @@ export async function recordSupplierPayment(formData: FormData) {
 
   revalidatePath("/suppliers");
   revalidatePath(`/suppliers/${supplierId}`);
-  redirect(`/suppliers/${supplierId}?payment=1`);
+  return complete();
 }

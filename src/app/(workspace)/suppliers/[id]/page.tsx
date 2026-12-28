@@ -1,9 +1,10 @@
-import { randomUUID } from "node:crypto";
 import { submitSupplierReturn } from "./return-action";
 import { supplierPerformance } from "@/lib/supplier-performance";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
+import RecoverablePaymentForm from "@/components/recoverable-payment-form";
+import { paymentStorageKey, type PaymentScope } from "@/lib/payment-recovery";
 import { prisma } from "@/lib/prisma";
 import {
   archiveSupplier,
@@ -108,6 +109,10 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
       ledgerTotals.find((entry) => entry.type === "PAYMENT")?._sum.amount ?? 0,
     ),
   );
+
+  const paymentScope: PaymentScope = {
+    storeId: user.storeId, userId: user.id, targetId: supplier.id, operation: "SUPPLIER_PAYMENT",
+  };
 
   return (
     <main data-ui-page="business" className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 px-3 py-5 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
@@ -234,10 +239,8 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
         </form>
 
         <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
-          <form action={recordSupplierPayment} className="space-y-3">
+          <RecoverablePaymentForm key={paymentStorageKey(paymentScope)} scope={paymentScope} action={recordSupplierPayment} className="space-y-3">
             <h2 tabIndex={-1} id="odeme" className="scroll-mt-24 font-semibold">Borç ödemesi kaydet</h2>
-            <input type="hidden" name="idempotencyKey" value={randomUUID()} />
-            <input type="hidden" name="supplierId" value={supplier.id} />
             <label className="block text-sm">Alış belgesi kimliği (isteğe bağlı)
               <input name="documentId" maxLength={128} className="mt-1 block w-full rounded-lg border px-3 py-2" />
             </label>
@@ -272,7 +275,7 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
             <button className="rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white">
               Ödemeyi kaydet
             </button>
-          </form>
+          </RecoverablePaymentForm>
           {supplier.active && (
             <form action={archiveSupplier}>
               <input type="hidden" name="supplierId" value={supplier.id} />

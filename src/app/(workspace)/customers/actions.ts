@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
 import { prisma } from "@/lib/prisma";
+import { samePaymentScope, type PaymentReceipt, type PaymentScope } from "@/lib/payment-recovery";
 
 const MAX_AMOUNT = new Prisma.Decimal("9999999999.99");
 
@@ -145,10 +146,31 @@ export async function archiveCustomer(formData: FormData) {
   redirect(`/customers/${customerId}?archived=1`);
 }
 
-export async function recordCustomerPayment(formData: FormData) {
+export async function recordCustomerPayment(formData: FormData, receiptScope?: PaymentScope): Promise<PaymentReceipt> {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const customerId = field(formData, "customerId", 200);
   const idempotencyKey = field(formData, "idempotencyKey", 36);
+  const scope: PaymentScope = {
+    storeId: user.storeId, userId: user.id, targetId: customerId, operation: "CUSTOMER_PAYMENT",
+  };
+  const receiptBase = { scope, idempotencyKey };
+  // The pending browser command must never be applied to a newly signed-in account.
+  if (receiptScope !== undefined && !samePaymentScope(receiptScope, scope)) {
+    return { ...receiptBase, status: "unresolved", reason: "scope" };
+  }
+  function complete(): PaymentReceipt {
+    if (receiptScope !== undefined) return { ...receiptBase, status: "confirmed" };
+    redirect(`/customers/${customerId}?payment=1`);
+  }
+  function reject(reason: "validation" | "balance" | "document" | "accountingTransition" | "session-required" | "idempotency"): PaymentReceipt {
+    if (receiptScope !== undefined) {
+      return reason === "idempotency"
+        ? { ...receiptBase, status: "unresolved", reason }
+        : { ...receiptBase, status: "rejected", reason };
+    }
+    if (reason === "accountingTransition" || reason === "session-required") redirect(`/cash?error=${reason}`);
+    redirect(`/customers/${encodeURIComponent(customerId)}?error=${reason}`);
+  }
   const amount = parseAmount(field(formData, "amount", 32));
   const methodValue = field(formData, "method", 16);
   const note = field(formData, "note", 300);
@@ -166,7 +188,7 @@ export async function recordCustomerPayment(formData: FormData) {
     !amount ||
     !method
   ) {
-    redirect(`/customers/${encodeURIComponent(customerId)}?error=validation`);
+    return reject("validation");
   }
 
   const requestFingerprint = createHash("sha256")
@@ -201,9 +223,9 @@ export async function recordCustomerPayment(formData: FormData) {
       existingEntry.userId === user.id &&
       existingEntry.requestFingerprint === requestFingerprint
     ) {
-      redirect(`/customers/${customerId}?payment=1`);
+      return complete();
     }
-    redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
+    return reject("idempotency");
   }
 
   let result: boolean;
@@ -228,6 +250,13 @@ export async function recordCustomerPayment(formData: FormData) {
       }
 
       await tx.$queryRaw`SELECT id FROM "Customer" WHERE id = ${customerId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+      // A retry can complete while this request waits for the account lock.
+      const committed = await tx.customerLedgerEntry.findUnique({ where: idempotencyWhere });
+      if (committed) {
+        if (committed.customerId === customerId && committed.userId === user.id &&
+            committed.requestFingerprint === requestFingerprint) return true;
+        throw new Error("PAYMENT_IDEMPOTENCY_CONFLICT");
+      }
       const reserved = await tx.productCreditLine.aggregate({
         where: { storeId: user.storeId, customerId, remainingQuantity: { gt: 0 } },
         _sum: { remainingOriginalAmount: true },
@@ -255,7 +284,7 @@ export async function recordCustomerPayment(formData: FormData) {
         where: { id: customerId, storeId: user.storeId },
         select: { balance: true },
       });
-      if (!customer) return false;
+      if (!customer) throw new Error("PAYMENT_ACCOUNT_MISSING_AFTER_UPDATE");
 
       const entry = await tx.customerLedgerEntry.create({
         data: {
@@ -332,35 +361,35 @@ export async function recordCustomerPayment(formData: FormData) {
           concurrentEntry.userId === user.id &&
           concurrentEntry.requestFingerprint === requestFingerprint
         ) {
-          redirect(`/customers/${customerId}?payment=1`);
+          return complete();
         }
-        redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
+        return reject("idempotency");
       }
     }
 
     if (error instanceof Error && error.message === "PAYMENT_IDEMPOTENCY_CONFLICT") {
-      redirect(`/customers/${encodeURIComponent(customerId)}?error=idempotency`);
+      return reject("idempotency");
     }
     if (error instanceof Error && error.message.startsWith("POSITION_DOCUMENT")) {
-      redirect(`/customers/${encodeURIComponent(customerId)}?error=document`);
+      return reject("document");
     }
 
     if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
-      redirect("/cash?error=accountingTransition");
+      return reject("accountingTransition");
     }
     if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
-      redirect("/cash?error=session-required");
+      return reject("session-required");
     }
     throw error;
   }
 
   if (!result) {
-    redirect(`/customers/${encodeURIComponent(customerId)}?error=balance`);
+    return reject("balance");
   }
 
   revalidatePath("/accounting");
   revalidatePath("/cash");
   revalidatePath(`/customers/${customerId}`);
   revalidatePath("/customers");
-  redirect(`/customers/${customerId}?payment=1`);
+  return complete();
 }
