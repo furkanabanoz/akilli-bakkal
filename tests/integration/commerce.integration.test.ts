@@ -6450,7 +6450,8 @@ it("customer shopping history isolates tenants and calculates net spending with 
   const storeId = a.store.id;
   const customerId = a.customer.id;
   const sale = await prisma.sale.create({data:{storeId,customerId,userId:a.owner.id,paymentMethod:"CASH",total:"100",createdAt:new Date("2026-01-02T12:00:00Z"),items:{create:{productId:a.product.id,productName:a.product.name,quantity:"4",unitPrice:"25",lineTotal:"100"}}}});
-  await prisma.saleReturn.create({data:{storeId,saleId:sale.id,userId:a.owner.id,type:"RETURN",method:"CASH",total:"25"}});
+  const item = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.id } });
+  await prisma.saleReturn.create({data:{storeId,saleId:sale.id,userId:a.owner.id,type:"RETURN",method:"CASH",total:"25",items:{create:{saleItemId:item.id,productName:item.productName,quantity:"1",lineTotal:"25"}}}});
   await prisma.sale.create({data:{storeId,customerId,userId:a.owner.id,paymentMethod:"CARD",total:"999",status:"VOIDED"}});
   await prisma.sale.create({data:{storeId:b.store.id,customerId:b.customer.id,userId:b.owner.id,paymentMethod:"CASH",total:"900"}});
   const h = await customerShoppingHistory(storeId,customerId,{});
@@ -6459,7 +6460,13 @@ it("customer shopping history isolates tenants and calculates net spending with 
   expect(h.count).toBe(2);
   expect((await customerShoppingHistory(storeId,b.customer.id,{})).count).toBe(0);
   expect((await customerShoppingHistory(storeId,customerId,{historyPayment:"CASH",from:"2026-01-02",to:"2026-01-02"})).count).toBe(1);
-  expect((await customerShoppingHistory(storeId,customerId,{tab:"products"})).products[0]._sum.quantity?.toString()).toBe("4");
+  const products = await customerShoppingHistory(storeId,customerId,{tab:"products"});
+  expect(products.count).toBe(1);
+  expect(products.products[0]._sum.quantity?.toString()).toBe("4");
+  expect(products.products[0].returnedQuantity.toString()).toBe("1");
+  expect(products.products[0].netQuantity.toString()).toBe("3");
+  expect(products.products[0].netAmount.toFixed(2)).toBe("75.00");
+  expect((await customerShoppingHistory(b.store.id,customerId,{tab:"products"})).products).toEqual([]);
   expect((await customerShoppingHistory(storeId,customerId,{tab:"returns"})).count).toBe(1);
   expect((await customerShoppingHistory(storeId,customerId,{tab:"payments"})).count).toBe(0);
   expect((await customerShoppingHistory(storeId,customerId,{page:"999"})).page).toBe(1);
