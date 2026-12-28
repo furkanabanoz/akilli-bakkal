@@ -112,6 +112,62 @@ export async function beginAccountingTransition(formData: FormData) {
   revalidatePath("/accounting");
 }
 
+/** Batch only genuinely empty, unvalued inventory. Never infer a cost for stock on hand. */
+export async function valueEmptyOpeningStock(formData: FormData) {
+  const user = await requireRole(["OWNER"]);
+  if (formData.get("confirmed") !== "yes") {
+    throw new Error("ACCOUNTING_CONFIRMATION_REQUIRED");
+  }
+
+  await prisma.$transaction(async tx => {
+    const store = await getAccountingStatus(tx, user.storeId);
+    if (store.accountingStatus !== "PREPARING") {
+      throw new Error("ACCOUNTING_NOT_PREPARING");
+    }
+
+    const empty = await tx.inventory.findMany({
+      where: {
+        storeId: user.storeId,
+        quantity: 0,
+        inventoryValue: null,
+        averageCost: null,
+        product: { storeId: user.storeId },
+      },
+      orderBy: [{ productId: "asc" }],
+      take: 100,
+      select: { productId: true },
+    });
+
+    for (const item of empty) {
+      await initializeStockValuation(tx, {
+        storeId: user.storeId,
+        userId: user.id,
+        productId: item.productId,
+        expectedQuantity: new Prisma.Decimal(0),
+        unitCost: new Prisma.Decimal(0),
+        note: "Sıfır miktarlı stok için toplu açılış değerlemesi",
+      });
+    }
+
+    if (empty.length > 0) {
+      await tx.auditEvent.create({
+        data: {
+          storeId: user.storeId,
+          actorUserId: user.id,
+          action: "ACCOUNTING_EMPTY_STOCK_BATCH_VALUED",
+          details: JSON.stringify({ count: empty.length, productIds: empty.map(item => item.productId) }),
+        },
+      });
+    }
+  }, { timeout: 60000 });
+
+  revalidatePath("/accounting");
+  revalidatePath("/products");
+  revalidatePath("/stock");
+  revalidatePath("/reports");
+  revalidatePath("/");
+}
+
 export async function valueOpeningStock(formData: FormData) {
   const user = await requireRole(["OWNER"]);
 
