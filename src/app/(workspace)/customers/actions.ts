@@ -152,6 +152,10 @@ export async function recordCustomerPayment(formData: FormData) {
   const amount = parseAmount(field(formData, "amount", 32));
   const expectedBalanceText = field(formData, "expectedBalance", 32);
   const expectedBalance = expectedBalanceText ? parseAmount(expectedBalanceText) : null;
+  const paymentConfirmed = field(formData, "paymentConfirmed", 8) === "on";
+  if (expectedBalanceText && !paymentConfirmed) {
+    redirect(`/customers/${encodeURIComponent(customerId)}?error=paymentConfirmation#odeme`);
+  }
   const methodValue = field(formData, "method", 16);
   const note = field(formData, "note", 300);
   const documentId = field(formData, "documentId", 200);
