@@ -40,6 +40,7 @@ import {
   reconcileFinancialBalance,
   reconcileOpeningBalance,
   valueOpeningStock,
+  valueEmptyOpeningStock,
 } from "@/app/(workspace)/accounting/actions";
 import { createProduct } from "@/app/(workspace)/products/new/actions";
 import { submitPartyOpening } from "@/app/(workspace)/accounting/party-opening-actions";
@@ -1973,6 +1974,43 @@ it("PostgreSQL activates an empty LEGACY store and serializes repeated activatio
   expect(await prisma.chartOfAccount.count({ where: { storeId: empty.id, isActive: true } })).toBe(25);
   expect(await prisma.chartOfAccount.findFirst({ where: { storeId: empty.id, code: "611", isActive: true, isSystem: true, type: "REVENUE" } })).not.toBeNull();
   expect(await prisma.auditEvent.count({ where: { storeId: empty.id, action: "ACCOUNTING_ACTIVATED" } })).toBe(1);
+});
+
+it("PostgreSQL batch-values only zero-quantity opening inventory with role, status and idempotence controls", async () => {
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const emptyProduct = await prisma.product.create({
+    data: {
+      storeId: data.store.id, name: "Synthetic zero-stock opening product",
+      purchasePrice: "9", salePrice: "14",
+      inventory: { create: { storeId: data.store.id, quantity: "0" } },
+    },
+  });
+  const confirmed = formData({ confirmed: "yes" });
+  signIn(data.owner);
+  await expect(valueEmptyOpeningStock(confirmed)).rejects.toThrow("ACCOUNTING_NOT_PREPARING");
+  await prisma.store.update({ where: { id: data.store.id }, data: { accountingStatus: "PREPARING" } });
+  await expect(valueEmptyOpeningStock(formData({}))).rejects.toThrow("ACCOUNTING_CONFIRMATION_REQUIRED");
+  for (const actor of [data.manager, data.cashier]) {
+    signIn(actor);
+    await expectRedirect(valueEmptyOpeningStock(confirmed), "/");
+  }
+  signIn(data.owner);
+  await valueEmptyOpeningStock(confirmed);
+  const empty = await prisma.inventory.findUniqueOrThrow({ where: { productId: emptyProduct.id } });
+  expect(empty.quantity.toFixed(3)).toBe("0.000");
+  expect(empty.inventoryValue?.toFixed(2)).toBe("0.00");
+  expect(empty.averageCost?.toFixed(6)).toBe("0.000000");
+  const stocked = await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } });
+  expect(stocked.quantity.toFixed(3)).toBe("10.000");
+  expect(stocked.inventoryValue).toBeNull();
+  expect(stocked.averageCost).toBeNull();
+  const entries = await prisma.stockMovement.count({ where: { storeId: data.store.id, productId: emptyProduct.id } });
+  expect(entries).toBe(1);
+  await valueEmptyOpeningStock(confirmed);
+  expect(await prisma.stockMovement.count({ where: { storeId: data.store.id, productId: emptyProduct.id } })).toBe(1);
+  expect(await prisma.auditEvent.count({ where: { storeId: data.store.id, action: "ACCOUNTING_EMPTY_STOCK_BATCH_VALUED" } })).toBe(1);
+  expect(await prisma.inventory.findUniqueOrThrow({ where: { productId: foreign.product.id } })).toMatchObject({ inventoryValue: null });
 });
 
 it("PostgreSQL resets a legacy store, posts verified opening balances and records its first sale", async () => {
