@@ -91,13 +91,29 @@ export async function archiveSupplier(formData: FormData) {
 
   if (!supplierId) redirect("/suppliers?error=notfound");
 
-  const updated = await prisma.supplier.updateMany({
-    where: { id: supplierId, storeId: user.storeId, active: true },
-    data: { active: false },
+  // Open debts must remain payable and approved/partial orders receivable.
+  // Serialize with the supplier payment row lock before archiving.
+  const result = await prisma.$transaction(async tx => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.storeId}))`;
+    await tx.$queryRaw`SELECT id FROM "Supplier" WHERE id = ${supplierId} AND "storeId" = ${user.storeId} FOR UPDATE`;
+    const supplier = await tx.supplier.findFirst({
+      where: { id: supplierId, storeId: user.storeId, active: true },
+      select: { balance: true },
+    });
+    if (!supplier) return "notfound";
+    if (!supplier.balance.isZero()) return "open-balance";
+    const pending = await tx.procurementOrder.count({
+      where: { storeId: user.storeId, supplierId, status: { in: ["DRAFT", "APPROVED", "PARTIAL"] } },
+    });
+    if (pending) return "open-orders";
+    const updated = await tx.supplier.updateMany({
+      where: { id: supplierId, storeId: user.storeId, active: true, balance: 0 },
+      data: { active: false },
+    });
+    return updated.count === 1 ? "archived" : "notfound";
   });
 
-  if (updated.count !== 1) redirect("/suppliers?error=notfound");
-
+  if (result !== "archived") redirect(`/suppliers?error=${result}`);
   revalidatePath("/suppliers");
   revalidatePath(`/suppliers/${supplierId}`);
   redirect("/suppliers?archived=1");
