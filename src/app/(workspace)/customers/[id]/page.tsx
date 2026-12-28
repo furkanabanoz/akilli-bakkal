@@ -21,6 +21,7 @@ type Props = {
   searchParams: Promise<{
     from?: string;
     to?: string;
+    historyPayment?: string;
     payment?: string;
     page?: string;
     tab?: string;
