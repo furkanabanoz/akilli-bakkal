@@ -1,15 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { once } from "node:events";
 
 const server = createServer().listen(0, "127.0.0.1");
 await once(server, "listening");
 const port = server.address().port;
-server.close();
+await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 const dir = mkdtempSync(join(tmpdir(), "ak-procurement-"));
 mkdirSync(".next", { recursive: true });
 const app = mkdtempSync(join(process.cwd(), ".next", "procurement-"));
@@ -42,7 +42,7 @@ try {
   writeFileSync(file, key, { mode: 0o600 });
   run(pg("initdb"), ["-D", data, "-U", "tester", "--auth=scram-sha-256", "--pwfile=" + file, "--locale=C", "--encoding=UTF8"]);
   const log = join(dir, "pg.log");
-  const serverOptions = "-h 127.0.0.1 -p " + port + (isWindows ? "" : " -k " + dir);
+  const serverOptions = "-h 127.0.0.1 -p " + port + (isWindows ? "" : " -c unix_socket_directories=");
   try {
     run(pg("pg_ctl"), ["-D", data, "-l", log, "-o", serverOptions, "-w", "start"]);
   } catch (error) {
@@ -50,16 +50,22 @@ try {
     throw error;
   }
   started = true;
+  // Verify the actual cluster even before createdb, then verify the new DB separately.
+  const verifyIdentity = expected => {
+    const identity = spawnSync(pg("psql"), [
+      "-XAt", "-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", expected,
+      "-c", "SELECT current_database(), host(inet_server_addr()), inet_server_port(), current_setting('data_directory')",
+    ], { env, windowsHide: true, encoding: "utf8" });
+    const [database, host, listeningPort, directory] = (identity.stdout ?? "").trim().split("|");
+    if (identity.status !== 0 || database !== expected || host !== "127.0.0.1" ||
+        listeningPort !== String(port) || !directory || realpathSync(directory) !== realpathSync(data)) {
+      throw new Error("Temporary database identity could not be verified; refusing to run migrations or tests.");
+    }
+    return directory;
+  };
+  verifyIdentity("postgres");
   run(pg("createdb"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", name]);
-  const identity = spawnSync(pg("psql"), [
-    "-XAt", "-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", name,
-    "-c", "SELECT current_database(), inet_server_addr(), inet_server_port(), current_setting('data_directory')",
-  ], { env, windowsHide: true, encoding: "utf8" });
-  const [database, host, listeningPort, directory] = (identity.stdout ?? "").trim().split("|");
-  if (identity.status !== 0 || database !== name || host !== "127.0.0.1" ||
-      listeningPort !== String(port) || !directory || resolve(directory) !== resolve(data)) {
-    throw new Error("Temporary database identity could not be verified; refusing to run migrations or tests.");
-  }
+  const directory = verifyIdentity(name);
   console.log("Verified temporary PostgreSQL cluster on loopback before migration.");
   const migrationCompatibility = process.argv.includes("--migration-compatibility");
   if (!migrationCompatibility) run(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"]);
@@ -84,12 +90,34 @@ try {
     env.POSTGRES_BIN_DIRECTORY = dirname(pg("pg_dump"));
     run(pg("psql"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", name,
       "-v", "ON_ERROR_STOP=1", "-c",
-      `INSERT INTO "Store" (id, name, "updatedAt") VALUES ('restore-fixture', 'Restore fixture', NOW())`]);
-    run("powershell.exe", ["-NoProfile", "-File", "scripts/backup-windows.ps1", "-Kind", "daily", "-RestoreAfterBackup", "-CheckMigrations"]);
+      `INSERT INTO "Store" (id, name, "updatedAt") VALUES ('restore-fixture', 'İşletme: Çığ, Şöğüt, ğüşiöç 🛒', NOW())`]);
+    // Compare every source public-table row with the restored copy (not just restored pre/post migration).
+    const { Client } = await import("pg");
+    const { capturePublicDataPlan, publicDataDigest } = await import("./postgres-data-proof.ts");
+    const source = new Client({ host: "127.0.0.1", port, user: "tester", password: key, database: name, ssl: false });
+    await source.connect();
+    let sourceDigest;
+    try {
+      await source.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      const plan = await capturePublicDataPlan(source);
+      sourceDigest = await publicDataDigest(source, plan);
+      await source.query("COMMIT");
+    } finally { await source.end(); }
+    // Use the portable backup CLI and the exact archive generated in this fresh directory.
+    run(process.execPath, ["--import", "tsx", "scripts/backup-database.ts", "daily"]);
+    const backups = readdirSync(env.BACKUP_DIRECTORY).filter(file => /^\d[\dTZ-]+-[a-f0-9]{12}\.json$/.test(file));
+    if (backups.length !== 1) throw new Error("Expected exactly one new backup manifest");
+    const archiveId = backups[0].slice(0, -".json".length);
+    run(process.execPath, ["--import", "tsx", "scripts/verify-backup-restore.ts", archiveId, "--check-migrations"]);
     const manifest = readdirSync(env.BACKUP_DIRECTORY).find((file) => file.endsWith(".migration-check.json"));
-    if (!manifest) throw new Error("Missing backup manifest");
+    if (!manifest || manifest !== archiveId + ".migration-check.json") throw new Error("Missing backup migration evidence");
     const backupId = manifest.slice(0, -".migration-check.json".length);
     const verified = JSON.parse(readFileSync(join(env.BACKUP_DIRECTORY, backupId + ".json"), "utf8"));
+    const proof = JSON.parse(readFileSync(join(env.BACKUP_DIRECTORY, manifest), "utf8"));
+    if (!verified.restoreVerifiedAt || proof.existingRowsUnchanged !== true || !Number.isInteger(proof.preservedTables) || proof.preservedTables < 1)
+      throw new Error("Missing successful encrypted restore evidence");
+    if (proof.restoredDataSha256 !== sourceDigest) throw new Error("Restored public rows differ from isolated source");
+    console.log("Source and restored public data digest matched, including UTF-8 fixture.");
     const historicalIds = [40, 45].map(days => {
       const createdAt = new Date(Date.now() - days * 86_400_000).toISOString();
       const id = createdAt.replace(/[:.]/g, "-") + "-" + randomBytes(6).toString("hex");
@@ -123,7 +151,8 @@ try {
     }
     const patternArgument = process.argv.find(argument => argument.startsWith("--testNamePattern="));
     run(process.execPath, ["node_modules/vitest/vitest.mjs", "run",
-      migrationCompatibility ? "--testNamePattern=migration.*compatibility" : patternArgument ?? "--testNamePattern=PostgreSQL"]);
+      migrationCompatibility ? "--testNamePattern=migration.*compatibility" : patternArgument ?? "--testNamePattern=PostgreSQL",
+      ...(process.argv.includes("--reset-integration") ? ["--testTimeout=120000"] : [])]);
   } else {
     const playwrightArgs = process.argv.slice(2);
     run(process.execPath, [

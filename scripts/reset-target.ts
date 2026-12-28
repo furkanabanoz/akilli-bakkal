@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname } from "node:path";
+import { assertIsolatedPostgresIdentity, type PostgresIdentity } from "./isolated-postgres-identity";
 
 const forbidden = () => new Error("FULL_WIPE_PRODUCTION_FORBIDDEN: use a verified catalog-preserving reset workflow");
 
@@ -26,12 +27,7 @@ export function requireResetTestTarget(url: URL, env: Readonly<Record<string, st
 
 type ResetTestTarget = ReturnType<typeof requireResetTestTarget>;
 
-export function verifyResetTestIdentity(target: ResetTestTarget, identity: {
-  database: string; host: string; port: number; directory: string;
-} | undefined) {
-  if (!identity || identity.database !== target.database || identity.host !== target.host ||
-      identity.port !== target.port) throw forbidden();
-  try {
-    if (realpathSync(identity.directory) !== target.directory) throw forbidden();
-  } catch { throw forbidden(); }
+export function verifyResetTestIdentity(target: ResetTestTarget, identity: PostgresIdentity | undefined) {
+  try { assertIsolatedPostgresIdentity(target, identity); }
+  catch { throw forbidden(); }
 }

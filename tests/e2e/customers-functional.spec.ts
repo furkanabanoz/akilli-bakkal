@@ -33,10 +33,7 @@ test("customer directory and account controls validate, persist terms and remain
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/$/);
   };
-  const customerRows = async () => (await db.query(
-    'SELECT id, name, phone, email, "storeId", balance::text, "creditLimit"::text, "creditPolicy", "paymentTermDays", "creditNote", "customerGroup" FROM "Customer" WHERE "storeId" = $1 ORDER BY name, id',
-    [storeId],
-  )).rows;
+
 
   await db.connect();
   try {

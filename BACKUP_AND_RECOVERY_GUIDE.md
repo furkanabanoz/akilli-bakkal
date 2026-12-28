@@ -31,3 +31,7 @@ Gerçek olayda canlıya doğrudan geri yüklemeyin: arşivi ve anahtarı ayrı m
 1. Ayrı test görevi ve test arşiv dizininde, geçici bir yanlış anahtarla geri yüklemeyi başarısız bırakın. Üretim anahtarını veya üretim yedeğini değiştirmeyin.
 2. Görev sonucu sıfır olmamalı; Application günlüğünde kaynak `AkilliBakkalBackup` ve olay `4101` görünmeli. Alarm alıcısı, olay saati ve takip numarasını kabul kaydına eklesin. Yalnızca Windows olayının oluşması teslim kanıtı değildir.
 3. Doğru test anahtarıyla yeniden çalıştırın. Doğrulanmış yeni arşiv/geri yükleme kaydını görün; alarmı kapatın ve test görevini kaldırın. Kaçırılan günlük çalışmanın ayrıca alarm ürettiğini doğrulayın.
+
+### 28 Aralık 2026 — otomatik prova ve veri bütünlüğü
+
+`node scripts/test-procurement.mjs --backup-restore` artık PowerShell bağımlılığı olmayan portatif CLI yolunu kullanır. Kaynak ve izole geri yüklenen public uygulama tablolarının satır özetleri karşılaştırılır; Unicode ve saklama politikası doğrulanır. Gerçek zamanlanmış Windows görevi/DPAPI ayrı kabul kapısıdır. [Yayın kalite kapısı](docs/RELEASE_QUALITY_GATE.md) süreci ve kapsamı açıklar.

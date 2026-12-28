@@ -5,10 +5,12 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
-import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 import { Client } from "pg";
+import { assertIsolatedPostgresIdentity, postgresIdentityQuery, type PostgresIdentity } from "./isolated-postgres-identity";
+import { createRestoreSqlFilter } from "./restore-sql-filter";
+import { capturePublicDataPlan, publicDataDigest } from "./postgres-data-proof";
 import { backupDirectory, encryptionKey, openArchive, postgresEnvironment, verifyArchive, type BackupManifest } from "../src/lib/backup/archive";
 
 const execute = promisify(execFile);
@@ -32,6 +34,7 @@ async function main() {
   const directory = backupDirectory();
   const metadata = path.join(directory, `${id}.json`);
   const manifest = JSON.parse(await readFile(metadata, "utf8")) as BackupManifest;
+  if (!manifest || manifest.id !== id) throw new Error("BACKUP_MANIFEST_ID_MISMATCH");
   const key = encryptionKey();
   // Authenticate the entire file before allowing any decrypted SQL into a database.
   await verifyArchive(directory, manifest, key);
@@ -53,11 +56,20 @@ async function main() {
       });
     });
     stage = "start-isolated-cluster";
-    // Use the private temporary socket directory on Unix; a CI runner may not
-    // be allowed to create a socket in the system PostgreSQL directory.
-    const socketOption = process.platform === "win32" ? "" : ` -k "${temporary}"`;
+    // The restore uses TCP only. Restricted CI hosts may prohibit Unix-domain sockets.
+    const socketOption = process.platform === "win32" ? "" : " -c unix_socket_directories=";
     await control(["-D", cluster, "-l", path.join(temporary, "postgres.log"), "-o", `-h 127.0.0.1 -p ${port}${socketOption}`, "-w", "start"]);
     started = true;
+    // Before spawning psql, prove that its loopback endpoint belongs to the freshly
+    // initialized cluster, not a tunnel or another persistent database.
+    stage = "verify-isolated-cluster-identity";
+    const identityClient = new Client({ host: "127.0.0.1", port, user: "backup_verify", password,
+      database: "postgres", ssl: false, connectionTimeoutMillis: 10_000 });
+    await identityClient.connect();
+    try {
+      const { rows } = await identityClient.query<PostgresIdentity>(postgresIdentityQuery);
+      assertIsolatedPostgresIdentity({ database: "postgres", host: "127.0.0.1", port, directory: cluster }, rows[0]);
+    } finally { await identityClient.end(); }
     stage = "restore-public-schema";
     const env = postgresEnvironment(`postgresql://backup_verify:${password}@127.0.0.1:${port}/postgres?sslmode=disable`);
     const restore = spawn(binary("pg_restore"), ["--file=-", "--schema=public", "--no-owner", "--no-privileges"], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
@@ -71,12 +83,7 @@ async function main() {
       const state = chunk.toString().match(/ERROR:\s+([A-Z0-9]{5})\b/);
       if (state) console.error(`RESTORE_SQLSTATE_${state[1]}`);
     });
-    let tail = "";
-    // Managed-cloud column metadata is not understood by stock PostgreSQL. No business SQL is removed.
-    const filter = new Transform({ transform(chunk, _encoding, done) {
-      const lines = (tail + chunk.toString()).split("\n"); tail = lines.pop() || "";
-      done(null, lines.filter(line => !/^ALTER TABLE ONLY public\.\S+ ALTER COLUMN \S+ SET \(pg_attver=\d+\);\r?$/.test(line)).join("\n") + "\n");
-    }, flush(done) { done(null, tail); } });
+    const filter = createRestoreSqlFilter();
     await Promise.all([wait(restore), wait(psql),
       openArchive(path.join(directory, `${id}.akbackup`), key, restore.stdin),
       pipeline(restore.stdout, filter, psql.stdin!)]);
@@ -88,29 +95,13 @@ async function main() {
       const client = new Client({ host: "127.0.0.1", port, user: "backup_verify", password, database: "postgres", ssl: false });
       await client.connect();
       try {
-        const existing = (await client.query<{ tablename: string }>("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename")).rows;
-        const columns = (await client.query<{ table_name: string; column_name: string; data_type: string }>("SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' ORDER BY table_name, ordinal_position")).rows;
-        const snapshot = async () => {
-          const rows = [];
-          for (const { tablename } of existing) {
-            const quoted = '"' + tablename.replaceAll('"', '""') + '"';
-            // Compare all original columns, not newly added NULL/default columns. Numeric
-            // trim_scale canonicalizes insignificant zeros without converting through float.
-            const projection = columns.filter(column => column.table_name === tablename).map(column => {
-              const name = '"' + column.column_name.replaceAll('"', '""') + '"';
-              return column.data_type === "numeric" ? `trim_scale(${name}) AS ${name}` : name;
-            }).join(", ");
-            const value = await client.query(`SELECT count(*)::text AS count, md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY md5(to_jsonb(t)::text)), '')) AS hash FROM (SELECT ${projection} FROM public.${quoted}) t`);
-            rows.push({ table: tablename, ...value.rows[0] });
-          }
-          return JSON.stringify(rows);
-        };
-        const before = await snapshot();
+        const existing = await capturePublicDataPlan(client);
+        const before = await publicDataDigest(client, existing);
         const connection = `postgresql://backup_verify:${password}@127.0.0.1:${port}/postgres?sslmode=disable`;
         const cli = path.resolve("node_modules/prisma/build/index.js");
         await execute(process.execPath, [cli, "migrate", "deploy"], { env: { ...process.env, DIRECT_URL: connection, DATABASE_URL: connection }, windowsHide: true });
-        if (await snapshot() !== before) throw new Error("MIGRATION_EXISTING_DATA_CHANGED");
-        await writeFile(path.join(directory, `${id}.migration-check.json`), JSON.stringify({ verifiedAt: new Date().toISOString(), preservedTables: existing.length, existingRowsUnchanged: true }, null, 2), { mode: 0o600 });
+        if (await publicDataDigest(client, existing) !== before) throw new Error("MIGRATION_EXISTING_DATA_CHANGED");
+        await writeFile(path.join(directory, `${id}.migration-check.json`), JSON.stringify({ verifiedAt: new Date().toISOString(), preservedTables: existing.length, existingRowsUnchanged: true, restoredDataSha256: before }, null, 2), { mode: 0o600 });
         console.log(JSON.stringify({ isolatedMigrationsVerified: true, preservedTables: existing.length, existingRowsUnchanged: true }));
       } finally { await client.end(); }
     }

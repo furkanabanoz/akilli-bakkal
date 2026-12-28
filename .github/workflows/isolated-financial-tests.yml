@@ -2,8 +2,15 @@ name: Isolated financial tests
 on:
   push:
     branches:
+      - akilli-bakkal-son-surum
       - development/phase1-financial-closure
       - development/product-credit
+  pull_request:
+    branches:
+      - akilli-bakkal-son-surum
+      - development/phase1-financial-closure
+      - development/product-credit
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -31,14 +38,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma generate
       - run: pnpm exec tsc --noEmit
+      - name: Lint (no warnings)
+        run: pnpm lint --max-warnings=0
       - name: Unit tests
         run: pnpm exec vitest run --config vitest.unit.config.mts
       - name: Full isolated PostgreSQL integration suite
         run: node scripts/test-procurement.mjs --integration
       - name: Migration compatibility
         run: node scripts/test-procurement.mjs --migration-compatibility
-      - name: Product credit isolated backup and reset verification
-        run: node scripts/test-procurement.mjs --reset-integration --testNamePattern="PostgreSQL registers product credit sales"
+      - name: Physical target guard and isolated full-wipe regression
+        run: node scripts/test-procurement.mjs --reset-integration --testNamePattern="PostgreSQL (verifies physical reset target|reconciles a fresh store|resets a legacy store|registers product credit sales)"
+      - name: Isolated encrypted backup, restore and retention drill
+        run: node scripts/test-procurement.mjs --backup-restore
       - name: Validate Prisma schema
         run: pnpm exec prisma validate
       - name: Production build and deployment trace check

@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { Client } from "pg";
 import { createBackup } from "../src/lib/backup/archive";
 import { requireResetTestTarget, verifyResetTestIdentity } from "./reset-target";
+import { postgresIdentityQuery, type PostgresIdentity } from "./isolated-postgres-identity";
 
 const execute = promisify(execFile);
 const quote = (identifier: string) => '"' + identifier.replaceAll('"', '""') + '"';
@@ -95,9 +96,7 @@ async function main() {
   await db.connect();
   try {
     if (testTarget) {
-      const { rows } = await db.query<{ database: string; host: string; port: number; directory: string }>(
-        "SELECT current_database() AS database, host(inet_server_addr()) AS host, inet_server_port() AS port, current_setting('data_directory') AS directory",
-      );
+      const { rows } = await db.query<PostgresIdentity>(postgresIdentityQuery);
       verifyResetTestIdentity(testTarget, rows[0]);
     }
     await db.query(apply ? "BEGIN" : "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
