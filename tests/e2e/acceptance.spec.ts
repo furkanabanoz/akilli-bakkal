@@ -143,7 +143,7 @@ test("owner completes all online payment methods and recovers a lost sale respon
     await page.goto("/cash");
     await page.getByLabel("Açılış nakdi").fill("100.00");
     await page.getByRole("button", { name: "Kasayı aç" }).click();
-    await expect(page.getByText("Açık kasa")).toBeVisible();
+    await expect(page.getByText("Açık kasa", { exact: true })).toBeVisible();
 
     const cardOption = page.getByRole("button", { name: "Kart", exact: true });
     const multipleOption = page.getByRole("button", { name: "Çoklu ödeme" });
