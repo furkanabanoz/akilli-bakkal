@@ -29,7 +29,8 @@ export default function LabelSelection({ products, width, height, thermal }: {
       </label>
       <div className="grid gap-1 sm:grid-cols-2">
         {products.map(product => <label key={product.id} className="flex min-h-12 min-w-0 items-center gap-2 rounded-md p-2 hover:bg-muted">
-          <input type="checkbox" checked={selected.has(product.id)} name="ids" value={product.id} onChange={event => {
+          <input type="checkbox" checked={selected.has(product.id)} name="ids" value={product.id}
+            aria-label={product.name} aria-describedby={`label-description-${product.id} label-price-${product.id}`} onChange={event => {
             const checked = event.target.checked;
             setSelected(previous => {
               const next = new Set(previous);
@@ -37,8 +38,8 @@ export default function LabelSelection({ products, width, height, thermal }: {
               return next;
             });
           }} />
-          <span className="min-w-0 flex-1 break-words"><span className="block font-medium">{product.name}</span><span className="block text-xs text-muted-foreground">{product.barcode ?? "Barkodsuz"} · {product.category ?? "Kategorisiz"}</span></span>
-          <span className="shrink-0 text-sm tabular-nums">{product.price}</span>
+          <span className="min-w-0 flex-1 break-words"><span className="block font-medium">{product.name}</span><span id={`label-description-${product.id}`} className="block text-xs text-muted-foreground">{product.barcode ?? "Barkodsuz"} · {product.category ?? "Kategorisiz"}</span></span>
+          <span id={`label-price-${product.id}`} className="shrink-0 text-sm tabular-nums">{product.price}</span>
         </label>)}
       </div>
     </fieldset>
