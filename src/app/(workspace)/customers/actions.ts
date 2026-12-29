@@ -152,6 +152,30 @@ export async function archiveCustomer(formData: FormData) {
   redirect(`/customers/${customerId}?archived=1`);
 }
 
+export async function restoreCustomer(formData: FormData) {
+  const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
+  await requireCommercialWrite(user.storeId, "CUSTOMERS");
+  const customerId = field(formData, "customerId", 200);
+  if (!customerId) redirect("/customers?tab=archived&error=notfound");
+
+  // Match the archival/sale lock order. Restore only the status; never alter
+  // credit settings, balances, ledger rows, stock or financial documents.
+  const restored = await prisma.$transaction(async tx => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.storeId}))`;
+    return tx.customer.updateMany({
+      where: { id: customerId, storeId: user.storeId, active: false },
+      data: { active: true },
+    });
+  });
+  if (restored.count !== 1) redirect("/customers?tab=archived&error=notfound");
+
+  revalidatePath("/customers");
+  revalidatePath("/accounting");
+  revalidatePath("/cash");
+  revalidatePath(`/customers/${customerId}`);
+  redirect(`/customers/${encodeURIComponent(customerId)}?restored=1`);
+}
+
 export async function recordCustomerPayment(formData: FormData, receiptScope?: PaymentScope): Promise<PaymentReceipt> {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const customerId = field(formData, "customerId", 200);
