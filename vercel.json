@@ -1,1 +1,0 @@
-{"buildCommand":"node scripts/ops-platform-migration-20261229.mjs && pnpm build"}
