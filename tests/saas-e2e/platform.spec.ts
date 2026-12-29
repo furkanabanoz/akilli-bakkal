@@ -71,7 +71,7 @@ test("isolated Super Admin MFA and complete platform billing browser workflow", 
     await page.getByLabel("Parola", { exact: true }).fill(password);
     await page.getByLabel("Doğrulama kodu").fill(incorrectCode());
     await page.getByRole("button", { name: "Güvenli giriş yap" }).click();
-    await expect(page.getByRole("alert")).toContainText("Giriş doğrulanamadı");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Giriş doğrulanamadı");
     expect(await sessionCount(admin.id)).toBe(0);
     await page.getByLabel("Yönetici kimliği").fill(adminSubject);
     await page.getByLabel("Parola", { exact: true }).fill(password);

@@ -140,7 +140,7 @@ test("platform management stays separate and disabled by default", async ({ page
   await expect(page).toHaveURL(/\/platform\/login(?:\?.*)?$/);
   await expect(page.getByRole("heading", { name: "Platform yönetimine giriş" })).toBeVisible();
   if (process.env.SAAS_PLATFORM_ENABLED !== "true") {
-    await expect(page.getByRole("status")).toContainText("Platform yönetimi şu anda etkin değil");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Platform yönetimi şu anda etkin değil");
     await expect(page.locator('input[name="subject"]')).toHaveCount(0);
   }
   await expect(page.locator('main')).toContainText("İşletme hesabınızla giriş yapamazsınız");

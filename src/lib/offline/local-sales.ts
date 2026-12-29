@@ -9,6 +9,7 @@ import { enqueueOfflineSale } from "./queue";
 import { getAvailableOfflineStock } from "./local-stock";
 import type { OfflineScope } from "./types";
 import type { OfflineSalePayload } from "./sale-types";
+import { offlineCommercialWindowAllowsSale } from "./commercial-window";
 
 
 function serializeForComparison(value: unknown): string {
@@ -87,6 +88,9 @@ export async function recordLocalSale(
 
       if (!session) {
         throw new Error("OFFLINE_CASH_SESSION_REQUIRED");
+      }
+      if (!offlineCommercialWindowAllowsSale(session)) {
+        throw new Error("Aboneliğin çevrimdışı satış süresi doldu veya cihaz saati değişti. Bağlantı kurup aboneliği doğrulayın. Kayıtlı sepet ve satışlar korunuyor.");
       }
 
       if (

@@ -49,4 +49,6 @@ export interface OfflineCashSession extends OfflineScope {
   openedAt: string;
   activityVersion: number;
   lastVerifiedAt: string;
+  /** Server-projected window for the local UX; never a server authorization credential. */
+  commercialWriteUntil?: string | null;
 }

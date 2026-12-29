@@ -57,6 +57,7 @@ interface ServerCatalog {
   favoriteProductIds?: string[];
   schemaVersion: number;
   generatedAt: string;
+  commercialWriteUntil?: string | null;
   scope: {
     storeId: string;
     userId: string;
@@ -195,6 +196,7 @@ function validateCatalog(
   if (
     catalog.schemaVersion !== 1 ||
     !isValidDate(catalog.generatedAt) ||
+    (catalog.commercialWriteUntil != null && !isValidDate(catalog.commercialWriteUntil)) ||
     !isRecord(catalog.scope) ||
     catalog.scope.storeId !== scope.storeId ||
     catalog.scope.userId !== scope.userId ||
@@ -369,6 +371,13 @@ export async function syncOfflineCatalog(
   });
 
   if (!response.ok) {
+    if (response.status === 403) {
+      const denial = await response.json().catch(() => null);
+      if (denial?.error === "SAAS_READ_ONLY" || denial?.error === "SAAS_MODULE_UNAVAILABLE") {
+        await getOfflineDb().cashSessions.where("[storeId+userId+deviceId]")
+          .equals(getScopeKey(scope)).modify({ commercialWriteUntil: new Date(0).toISOString() });
+      }
+    }
     throw new Error(
       response.status === 401
         ? "OFFLINE_CATALOG_UNAUTHORIZED"
@@ -423,6 +432,7 @@ export async function syncOfflineCatalog(
           userId: scope.userId,
           deviceId: scope.deviceId,
           lastVerifiedAt: new Date().toISOString(),
+          commercialWriteUntil: catalog.commercialWriteUntil ?? null,
         }
       : null;
 

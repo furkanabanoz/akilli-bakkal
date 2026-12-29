@@ -3,7 +3,7 @@ import { subscriptionAccess, type SubscriptionWindow } from "./subscription-poli
 
 export type TenantAccess =
   | { mode: "FULL"; source: "DISABLED" | "LEGACY"; entitlements: null }
-  | { mode: "FULL"; source: "SUBSCRIPTION"; entitlements: Entitlements }
+  | { mode: "FULL"; source: "SUBSCRIPTION"; entitlements: Entitlements; writeUntil: Date }
   | { mode: "READ_ONLY"; source: "SUBSCRIPTION" | "UNENROLLED" | "INVALID"; entitlements: null };
 
 export function tenantAccess(
@@ -17,7 +17,11 @@ export function tenantAccess(
     ? { mode: "FULL", source: "LEGACY", entitlements: null }
     : { mode: "READ_ONLY", source: "UNENROLLED", entitlements: null };
   if (subscriptionAccess(store.subscription, now) !== "FULL") return { mode: "READ_ONLY", source: "SUBSCRIPTION", entitlements: null };
-  try { return { mode: "FULL", source: "SUBSCRIPTION", entitlements: parseEntitlements(store.subscription.entitlements) }; }
+  try {
+    const { state, accessUntil, graceUntil } = store.subscription;
+    const writeUntil = (state === "ACTIVE" || state === "PAST_DUE") ? graceUntil ?? accessUntil : accessUntil;
+    return { mode: "FULL", source: "SUBSCRIPTION", entitlements: parseEntitlements(store.subscription.entitlements), writeUntil };
+  }
   catch { return { mode: "READ_ONLY", source: "INVALID", entitlements: null }; }
 }
 

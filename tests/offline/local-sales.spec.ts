@@ -35,6 +35,7 @@ test("atomic offline sales and stock reconciliation", async ({
     const catalog = {
       schemaVersion: 1,
       generatedAt: now,
+      commercialWriteUntil: null as string | null,
       scope: {
         storeId: "store-a",
         userId: "user-a",
@@ -145,6 +146,24 @@ test("atomic offline sales and stock reconciliation", async ({
 
     const afterRefresh = await stock();
 
+    // A cached paid deadline and subsequent server denial both prevent new
+    // local sales without deleting synced rows or altering reserved stock.
+    catalog.commercialWriteUntil = new Date(Date.now() - 1_000).toISOString();
+    await api.syncOfflineCatalog(scope);
+    const expiredDenied = await sell(1).then(() => false, () => true);
+    catalog.commercialWriteUntil = new Date(Date.now() + 60_000).toISOString();
+    await api.syncOfflineCatalog(scope);
+    window.fetch = async () => new Response(JSON.stringify({ error: "SAAS_READ_ONLY" }), { status: 403 });
+    await api.syncOfflineCatalog(scope).catch(() => undefined);
+    const commercialDenied = await sell(1).then(() => false, () => true);
+    const afterDenialStock = await stock();
+    const afterDenialCount = (await api.getQueuedOperations(scope)).length;
+    catalog.commercialWriteUntil = new Date(Date.now() + 60_000).toISOString();
+    window.fetch = async () => new Response(JSON.stringify(catalog), { status: 200 });
+    await api.syncOfflineCatalog(scope);
+    await sell(1);
+    const afterRenewal = await stock();
+
     return {
       initial,
       afterSale,
@@ -156,7 +175,7 @@ test("atomic offline sales and stock reconciliation", async ({
       ).length,
       operationCount: operations.length,
       afterSync,
-      afterRefresh,
+      afterRefresh, expiredDenied, commercialDenied, afterDenialStock, afterDenialCount, afterRenewal,
     };
   });
 
@@ -169,7 +188,7 @@ test("atomic offline sales and stock reconciliation", async ({
     successfulConcurrent: 1,
     operationCount: 2,
     afterSync: "2.000",
-    afterRefresh: "2.000",
+    afterRefresh: "2.000", expiredDenied: true, commercialDenied: true, afterDenialStock: "2.000", afterDenialCount: 2, afterRenewal: "1.000",
   });
 });
 

@@ -34,3 +34,11 @@
 5. Native CI ve pilot kabulü yeşil olmadan ana dala ve canlıya dağıtım yok. İrlanda, SKT/PARTİ/FEFO değişmedi.
 
 Önceki `SAAS_TURKIYE.md`, `SAAS_SCHEMA_STAGE.md`, `SAAS_MIGRATION_GATE.md` ve `SAAS_ADMIN_SECURITY.md` tasarım aşamalarının tarihsel kayıtlarıdır. Uygulanan yol ve gerçek test durumunda bu belge ile yönetici/müşteri rehberleri esas alınır.
+
+## CI ve offline koruma takibi
+
+İlk uzak commit `5f97298` için GitHub Actions #52522035205: native PostgreSQL tam entegrasyon **214 geçti / 2 koşullu atlandı**, migration compatibility 1/1, fiziksel hedef/reset 4/4, kaynak/geri yüklenen veri digest eşitliği ve 30 günlük retention geçti. Mevcut offline Chromium grubu başarılı. Yeni Super Admin E2E, yanlış TOTP'nin gerçekten reddedildiğini gördü; iki erişilebilirlik alert'i nedeniyle Playwright strict locator hata verdi (Next route announcer + form uyarısı). Form uyarısına özel selector ile düzeltildi. Platform ve müşteri tarayıcı testleri artık bağımsız CI matrix işleri; tamamlanmadan başarı iddia edilmez.
+
+Ek offline pilot: sunucunun karar motorundaki kesin ücretli/deneme/ek süre bitişi yerel kasa kataloğuna aktarılır. Süre dolduğunda veya yerel saat geriye alınmış görünüyorsa yeni offline satış bloke edilir; önceden kaydedilmiş aynı işlem iadesi/kuyruğu korunur. Sunucudan açık ticari 403 gelirse aynı kullanıcı/cihaz/mağazanın yerel yeni satış penceresi sonlandırılır; doğrulanmış sonraki katalogla tekrar hazırlanabilir. **Bu yalnızca kullanıcı deneyimi güvenlik ağıdır:** tarayıcı verisi/saat güvenilir yetkilendirme delili değildir ve eski hazırlıklar yeni rollout alanını taşımayabilir. Sunucu sync anında gerçek ticari durumu tekrar kontrol eder. Süre bitiminden önce yapılmış satışların süre bitiminden sonra otomatik kabulü için güvenilir imzalı lease/enrollment ve denetimli mutabakat kapısı açık kalır.
+
+Ek yerel doğrulama: **604/604 birim**, tekrar Turbopack build (74 manifest, özel iz yok), type ve lint geçti. Offline browser senaryosu artık bitiş, 403, stok ve kuyruk korunumu ve yenileme doğrulamalarını da içerir; yeni CI sonucu bekleniyor.
