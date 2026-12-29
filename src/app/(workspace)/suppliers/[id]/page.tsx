@@ -149,11 +149,6 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
         <a href="#alislar" className="rounded-lg border px-4 py-2.5 hover:underline">Alış geçmişi</a>
       </nav>
 
-      {query.payment && (
-        <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-          Tedarikçi ödemesi kaydedildi.
-        </p>
-      )}
       {query.updated && (
         <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
           Tedarikçi bilgileri güncellendi.

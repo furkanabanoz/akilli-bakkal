@@ -36,6 +36,7 @@ export default function RecoverablePaymentForm({
   const [blocked, setBlocked] = useState(false);
   const [pending, setPending] = useState<PendingPayment | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [message, setMessage] = useState("");
 
   // The page supplies a scope-based React key so changing actor/target remounts this form.
@@ -73,6 +74,7 @@ export default function RecoverablePaymentForm({
   async function send(payment: PendingPayment, initial: boolean) {
     if (inFlight.current) return;
     inFlight.current = true;
+    setConfirmed(false);
     setBusy(true);
     setMessage("");
     try {
@@ -81,8 +83,7 @@ export default function RecoverablePaymentForm({
       if (result.status === "confirmed") {
         removeConfirmed(payment);
         formRef.current?.reset();
-        const base = payment.scope.operation === "CUSTOMER_PAYMENT" ? "/customers" : "/suppliers";
-        router.replace(`${base}/${encodeURIComponent(payment.scope.targetId)}?payment=1`);
+        setConfirmed(true);
         router.refresh();
       } else {
         // A server-confirmed rejection of the first, uninterrupted request is safe
@@ -102,6 +103,7 @@ export default function RecoverablePaymentForm({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready || blocked || inFlight.current || pendingRef.current) return;
+    setConfirmed(false);
     let payment: PendingPayment | null;
     try {
       payment = paymentFromFields(new FormData(event.currentTarget), scopeRef.current, crypto.randomUUID());
@@ -130,6 +132,9 @@ export default function RecoverablePaymentForm({
 
   return (
     <>
+      {confirmed && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+        {scope.operation === "CUSTOMER_PAYMENT" ? "Tahsilat kaydedildi." : "Tedarikçi ödemesi kaydedildi."}
+      </p>}
       {blocked && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
         Bekleyen ödeme bilgisi güvenle okunamadı veya saklanamadı. Bu sayfadan yeni ödeme göndermeyin; aynı sekmede yeniden açıp kayıtları kontrol edin.
       </p>}

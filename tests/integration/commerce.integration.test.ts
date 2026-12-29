@@ -5035,6 +5035,36 @@ describe("PostgreSQL commerce workflows", () => {
     expect(closed.closedAt).not.toBeNull();
   });
 
+  it("PostgreSQL confirms concurrent cash command retries and rejects stale till and actor scopes", async () => {
+    const data = await createFixture();
+    const session = await openTill(data.owner);
+    const storeId = data.store.id;
+    signIn(data.owner);
+    await expectRedirect(createExpenseCategory(formData({ name: "Recovery expense" })), "/cash?category=created");
+    const category = await prisma.expenseCategory.findFirstOrThrow({ where: { storeId, name: "Recovery expense" } });
+    const expenseScope = { storeId, userId: data.owner.id, kind: "expense" as const, sessionId: session.id };
+    const movementScope = { ...expenseScope, kind: "movement" as const };
+    const expense = { idempotencyKey: randomUUID(), categoryId: category.id, amount: "10.00", method: "CASH", note: "Recovery expense" };
+    const movement = { idempotencyKey: randomUUID(), amount: "5.00", operation: "BANK_IN", note: "Recovery movement" };
+    const expenseResults = await Promise.all([0, 1].map(() => recordExpense(formData(expense), expenseScope)));
+    expect(expenseResults).toEqual([0, 1].map(() => ({ status: "confirmed", key: expense.idempotencyKey })));
+    const movementResults = await Promise.all([0, 1].map(() => recordCashAdjustment(formData(movement), movementScope)));
+    expect(movementResults).toEqual([0, 1].map(() => ({ status: "confirmed", key: movement.idempotencyKey })));
+    expect(await recordExpense(formData({ ...expense, amount: "11.00" }), expenseScope)).toMatchObject({ status: "unresolved", reason: "idempotency" });
+    await expectRedirect(closeCashSession(formData({ sessionId: session.id, countedAmount: "95.00" })), "/cash?closed=1");
+    await openTill(data.owner);
+    expect(await recordExpense(formData(expense), expenseScope)).toMatchObject({ status: "confirmed" });
+    expect(await recordCashAdjustment(formData(movement), movementScope)).toMatchObject({ status: "confirmed" });
+    expect(await recordExpense(formData({ ...expense, idempotencyKey: randomUUID() }), expenseScope)).toMatchObject({ status: "rejected", reason: "session-changed" });
+    expect(await recordCashAdjustment(formData({ ...movement, idempotencyKey: randomUUID() }), movementScope)).toMatchObject({ status: "rejected", reason: "session-changed" });
+    signIn(data.manager);
+    expect(await recordExpense(formData(expense), expenseScope)).toMatchObject({ status: "unresolved", reason: "scope" });
+    expect(await recordCashAdjustment(formData(movement), movementScope)).toMatchObject({ status: "unresolved", reason: "scope" });
+    expect(await prisma.expense.count({ where: { storeId } })).toBe(1);
+    expect(await prisma.cashMovement.count({ where: { storeId } })).toBe(2);
+    expect(await prisma.journalEntry.count({ where: { storeId, idempotencyKey: { in: [`EXPENSE_REQUEST:${expense.idempotencyKey}`, `CASH_ADJUSTMENT_REQUEST:${movement.idempotencyKey}`] } } })).toBe(2);
+  });
+
   it("PostgreSQL rejects replayed partial returns even when enough quantity remains", async () => {
     const data = await createFixture();
     const storeId = data.store.id;

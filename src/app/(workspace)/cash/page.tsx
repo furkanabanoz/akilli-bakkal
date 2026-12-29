@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import RecoverableCashForm from "./recoverable-cash-form";
 import Link from "next/link";
 import { requireWorkspaceUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
@@ -132,7 +132,7 @@ export default async function CashPage({ searchParams }: Props) {
           {errorMessages[first(params.error)] || "İşlem tamamlanamadı."}
         </p>
       )}
-      {(params.opened || params.closed || params.expense || params.movement || params.category) && (
+      {(params.opened || params.closed || params.category) && (
         <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
           {first(params.category) === "restored"
             ? "Gider kategorisi arşivden çıkarıldı ve yeniden kullanıma açıldı."
@@ -226,8 +226,9 @@ export default async function CashPage({ searchParams }: Props) {
             </ul>
           </div>
 
-          <form action={recordExpense} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-<input type="hidden" name="idempotencyKey" value={randomUUID()} />
+          <RecoverableCashForm key={JSON.stringify([user.storeId, user.id, "expense"])}
+            scope={{ storeId: user.storeId, userId: user.id, kind: "expense", sessionId: activeSession?.id ?? null }}
+            action={recordExpense}>
             <h2 id="cash-expense" className="scroll-mt-24 font-semibold">Gider kaydı</h2>
             <Link href="/cash/plan" className="block text-sm underline">Aylık bütçe, hedefler ve gider geçmişi</Link>
             <label className="block text-sm">
@@ -257,10 +258,11 @@ export default async function CashPage({ searchParams }: Props) {
             <button disabled={categories.length === 0} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-600 enabled:hover:brightness-90">
               Gideri kaydet
             </button>
-          </form>
+          </RecoverableCashForm>
 
-          <form action={recordCashAdjustment} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-<input type="hidden" name="idempotencyKey" value={randomUUID()} />
+          <RecoverableCashForm key={JSON.stringify([user.storeId, user.id, "movement"])}
+            scope={{ storeId: user.storeId, userId: user.id, kind: "movement", sessionId: activeSession?.id ?? null }}
+            action={recordCashAdjustment}>
             <h2 className="font-semibold">Nakit hareketi</h2>
             <label className="block text-sm">
               İşlem
@@ -286,7 +288,7 @@ export default async function CashPage({ searchParams }: Props) {
             <button disabled={!activeSession} className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-600 enabled:hover:brightness-90">
               Hareketi kaydet
             </button>
-          </form>
+          </RecoverableCashForm>
         </section>
       )}
 

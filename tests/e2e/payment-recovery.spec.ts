@@ -72,7 +72,9 @@ test("full customer and supplier payments survive a lost committed response and 
       expect(committed).toEqual({ balance: "0.00", entries: 1, movements: 1, journals: 1, audits: 1 });
 
       // Success-looking URL is intentionally not accepted as a receipt.
+      const confirmation = page.getByText(payment.operation === "CUSTOMER_PAYMENT" ? "Tahsilat kaydedildi." : "Tedarikçi ödemesi kaydedildi.", { exact: true });
       await page.goto(payment.path + "?payment=1");
+      await expect(confirmation).toHaveCount(0);
       await expect(page.getByText("Sonucu doğrulanmamış ödeme", { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Aynı işlemi yeniden doğrula" })).toBeEnabled();
       expect(await readPending()).toEqual(pending);
@@ -82,6 +84,7 @@ test("full customer and supplier payments survive a lost committed response and 
       await page.getByRole("button", { name: "Aynı işlemi yeniden doğrula" }).click();
       await expect(page.getByText("Sonucu doğrulanmamış ödeme", { exact: true })).toHaveCount(0);
       await expect.poll(readPending).toBeNull();
+      await expect(confirmation).toBeVisible();
       expect(await snapshot()).toEqual(committed);
       expect((await db.query(`SELECT "idempotencyKey", amount::text, note FROM "${payment.ledgerTable}" WHERE "storeId"=$1 AND type='PAYMENT'`, [storeId])).rows)
         .toEqual([{ idempotencyKey: pending!.idempotencyKey, amount: `-${payment.amount}`, note }]);

@@ -154,9 +154,7 @@ export default async function CustomerAccountPage({
       ? "Müşteri bilgileri güncellendi."
       : query.archived
         ? "Müşteri arşivlendi; hesap geçmişi korundu."
-        : query.payment
-          ? "Tahsilat kaydedildi."
-          : "";
+        : "";
 
   const paymentScope: PaymentScope = {
     storeId: user.storeId, userId: user.id, targetId: customer.id, operation: "CUSTOMER_PAYMENT",

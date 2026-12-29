@@ -277,7 +277,56 @@ export async function restoreExpenseCategory(formData: FormData) {
   redirect("/cash?category=restored");
 }
 
-export async function recordExpense(formData: FormData) {
+type CashCommandScope = {
+  storeId: string;
+  userId: string;
+  kind: "expense" | "movement";
+  sessionId: string | null;
+};
+
+type CashReceipt = {
+  status: "confirmed" | "rejected" | "unresolved";
+  key: string;
+  reason?: string;
+};
+
+function matchesCashScope(scope: CashCommandScope, user: { storeId: string; id: string }, kind: CashCommandScope["kind"]) {
+  return scope?.storeId === user.storeId && scope.userId === user.id && scope.kind === kind
+    && (scope.sessionId === null || typeof scope.sessionId === "string" && scope.sessionId.length > 0 && scope.sessionId.length <= 200);
+}
+
+function cashFailure(scope: CashCommandScope | undefined, key: string, reason: string): CashReceipt {
+  if (scope === undefined) redirect(`/cash?error=${reason}`);
+  const ambiguous = reason === "scope" || reason === "idempotency";
+  return { status: ambiguous ? "unresolved" : "rejected", key, reason };
+}
+
+async function prepareCashCommand(tx: Prisma.TransactionClient, storeId: string, journalKey: string,
+  fingerprint: string, cashScope?: CashCommandScope) {
+  // Serialize retries even before the first transaction has a journal row to lock.
+  const lockKey = JSON.stringify([storeId, journalKey]);
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+  const existing = await tx.journalEntry.findUnique({
+    where: { storeId_idempotencyKey: { storeId, idempotencyKey: journalKey } },
+    select: { status: true, reference: true },
+  });
+  if (existing) {
+    if (existing.status === "POSTED" && existing.reference === fingerprint) return "replayed";
+    throw new Error("CASH_IDEMPOTENCY_CONFLICT");
+  }
+  await requireOperationalAccounting(tx, storeId);
+  if (cashScope) {
+    if (!cashScope.sessionId) throw new Error("CASH_SESSION_REQUIRED");
+    const open = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "CashSession" WHERE id = ${cashScope.sessionId}
+        AND "storeId" = ${storeId} AND "closedAt" IS NULL FOR UPDATE
+    `;
+    if (!open.length) throw new Error("CASH_SESSION_CHANGED");
+  }
+  return "new";
+}
+
+export async function recordExpense(formData: FormData, scope?: CashCommandScope): Promise<CashReceipt> {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const categoryId = field(formData, "categoryId", 200);
   const amount = parseAmount(field(formData, "amount", 32));
@@ -297,11 +346,13 @@ export async function recordExpense(formData: FormData) {
   const note = field(formData, "note", 300);
   const requestId = field(formData, "idempotencyKey", 36);
 
+  if (scope !== undefined && !matchesCashScope(scope, user, "expense")) return cashFailure(scope, requestId, "scope");
+
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
-    redirect("/cash?error=validation");
+    return cashFailure(scope, requestId, "validation");
   }
 
-  if (!categoryId || !amount || !channel) redirect("/cash?error=validation");
+  if (!categoryId || !amount || !channel) return cashFailure(scope, requestId, "validation");
 
   const journalKey = `EXPENSE_REQUEST:${requestId}`;
 
@@ -310,32 +361,13 @@ export async function recordExpense(formData: FormData) {
       userId: user.id,
       amount: amount.toFixed(2),
       categoryId, channel, note,
+      ...(scope && channel === "CASH" ? { sessionId: scope.sessionId } : {}),
     }))
     .digest("hex");
 
   try {
     await prisma.$transaction(async (tx) => {
-      await requireOperationalAccounting(tx, user.storeId);
-
-      const existing = await tx.journalEntry.findUnique({
-        where: {
-          storeId_idempotencyKey: {
-            storeId: user.storeId,
-            idempotencyKey: journalKey,
-          },
-        },
-      });
-
-      if (existing) {
-        if (
-          existing.status === "POSTED" &&
-          existing.reference === fingerprint
-        ) {
-          return;
-        }
-
-        throw new Error("CASH_IDEMPOTENCY_CONFLICT");
-      }
+      if (await prepareCashCommand(tx, user.storeId, journalKey, fingerprint, channel === "CASH" ? scope : undefined) === "replayed") return;
 
       const category = await tx.expenseCategory.findFirst({
         where: { id: categoryId, storeId: user.storeId, active: true },
@@ -394,17 +426,18 @@ export async function recordExpense(formData: FormData) {
     });
   } catch (error) {
     if (error instanceof Error && error.message === "CASH_IDEMPOTENCY_CONFLICT") {
-      redirect("/cash?error=idempotency");
+      return cashFailure(scope, requestId, "idempotency");
     }
 
     if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
-      redirect("/cash?error=accountingTransition");
+      return cashFailure(scope, requestId, "accountingTransition");
     }
     if (error instanceof Error && error.message === "INVALID_CATEGORY") {
-      redirect("/cash?error=category");
+      return cashFailure(scope, requestId, "category");
     }
+    if (error instanceof Error && error.message === "CASH_SESSION_CHANGED") return cashFailure(scope, requestId, "session-changed");
     if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
-      redirect("/cash?error=session-required");
+      return cashFailure(scope, requestId, "session-required");
     }
     throw error;
   }
@@ -412,18 +445,21 @@ export async function recordExpense(formData: FormData) {
   revalidatePath("/reports");
   revalidatePath("/accounting");
   revalidatePath("/");
+  if (scope !== undefined) return { status: "confirmed", key: requestId };
   redirect("/cash?expense=created");
 }
 
-export async function recordCashAdjustment(formData: FormData) {
+export async function recordCashAdjustment(formData: FormData, scope?: CashCommandScope): Promise<CashReceipt> {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
   const amount = parseAmount(field(formData, "amount", 32));
   const operation = field(formData, "operation", 32);
   const note = field(formData, "note", 300);
   const requestId = field(formData, "idempotencyKey", 36);
 
+  if (scope !== undefined && !matchesCashScope(scope, user, "movement")) return cashFailure(scope, requestId, "scope");
+
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
-    redirect("/cash?error=validation");
+    return cashFailure(scope, requestId, "validation");
   }
 
 
@@ -441,7 +477,7 @@ export async function recordCashAdjustment(formData: FormData) {
     note.length < 3 ||
     !Object.prototype.hasOwnProperty.call(operations, operation)
   ) {
-    redirect("/cash?error=validation");
+    return cashFailure(scope, requestId, "validation");
   }
 
   const selected = operations[operation as keyof typeof operations];
@@ -453,32 +489,13 @@ export async function recordCashAdjustment(formData: FormData) {
       userId: user.id,
       amount: amount.toFixed(2),
       operation, note,
+      ...(scope ? { sessionId: scope.sessionId } : {}),
     }))
     .digest("hex");
 
   try {
     await prisma.$transaction(async (tx) => {
-      await requireOperationalAccounting(tx, user.storeId);
-
-      const existing = await tx.journalEntry.findUnique({
-        where: {
-          storeId_idempotencyKey: {
-            storeId: user.storeId,
-            idempotencyKey: journalKey,
-          },
-        },
-      });
-
-      if (existing) {
-        if (
-          existing.status === "POSTED" &&
-          existing.reference === fingerprint
-        ) {
-          return;
-        }
-
-        throw new Error("CASH_IDEMPOTENCY_CONFLICT");
-      }
+      if (await prepareCashCommand(tx, user.storeId, journalKey, fingerprint, scope) === "replayed") return;
 
 
       const movement = await createCashMovement(tx, {
@@ -514,14 +531,15 @@ export async function recordCashAdjustment(formData: FormData) {
     });
   } catch (error) {
     if (error instanceof Error && error.message === "CASH_IDEMPOTENCY_CONFLICT") {
-      redirect("/cash?error=idempotency");
+      return cashFailure(scope, requestId, "idempotency");
     }
 
     if (error instanceof Error && error.message === "ACCOUNTING_TRANSITION_IN_PROGRESS") {
-      redirect("/cash?error=accountingTransition");
+      return cashFailure(scope, requestId, "accountingTransition");
     }
+    if (error instanceof Error && error.message === "CASH_SESSION_CHANGED") return cashFailure(scope, requestId, "session-changed");
     if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
-      redirect("/cash?error=session-required");
+      return cashFailure(scope, requestId, "session-required");
     }
     throw error;
   }
@@ -529,5 +547,6 @@ export async function recordCashAdjustment(formData: FormData) {
   revalidatePath("/cash");
   revalidatePath("/reports");
   revalidatePath("/accounting");
+  if (scope !== undefined) return { status: "confirmed", key: requestId };
   redirect("/cash?movement=created");
 }
