@@ -52,6 +52,7 @@ async function submitAndConfirm(form: Locator, name: string) {
 test.afterAll(async () => db.end());
 
 test("isolated Super Admin MFA and complete platform billing browser workflow", async ({ page }, testInfo) => {
+  test.skip(process.env.SAAS_BILLING_ENABLED !== "true", "Paid-mode fixture only");
   const suffix = randomBytes(5).toString("hex");
   const adminSubject = `browser-admin-${suffix}`;
   const password = `Synthetic Browser ${randomBytes(12).toString("hex")}!`;
@@ -170,4 +171,37 @@ test("isolated Super Admin MFA and complete platform billing browser workflow", 
     const actions = (await db.query<{ action: string }>('SELECT action FROM "SaasPlatformAudit" WHERE "actorId"=$1', [admin.id])).rows.map(event => event.action);
     expect(actions).toEqual(expect.arrayContaining(["PLATFORM_SESSION_STARTED", "PLAN_CREATE", "PRICE_CREATE", "PLAN_PUBLICATION", "TRIAL_ENROLL", "BANK_PAYMENT", "BANK_PAYMENT_REVERSE", "PLATFORM_SESSION_ENDED"]));
   });
+});
+
+test("free-first platform can prepare drafts but cannot enroll or charge", async ({page}, testInfo) => {
+  test.skip(process.env.SAAS_BILLING_ENABLED === "true", "Free-mode fixture only");
+  const suffix = randomBytes(5).toString("hex");
+  const subject = "free-admin-" + suffix;
+  const password = "Synthetic browser " + randomBytes(12).toString("hex") + "!";
+  await row('INSERT INTO "SaasPlatformAdmin" (id, "identityIssuer", "identitySubject", active, "passwordHash", "totpSecretCiphertext", "updatedAt") VALUES ($1,$2,$3,true,$4,$5,NOW()) RETURNING id', [randomUUID(), PLATFORM_IDENTITY_ISSUER, subject, await hashAdminPassword(password), encryptTotpSecret(seed, subject, key)]);
+  const storeName = "Ücretsiz işletme " + suffix;
+  await row('INSERT INTO "Store" (id, name, "saasLegacyAccess", "updatedAt") VALUES ($1,$2,false,NOW()) RETURNING id', [randomUUID(), storeName]);
+  await page.goto("/platform/login");
+  await page.getByLabel("Yönetici kimliği").fill(subject);
+  await page.getByLabel("Parola", {exact:true}).fill(password);
+  await page.getByLabel("Doğrulama kodu").fill(correctCode());
+  await page.getByRole("button", {name:"Güvenli giriş yap"}).click();
+  await expect(page.getByRole("heading", {name:"İşletme ve abonelik yönetimi"})).toBeVisible({timeout:90_000});
+  await expect(page.getByRole("main").getByRole("status")).toContainText("Ücretsiz kullanım etkin");
+  const details = page.locator("#tenants details").filter({has:page.getByText(storeName,{exact:true})});
+  await openDetails(details);
+  await expect(details.getByText("Tam erişim")).toBeVisible();
+  await expect(details.getByRole("button",{name:"Deneme aboneliği oluştur"})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Doğrulanan ödemeyi işle"})).toHaveCount(0);
+  const planCode = "FREE-DRAFT-" + suffix;
+  const newPlan = page.locator("#plans form").filter({has:page.getByRole("button",{name:"Taslak oluştur"})});
+  await newPlan.locator('[name="name"]').fill("Gelecekteki taslak " + suffix);
+  await newPlan.locator('[name="code"]').fill(planCode);
+  await submitAndConfirm(newPlan,"Taslak oluştur");
+  await expect.poll(() => count('SELECT count(*) FROM "SaasPlan" WHERE code=$1',[planCode.toUpperCase()])).toBe(1);
+  const draft = page.locator("#plans details").filter({has:page.getByText("Gelecekteki taslak " + suffix,{exact:true})});
+  await openDetails(draft);
+  await expect(draft.getByRole("button",{name:"Paketi yayınla"})).toBeDisabled();
+  for (const width of [320,390,1440]) await assertWidth(page,width);
+  await page.screenshot({path:testInfo.outputPath("platform-free-1440.png"),fullPage:false});
 });

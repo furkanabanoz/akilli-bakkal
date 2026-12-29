@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Banknote, CalendarDays, CheckCircle2, CircleHelp, Clock3, LockKeyhole, Mail, ReceiptText } from "lucide-react";
 import { EntitlementList } from "@/components/saas/entitlement-list";
 import { billingHistoryPage, billingIntervalLabel, formatSaasDate, formatSaasMoney, subscriptionStateLabel, supportHref } from "@/lib/saas/customer-presentation";
-import { loadOwnerSubscription } from "@/lib/saas/customer-portal";
+import { freeAccessEntitlements, loadOwnerSubscription } from "@/lib/saas/customer-portal";
 
 export const metadata: Metadata = {
   title: "Aboneliğim",
@@ -27,10 +27,18 @@ export default async function SubscriptionPage({ searchParams }: Props) {
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Aboneliğim</h1>
           <p className="mt-1 break-words text-sm text-muted-foreground">{data.storeName} için paket, erişim ve ödeme geçmişi.</p>
         </div>
-        <Link href="/tanitim#paketler" className={buttonClass}>Yayınlanan paketler <ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link href="/tanitim#paketler" className={buttonClass}>{data.freeAccess ? "Ücretsiz kullanım" : "Yayınlanan paketler"} <ArrowRight size={16} aria-hidden="true" /></Link>
       </header>
 
-      {!subscription ? (
+      {data.freeAccess ? (
+        <section aria-labelledby="free-access-title" className="overflow-hidden rounded-2xl border border-border bg-card" data-testid="free-owner-access">
+          <div className="grid gap-5 bg-[#103f32] p-6 text-white sm:p-8 lg:grid-cols-2 lg:items-center">
+            <div><p className="flex items-center gap-2 text-sm text-[#b9dfcd]"><CheckCircle2 size={20} aria-hidden="true" /> Ücretsiz kullanım etkin</p><h2 id="free-access-title" className="mt-3 text-3xl font-semibold">Tam erişim</h2><p className="mt-2 text-4xl font-semibold">₺0</p><p className="mt-3 text-sm leading-6 text-[#d6eadf]">Abonelik ücreti, deneme bitiş tarihi veya paket kotası yok. Kart ve banka bilgisi gerekmez.</p></div>
+            <div className="rounded-xl border border-white/20 bg-white/10 p-4 text-sm leading-6">Mevcut hesap ve mağaza yetkileriniz geçerli. Ücretli abonelik kendiliğinden başlamaz.</div>
+          </div>
+          <div className="p-6 sm:p-8"><h3 className="mb-4 font-semibold">Ücretsiz kullanım kapsamı</h3><EntitlementList items={freeAccessEntitlements()} />{supportLink && <a className={buttonClass + " mt-5"} href={supportLink}><Mail size={17} aria-hidden="true" /> Destek</a>}</div>
+        </section>
+      ) : !subscription ? (
         <section aria-labelledby="not-enrolled" className="rounded-2xl border border-border bg-card p-6 sm:p-8">
           <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted"><CircleHelp aria-hidden="true" className="text-muted-foreground" /></div>
           <h2 id="not-enrolled" className="text-xl font-semibold">Henüz ticari abonelik tanımlanmamış</h2>

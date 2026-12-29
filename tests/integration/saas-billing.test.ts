@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { prisma } from "@/lib/prisma";
 import {
@@ -29,9 +29,23 @@ async function fixture() {
   });
   return { admin, store, otherStore, plan, price, sub, paymentInput };
 }
+beforeEach(() => vi.stubEnv("SAAS_BILLING_ENABLED", "true"));
+afterEach(() => vi.unstubAllEnvs());
 afterAll(async () => { await prisma.$disconnect(); });
 
 describe("SaaS billing PostgreSQL integration", () => {
+  it("free mode blocks all new paid enrollment, plan publication and bank charges while allowing correction of historical payments", async () => {
+    const f = await fixture();
+    const previousPayment = await recordBankPayment(f.admin, f.paymentInput());
+    vi.stubEnv("SAAS_BILLING_ENABLED", "false");
+    await expect(setPlanEnabled(f.admin, { requestId: key(), planId: f.plan.id, enabled: true })).rejects.toMatchObject({ code: "BILLING_DISABLED" });
+    await expect(enrollTrial(f.admin, { requestId: key(), storeId: f.otherStore.id, priceId: f.price.id, trialDays: 14 })).rejects.toMatchObject({ code: "BILLING_DISABLED" });
+    await expect(recordBankPayment(f.admin, f.paymentInput())).rejects.toMatchObject({ code: "BILLING_DISABLED" });
+    expect(await prisma.saasPayment.count({ where: { subscriptionId: f.sub.id } })).toBe(1);
+    expect(await prisma.saasSubscription.findUnique({ where: { storeId: f.otherStore.id } })).toBeNull();
+    await expect(reverseBankPayment(f.admin, { requestId: key(), paymentId: previousPayment.id, reason: "Historical correction in free mode" })).resolves.toMatchObject({ paymentId: previousPayment.id });
+  });
+
   it("requires active platform membership, creates immutable published price versions, and enrolls only the explicit store once", async () => {
     const f = await fixture();
     const disabled = await createActor(false);

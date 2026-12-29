@@ -72,6 +72,35 @@ test("public catalog uses published latest prices; owner portal isolates histori
     dbOpen = false;
     await page.goto("/tanitim");
     await expect(page.getByRole("heading", { name: /mağazanız/i })).toBeVisible();
+    if (process.env.SAAS_BILLING_ENABLED !== "true") {
+      const offer = page.getByTestId("free-access-plan");
+      await expect(offer).toContainText("₺0");
+      await expect(offer).toContainText("deneme bitişi yok");
+      await expect(page.getByTestId("public-plan")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Ücretsiz başla" })).toHaveAttribute("href", "/register");
+      await noHorizontalOverflow(page);
+      await page.screenshot({path: testInfo.outputPath("saas-free-marketing-desktop.png"), fullPage:true});
+      await login(page, ownerEmail, pwd);
+      await page.goto("/subscription");
+      await expect(page.getByTestId("free-owner-access")).toContainText("Ücretsiz kullanım etkin");
+      await expect(page.getByTestId("configured-bank-iban")).toHaveCount(0);
+      const oldReceipts = page.getByTestId("subscription-payment");
+      await expect(oldReceipts).toHaveCount(2);
+      await expect(oldReceipts.filter({ hasText: displayMoney(ownAmount) })).toHaveCount(1);
+      await expect(oldReceipts.filter({ hasText: displayMoney(foreignAmount) })).toHaveCount(0);
+      await noHorizontalOverflow(page);
+      await page.screenshot({path: testInfo.outputPath("saas-free-owner-desktop.png"), fullPage:true});
+      const newContext = await browser.newContext({baseURL, serviceWorkers: "block"});
+      try {
+        const newOwner = await newContext.newPage();
+        await login(newOwner, pendingEmail, pwd);
+        await newOwner.goto("/subscription");
+        await expect(newOwner.getByTestId("free-owner-access")).toContainText("Tam erişim");
+        await expect(newOwner.getByTestId("subscription-payment")).toHaveCount(0);
+      } finally { await newContext.close(); }
+      return;
+    }
+
     const cards = page.getByTestId("public-plan").filter({ has: page.getByRole("heading", { name: publicName, exact: true }) });
     await expect(cards).toHaveCount(2);
     await expect(cards.filter({ hasText: displayMoney(latestAmount) })).toHaveCount(1);

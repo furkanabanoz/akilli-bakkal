@@ -4,10 +4,14 @@ import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { bankTransferConfig, entitlementPresentation, supportEmail } from "./customer-presentation";
 import { tenantAccess } from "./tenant-policy";
-import { parseEntitlements, parseMinorAmount } from "./billing-policy";
+import { parseEntitlements, parseMinorAmount, SAAS_MODULES } from "./billing-policy";
+import { paidBillingEnabled, commercialEnforcementEnabled } from "./commercial-mode";
+
+export const freeAccessEntitlements = () => entitlementPresentation({ maxUsers: null, maxProducts: null, modules: SAAS_MODULES });
 
 /** The public catalog cannot return disabled plans, historic prices, or customer data. */
 export async function publishedSaasPlans() {
+  if (!paidBillingEnabled()) return [];
   const prices = await prisma.saasPlanPrice.findMany({
     where: { currency: "TRY", plan: { enabled: true } },
     distinct: ["planId", "interval"],
@@ -56,12 +60,13 @@ export async function loadOwnerSubscription(page: number) {
   const common = {
     storeName: owner.storeName,
     legacyAccess: store.saasLegacyAccess,
-    enforcementEnabled: process.env.SAAS_ENFORCE_SUBSCRIPTIONS === "true",
+    freeAccess: !paidBillingEnabled(),
+    enforcementEnabled: commercialEnforcementEnabled(),
     supportEmail: email,
   };
   if (!subscription) return { ...common, subscription: null, bank: null, payments: [], hasNext: false, page: 1 };
   // Payment instructions are never shown to an unenrolled customer or to public visitors.
-  const bank = email && /^[A-Za-z0-9][A-Za-z0-9._/-]{1,39}$/.test(process.env.SAAS_BANK_ACCOUNT_NAMESPACE ?? "") && subscription.price.amountMinor > 0
+  const bank = !common.freeAccess && email && /^[A-Za-z0-9][A-Za-z0-9._/-]{1,39}$/.test(process.env.SAAS_BANK_ACCOUNT_NAMESPACE ?? "") && subscription.price.amountMinor > 0
     ? bankTransferConfig(process.env.SAAS_BANK_IBAN, process.env.SAAS_BANK_BENEFICIARY) : null;
   return {
     ...common,

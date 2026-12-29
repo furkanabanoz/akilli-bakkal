@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: (url: string): never => { throw new Error(`NEXT_REDIRECT:${url}`); } }));
 import { prisma } from "@/lib/prisma";
@@ -18,10 +18,25 @@ async function subscribe(storeId: string, priceId: string, state: "TRIAL" | "ACT
 const productData = (storeId: string, active = true) => ({ storeId, name: `Ürün ${randomUUID()}`, salePrice: "10", active });
 const userData = (storeId: string, role: "OWNER" | "CASHIER", active = true) => ({ storeId, name: role, email: `${randomUUID()}@saas.invalid`, passwordHash: "test-only", active, role });
 
+beforeEach(() => vi.stubEnv("SAAS_BILLING_ENABLED", "true"));
 afterEach(() => vi.unstubAllEnvs());
 afterAll(async () => { await prisma.$disconnect(); });
 
 describe("SaaS tenant-access PostgreSQL integration", () => {
+  it("keeps all new and suspended stores unrestricted in free mode even if the enforcement flag is accidentally true", async () => {
+    vi.stubEnv("SAAS_BILLING_ENABLED", "false");
+    vi.stubEnv("SAAS_ENFORCE_SUBSCRIPTIONS", "true");
+    const fresh = await store();
+    const suspended = await store();
+    const p = await price();
+    await subscribe(suspended.id, p.id, "SUSPENDED", Date.now() - 10_000);
+    for (const id of [fresh.id, suspended.id]) {
+      expect(await readTenantAccess(id)).toMatchObject({ mode: "FULL", source: "DISABLED" });
+      expect(await getCommercialWriteError(id, "SMART_ASSISTANT")).toBeNull();
+      await expect(prisma.$transaction(tx => assertCommercialQuota(tx, id, "PRODUCT", 10_000))).resolves.toBeUndefined();
+    }
+  });
+
   it("keeps rollover disabled by default, differentiates legacy/new stores and enforces enrolled legacy expiry", async () => {
     const old = await store(true);
     const fresh = await store();

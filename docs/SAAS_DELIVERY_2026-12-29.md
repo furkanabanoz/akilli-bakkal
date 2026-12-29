@@ -46,3 +46,7 @@ Ek yerel doğrulama: **604/604 birim**, tekrar Turbopack build (74 manifest, öz
 İkinci uzak commit `6fcd0dc`, Actions #52522893960: **Super Admin 1/1**, **müşteri merkezi / kamusal katalog 2/2**, **offline Chromium 16/16** geçti. Admin doğrulamasında 320/390/1440 piksel taşma, MFA, yayınlanan fiyat, trial, ödeme ve ters kayıt, logout/iptal; müşteri doğrulamasında tenant kapsamı, rol, ödeme geçmişi, en yeni fiyat, 320/390/768/1440 px, koyu görünüm ve varsayılan kapalı platform kontrol edildi. Offlineda yeni bitiş/403/yenileme senaryosu geçti.
 
 Ek ticari sınır: geleceğe yönelik Akıllı Asistan hesaplanması (doğrudan sayfa ve Intelligence sekmesi) `SMART_ASSISTANT`, gelişmiş işletme analizi `REPORTS` modülü gerektirir. Geçmiş standart finansal raporlar ve mevcut kayıtların erişimi korunur. Ayrı customer CI'da enforcement yalnız sentetik veritabanı üzerinde açılarak doğrudan URL bypass denemeleri sınanır; üretim varsayılanı değişmedi. Görsel inceleme için yalnız sentetik başarılı sayfaların ekran görüntüleri CI artifact olarak saklanır. Son yerel unit 604/604 ve üretim derlemesi geçti; yeni native tarayıcı sonucu yayın kapısıdır.
+
+## Son kullanıcı kararı: ücretsiz ilk sürüm
+
+Ücretli model şu anda yayına alınmayacak. **[Ücretsiz-first çalışma ve doğrulama](SAAS_FREE_FIRST.md)** güncel karardır. Hesaplar mevcut RBAC ve güvenlik kuralları dahilinde ücretsiz, süre/kota olmaksızın kullanılır; yeni ücretli satış ve otomatik abonelik denetimi serviste kapalı. Eski ödeme kayıtları korunur. Otomatik ödeme entegrasyonu artık bu sürümün engeli değildir.

@@ -4,9 +4,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { commercialWriteError, tenantAccess, type TenantAccess } from "./tenant-policy";
 import type { SaasModule } from "./billing-policy";
+import { commercialEnforcementEnabled } from "./commercial-mode";
 
 function enforcementEnabled() {
-  return process.env.SAAS_ENFORCE_SUBSCRIPTIONS === "true";
+  return commercialEnforcementEnabled();
 }
 
 export async function readTenantAccess(storeId: string, tx?: Prisma.TransactionClient): Promise<TenantAccess> {

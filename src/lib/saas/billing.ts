@@ -8,8 +8,13 @@ import {
 } from "./billing-policy";
 import { subscriptionAccess } from "./subscription-policy";
 import { PLATFORM_IDENTITY_ISSUER } from "./admin-auth-crypto";
+import { paidBillingEnabled } from "./commercial-mode";
 
 export { BillingError } from "./billing-policy";
+function requirePaidBilling() {
+  if (!paidBillingEnabled()) throw new BillingError("BILLING_DISABLED", "Ücretsiz kullanım etkin. Ücretli abonelik ve ödeme işlemleri kapalı.");
+}
+
 
 type Tx = Prisma.TransactionClient;
 type Request = { requestId: string };
@@ -110,6 +115,7 @@ export async function createPlan(actor: BillingActor, input: CreatePlanInput) {
 }
 
 export async function setPlanEnabled(actor: BillingActor, input: SetPlanEnabledInput) {
+  if (input.enabled === true) requirePaidBilling();
   const planId = id(input.planId);
   if (typeof input.enabled !== "boolean") throw new BillingError("INVALID_INPUT", "Paket durumu geçersiz.");
   const payload = { planId, enabled: input.enabled };
@@ -151,6 +157,7 @@ export async function createPrice(actor: BillingActor, input: CreatePriceInput) 
 }
 
 export async function enrollTrial(actor: BillingActor, input: EnrollTrialInput) {
+  requirePaidBilling();
   const payload = { storeId: id(input.storeId), priceId: id(input.priceId), trialDays: boundedInteger(input.trialDays, 1, 90, "Deneme süresi") };
   return command(actor, input.requestId, "TRIAL_ENROLL", "SUBSCRIPTION", payload,
     (tx, targetId) => tx.saasSubscription.findUniqueOrThrow({ where: { id: targetId } }),
@@ -170,6 +177,7 @@ export async function enrollTrial(actor: BillingActor, input: EnrollTrialInput) 
 }
 
 export async function recordBankPayment(actor: BillingActor, input: BankPaymentInput) {
+  requirePaidBilling();
   const payload = {
     subscriptionId: id(input.subscriptionId), priceId: id(input.priceId),
     bankReference: normalizeBankReference(input.bankAccount, input.bankReference),
@@ -240,6 +248,7 @@ export async function reverseBankPayment(actor: BillingActor, input: ReversePaym
 }
 
 export async function setSubscriptionState(actor: BillingActor, input: StateInput) {
+  if (input.state === "ACTIVE") requirePaidBilling();
   if (!["ACTIVE", "CANCELED", "SUSPENDED"].includes(input.state)) throw new BillingError("INVALID_INPUT", "Abonelik durumu geçersiz.");
   const payload = { subscriptionId: id(input.subscriptionId), state: input.state };
   return command(actor, input.requestId, "SUBSCRIPTION_STATE", "SUBSCRIPTION", payload,

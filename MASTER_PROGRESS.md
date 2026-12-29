@@ -448,3 +448,9 @@ POS düzeltmesi: Değişmemiş sepetin ikinci sekmede açılması artık kayıt 
 - Ücretli/deneme/ek süre sınırı yerel kataloğa yansır; yeni offline satış, süre dolumu/geri saat veya sunucudan ticari 403 sonrasında engellenir. Kuyruk ve mükerrer makbuz korunur, yeniden doğrulama ile pencere yenilenir. Bu istemci koruması güvenilir imzalı geçmiş yetkiyi ikame etmez; sunucu sync anında yetkiyi kontrol eder. 604/604 birim, tekrar üretim derlemesi ve lint geçti; yeni native browser gate açık.
 
 - SaaS pilot CI #52522893960 (6fcd0dc) Super Admin 1/1, müşteri/ticari sayfa 2/2 ve offline POS 16/16 Chromium kabulü geçti. Ücretli Akıllı Asistan ve gelişmiş analiz için sunucu tarafı modül kontrolü eklendi; standart tarihi rapor korunur. Yeni customer CI enforcement yalnız geçici DB'de etkinleşir ve doğrudan premium URL reddini sınar; son yerel 604/604 birim, üretim build/lint başarılı.
+
+### 29 Aralık 2026 — Kullanıcı kararı: ücretsiz ilk sürüm
+
+- Furkan, insanların yararlanması için şimdilik ücretsiz kullanımı seçti. Ücretli mod açıkça ayrı `SAAS_BILLING_ENABLED` bayrağı altında kapalı; enforcement tek başına mağazaları kilitlemez. Yeni ücretli yayın/deneme/aktivasyon ve tahsilat reddedilir, geçmiş ödeme düzeltmesi mümkün kalır.
+- Kamuya açık site gerçek 0 TL ücretsiz erişim ve kayıt CTA, OWNER merkezi ücretsiz tam erişim ve korunmuş eski makbuzlar, Super Admin ücretsiz kullanıcılar ve geleceğe özel taslak paketler. [Ücretsiz-first rehber](docs/SAAS_FREE_FIRST.md).
+- 605/605 birim, 16/16 SaaS izole entegrasyon, 59 migration/diff sıfır ve 74 manifest build başarılı. Paid/free browser matrix ile iki modun bağımsız CI kabulü hazır. Önceki kapsamlı CI'da kasa gideri testinin eski URL bekleyişi tespit edildi; gerçek kurtarma makbuzu metni ve aynı DB mutabakatı ile test güncellendi. Canlıya müdahale yok.

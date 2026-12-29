@@ -76,6 +76,7 @@ try {
     env.AKILLI_BAKKAL_TEST_SERVER = name;
     env.SAAS_PLATFORM_E2E = "1";
     env.SAAS_PLATFORM_ENABLED = "true";
+    env.SAAS_BILLING_ENABLED = process.env.SAAS_TEST_FREE_MODE === "1" ? "false" : "true";
     env.SAAS_PLATFORM_ORIGIN = env.PLAYWRIGHT_BASE_URL;
     env.SAAS_PLATFORM_MFA_KEY = randomBytes(32).toString("base64");
     env.SAAS_BANK_ACCOUNT_NAMESPACE = "E2E-BANK";

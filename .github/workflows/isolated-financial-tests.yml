@@ -89,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [platform, customer]
+        suite: [platform, customer, platform-free, customer-free]
     env:
       DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/unused
       DIRECT_URL: postgresql://unused:unused@127.0.0.1:1/unused
@@ -119,7 +119,19 @@ jobs:
       - name: Isolated SaaS customer center and marketing browser workflow
         if: matrix.suite == 'customer'
         env:
+          SAAS_BILLING_ENABLED: "true" # disposable paid-mode acceptance only
           SAAS_ENFORCE_SUBSCRIPTIONS: "true" # disposable test cluster only
+        run: node scripts/test-procurement.mjs tests/e2e/saas-customer-portal.spec.ts
+      - name: Isolated free-first platform browser workflow
+        if: matrix.suite == 'platform-free'
+        env:
+          SAAS_TEST_FREE_MODE: "1"
+        run: node scripts/test-procurement.mjs --saas-platform
+      - name: Isolated free-first customer browser workflow
+        if: matrix.suite == 'customer-free'
+        env:
+          SAAS_BILLING_ENABLED: "false"
+          SAAS_ENFORCE_SUBSCRIPTIONS: "true" # intentionally test contradictory config safely
         run: node scripts/test-procurement.mjs tests/e2e/saas-customer-portal.spec.ts
       - name: Save synthetic SaaS UI screenshots
         if: success()

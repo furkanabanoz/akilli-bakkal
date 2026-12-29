@@ -7,7 +7,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth-guard", () => ({ requireWorkspaceRole: mocks.owner }));
 vi.mock("@/lib/prisma", () => ({ prisma: { store: { findUniqueOrThrow: mocks.store }, saasPlanPrice: { findMany: mocks.prices } } }));
 
-import { loadOwnerSubscription, publishedSaasPlans } from "../../src/lib/saas/customer-portal";
+import { freeAccessEntitlements, loadOwnerSubscription, publishedSaasPlans } from "../../src/lib/saas/customer-portal";
 import { bankTransferConfig, billingHistoryPage, entitlementPresentation, formatSaasMoney, supportEmail, supportHref, turkishIban } from "../../src/lib/saas/customer-presentation";
 
 const entitlements = { maxUsers: 5, maxProducts: null, modules: ["POS", "INVENTORY", "CASH"] };
@@ -15,6 +15,7 @@ const owner = { storeId: "own-store", storeName: "My shop" };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("SAAS_BILLING_ENABLED", "true");
   mocks.owner.mockResolvedValue(owner);
   vi.stubEnv("SAAS_SUPPORT_EMAIL", "support@example.invalid");
   // Synthetic check-digit-valid illustration; never used to pay.
@@ -61,6 +62,9 @@ describe("owner subscription read boundary", () => {
     expect(result).toMatchObject({ subscription: { plan: "Starter", access: "FULL" }, page: 3, hasNext: true });
     expect(result.payments).toHaveLength(25);
     expect(result.bank).not.toBeNull();
+    vi.stubEnv("SAAS_BILLING_ENABLED", "false");
+    expect(await loadOwnerSubscription(3)).toMatchObject({ freeAccess: true, enforcementEnabled: false, bank: null });
+    vi.stubEnv("SAAS_BILLING_ENABLED", "true");
     vi.stubEnv("SAAS_BANK_ACCOUNT_NAMESPACE", "");
     expect((await loadOwnerSubscription(3)).bank).toBeNull();
     storeFixture.saasSubscription.price.entitlements = { ...entitlements, modules: ["POS"] };
@@ -69,6 +73,17 @@ describe("owner subscription read boundary", () => {
 });
 
 describe("public plan projection", () => {
+  it("free mode never queries or advertises paid plans and lists all standard modules", async () => {
+    vi.stubEnv("SAAS_BILLING_ENABLED", "false");
+    expect(await publishedSaasPlans()).toEqual([]);
+    expect(mocks.prices).not.toHaveBeenCalled();
+    expect(freeAccessEntitlements()).toMatchObject({ users: "Sınırsız", products: "Sınırsız" });
+    expect(freeAccessEntitlements().modules).toHaveLength(8);
+    mocks.store.mockResolvedValue({ saasLegacyAccess: false, saasSubscription: null });
+    vi.stubEnv("SAAS_ENFORCE_SUBSCRIPTIONS", "true");
+    expect(await loadOwnerSubscription(1)).toMatchObject({ freeAccess: true, enforcementEnabled: false, bank: null });
+  });
+
   it("requests enabled plans and only highest immutable price version per plan/interval", async () => {
     mocks.prices.mockResolvedValue([
       { amountMinor: 123450, interval: "YEAR", entitlements, plan: { code: "STARTER", name: "Starter" } },
