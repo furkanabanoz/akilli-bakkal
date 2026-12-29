@@ -93,6 +93,7 @@ enum AccountingStatus {
 }
 
 model Store {
+  saasSubscription SaasSubscription?
   productCreditLines ProductCreditLine[]
   productCreditSettlements ProductCreditSettlement[]
   smartAssistantSettings SmartAssistantSettings?
@@ -1273,4 +1274,55 @@ model ProductCreditSettlementLine {
   creditLine ProductCreditLine @relation(fields: [creditLineId], references: [id], onDelete: Restrict)
   @@unique([settlementId, creditLineId])
   @@index([creditLineId])
+}
+
+enum SaasSubscriptionState {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  SUSPENDED
+}
+
+enum SaasBillingInterval {
+  MONTH
+  YEAR
+}
+
+model SaasPlan {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  enabled Boolean @default(false)
+  prices SaasPlanPrice[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SaasPlanPrice {
+  id String @id @default(cuid())
+  planId String
+  plan SaasPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  version Int
+  interval SaasBillingInterval
+  amountMinor Int
+  currency String @default("TRY")
+  entitlements Json
+  createdAt DateTime @default(now())
+  subscriptions SaasSubscription[]
+  @@unique([planId, interval, version])
+}
+
+model SaasSubscription {
+  id String @id @default(cuid())
+  storeId String @unique
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  priceId String
+  price SaasPlanPrice @relation(fields: [priceId], references: [id], onDelete: Restrict)
+  state SaasSubscriptionState
+  accessUntil DateTime
+  graceUntil DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([state, accessUntil])
 }
