@@ -62,6 +62,7 @@ import { removeStock, setStockCount } from "@/lib/stock";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import SalesHistoryPage from "@/app/(workspace)/sales/history/page";
 import CustomerAccountPage from "@/app/(workspace)/customers/[id]/page";
+import CustomersPage from "@/app/(workspace)/customers/page";
 import { GET as exportCustomerStatement } from "@/app/(workspace)/customers/[id]/statement/route";
 import { GET as exportSupplierStatement } from "@/app/(workspace)/suppliers/[id]/statement/route";
 import { GET as exportTrialBalance } from "@/app/(workspace)/accounting/trial-balance/route";
@@ -126,7 +127,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
   const entries = [...manifest.matchAll(/^\| \[(src\/app\/\(workspace\)\/[^\r\n]+?\.ts)\]\(<[^>]+>\) \| (.+) \|$/gm)]
     .filter(([, path]) => /(?:^|[-/])actions?\.ts$/.test(path))
     .flatMap(([, path, names]) => [...names.matchAll(/`(\w+)`/g)].map(([, name]) => ({ path, name })));
-  expect(entries).toHaveLength(71);
+  expect(entries).toHaveLength(72);
   const operations = await Promise.all(entries.map(async ({ path, name }) => {
     const load = modules[`../../${path}`];
     expect(load, path).toBeTypeOf("function");
@@ -174,7 +175,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
     if (label === "inactive") await prisma.user.update({ where: { id: data.owner.id }, data: { active: true } });
     expect(await readState(), label).toEqual(before);
   }
-  expect(cases).toBe(368);
+  expect(cases).toBe(373);
 }, 120_000);
 
 type ReportDashboardTestProps = {
@@ -536,6 +537,46 @@ it("PostgreSQL keeps suppliers with balances or pending orders active until reso
   expect((await prisma.supplier.findUniqueOrThrow({ where: { id: data.supplier.id } })).active).toBe(false);
   expect((await prisma.supplier.findUniqueOrThrow({ where: { id: foreign.supplier.id } })).active).toBe(true);
   expect(await prisma.supplierLedgerEntry.count({ where: { storeId } })).toBe(0);
+});
+
+it("PostgreSQL lists and restores archived customers without changing financial history or crossing stores", async () => {
+  const data = await createFixture();
+  const foreign = await createFixture();
+  const { archiveCustomer, restoreCustomer } = await import("@/app/(workspace)/customers/actions");
+  const { id: customerId } = data.customer;
+  const { id: storeId } = data.store;
+  const snapshot = async () => ({
+    customer: await prisma.customer.findUniqueOrThrow({ where: { id: customerId }, select: { name: true, balance: true, creditLimit: true, active: true, creditPolicy: true } }),
+    ledger: await prisma.customerLedgerEntry.findMany({ where: { storeId, customerId }, orderBy: { id: "asc" } }),
+    cash: await prisma.cashMovement.count({ where: { storeId } }),
+    journals: await prisma.journalEntry.count({ where: { storeId } }),
+  });
+  await prisma.customer.update({ where: { id: customerId }, data: { balance: "45.00", creditLimit: "100.00" } });
+  await prisma.customerLedgerEntry.create({ data: { storeId, customerId, userId: data.owner.id, type: "OPENING", amount: "45.00", balanceAfter: "45.00" } });
+  await prisma.customer.update({ where: { id: foreign.customer.id }, data: { active: false } });
+  const before = await snapshot();
+  signIn(data.owner);
+  const directory = async (tab?: string, q?: string) => textContent(await CustomersPage({ searchParams: Promise.resolve({ tab, q }) }));
+  expect(await directory()).toContain(data.customer.name);
+  await expectRedirect(archiveCustomer(formData({ customerId })), `/customers/${customerId}?archived=1`);
+  expect(await snapshot()).toEqual({ ...before, customer: { ...before.customer, active: false } });
+  expect(await directory()).not.toContain(data.customer.name);
+  expect(await directory("archived")).toContain(data.customer.name);
+  expect(await directory("all")).toContain(data.customer.name);
+  expect(await directory("archived")).not.toContain(foreign.customer.name);
+  expect(await directory("archived", "no-match-for-archive")).not.toContain(data.customer.name);
+  const foreignBefore = await prisma.customer.findUniqueOrThrow({ where: { id: foreign.customer.id } });
+  await expectRedirect(restoreCustomer(formData({ customerId: foreign.customer.id })), "/customers?tab=archived&error=notfound");
+  expect(await prisma.customer.findUniqueOrThrow({ where: { id: foreign.customer.id } })).toEqual(foreignBefore);
+  signIn(data.cashier);
+  await expectRedirect(restoreCustomer(formData({ customerId })), "/");
+  signIn(data.manager);
+  await expectRedirect(restoreCustomer(formData({ customerId })), `/customers/${customerId}?restored=1`);
+  expect(await snapshot()).toEqual(before);
+  await expectRedirect(restoreCustomer(formData({ customerId })), "/customers?tab=archived&error=notfound");
+  expect(await snapshot()).toEqual(before);
+  expect(await directory("archived")).not.toContain(data.customer.name);
+  expect(await directory()).toContain(data.customer.name);
 });
 
 it("PostgreSQL rejects a second supplier payment exceeding a linked purchase document", async () => {

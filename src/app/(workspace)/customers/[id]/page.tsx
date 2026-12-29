@@ -11,7 +11,7 @@ import RecoverablePaymentForm from "@/components/recoverable-payment-form";
 import { paymentStorageKey, type PaymentScope } from "@/lib/payment-recovery";
 import { prisma } from "@/lib/prisma";
 import { CampaignForm as HydratedForm } from "../../products/campaigns/campaign-form";
-import { archiveCustomer, recordCustomerPayment, updateCustomer, saveCreditTerms } from "../actions";
+import { archiveCustomer, restoreCustomer, recordCustomerPayment, updateCustomer, saveCreditTerms } from "../actions";
 import PaymentReminder from "./payment-reminder";
 import { ageCustomerDebt } from "@/lib/customer-credit";
 
@@ -23,6 +23,7 @@ type Props = {
     created?: string;
     updated?: string;
     archived?: string;
+    restored?: string;
     payment?: string;
     reversed?: string;
     productCreditActivated?: string;
@@ -152,7 +153,9 @@ export default async function CustomerAccountPage({
     ? "Müşteri oluşturuldu."
     : query.updated
       ? "Müşteri bilgileri güncellendi."
-      : query.archived
+      : query.restored && customer.active
+        ? "Müşteri yeniden aktifleştirildi; hesap geçmişi korundu."
+        : query.archived && !customer.active
         ? "Müşteri arşivlendi; hesap geçmişi korundu."
         : "";
 
@@ -164,8 +167,8 @@ export default async function CustomerAccountPage({
     <main data-ui-page="business" className="mx-auto min-h-screen max-w-5xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
       <header className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(14rem,1fr)] sm:items-stretch sm:p-5">
         <div className="min-w-0">
-          <Link href="/customers" className="inline-flex min-h-9 items-center text-sm font-medium text-emerald-700 hover:underline">
-            ← Müşteri listesi
+          <Link href={customer.active ? "/customers" : "/customers?tab=archived"} className="inline-flex min-h-9 items-center text-sm font-medium text-emerald-700 hover:underline">
+            {customer.active ? "← Müşteri listesi" : "← Arşivlenen müşteriler"}
           </Link>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">{customer.name}</h1>
           <p className="mt-1 text-sm text-gray-600">
@@ -183,6 +186,20 @@ export default async function CustomerAccountPage({
           </p>
         </section>
       </header>
+      {!customer.active && (
+        <section aria-label="Arşivlenen müşteri" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 p-4">
+          <div className="min-w-0">
+            <h2 className="font-semibold">Müşteri arşivde</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Ekstre ve bakiye korunur. Yeni satışlarda kullanmak için müşteriyi yeniden aktifleştirin.</p>
+          </div>
+          <HydratedForm action={restoreCustomer} className="w-full sm:w-auto">
+            <input type="hidden" name="customerId" value={customer.id} />
+            <button type="submit" className="min-h-11 w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 sm:w-auto">
+              Müşteriyi yeniden aktifleştir
+            </button>
+          </HydratedForm>
+        </section>
+      )}
       <nav aria-label="Cari hesap işlemleri" className="flex flex-wrap gap-2 text-sm font-semibold">
         {customer.balance.gt(0) && <a href="#odeme" className="rounded-lg bg-emerald-700 px-4 py-2.5 text-white hover:bg-emerald-800">Tahsilat yap</a>}
         <a href="#bilgiler" className="rounded-lg border px-3 py-2.5 hover:underline">Bilgileri düzenle</a>

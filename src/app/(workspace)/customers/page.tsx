@@ -10,6 +10,7 @@ type Props = {
   searchParams: Promise<{
     q?: string | string[];
     page?: string | string[];
+    tab?: string | string[];
     error?: string | string[];
   }>;
 };
@@ -25,15 +26,25 @@ function money(value: unknown) {
   });
 }
 
+type CustomerTab = "active" | "archived" | "all";
+
+function directoryHref(tab: CustomerTab, query = "", page = 1) {
+  const search = new URLSearchParams();
+  if (tab !== "active") search.set("tab", tab);
+  if (query) search.set("q", query);
+  if (page > 1) search.set("page", String(page));
+  const suffix = search.toString();
+  return suffix ? `/customers?${suffix}` : "/customers";
+}
+
 export default async function CustomersPage({ searchParams }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const params = await searchParams;
   const query = param(params.q).trim().slice(0, 100);
-  const requestedPage = Number.parseInt(param(params.page), 10);
-  const page = Number.isFinite(requestedPage)
-    ? Math.max(1, requestedPage)
-    : 1;
-  const where = {
+  const rawTab = param(params.tab);
+  const tab: CustomerTab = rawTab === "archived" || rawTab === "all" ? rawTab : "active";
+  const requestedPage = Number(param(params.page));
+  const searchWhere = {
     storeId: user.storeId,
     ...(query
       ? {
@@ -45,9 +56,17 @@ export default async function CustomersPage({ searchParams }: Props) {
         }
       : {}),
   };
-  const [customers, count] = await Promise.all([
-    prisma.customer.findMany({
-      where,
+  // Counts respect both the current store and search, independent of the selected tab.
+  const groups = await prisma.customer.groupBy({
+    by: ["active"], where: searchWhere, _count: { _all: true },
+  });
+  const activeCount = groups.find(group => group.active)?._count._all ?? 0;
+  const archivedCount = groups.find(group => !group.active)?._count._all ?? 0;
+  const count = tab === "active" ? activeCount : tab === "archived" ? archivedCount : activeCount + archivedCount;
+  const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const page = Number.isSafeInteger(requestedPage) ? Math.min(pageCount, Math.max(1, requestedPage)) : 1;
+  const customers = await prisma.customer.findMany({
+      where: { ...searchWhere, ...(tab === "all" ? {} : { active: tab === "active" }) },
       select: {
         id: true,
         name: true,
@@ -56,13 +75,15 @@ export default async function CustomersPage({ searchParams }: Props) {
         active: true,
         balance: true,
       },
-      orderBy: { name: "asc" },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-    }),
-    prisma.customer.count({ where }),
-  ]);
-  const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  });
+  const tabs: { value: CustomerTab; label: string; count: number }[] = [
+    { value: "active", label: "Aktif müşteriler", count: activeCount },
+    { value: "archived", label: "Arşivlenen müşteriler", count: archivedCount },
+    { value: "all", label: "Tüm müşteriler", count: activeCount + archivedCount },
+  ];
 
   return (
     <main data-ui-page="business" className="mx-auto min-h-screen max-w-6xl min-w-0 space-y-4 bg-background px-3 py-5 text-foreground [overflow-wrap:anywhere] [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full sm:px-6 lg:px-8">
@@ -82,7 +103,7 @@ export default async function CustomersPage({ searchParams }: Props) {
         </p>
       )}
 
-      <details open={Boolean(params.error)} className="rounded-xl border border-border bg-card">
+      {tab !== "archived" && <details open={Boolean(params.error)} className="rounded-xl border border-border bg-card">
         <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold hover:bg-muted">Müşteri ekle</summary>
         <form action={createCustomer} className="grid items-end gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block min-w-0 text-sm font-medium">
@@ -119,12 +140,25 @@ export default async function CustomersPage({ searchParams }: Props) {
             Müşteriyi kaydet
           </button>
         </form>
-      </details>
+      </details>}
 
       <section id="customer-directory" aria-label="Müşteri dizini" className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card">
+        <nav aria-label="Müşteri durumu" className="flex flex-wrap gap-2 border-b border-border p-3 sm:p-4">
+          {tabs.map(item => (
+            <Link
+              key={item.value}
+              href={directoryHref(item.value, query)}
+              aria-current={tab === item.value ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${tab === item.value ? "bg-emerald-700 text-white" : "border border-border text-foreground hover:bg-muted"}`}
+            >
+              {item.label}<span className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${tab === item.value ? "bg-white/20" : "bg-muted"}`}>{item.count}</span>
+            </Link>
+          ))}
+        </nav>
         <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-semibold text-gray-900">{count} müşteri</h2>
           <form action="/customers" method="GET" role="search" className="flex gap-2">
+            {tab !== "active" && <input type="hidden" name="tab" value={tab} />}
             <input
               name="q"
               defaultValue={query}
@@ -134,12 +168,12 @@ export default async function CustomersPage({ searchParams }: Props) {
             <button className="rounded-lg border px-3 py-2 text-sm font-medium">
               Ara
             </button>
-            {query && <Link className="inline-flex items-center text-sm font-medium underline" href="/customers">Temizle</Link>}
+            {query && <Link className="inline-flex items-center text-sm font-medium underline" href={directoryHref(tab)}>Temizle</Link>}
           </form>
         </div>
         {customers.length === 0 ? (
           <p className="p-10 text-center text-sm text-gray-500">
-            Müşteri bulunamadı.
+            {tab === "archived" && !query ? "Arşivlenen müşteri bulunamadı." : "Müşteri bulunamadı."}
           </p>
         ) : (
           <div role="region" aria-label="Müşteri hesapları" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700">
@@ -167,7 +201,7 @@ export default async function CustomersPage({ searchParams }: Props) {
                       {money(customer.balance.abs())}
                     </td>
                     <td className="px-3 py-3">
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium">{customer.active ? "Aktif" : "Arşivlendi"}</span>
+                      <span className={`rounded-full px-2 py-1 text-xs font-medium ${customer.active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{customer.active ? "Aktif" : "Arşivlendi"}</span>
                     </td>
                     <td className="px-3 py-3">
                       <Link
@@ -184,11 +218,11 @@ export default async function CustomersPage({ searchParams }: Props) {
           </div>
         )}
         <div className="flex items-center justify-between border-t border-gray-100 px-3 py-3 text-sm">
-          {page <= 1 ? <span aria-disabled="true" className="text-gray-500">Önceki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={`/customers?q=${encodeURIComponent(query)}&page=${page - 1}`}>Önceki</Link>}
+          {page <= 1 ? <span aria-disabled="true" className="text-gray-500">Önceki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={directoryHref(tab, query, page - 1)}>Önceki</Link>}
           <span className="text-gray-500">
             Sayfa {page} / {pageCount}
           </span>
-          {page >= pageCount ? <span aria-disabled="true" className="text-gray-500">Sonraki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={`/customers?q=${encodeURIComponent(query)}&page=${page + 1}`}>Sonraki</Link>}
+          {page >= pageCount ? <span aria-disabled="true" className="text-gray-500">Sonraki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={directoryHref(tab, query, page + 1)}>Sonraki</Link>}
         </div>
       </section>
     </main>
