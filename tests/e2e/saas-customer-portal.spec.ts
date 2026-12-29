@@ -110,6 +110,18 @@ test("public catalog uses published latest prices; owner portal isolates histori
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("saas-owner-mobile-dark.png"), fullPage: true });
+    if (process.env.SAAS_ENFORCE_SUBSCRIPTIONS === "true") {
+      // The owner has POS, inventory and cash, not premium reports or assistant.
+      // Direct URLs and the nested Intelligence tab must not bypass package rights.
+      for (const premiumRoute of ["/smart-assistant", "/intelligence?view=assistant", "/insights"]) {
+        await page.goto(premiumRoute);
+        await expect(page).toHaveURL(/\/subscription-required\?reason=module$/);
+      }
+      // Financial history and the regular historical report remain recoverable.
+      await page.goto("/reports");
+      await expect(page.getByRole("heading", { name: "Satış ve İşletme Raporları" })).toBeVisible();
+    }
+
 
     for (const email of [managerEmail, cashierEmail]) {
       const context = await browser.newContext({ baseURL, serviceWorkers: "block" });

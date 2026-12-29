@@ -118,7 +118,19 @@ jobs:
         run: node scripts/test-procurement.mjs --saas-platform
       - name: Isolated SaaS customer center and marketing browser workflow
         if: matrix.suite == 'customer'
+        env:
+          SAAS_ENFORCE_SUBSCRIPTIONS: "true" # disposable test cluster only
         run: node scripts/test-procurement.mjs tests/e2e/saas-customer-portal.spec.ts
+      - name: Save synthetic SaaS UI screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saas-ui-${{ matrix.suite }}
+          path: |
+            test-results/saas-platform/**/platform-*.png
+            test-results/**/saas-*.png
+          if-no-files-found: warn
+          retention-days: 7
   offline-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20

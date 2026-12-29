@@ -1,3 +1,4 @@
+import { requireCommercialFeature } from "@/lib/saas/tenant-access";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import Link from "next/link";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
@@ -24,6 +25,7 @@ export default async function Insights({
     /^[1-9][0-9]{0,5}$/.test(params.profitPage)
     ? Number(params.profitPage) : 1;
   const { storeId, role } = await requireWorkspaceRole(["OWNER","MANAGER"], "/insights");
+  await requireCommercialFeature(storeId, "REPORTS");
   const now = new Date();
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(now);
   const today = new Date(day + "T00:00:00+03:00");

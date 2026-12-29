@@ -40,6 +40,11 @@ export async function requireCommercialWrite(storeId: string, module?: SaasModul
   if (error) redirect("/subscription-required?reason=" + (error === "SAAS_READ_ONLY" ? "access" : "module"));
 }
 
+/** starting a new premium analysis is not the same as reading stored financial history. */
+export async function requireCommercialFeature(storeId: string, module: SaasModule) {
+  await requireCommercialWrite(storeId, module);
+}
+
 export async function assertCommercialWrite(tx: Prisma.TransactionClient, storeId: string, module?: SaasModule) {
   const access = await readTenantAccess(storeId, tx);
   const error = commercialWriteError(access, module);
