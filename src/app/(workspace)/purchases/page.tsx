@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ChevronDown, Plus, Search } from "lucide-react";
+import type { Prisma } from "@/generated/prisma/client";
+import { formatQty } from "@/lib/product-labels";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import PurchaseForm from "./purchase-form";
@@ -7,7 +10,7 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 
 type Props = {
-  searchParams: Promise<{ page?: string | string[]; error?: string | string[]; created?: string | string[]; order?: string }>;
+  searchParams: Promise<{ page?: string | string[]; error?: string | string[]; created?: string | string[]; order?: string; q?: string | string[]; from?: string | string[]; to?: string | string[] }>;
 };
 
 function first(value: string | string[] | undefined) {
@@ -19,6 +22,18 @@ function money(value: unknown) {
     style: "currency",
     currency: "TRY",
   });
+}
+
+function amount(value: unknown, precision = 2) {
+  return value == null ? "—" : Number(value).toLocaleString("tr-TR", {
+    style: "currency", currency: "TRY", maximumFractionDigits: precision,
+  });
+}
+
+function validDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return "";
+  const date = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : "";
 }
 
 function invoiceDateLabel(value: Date | null) {
@@ -43,33 +58,75 @@ export default async function PurchasesPage({ searchParams }: Props) {
   const openLines = order?.lines.filter(line => line.quantity.gt(line.received)) ?? [];
   const deliverable = openLines.filter(line => line.product.active && line.product.unit === line.unit);
   const requestedPage = Number.parseInt(first(params.page), 10);
-  const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
+  const q = first(params.q).trim().slice(0, 100);
+  const from = validDate(first(params.from));
+  const to = validDate(first(params.to));
+  const invalidRange = Boolean(from && to && from > to);
+  const dateRange = !invalidRange && (from || to) ? {
+    ...(from ? { gte: new Date(from + "T00:00:00.000Z") } : {}),
+    ...(to ? { lt: new Date(new Date(to + "T00:00:00.000Z").getTime() + 86_400_000) } : {}),
+  } : null;
+  const where: Prisma.PurchaseWhereInput = {
+    storeId: user.storeId,
+    AND: [
+      ...(q ? [{ OR: [
+        { invoiceNumber: { contains: q, mode: "insensitive" as const } },
+        { supplier: { name: { contains: q, mode: "insensitive" as const } } },
+        { items: { some: { productName: { contains: q, mode: "insensitive" as const } } } },
+      ] }] : []),
+      ...(dateRange ? [{ OR: [
+        { invoiceDate: dateRange },
+        { invoiceDate: null, createdAt: dateRange },
+      ] }] : []),
+    ],
+  };
+  const filterActive = Boolean(q || from || to);
+  function historyHref(nextPage: number, clear = false) {
+    const query = new URLSearchParams();
+    if (order) query.set("order", order.id);
+    if (!clear) {
+      if (q) query.set("q", q);
+      if (from) query.set("from", from);
+      if (to) query.set("to", to);
+      if (nextPage > 1) query.set("page", String(nextPage));
+    }
+    return `/purchases${query.size ? "?" + query.toString() : ""}#purchase-history`;
+  }
   const createdId = first(params.created);
-  const [suppliers, purchases, count, createdPurchase] = await Promise.all([
+  const [suppliers, count, createdPurchase] = await Promise.all([
     prisma.supplier.findMany({
       where: { storeId: user.storeId, active: true, id: order?.supplierId },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
       take: 500,
     }),
-    prisma.purchase.findMany({
-      where: { storeId: user.storeId },
-      include: {
-        supplier: { select: { name: true } },
-        user: { select: { name: true } },
-        items: { select: { id: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.purchase.count({ where: { storeId: user.storeId } }),
+    prisma.purchase.count({ where }),
     createdId && createdId.length <= 200 ? prisma.purchase.findFirst({
       where: { id: createdId, storeId: user.storeId, userId: user.id },
       select: { id: true, idempotencyKey: true, procurementReceipt: { select: { orderId: true } } },
     }) : null,
   ]);
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const page = Number.isFinite(requestedPage) ? Math.min(pageCount, Math.max(1, requestedPage)) : 1;
+  const purchases = await prisma.purchase.findMany({
+    where,
+    include: {
+      supplier: { select: { name: true } },
+      user: { select: { name: true } },
+      items: {
+        orderBy: { id: "asc" },
+        select: {
+          id: true, productName: true, unit: true, quantity: true, unitCost: true,
+          lineTotal: true, netAmount: true, vatRate: true, vatAmount: true, discountAmount: true,
+          priceIncludesVat: true, packageName: true, packageQuantity: true,
+          packageUnitCost: true, packageFactor: true,
+        },
+      },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
   const errorMessages: Record<string, string> = {
     orderInvoice: "Bu fatura numarası aynı sipariş için daha önce kaydedildi. Teslim kayıtlarını kontrol edin.",
     packageQuantity: "Ambalaj adedi sıfırdan büyük tam sayı olmalıdır; temel birim miktarını doğrudan da girebilirsiniz.",
@@ -103,8 +160,9 @@ export default async function PurchasesPage({ searchParams }: Props) {
           </p>
         </div>
         <nav aria-label="Satın alma kısayolları" className="flex flex-wrap gap-2 text-sm font-medium">
-          <Link href="/purchases/orders" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Siparişler</Link>
+          <a href="#new-purchase" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-white hover:bg-emerald-800"><Plus size={16} aria-hidden="true" /> Yeni fatura</a>
           <a href="#purchase-history" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Fatura geçmişi</a>
+          <Link href="/purchases/orders" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Siparişler</Link>
           <Link href="/suppliers" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Tedarikçi hesapları</Link>
         </nav>
       </header>
@@ -119,6 +177,8 @@ export default async function PurchasesPage({ searchParams }: Props) {
           Alış faturası kaydedildi. Stok ve tedarikçi bakiyesi güncellendi.
         </p>
       )}
+      <section id="new-purchase" aria-labelledby="new-purchase-heading" className="scroll-mt-24 space-y-3">
+        <h2 id="new-purchase-heading" className="text-lg font-semibold">Yeni alış faturası</h2>
       {suppliers.length === 0 ? (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
           Alış faturası oluşturmak için önce{" "}
@@ -161,93 +221,106 @@ export default async function PurchasesPage({ searchParams }: Props) {
         </>
       )}
 
-      <section id="purchase-history" className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card">
-        <div className="border-b border-gray-100 p-5">
-          <h2 className="font-semibold">Son alış faturaları ({count})</h2>
-          <p className="mt-1 text-xs text-gray-500">
-            Ödeme bilgileri fatura oluşturulduğu andaki durumu gösterir.
-            Güncel borç için tedarikçi hesabını inceleyin.
-          </p>
+      </section>
+
+      <section id="purchase-history" aria-labelledby="purchase-history-heading" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-card p-3 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="purchase-history-heading" className="text-lg font-semibold">Son alış faturaları <span className="font-normal text-muted-foreground">({count})</span></h2>
+            <p className="mt-1 text-sm text-muted-foreground">Ürünleri ve ödeme ayrıntılarını görmek için bir faturayı açın.</p>
+          </div>
+          <a href="#new-purchase" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"><Plus size={16} aria-hidden="true" /> Yeni fatura</a>
         </div>
+        <form action="/purchases#purchase-history" method="get" aria-label="Fatura geçmişini filtrele" className="grid gap-3 rounded-xl border border-border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,150px)_minmax(0,150px)_auto] lg:items-end">
+          {order && <input type="hidden" name="order" value={order.id} />}
+          <label className="min-w-0 text-sm font-medium sm:col-span-2 lg:col-span-1">
+            Fatura, tedarikçi veya ürün
+            <input type="search" name="q" maxLength={100} defaultValue={q} placeholder="Örn. süt, fatura no, tedarikçi" className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3" />
+          </label>
+          <label className="min-w-0 text-sm font-medium">Başlangıç tarihi<input type="date" name="from" defaultValue={from} className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-2" /></label>
+          <label className="min-w-0 text-sm font-medium">Bitiş tarihi<input type="date" name="to" defaultValue={to} className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-2" /></label>
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-1">
+            <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-medium text-white hover:bg-emerald-800"><Search size={16} aria-hidden="true" /> Ara</button>
+            {filterActive && <Link href={historyHref(1, true)} className="inline-flex min-h-11 items-center px-2 text-sm font-medium underline">Temizle</Link>}
+          </div>
+          {invalidRange && <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-4">Başlangıç tarihi bitiş tarihinden sonra olamaz. Tarih filtresi uygulanmadı.</p>}
+        </form>
+        <p className="text-xs text-muted-foreground">Ödeme durumu fatura kaydedildiği andaki bilgidir; sonradan yapılan ödemeler için <Link href="/suppliers" className="font-medium underline">tedarikçi hesaplarına</Link> bakın.</p>
         {purchases.length === 0 ? (
-          <p className="p-8 text-center text-sm text-gray-500">Henüz alış faturası yok.</p>
+          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            {filterActive ? "Aramaya uygun alış faturası bulunamadı." : "Henüz alış faturası yok."}
+            {filterActive && <p className="mt-2"><Link className="font-medium underline" href={historyHref(1, true)}>Tüm faturaları göster</Link></p>}
+          </div>
         ) : (
-          <div role="region" aria-label="Son alış faturaları" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700">
-            <table className="w-full min-w-[1200px] text-left text-sm">
-              <thead className="bg-gray-50 text-gray-500">
-                <tr>
-                  <th scope="col" className="px-3 py-3">Fatura tarihi</th>
-                  <th scope="col" className="px-3 py-3">Vade tarihi</th>
-                  <th scope="col" className="px-3 py-3">Fatura</th>
-                  <th scope="col" className="px-3 py-3">Tedarikçi</th>
-                  <th scope="col" className="px-3 py-3">Ürün</th>
-                  <th scope="col" className="px-3 py-3 text-right">Net bedel</th>
-                  <th scope="col" className="px-3 py-3 text-right">KDV</th>
-                  <th scope="col" className="px-3 py-3 text-right">Toplam</th>
-                  <th scope="col" className="px-3 py-3 text-right">İlk ödeme</th>
-                  <th scope="col" className="px-3 py-3 text-right">İlk kalan borç</th>
-                  <th scope="col" className="px-3 py-3">İlk ödeme durumu</th>
-                  <th scope="col" className="px-3 py-3">Kaydeden</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {purchases.map((purchase) => (
-                  <tr key={purchase.id}>
-                    <td className="whitespace-nowrap px-3 py-3">
-                      {invoiceDateLabel(purchase.invoiceDate)}
-                      <p className="mt-1 text-xs text-gray-500">
-                        Kayıt: {invoiceDateLabel(purchase.createdAt)}
-                      </p>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3">
-                      {invoiceDateLabel(purchase.dueDate)}
-                    </td>
-                    <td className="px-3 py-3">
-                      {purchase.invoiceNumber || "—"}
-                      {purchase.netAmount === null && (
-                        <p className="mt-1 text-xs text-amber-700">
-                          Eski kayıt · KDV bilgisi yok
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-3 py-3">{purchase.supplier.name}</td>
-                    <td className="px-3 py-3">{purchase.items.length} kalem</td>
-                    <td className="px-3 py-3 text-right tabular-nums">
-                      {purchase.netAmount !== null ? money(purchase.netAmount) : "—"}
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums">
-                      {purchase.vatAmount !== null ? money(purchase.vatAmount) : "—"}
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{money(purchase.total)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{money(purchase.paidAmount)}</td>
-                    <td className="px-3 py-3 text-right font-medium tabular-nums">
-                      {money(purchase.total.minus(purchase.paidAmount))}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3">
-                      <span className={
-                        purchase.paidAmount.gte(purchase.total)
-                          ? "rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-800"
-                          : "rounded-full bg-amber-50 px-3 py-1 text-xs text-amber-800"
-                      }>
-                        {purchase.paidAmount.gte(purchase.total)
-                          ? "Tam ödendi"
-                          : purchase.paidAmount.eq(0)
-                            ? "Vadeli"
-                            : "Kısmi ödeme"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3">{purchase.user.name}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-2" aria-label="Alış faturaları listesi">
+            {purchases.map((purchase) => {
+              const fullyPaid = purchase.paidAmount.gte(purchase.total);
+              const status = fullyPaid ? "Tam ödendi" : purchase.paidAmount.eq(0) ? "Vadeli" : "Kısmi ödeme";
+              return (
+                <details key={purchase.id} className="group min-w-0 rounded-xl border border-border bg-background transition-colors hover:border-emerald-500/60 open:border-emerald-600/70">
+                  <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl p-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-emerald-600 group-open:bg-muted/40 sm:p-4 [&::-webkit-details-marker]:hidden">
+                    <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] sm:items-center sm:gap-5">
+                      <div className="min-w-0">
+                        <p className="font-semibold">{purchase.supplier.name}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{purchase.invoiceNumber ? `Fatura: ${purchase.invoiceNumber}` : "Fatura numarası yok"} · {invoiceDateLabel(purchase.invoiceDate ?? purchase.createdAt)} · {purchase.items.length} kalem</p>
+                      </div>
+                      <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-medium ${fullyPaid ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{status}</span>
+                      <p className="font-semibold tabular-nums sm:text-right">{money(purchase.total)}</p>
+                    </div>
+                    <ChevronDown size={20} aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="space-y-4 border-t border-border p-3 sm:p-4">
+                    <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3 text-sm sm:grid-cols-4">
+                      <div><dt className="text-xs text-muted-foreground">Fatura tarihi</dt><dd className="mt-1 font-medium">{invoiceDateLabel(purchase.invoiceDate)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Vade tarihi</dt><dd className="mt-1 font-medium">{invoiceDateLabel(purchase.dueDate)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Kayıt tarihi</dt><dd className="mt-1 font-medium">{invoiceDateLabel(purchase.createdAt)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Kaydeden</dt><dd className="mt-1 font-medium">{purchase.user.name}</dd></div>
+                    </dl>
+                    <div>
+                      <h3 className="mb-2 text-sm font-semibold">Alınan ürünler ({purchase.items.length})</h3>
+                      {purchase.items.length === 0 ? <p className="text-sm text-muted-foreground">Bu faturada kayıtlı ürün kalemi yok.</p> :
+                        <ul className="divide-y divide-border rounded-lg border border-border">
+                          {purchase.items.map(item => (
+                            <li key={item.id} className="space-y-2 p-3">
+                              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                <p className="min-w-0 font-medium">{item.productName}</p>
+                                <p className="font-semibold tabular-nums">{money(item.lineTotal)}</p>
+                              </div>
+                              <dl className="grid grid-cols-2 gap-2 text-xs tabular-nums sm:grid-cols-3 lg:grid-cols-6">
+                                <div><dt className="text-muted-foreground">Miktar</dt><dd className="mt-1 font-medium">{formatQty(item.quantity, item.unit)}</dd></div>
+                                <div><dt className="text-muted-foreground">Birim alış fiyatı</dt><dd className="mt-1 font-medium">{amount(item.unitCost, 6)}</dd></div>
+                                <div><dt className="text-muted-foreground">Fiyat türü</dt><dd className="mt-1">{item.priceIncludesVat === null ? "—" : item.priceIncludesVat ? "KDV dahil" : "KDV hariç"}</dd></div>
+                                <div><dt className="text-muted-foreground">Net bedel</dt><dd className="mt-1">{amount(item.netAmount)}</dd></div>
+                                <div><dt className="text-muted-foreground">KDV{item.vatRate !== null ? ` (%${formatQty(item.vatRate)})` : ""}</dt><dd className="mt-1">{amount(item.vatAmount)}</dd></div>
+                                <div><dt className="text-muted-foreground">İskonto</dt><dd className="mt-1">{amount(item.discountAmount)}</dd></div>
+                              </dl>
+                              {item.packageName && <p className="text-xs text-muted-foreground">
+                                Ambalaj: {item.packageName}{item.packageQuantity !== null ? ` · ${formatQty(item.packageQuantity)} ambalaj` : ""}{item.packageFactor !== null ? ` · ambalaj başına ${formatQty(item.packageFactor, item.unit)}` : ""}{item.packageUnitCost !== null ? ` · ${amount(item.packageUnitCost)} / ambalaj` : ""}
+                              </p>}
+                            </li>
+                          ))}
+                        </ul>}
+                    </div>
+                    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border p-3 text-sm tabular-nums sm:grid-cols-3">
+                      <div><dt className="text-xs text-muted-foreground">Net bedel</dt><dd className="mt-1 font-medium">{amount(purchase.netAmount)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">KDV</dt><dd className="mt-1 font-medium">{amount(purchase.vatAmount)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">İskonto</dt><dd className="mt-1 font-medium">{amount(purchase.discountAmount)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">İlk ödeme</dt><dd className="mt-1 font-medium">{money(purchase.paidAmount)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">İlk kalan borç</dt><dd className="mt-1 font-medium">{money(purchase.total.minus(purchase.paidAmount))}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Fatura toplamı</dt><dd className="mt-1 text-base font-semibold">{money(purchase.total)}</dd></div>
+                    </dl>
+                    {purchase.netAmount === null && <p className="text-xs text-amber-700">Eski kayıt · KDV ayrıntısı yok. Eksik değerler “—” olarak gösterilir.</p>}
+                  </div>
+                </details>
+              );
+            })}
           </div>
         )}
-        <div className="flex items-center justify-between border-t border-gray-100 px-3 py-3 text-sm">
-          {page <= 1 ? <span aria-disabled="true" className="text-gray-500">Önceki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={`/purchases?page=${page - 1}`}>Önceki</Link>}
-          <span className="text-gray-500">Sayfa {page} / {pageCount}</span>
-          {page >= pageCount ? <span aria-disabled="true" className="text-gray-500">Sonraki</span> : <Link className="inline-flex min-h-10 items-center font-medium text-emerald-700 hover:underline" href={`/purchases?page=${page + 1}`}>Sonraki</Link>}
-        </div>
+        <nav aria-label="Fatura geçmişi sayfaları" className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
+          {page <= 1 ? <span aria-disabled="true" className="px-2 text-muted-foreground">Önceki</span> : <Link className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 font-medium hover:bg-muted" href={historyHref(page - 1)}>Önceki</Link>}
+          <span className="text-center text-xs text-muted-foreground">{count ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, count)} / ${count} · ` : ""}Sayfa {page} / {pageCount}</span>
+          {page >= pageCount ? <span aria-disabled="true" className="px-2 text-muted-foreground">Sonraki</span> : <Link className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 font-medium hover:bg-muted" href={historyHref(page + 1)}>Sonraki</Link>}
+        </nav>
       </section>
     </main>
   );

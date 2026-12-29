@@ -291,6 +291,7 @@ export default function PurchaseForm({
       </div>}
 
       <section className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-2 md:grid-cols-3">
+        <h3 className="font-semibold sm:col-span-2 md:col-span-3">Fatura bilgileri</h3>
         <label className="text-sm font-medium text-gray-700">
           Tedarikçi <span aria-hidden="true">*</span>
           <select
@@ -400,7 +401,7 @@ export default function PurchaseForm({
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <div className="border-b border-gray-100 p-5">
-          <h2 className="font-semibold">Fatura kalemleri</h2>
+          <h3 className="font-semibold">Fatura kalemleri <span className="font-normal text-muted-foreground">({lines.length})</span></h3>
         </div>
         {lines.length === 0 ? (
           <p className="p-8 text-center text-sm text-gray-500">
@@ -552,7 +553,7 @@ export default function PurchaseForm({
       </section>
 
       <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h2 className="mb-4 border-b pb-3 font-semibold text-emerald-900">Fatura özeti</h2>
+        <h3 className="mb-4 border-b pb-3 font-semibold text-emerald-900">Fatura özeti</h3>
 
         <div className="space-y-3 text-sm">
           <div className="flex justify-between">
@@ -598,6 +599,7 @@ export default function PurchaseForm({
       />
 
       <section className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 md:grid-cols-3">
+        <h3 className="font-semibold md:col-span-3">Ödeme bilgileri</h3>
         <label className="text-sm font-medium text-gray-700">
           Peşin ödenen tutar
           <input
