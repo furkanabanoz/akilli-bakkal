@@ -40,7 +40,15 @@ function prisma(...args) {
 async function main() {
   requireCondition(process.env.VERCEL_ENV==="preview" && process.env.VERCEL_GIT_COMMIT_REF===branch && process.env.VERCEL_GIT_REPO_OWNER==="furkanabanoz" && process.env.VERCEL_GIT_REPO_SLUG==="akilli-bakkal","VERCEL_CONTEXT_REJECTED");
   requireCondition(target(process.env.DIRECT_URL) && target(process.env.DATABASE_URL),"DATABASE_TARGET_REJECTED");
-  const direct = process.env.DIRECT_URL;
+  // Supabase documents session pooling on 5432 for IPv4 migration environments.
+  // Only derive it from the already configured, verified same-project pooler URL.
+  const session = new URL(process.env.DATABASE_URL);
+  requireCondition(session.hostname.endsWith(".pooler.supabase.com") && decodeURIComponent(session.username) === "postgres." + project, "SESSION_POOLER_TARGET_REJECTED");
+  session.port = "5432";
+  session.searchParams.delete("pgbouncer");
+  const direct = session.toString();
+  requireCondition(target(direct), "SESSION_POOLER_TARGET_REJECTED");
+  process.env.DIRECT_URL = direct;
   const before = await inspect(direct);
   if (before.count === 59 && before.missing.length === 0) {
     prisma("migrate","status"); console.log("PLATFORM_MIGRATION_ALREADY_COMPLETE"); return;
