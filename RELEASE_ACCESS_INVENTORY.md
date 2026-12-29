@@ -2,7 +2,7 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (77)
+## Server Actions (78)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -29,6 +29,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/(workspace)/purchases/actions.ts](<src/app/(workspace)/purchases/actions.ts>) | `createPurchase` |
 | [src/app/(workspace)/purchases/orders/actions.ts](<src/app/(workspace)/purchases/orders/actions.ts>) | `createProcurementDraft`, `changeProcurementStatus` |
 | [src/app/(workspace)/sales/actions.ts](<src/app/(workspace)/sales/actions.ts>) | `completeSale`, `returnSale`, `cancelSale` |
+| [src/app/(workspace)/sales/payment-terminal/actions.ts](<src/app/(workspace)/sales/payment-terminal/actions.ts>) | `saveCardTerminal` |
 | [src/app/(workspace)/sales/pos-tools-actions.ts](<src/app/(workspace)/sales/pos-tools-actions.ts>) | `savePosFavorites`, `collectPosCustomerPayment` |
 | [src/app/(workspace)/smart-assistant/actions.ts](<src/app/(workspace)/smart-assistant/actions.ts>) | `saveAssistantSettings`, `updateRecommendationState`, `askAssistant` |
 | [src/app/(workspace)/staff/actions.ts](<src/app/(workspace)/staff/actions.ts>) | `createStaff`, `updateStaff` |
@@ -61,7 +62,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Sunucu sayfaları (41, ayrı okuma yüzeyi)
+## Sunucu sayfaları (42, ayrı okuma yüzeyi)
 
 - [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
 - [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
@@ -96,6 +97,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/(workspace)/sales/history/[id]/page.tsx](<src/app/(workspace)/sales/history/[id]/page.tsx>)
 - [src/app/(workspace)/sales/history/page.tsx](<src/app/(workspace)/sales/history/page.tsx>)
 - [src/app/(workspace)/sales/page.tsx](<src/app/(workspace)/sales/page.tsx>)
+- [src/app/(workspace)/sales/payment-terminal/page.tsx](<src/app/(workspace)/sales/payment-terminal/page.tsx>)
 - [src/app/(workspace)/smart-assistant/page.tsx](<src/app/(workspace)/smart-assistant/page.tsx>)
 - [src/app/(workspace)/staff/page.tsx](<src/app/(workspace)/staff/page.tsx>)
 - [src/app/(workspace)/suppliers/[id]/page.tsx](<src/app/(workspace)/suppliers/[id]/page.tsx>)

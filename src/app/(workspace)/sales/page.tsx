@@ -1,8 +1,10 @@
 
+import Link from "next/link";
 import { Package2 } from "lucide-react";
 
 import { requireUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { readCardTerminalConfiguration } from "@/lib/card-terminal-store";
 
 import PosTerminal from "./pos-terminal";
 import { readPosFavorites } from "@/lib/pos-favorites";
@@ -12,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SalesPage() {
   const user = await requireUser();
-  const favorites = await readPosFavorites(user.storeId);
+  const [favorites, terminal] = await Promise.all([readPosFavorites(user.storeId), readCardTerminalConfiguration(user.storeId)]);
 
   const products = await prisma.product.findMany({
     where: {
@@ -82,6 +84,7 @@ export default async function SalesPage() {
             <Package2 size={15} aria-hidden="true" />
             <span className="font-medium tabular-nums">{products.length.toLocaleString("tr-TR")} aktif ürün</span>
           </div>
+          {(user.role === "OWNER" || user.role === "MANAGER") && <Link href="/sales/payment-terminal" className="rounded-lg border px-3 py-2 text-sm font-semibold hover:bg-muted">Kartlı ödeme ayarları</Link>}
         </header>
 
         <section
@@ -97,6 +100,7 @@ export default async function SalesPage() {
             canCollect={user.role === "OWNER" || user.role === "MANAGER"}
             favoriteIds={favorites.productIds}
             favoritesAvailable={favorites.available}
+            cardTerminal={terminal?.enabled ? terminal : null}
           />
         </section>
       </div>

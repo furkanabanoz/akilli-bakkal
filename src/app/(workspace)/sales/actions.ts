@@ -795,6 +795,11 @@ export async function completeSale(
         });
       }
 
+      const cardPayment = paymentAllocations.find((payment) => payment.method === "CARD");
+      if (cardPayment) await tx.auditEvent.create({ data: {
+        storeId: user.storeId, actorUserId: user.id, action: "SALE_EXTERNAL_CARD_RECORDED",
+        details: JSON.stringify({ saleId: sale.id, amount: cardPayment.amount.toFixed(2), mode: "MANUAL_UNVERIFIED" }),
+      } });
       let creditLimitWarning = false;
       const profitabilityWarnings = profitabilityIssues(saleItems);
       if (discountAmount.gt(0)) await tx.auditEvent.create({ data: {

@@ -120,7 +120,7 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
         await expect(page).toHaveURL(/\/$/);
         const signedInCookies = await context.cookies();
         const ownerOnly = ["/staff", "/accounting/backups"];
-        const managerRoutes = ["/smart-assistant", "/accounting", "/reports", "/cash/plan", "/insights", "/categories", "/customers",
+        const managerRoutes = ["/sales/payment-terminal", "/smart-assistant", "/accounting", "/reports", "/cash/plan", "/insights", "/categories", "/customers",
           `/customers/${store}`, "/suppliers", `/suppliers/${store}`, "/purchases", "/purchases/orders",
           "/pos-devices/history", "/products/new", "/products/import", "/products/analysis", "/products/labels",
           "/products/counts", `/products/counts/${store}`, "/products/campaigns", "/products/pricing",
@@ -141,7 +141,7 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
           await expect(page).toHaveURL(new URL("/sales", baseURL).toString());
         }
         await page.goto("/intelligence?budget=-500");
-        const intelligenceNav = page.getByRole("navigation", { name: "Intelligence Center bölümleri" });
+        const intelligenceNav = page.getByRole("navigation", { name: "Akıllı İşletme Merkezi bölümleri" });
         await expect(intelligenceNav.getByRole("link", { name: "Genel bakış", exact: true })).toHaveAttribute("aria-current", "page");
         if (role === "CASHIER") {
           await expect(intelligenceNav.getByRole("link", { name: "Akıllı analiz" })).toHaveCount(0);

@@ -9,6 +9,7 @@ import {
   Trash2,
   Pencil,
   Info,
+  ChevronRight,
 } from "lucide-react";
 
 import { createCategory, deleteCategory, updateCategory } from "./actions";
@@ -151,6 +152,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
           ))}
         </dl>
 
+        <Link href="/products?category=uncategorized" className="inline-flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted">Kategorisiz {uncategorizedCount} ürünü göster <ChevronRight size={16} /></Link>
         {/* CREATE CATEGORY */}
         <section
           id="kategori-ekle"
@@ -293,10 +295,13 @@ export default async function CategoriesPage({ searchParams }: Props) {
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <FolderOpen size={18} className="text-emerald-700" />
-                      <h3 className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{category.name}</h3>
-                      <span className="rounded-md bg-gray-100 px-2 py-1 text-xs tabular-nums text-gray-700">
-                        {isEmpty ? "Boş kategori" : productCount + " ürün"}
-                      </span>
+                      <Link href={`/products?category=${encodeURIComponent(category.id)}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md p-1 hover:bg-emerald-50">
+                        <h3 className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{category.name}</h3>
+                        <span className="rounded-md bg-gray-100 px-2 py-1 text-xs tabular-nums text-gray-700">
+                          {isEmpty ? "Boş kategori" : productCount + " ürün"}
+                        </span>
+                        <ChevronRight className="ml-auto shrink-0 text-emerald-700" size={18} />
+                      </Link>
                     </div>
                     <details className="min-w-0 md:open:col-span-2">
                       <summary className="min-h-11 cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">

@@ -49,7 +49,7 @@ test("owner completes all online payment methods and recovers a lost sale respon
     await navigationDialog
       .getByLabel("Sayfalar ve işlemler içinde ara")
       .fill("ürün");
-    await expect(navigationDialog.getByRole("link", { name: "Ürünler" })).toBeVisible();
+    await expect(navigationDialog.getByRole("link", { name: "Ürün Kataloğu" })).toBeVisible();
     await navigationDialog
       .getByLabel("Sayfalar ve işlemler içinde ara")
       .press("Escape");
@@ -110,7 +110,7 @@ test("owner completes all online payment methods and recovers a lost sale respon
         await warning.dismiss();
       }),
       page.getByRole("navigation", { name: "Sayfa konumu" })
-        .getByRole("link", { name: "Ürünler", exact: true }).click(),
+        .getByRole("link", { name: "Ürün Kataloğu", exact: true }).click(),
     ]);
     await expect(page.locator("#name")).toHaveValue(productName);
     await page.locator("#barcodes").fill(barcode);
@@ -231,7 +231,7 @@ test("owner completes all online payment methods and recovers a lost sale respon
       }
     }
     await page.getByRole("button", { name: "Satışı tamamla" }).click();
-    await page.getByRole("button", { name: "Ödemeyi simüle et ve onayla" }).click();
+    await page.getByRole("button", { name: "Harici ödemeyi aldım, satışı kaydet" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible();
 
     await page.goto("/sales");
@@ -239,7 +239,7 @@ test("owner completes all online payment methods and recovers a lost sale respon
     await mixedScanner.press("Enter");
     await cardOption.click();
     await page.getByRole("button", { name: "Satışı tamamla" }).click();
-    await page.getByRole("button", { name: "Ödemeyi simüle et ve onayla" }).click();
+    await page.getByRole("button", { name: "Harici ödemeyi aldım, satışı kaydet" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible();
 
     await database.query(

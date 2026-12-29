@@ -156,6 +156,7 @@ const EMPTY_OFFLINE_PRODUCTS: OfflineProduct[] = [];
 type PosProps = { products: Product[]; storeId: string; userId: string;
   favoriteIds?: string[]; favoritesAvailable?: boolean; canManageFavorites?: boolean; canCollect?: boolean;
   onFavoritesSaved?: (ids: string[]) => void;
+  cardTerminal?: import("@/lib/card-terminal").CardTerminalConfiguration | null;
   offlineShell?: boolean; onReturnOnline?: () => void };
 
 export default function PosTerminal(props: PosProps) {
@@ -278,6 +279,7 @@ function PosTerminalView({
   favoritesAvailable = false,
   canManageFavorites = false,
   canCollect = false,
+  cardTerminal = null,
   onFavoritesSaved,
   offlineShell = false,
   onReturnOnline,
@@ -1736,12 +1738,12 @@ if (items.length === 0) {
 
                   <div>
                     <p className="font-semibold text-blue-900">
-                      Test POS cihazı
+                      Harici banka POS cihazı
                     </p>
 
                     <p className="mt-1 text-sm text-blue-800">
-                      Bu ekran yalnızca simülasyondur.
-                      Gerçek karttan para çekilmez.
+                      {cardTerminal ? `${cardTerminal.label} · ${cardTerminal.provider} · ${cardTerminal.model}` : "Cihaz tanımlanmamış; harici POS cihazınızı kullanın."}
+                      <br />Bu uygulama karttan para çekmez. Cihazdan yukarıdaki tutarı başarılı şekilde tahsil ettikten sonra kaydedin. Sonuç belirsizse tekrar tahsilat yapmadan cihazdan kontrol edin.
                     </p>
                   </div>
                 </div>
@@ -1758,7 +1760,7 @@ if (items.length === 0) {
 
                   {busy
                     ? "İşlem yapılıyor..."
-                    : "Ödemeyi simüle et ve onayla"}
+                    : "Harici ödemeyi aldım, satışı kaydet"}
                 </button>
 
                 <button

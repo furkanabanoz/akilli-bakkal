@@ -255,7 +255,7 @@ test("isolated POS users contend for the last item in 1, 2, 5 and 10 browser con
     await Promise.all(methods.map(async (method, index) => {
       const page = pages[index];
       await page.getByRole("button", { name: "Satışı tamamla" }).click();
-      if (method !== "Veresiye") await page.getByRole("button", { name: "Ödemeyi simüle et ve onayla" }).click();
+      if (method !== "Veresiye") await page.getByRole("button", { name: "Harici ödemeyi aldım, satışı kaydet" }).click();
       await expect(page.getByRole("status").filter({ hasText: "Satış tamamlandı" })).toBeVisible({ timeout: 30_000 });
     }));
     const payments = await db.query(`

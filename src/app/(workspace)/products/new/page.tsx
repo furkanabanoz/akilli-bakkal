@@ -16,6 +16,7 @@ type NewProductPageProps = {
   searchParams: Promise<{
     error?: string | string[];
     name?: string | string[];
+    category?: string | string[];
   }>;
 };
 
@@ -55,6 +56,8 @@ export default async function NewProductPage({
       name: "asc",
     },
   });
+
+  const initialCategory = categories.find(c => c.id === getError(params.category))?.id ?? "";
 
   return (
     <main data-ui-page="products" className="min-h-screen bg-background text-foreground">
@@ -111,7 +114,7 @@ export default async function NewProductPage({
               <select
                 id="categoryId"
                 name="categoryId"
-                defaultValue=""
+                defaultValue={initialCategory}
                 className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-emerald-600"
               >
                 <option value="">Kategorisiz</option>

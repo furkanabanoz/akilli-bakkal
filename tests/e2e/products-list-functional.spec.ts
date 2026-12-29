@@ -201,7 +201,7 @@ test("products list searches, filters, views rows and scopes roles", async ({ br
     await alphaRow.locator('[data-testid="products-row-select"]').check();
     await expect(ownerMain.getByTestId("products-csv")).toBeVisible();
     await expect(ownerMain.getByTestId("products-labels")).toHaveAttribute("href", `/products/labels?ids=${alphaId}`);
-    await expect(ownerMain.getByTestId("products-pricing")).toHaveAttribute("href", `/products/pricing?category=${produceId}`);
+    await expect(ownerMain.getByTestId("products-pricing")).toHaveAttribute("href", `/products/pricing?ids=${alphaId}`);
     const download = page.waitForEvent("download");
     await ownerMain.getByTestId("products-csv").click();
     const csvDownload = await download;
@@ -213,10 +213,14 @@ test("products list searches, filters, views rows and scopes roles", async ({ br
     expect(csv).not.toContain("Beta product");
     await ownerMain.getByTestId("products-labels").click();
     await expect(page).toHaveURL(new RegExp(`/products/labels\\?ids=${alphaId}$`));
+    await expect(page.locator(".retail-label")).toHaveCount(1);
+    await page.getByLabel("Ürün başına adet").fill("3");
+    await page.getByRole("button", { name: "Önizlemeyi güncelle" }).click();
+    await expect(page.locator(".retail-label")).toHaveCount(3);
     await page.goto("/products");
     await listRows(page).filter({ hasText: "Alpha product" }).locator('[data-testid="products-row-select"]').check();
     await main(page).getByTestId("products-pricing").click();
-    await expect(page).toHaveURL(new RegExp(`/products/pricing\\?category=${produceId}$`));
+    await expect(page).toHaveURL(new RegExp(`/products/pricing\\?ids=${alphaId}$`));
     await page.goto("/products");
     const freshOwnerMain = main(page);
     await freshOwnerMain.locator('[data-testid="products-row-select"]').first().check();

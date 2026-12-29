@@ -64,7 +64,7 @@ export default async function ProductsPage({
     where: { storeId },
     include: {
       _count: {
-        select: { products: true },
+        select: { products: { where: { storeId } } },
       },
     },
     orderBy: { name: "asc" },
@@ -98,7 +98,7 @@ export default async function ProductsPage({
         : {}),
 
       ...(selectedCategory
-        ? { categoryId: selectedCategory }
+        ? { categoryId: selectedCategory === "uncategorized" ? null : selectedCategory }
         : {}),
 
       ...(statusFilter === "active"
@@ -157,6 +157,7 @@ export default async function ProductsPage({
     where: { storeId },
     select: {
       active: true,
+      categoryId: true,
       minStock: true,
       inventory: {
         select: { quantity: true },
@@ -189,6 +190,12 @@ export default async function ProductsPage({
       stock <= minimum
     );
   }).length;
+
+  const uncategorizedCount = allProducts.filter(product => !product.categoryId).length;
+  const categoryQuery = selectedCategory && selectedCategory !== "uncategorized" && categories.some(c => c.id === selectedCategory)
+    ? new URLSearchParams({ category: selectedCategory }).toString() : "";
+  const scopedUrl = (path: string) => selectedCategory === "uncategorized" && path === "/products/labels"
+    ? `${path}?category=uncategorized` : categoryQuery ? `${path}?${categoryQuery}` : path;
 
   // Filtre bağlantıları
   const filterUrl = (options: {
@@ -236,7 +243,7 @@ export default async function ProductsPage({
 
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Ürün yönetimi
+              Ürün kataloğu
             </h1>
             <p className="text-xs text-gray-600">
               Ürünlerini, kategorilerini ve stoklarını yönet.
@@ -259,7 +266,7 @@ export default async function ProductsPage({
 
           {canManage && (
             <Link
-              href="/products/new"
+              href={scopedUrl("/products/new")}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
             >
               <PackagePlus size={18} />
@@ -275,10 +282,10 @@ export default async function ProductsPage({
               <nav aria-label="Ürün işlemleri" className="mt-1 grid rounded-lg border border-gray-200 bg-white p-1 shadow-md sm:absolute sm:right-0 sm:z-30 sm:w-52">
                 <Link href="/products/counts" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Stok sayımları</Link>
                 <Link href="/products/analysis" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Stok analizi</Link>
-                <Link href="/products/import" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Excel / CSV aktar</Link>
-                <Link href="/products/pricing" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Toplu fiyat</Link>
+                <Link href={scopedUrl("/products/import")} className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Excel / CSV aktar</Link>
+                <Link href={scopedUrl("/products/pricing")} className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Toplu fiyat</Link>
                 <Link href="/products/campaigns" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Kampanyalar</Link>
-                <Link href="/products/labels" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Raf etiketleri</Link>
+                <Link href={scopedUrl("/products/labels")} className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Raf etiketleri</Link>
               </nav>
             </details>
           )}
@@ -287,6 +294,13 @@ export default async function ProductsPage({
       </header>
 
       <div className="mx-auto max-w-7xl space-y-4 p-3 sm:p-5">
+
+        {canManage && <nav aria-label="Katalog yönetimi" className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-3 text-sm font-medium">
+          <Link href="/categories" className="rounded-lg border px-3 py-2 hover:bg-muted">Kategorileri yönet</Link>
+          <Link href={scopedUrl("/products/import")} className="rounded-lg border px-3 py-2 hover:bg-muted">Ürün listesini aktar</Link>
+          <Link href={scopedUrl("/products/pricing")} className="rounded-lg border px-3 py-2 hover:bg-muted">{categoryQuery ? "Kategoriye toplu fiyat" : "Toplu fiyat yönetimi"}</Link>
+          <Link href={scopedUrl("/products/labels")} className="rounded-lg border px-3 py-2 hover:bg-muted">{categoryQuery ? "Kategori etiketleri" : "Etiket yönetimi"}</Link>
+        </nav>}
 
         {/* BİLDİRİMLER */}
 
@@ -395,6 +409,12 @@ export default async function ProductsPage({
               </p>
             </Link>
 
+            <Link href={filterUrl({ category: "uncategorized" })} aria-current={selectedCategory === "uncategorized" ? "true" : undefined}
+              className="rounded-lg border bg-card p-2 text-sm aria-[current=true]:border-emerald-600 aria-[current=true]:bg-emerald-50">
+              <Package size={23} className="text-emerald-700" />
+              <p className="mt-1 font-semibold">Kategorisiz</p>
+              <p className="mt-1 text-xs text-muted-foreground">{uncategorizedCount} ürün</p>
+            </Link>
             {categories.map((item) => (
               <Link
                 key={item.id}
@@ -436,7 +456,7 @@ export default async function ProductsPage({
 
               <div>
                 <h2 className="text-xl font-bold">
-                  {selectedCategory
+                  {selectedCategory === "uncategorized" ? "Kategorisiz ürünler" : selectedCategory
                     ? categories.find(
                         (item) => item.id === selectedCategory,
                       )?.name ?? "Ürünler"
@@ -450,7 +470,7 @@ export default async function ProductsPage({
 
               {canManage && (
                 <Link
-                  href="/products/new"
+                  href={scopedUrl("/products/new")}
                   className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
                 >
                   <PackagePlus size={17} />

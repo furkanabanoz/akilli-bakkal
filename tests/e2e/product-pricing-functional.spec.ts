@@ -119,7 +119,7 @@ test("product pricing previews scope modes and applies only a fresh confirmed ru
     await controls.locator('input[name="percent"]').fill("10");
     await controls.locator('select[name="rounding"]').selectOption("0.05");
     await controls.getByRole("button", { name: /Önizle/i }).click();
-    await expect(page).toHaveURL(new RegExp(`${previewUrl(localCategoryId, localSupplierId, "change", "10", "0.05").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({ category: localCategoryId, supplier: localSupplierId, mode: "change", percent: "10", rounding: "0.05" });
     await expect(previewRows()).toHaveCount(3);
     await expect(previewRows().filter({ hasText: weightedName })).toContainText("15.00 TL");
     await expect(previewRows().filter({ hasText: weightedName })).toContainText("16.50 TL");
@@ -163,7 +163,7 @@ test("product pricing previews scope modes and applies only a fresh confirmed ru
     await applyForm.locator('input[name="reason"]').fill("Quarterly weighted margin rule");
     await applyForm.locator('input[name="confirm"]').check();
     await applyForm.getByRole("button", { name: /kaydet/i }).click();
-    await expect(page).toHaveURL(/\/products\/pricing\?saved=1$/);
+    await expect(page).toHaveURL(/\/products\/pricing\?saved=1&batch=[a-f0-9]{64}$/);
     expect(await productPrice(weightedProductId)).toBe("12.80");
     expect(await productPrice(unknownCostProductId)).toBe("15.00");
     expect(await productPrice(fallbackProductId)).toBe("16.00");
@@ -173,7 +173,7 @@ test("product pricing previews scope modes and applies only a fresh confirmed ru
     )).rows).toEqual([{
       action: `PRODUCT_PRICE:${weightedProductId}`,
       actorUserId: ownerId,
-      details: JSON.stringify({ previousPurchase: "10.00", nextPurchase: "10.00", previousSale: "15.00", nextSale: "12.80", averageCost: "8", reason: "Quarterly weighted margin rule" }),
+      details: JSON.stringify({ previousPurchase: "10.00", nextPurchase: "10.00", previousSale: "15.00", nextSale: "12.80", averageCost: "8", reason: "Quarterly weighted margin rule", batchId: new URL(page.url()).searchParams.get("batch") }),
     }]);
     expect((await db.query('SELECT COUNT(*)::int AS count FROM "AuditEvent" WHERE "storeId" = $1 AND action = $2', [storeId, `PRODUCT_PRICE:${unknownCostProductId}`])).rows)
       .toEqual([{ count: 0 }]);
@@ -181,8 +181,15 @@ test("product pricing previews scope modes and applies only a fresh confirmed ru
       'SELECT details FROM "AuditEvent" WHERE "storeId" = $1 AND action = $2',
       [storeId, `PRODUCT_PRICE:${fallbackProductId}`],
     )).rows).toEqual([{
-      details: JSON.stringify({ previousPurchase: "10.00", nextPurchase: "10.00", previousSale: "15.00", nextSale: "16.00", averageCost: null, reason: "Quarterly weighted margin rule" }),
+      details: JSON.stringify({ previousPurchase: "10.00", nextPurchase: "10.00", previousSale: "15.00", nextSale: "16.00", averageCost: null, reason: "Quarterly weighted margin rule", batchId: new URL(page.url()).searchParams.get("batch") }),
     }]);
+
+    await main().getByRole("link", { name: "Değişen ürünlerin etiketlerini oluştur" }).click();
+    await expect(page).toHaveURL(/\/products\/labels\?batch=[a-f0-9]{64}$/);
+    await expect(main().getByText(weightedName, { exact: true })).toBeVisible();
+    await expect(main().getByText(fallbackName, { exact: true })).toBeVisible();
+    await expect(main().getByText(unknownCostName, { exact: true })).toHaveCount(0);
+    await expect(main().getByText(foreignName, { exact: true })).toHaveCount(0);
 
     await page.goto(previewUrl(localCategoryId, localSupplierId, "change", "10", "0.01"));
     await expect(previewRows().filter({ hasText: weightedName })).toContainText("14.08 TL");
@@ -206,8 +213,15 @@ test("product pricing previews scope modes and applies only a fresh confirmed ru
     await db.query('INSERT INTO "Category" (id, name, "storeId", "updatedAt") VALUES ($1, $2, $3, NOW())', [limitCategoryId, "Over preview limit", storeId]);
     await db.query('INSERT INTO "Product" (id, name, "purchasePrice", "salePrice", "storeId", "categoryId", "updatedAt") SELECT $1 || n::text, \'Limit product \' || n::text, 1, 2, $2, $3, NOW() FROM generate_series(1,101) n', [randomUUID(), storeId, limitCategoryId]);
     await page.goto(previewUrl(limitCategoryId, "", "change", "10", "0.01"));
-    await expect(main().getByRole("alert")).toContainText("En fazla 100 ürün seçilebilir.");
-    await expect(previewRows()).toHaveCount(0);
+    await expect(previewRows()).toHaveCount(100);
+    await expect(main().getByText("Fiyat önizlemesi · 101 ürün")).toBeVisible();
+    await main().getByRole("link", { name: "Sonraki" }).click();
+    await expect(previewRows()).toHaveCount(1);
+    // Explicit all-products fixed adjustment across categories; approval still required.
+    await page.goto("/products/pricing?all=1&mode=amount&percent=2&rounding=0.01");
+    await expect(main().getByText("Fiyat önizlemesi · 105 ürün")).toBeVisible();
+    await expect(main().getByRole("button", { name: /kaydet/i })).toBeVisible();
+    expect(await productPrice(otherProductId)).toBe("20.00");
     await main().getByRole("link", { name: /Ürünlere dön/ }).click();
     await expect(page).toHaveURL(/\/products$/);
   } finally {

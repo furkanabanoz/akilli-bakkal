@@ -149,6 +149,12 @@ test("category forms, search, tenant scope and deletion rules", async ({ page })
     await protectedCategory.locator("summary").click();
     await expect(protectedCategory.getByText("Ürün bağlı olduğu için bu kategori silinemez.")).toBeVisible();
     await expect(protectedCategory.getByRole("button", { name: /Kategoriyi sil/ })).toHaveCount(0);
+    await protectedCategory.getByRole("link", { name: /Temizlik/ }).click();
+    await expect(page).toHaveURL(/\/products\?category=/);
+    await expect(page.getByRole("region", { name: "Ürün sonuçları" })).toContainText("Category-bound product");
+    await page.getByRole("link", { name: "Ürün ekle", exact: true }).click();
+    await expect(page.getByLabel("Kategori", { exact: true })).not.toHaveValue("");
+    await page.goto("/categories");
     expect((await db.query('SELECT count(*)::int AS count FROM "Product" WHERE "storeId" = $1 AND "categoryId" = (SELECT id FROM "Category" WHERE "storeId" = $1 AND name = $2)', [storeId, "Temizlik"])).rows)
       .toEqual([{ count: 1 }]);
 

@@ -50,13 +50,13 @@ export default async function IntelligenceCenter({
             Akıllı Bakkal · Intelligence OS
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Intelligence Center
+            Akıllı İşletme Merkezi
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             İşletmenin günlük görünümünü ve derin analizlerini tek çalışma alanından yönetin.
           </p>
         </div>
-        <nav aria-label="Intelligence Center bölümleri" className="flex w-full flex-wrap gap-2 sm:w-auto">
+        <nav aria-label="Akıllı İşletme Merkezi bölümleri" className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Link
             href="/intelligence"
             aria-current={view === "overview" ? "page" : undefined}

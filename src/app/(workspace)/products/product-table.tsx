@@ -101,8 +101,6 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
   const activeProducts = products.filter(row => row.active);
   const lowStockProducts = activeProducts.filter(row => row.stock > 0 && row.stock <= row.minStock);
   const active = selected.filter(row => row.active);
-  const category = selected[0]?.categoryId;
-  const shared = category && selected.every(row => row.categoryId === category);
   const labels = new URLSearchParams();
   if (active.length <= 100) active.forEach(row => labels.append("ids", row.id));
 
@@ -166,15 +164,14 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
                   <Tags size={15} /> Raf etiketi ({active.length})
                 </Link>
               ) : <span className="text-xs">Etiket için 1–100 aktif ürün seçin.</span>}
-              <Link className={action} data-testid="products-pricing"
-                href={shared ? `/products/pricing?category=${encodeURIComponent(category)}` : "/products/pricing"}>
-                {shared ? "Kategori fiyatlandırması" : "Toplu fiyat ekranı"}
-              </Link>
+              {active.length > 0 && active.length <= 100 ? <Link prefetch={false} className={action} data-testid="products-pricing" href={`/products/pricing?${labels}`}>
+                Seçili ürünleri fiyatlandır ({active.length})
+              </Link> : <span className="text-xs">Seçili fiyatlandırma için 1–100 aktif ürün seçin; daha büyük işlemler için toplu fiyat yönetimini kullanın.</span>}
             </>
           )}
           <p className="w-full text-xs text-gray-600">
             CSV yalnızca görünür veri sütunlarını içerir.
-            {canManage && " Etiketler yalnızca aktif ürünler içindir. Fiyat işlemi seçili satırlarla sınırlı değildir."}
+            {canManage && " Etiket ve seçili fiyat işlemleri yalnızca seçtiğiniz aktif ürünleri kapsar."}
           </p>
         </div>
       )}

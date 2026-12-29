@@ -18,7 +18,6 @@ import {
   Package,
   ShoppingCart,
 
-  Tags,
   Truck,
   UsersRound,
   Wallet,
@@ -52,7 +51,7 @@ const navigationSections: {
     label: "GENEL",
     items: [
       {
-        label: "Intelligence Center",
+        label: "Akıllı İşletme Merkezi",
         href: "/intelligence",
         icon: LayoutDashboard,
         roles: ["OWNER", "MANAGER", "CASHIER"],
@@ -80,16 +79,10 @@ const navigationSections: {
     label: "ÜRÜN VE STOK",
     items: [
       {
-        label: "Ürünler",
+        label: "Ürün Kataloğu",
         href: "/products",
         icon: Package,
         roles: ["OWNER", "MANAGER", "CASHIER"],
-      },
-      {
-        label: "Kategoriler",
-        href: "/categories",
-        icon: Tags,
-        roles: ["OWNER", "MANAGER"],
       },
     ],
   },
@@ -143,13 +136,16 @@ const navigationSections: {
 ];
 
 function isActivePath(pathname: string, href: string) {
-  return href === "/"
+  return href === "/products" && pathname === "/categories"
+    ? true
+    : href === "/"
     ? pathname === "/"
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function childPageLabel(pathname: string) {
   const sections: Record<string, string> = {
+    "/sales/payment-terminal": "Kartlı ödeme ayarları",
     "/products/analysis": "Stok analizi",
     "/products/counts": "Stok sayımları",
     "/products/import": "Ürün aktarımı",

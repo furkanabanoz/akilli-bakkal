@@ -14,6 +14,9 @@ import { CampaignForm as HydratedForm } from "../../products/campaigns/campaign-
 import { archiveCustomer, restoreCustomer, recordCustomerPayment, updateCustomer, saveCreditTerms } from "../actions";
 import PaymentReminder from "./payment-reminder";
 import { ageCustomerDebt } from "@/lib/customer-credit";
+import { formatQty } from "@/lib/product-labels";
+import { paymentMethodLabel } from "@/lib/payment-labels";
+import { loadStatementItems } from "./statement-detail";
 
 export const dynamic = "force-dynamic";
 
@@ -62,11 +65,13 @@ export default async function CustomerAccountPage({
         customerGroup: true,
         ledgerEntries: {
           where: { storeId: user.storeId },
-          orderBy: { createdAt: "desc" },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take: 100,
           select: {
             id: true,
             type: true,
+            saleId: true,
+            saleReturnId: true,
             amount: true,
             balanceAfter: true,
             method: true,
@@ -97,15 +102,11 @@ export default async function CustomerAccountPage({
   const storeAccounting = await prisma.store.findFirst({
     where: { id: user.storeId }, select: { accountingStatus: true },
   });
-  const legacyCreditSales = !customer.productCreditEnabled ? await prisma.sale.findMany({
-    where: { storeId: user.storeId, customerId: id, paymentMethod: "CREDIT", status: { not: "VOIDED" } },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: 10,
-    select: {
-      id: true, createdAt: true, total: true,
-      items: { select: { id: true, productName: true, quantity: true, unit: true } },
-    },
-  }) : [];
+  const itemsFor = await loadStatementItems(prisma, { storeId: user.storeId, customerId: id }, customer.ledgerEntries);
+  const dateInput = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
+  const now = new Date();
+  const statementFrom = dateInput.format(new Date(now.getTime() - 29 * 86_400_000));
+  const statementTo = dateInput.format(now);
   const activationAvailable = isProductCreditActivationEnabled();
   const accountingReady = storeAccounting?.accountingStatus === "ACTIVE";
   const productCreditLines = await prisma.productCreditLine.findMany({
@@ -230,22 +231,6 @@ export default async function CustomerAccountPage({
           {!customer.balance.isZero() && <p className="mt-2 text-sm" role="status">Bu müşterinin mevcut TL bakiyesi sıfır değil. Borcu silmeden veya gerçek ürün eşlemesini doğrulamadan yeni takip türüne geçişe izin verilmez.</p>}
         </section>
       )}
-      {!customer.productCreditEnabled && legacyCreditSales.length > 0 && (
-        <details className="rounded-xl border p-4">
-          <summary className="cursor-pointer font-semibold">Eski veresiye satışlarında verilen ürünler</summary>
-          <p className="mt-2 text-sm text-muted-foreground">Bu ürünler satış belgelerinden okunur. Daha önceki tahsilat ve iadeler ürünlere dağıtılmadığı için aşağıdaki miktarlar kalan borç miktarı değildir.</p>
-          <div className="mt-3 space-y-3">
-            {legacyCreditSales.map(sale => (
-              <div key={sale.id} className="rounded-lg border p-3">
-                <p className="text-sm font-semibold">{businessDate(sale.createdAt)} · Satış tutarı {money(sale.total)}</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                  {sale.items.map(item => <li key={item.id}>{item.productName} — {item.quantity.toString()} {item.unit}</li>)}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
       {customer.productCreditEnabled ? <section className="rounded-xl border p-4">
         <h2 className="font-semibold">Ürün veresiye etkin</h2>
         <p className="mt-1 text-sm text-muted-foreground">Fiyat farkı içeren tahsilatlar kapalıdır.</p>
@@ -353,6 +338,81 @@ export default async function CustomerAccountPage({
         </p>
       )}
 
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="border-b border-gray-100 px-3 py-3">
+          <h2 tabIndex={-1} id="ekstre" className="scroll-mt-24 font-semibold text-gray-900">Hesap ekstresi</h2>
+          <form action={`/customers/${customer.id}/statement`} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
+            <label>Başlangıç <input name="from" type="date" min="2017-01-01" defaultValue={statementFrom} required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+            <label>Bitiş <input name="to" type="date" min="2017-01-01" defaultValue={statementTo} required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
+            <label>Ekstre içeriği
+              <select name="detail" defaultValue="summary" className="mt-1 block min-h-10 w-full rounded-lg border px-2">
+                <option value="summary">Özet (ürünsüz)</option>
+                <option value="products">Ürünler ve miktarlar</option>
+                <option value="full">Ürünler ve fiyatları</option>
+              </select>
+            </label>
+            <button type="submit" className="min-h-10 rounded-lg border px-3 py-2">CSV ekstresi indir</button>
+            <button type="submit" name="format" value="print" formTarget="_blank" className="min-h-10 rounded-lg border px-3 py-2">Yazdır / PDF</button>
+          </form>
+          <p className="mt-2 text-xs text-muted-foreground">Son {customer.ledgerEntries.length} hareket · En yeni işlem ilk sırada. Daha eski kayıtlar için tarih aralığı seçin.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Ürün bilgileri satış ve iade belgelerindeki tarihsel fiyat ve miktarlardır; kalan ürün borcu değildir. Karma ödemelerde belge toplamı cari hareketten farklı olabilir.</p>
+          {!itemsFor && <p role="status" className="mt-2 text-sm text-muted-foreground">Ürün detayı sınırı aşıldı. Daha kısa tarih aralığında ürünlü ekstre alın.</p>}
+        </div>
+        {customer.ledgerEntries.length === 0 ? (
+          <p className="p-10 text-center text-sm text-gray-500">Hesap hareketi bulunmuyor.</p>
+        ) : (
+          <div role="region" aria-label="Hesap ekstresi" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-gray-50 text-xs uppercase text-gray-700">
+                <tr>
+                  <th scope="col" className="px-3 py-3">Tarih</th>
+                  <th scope="col" className="px-3 py-3">İşlem</th>
+                  <th scope="col" className="px-3 py-3">Açıklama ve ürünler</th>
+                  <th scope="col" className="px-3 py-3 text-right">Tutar</th>
+                  <th scope="col" className="px-3 py-3 text-right">Bakiye</th>
+                  <th scope="col" className="px-3 py-3">İşlemi yapan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {customer.ledgerEntries.map((entry) => {
+                  const items = itemsFor?.(entry) ?? [];
+                  return <tr key={entry.id}>
+                    <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</td>
+                    <td className="px-3 py-3">
+                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `${entry.productCreditReversalOfId ? "Tahsilat tersleme" : "Tahsilat"} (${entry.method ? paymentMethodLabel(entry.method) : "—"})` : "İade"}
+                    </td>
+                    <td className="min-w-[220px] px-3 py-3 text-muted-foreground">
+                      {entry.note || "—"}
+                      {items.length > 0 && (
+                        <details className="mt-2 rounded-lg border p-2 text-foreground">
+                          <summary className="cursor-pointer font-medium">{items.length} ürün kalemi</summary>
+                          <ul className="mt-2 divide-y divide-border">
+                            {items.map(item => (
+                              <li key={item.id} className="py-2">
+                                <p className="font-medium">{item.productName}</p>
+                                <p className="text-xs text-muted-foreground">{formatQty(item.quantity, item.unit)} · {entry.type === "SALE_RETURN" ? "İlk satış birim fiyatı" : "Birim fiyat"} {money(item.unitPrice)}</p>
+                                {item.discountAmount?.gt(0) && <p className="text-xs text-muted-foreground">İndirim {money(item.discountAmount)}</p>}
+                                <p className="font-semibold tabular-nums">Toplam {money(item.lineTotal)}</p>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                      {itemsFor && items.length === 0 && (entry.type === "CREDIT_SALE" || entry.type === "SALE_RETURN") && <p className="mt-1 text-xs">Bağlı ürün belgesi yok.</p>}
+                    </td>
+                    <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>
+                      {money(entry.amount)}
+                    </td>
+                    <td className="px-3 py-3 text-right font-medium tabular-nums">{money(entry.balanceAfter)}</td>
+                    <td className="px-3 py-3">{entry.user?.name ?? "Sistem"}</td>
+                  </tr>;
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 id="bilgiler" tabIndex={-1} className="scroll-mt-24 font-semibold text-gray-900">Müşteri bilgileri</h2>
         <HydratedForm action={updateCustomer} className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -414,52 +474,6 @@ export default async function CustomerAccountPage({
         </form>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="border-b border-gray-100 px-3 py-3">
-          <h2 tabIndex={-1} id="ekstre" className="scroll-mt-24 font-semibold text-gray-900">Hesap ekstresi</h2>
-          <form action={`/customers/${customer.id}/statement`} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
-            <label>Başlangıç <input name="from" type="date" min="2017-01-01" required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
-            <label>Bitiş <input name="to" type="date" min="2017-01-01" required className="mt-1 block min-h-10 w-full rounded-lg border px-2" /></label>
-            <button type="submit" className="min-h-10 rounded-lg border px-3 py-2">CSV ekstresi indir</button>
-            <button type="submit" name="format" value="print" formTarget="_blank" className="min-h-10 rounded-lg border px-3 py-2">Yazdır / PDF</button>
-          </form>
-          <p className="mt-1 text-xs text-gray-500">Son {customer.ledgerEntries.length} hareket</p>
-        </div>
-        {customer.ledgerEntries.length === 0 ? (
-          <p className="p-10 text-center text-sm text-gray-500">Hesap hareketi bulunmuyor.</p>
-        ) : (
-          <div role="region" aria-label="Hesap ekstresi" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-700">
-                <tr>
-                  <th scope="col" className="px-3 py-3">Tarih</th>
-                  <th scope="col" className="px-3 py-3">İşlem</th>
-                  <th scope="col" className="px-3 py-3">Açıklama</th>
-                  <th scope="col" className="px-3 py-3 text-right">Tutar</th>
-                  <th scope="col" className="px-3 py-3 text-right">Bakiye</th>
-                  <th scope="col" className="px-3 py-3">İşlemi yapan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {customer.ledgerEntries.map((entry) => (
-                  <tr key={entry.id}>
-                    <td className="px-3 py-3">{entry.createdAt.toLocaleString("tr-TR")}</td>
-                    <td className="px-3 py-3">
-                      {entry.type === "OFFSET" ? "Mahsup / sınıflandırma" : entry.type === "OPENING" ? "Devir farkı" : entry.type === "CREDIT_SALE" ? "Veresiye satış" : entry.type === "PAYMENT" ? `${entry.productCreditReversalOfId ? "Tahsilat tersleme" : "Tahsilat"} (${entry.method ?? "—"})` : "İade"}
-                    </td>
-                    <td className="px-3 py-3 text-gray-600">{entry.note || "—"}</td>
-                    <td className={`px-3 py-3 text-right tabular-nums ${entry.amount.lessThan(0) ? "text-emerald-700" : "text-gray-900"}`}>
-                      {money(entry.amount)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-medium tabular-nums">{money(entry.balanceAfter)}</td>
-                    <td className="px-3 py-3">{entry.user?.name ?? "Sistem"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </main>
   );
 }

@@ -87,6 +87,8 @@ import {
 import { createPurchase } from "@/app/(workspace)/purchases/actions";
 import { createProcurementDraft, changeProcurementStatus } from "@/app/(workspace)/purchases/orders/actions";
 import { recordCustomerPayment } from "@/app/(workspace)/customers/actions";
+import { readCardTerminalConfiguration } from "@/lib/card-terminal-store";
+import { saveCardTerminal } from "@/app/(workspace)/sales/payment-terminal/actions";
 import { collectPosCustomerPayment, savePosFavorites } from "@/app/(workspace)/sales/pos-tools-actions";
 import { archiveSupplier, recordSupplierPayment } from "@/app/(workspace)/suppliers/actions";
 import HomePage from "@/app/(workspace)/page";
@@ -126,7 +128,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
   const entries = [...manifest.matchAll(/^\| \[(src\/app\/\(workspace\)\/[^\r\n]+?\.ts)\]\(<[^>]+>\) \| (.+) \|$/gm)]
     .filter(([, path]) => /(?:^|[-/])actions?\.ts$/.test(path))
     .flatMap(([, path, names]) => [...names.matchAll(/`(\w+)`/g)].map(([, name]) => ({ path, name })));
-  expect(entries).toHaveLength(72);
+  expect(entries).toHaveLength(73);
   const operations = await Promise.all(entries.map(async ({ path, name }) => {
     const load = modules[`../../${path}`];
     expect(load, path).toBeTypeOf("function");
@@ -174,7 +176,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
     if (label === "inactive") await prisma.user.update({ where: { id: data.owner.id }, data: { active: true } });
     expect(await readState(), label).toEqual(before);
   }
-  expect(cases).toBe(373);
+  expect(cases).toBe(378);
 }, 120_000);
 
 type ReportDashboardTestProps = {
@@ -2475,10 +2477,25 @@ it("PostgreSQL bulk pricing rejects stale previews and records authorized change
   const approval = formData({ confirm: "on", reason: "Synthetic increase" });
   await expectRedirect(applyBulkPrices(input, preview.fingerprint, approval), "/products/pricing?error=stale");
   const fresh = await bulkPricePreview(prisma, store.id, input);
-  await expectRedirect(applyBulkPrices(input, fresh.fingerprint, approval), "/products/pricing?saved=1");
+  await expectRedirect(applyBulkPrices(input, fresh.fingerprint, approval), /NEXT_REDIRECT:\/products\/pricing\?saved=1&batch=[a-f0-9]{64}$/);
   await expectRedirect(applyBulkPrices(input, fresh.fingerprint, approval), "/products/pricing?error=stale");
   expect((await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).salePrice.toFixed(2)).toBe("16.50");
   expect(await prisma.auditEvent.count({ where: { storeId: store.id, action: `PRODUCT_PRICE:${product.id}` } })).toBe(1);
+
+  const other = await createFixture();
+  const foreignBefore = (await prisma.product.findUniqueOrThrow({ where: { id: other.product.id } })).salePrice.toFixed(2);
+  // Large catalog adjustment must not require batches of manual approvals.
+  await prisma.product.createMany({ data: Array.from({ length: 103 }, (_, i) => ({
+    storeId: store.id, name: `Bulk fixture ${i}`, salePrice: "12.55", purchasePrice: "7.00",
+  })) });
+  const entireCatalog = { ...input, category: "", all: "1", mode: "amount", percent: "2.50" };
+  const fullPreview = await bulkPricePreview(prisma, store.id, entireCatalog);
+  expect(fullPreview.rows.length).toBeGreaterThan(100);
+  await expectRedirect(applyBulkPrices(entireCatalog, fullPreview.fingerprint, approval), /NEXT_REDIRECT:\/products\/pricing\?saved=1&batch=[a-f0-9]{64}$/);
+  expect(await prisma.product.count({ where: { storeId: store.id, name: { startsWith: "Bulk fixture " }, salePrice: "15.05" } })).toBe(103);
+  expect((await prisma.product.findUniqueOrThrow({ where: { id: other.product.id } })).salePrice.toFixed(2)).toBe(foreignBefore);
+  const selected = await bulkPricePreview(prisma, store.id, { ...entireCatalog, all: "", ids: [product.id, other.product.id] });
+  expect(selected.rows.map(row => row.id)).toEqual([product.id]);
 });
 
 it("PostgreSQL credit policy prevents unauthorized overrides and snapshots the due date", async () => {
@@ -2530,6 +2547,65 @@ it("PostgreSQL customer statement respects Istanbul boundaries and store scope",
   expect(html).toContain("<td>Kapanış</td><td></td><td>7,00</td>");
   signIn((await createFixture()).owner);
   expect((await exportCustomerStatement(request, context)).status).toBe(404);
+});
+
+it("PostgreSQL customer statement product details preserve historical prices, balance and store isolation", async () => {
+  const local = await createFixture();
+  const foreign = await createFixture();
+  const at = new Date("2026-12-18T12:00:00Z");
+  const historicName = "=Geçmiş ürün <script>";
+  async function createSale(f: typeof local, name: string) {
+    return prisma.sale.create({
+      data: { storeId: f.store.id, customerId: f.customer.id, userId: f.owner.id,
+        paymentMethod: "CREDIT", total: "24", subtotal: "25", discountTotal: "1", createdAt: at,
+        items: { create: { productId: f.product.id, productName: name, quantity: "2", unitPrice: "12.5",
+          discountAmount: "1", lineTotal: "24" } } },
+      include: { items: true },
+    });
+  }
+  const sale = await createSale(local, historicName);
+  const otherSale = await createSale(foreign, "Private foreign goods");
+  const returned = await prisma.saleReturn.create({ data: {
+    storeId: local.store.id, saleId: sale.id, userId: local.owner.id, type: "RETURN", method: "CREDIT",
+    total: "12", createdAt: at, items: { create: { saleItemId: sale.items[0].id,
+      productName: historicName, quantity: "1", lineTotal: "12" } },
+  } });
+  // The sale snapshot must not be re-priced from the current product catalog.
+  await prisma.product.update({ where: { id: local.product.id }, data: { salePrice: "80", name: "Current renamed goods" } });
+  const scope = { storeId: local.store.id, customerId: local.customer.id };
+  await prisma.customer.update({ where: { id: local.customer.id }, data: { balance: "8" } });
+  await prisma.customerLedgerEntry.createMany({ data: [
+    { ...scope, type: "CREDIT_SALE", saleId: sale.id, amount: "24", balanceAfter: "24", createdAt: at },
+    { ...scope, type: "SALE_RETURN", saleId: sale.id, saleReturnId: returned.id, amount: "-12", balanceAfter: "12", createdAt: new Date(at.getTime() + 1000) },
+    { ...scope, type: "PAYMENT", saleId: sale.id, amount: "-5", balanceAfter: "7", createdAt: new Date(at.getTime() + 2000) },
+    // Synthetic inconsistent legacy reference: never disclose a foreign document.
+    { ...scope, type: "CREDIT_SALE", saleId: otherSale.id, amount: "1", balanceAfter: "8", createdAt: new Date(at.getTime() + 3000) },
+  ] });
+  signIn(local.owner);
+  const context = { params: Promise.resolve({ id: local.customer.id }) };
+  const base = "http://localhost/statement?from=2026-12-18&to=2026-12-18";
+  const summary = await (await exportCustomerStatement(new Request(base), context)).text();
+  const products = await (await exportCustomerStatement(new Request(base + "&detail=products"), context)).text();
+  const detailed = await (await exportCustomerStatement(new Request(base + "&detail=full"), context)).text();
+  expect(summary).not.toContain(historicName);
+  expect(products).toContain("'=Geçmiş ürün <script> · 2 adet");
+  expect(products).not.toContain("12,50 TL");
+  expect(detailed).toContain("12,50 TL · İndirim 1,00 TL · Toplam 24,00 TL");
+  expect(detailed).toContain("12,50 TL · Toplam 12,00 TL");
+  expect(detailed.match(/Geçmiş ürün/g)).toHaveLength(2); // sale plus return, never payment
+  for (const csv of [summary, products, detailed]) {
+    expect(csv).toContain(";Kapanış;;8,00;");
+    expect(csv).not.toContain("Private foreign goods");
+    expect(csv).not.toContain("Current renamed goods");
+  }
+  const html = await (await exportCustomerStatement(new Request(base + "&format=print&detail=full"), context)).text();
+  expect(html).toContain("Geçmiş ürün &lt;script&gt;");
+  expect(html).not.toContain("<script>");
+  expect((await exportCustomerStatement(new Request(base + "&detail=invalid"), context)).status).toBe(400);
+  const page = textContent(await CustomerAccountPage({ params: context.params, searchParams: Promise.resolve({}) }));
+  expect(page).toContain(historicName);
+  expect(page).not.toContain("Private foreign goods");
+  expect(page).not.toContain("Eski veresiye satışlarında verilen ürünler");
 });
 
 afterAll(async () => {
@@ -3443,7 +3519,9 @@ describe("PostgreSQL commerce workflows", () => {
     expect(customerAccount).toContain("Toplam tahsilat");
     expect(customerAccount).toContain("Muhasebe bakiyesi yok₺0,00");
     expect(customerAccount).toContain("Bu müşteri TL bazlı eski veresiye sisteminde");
-    expect(customerAccount).toContain("Eski veresiye satışlarında verilen ürünler");
+    expect(customerAccount).not.toContain("Eski veresiye satışlarında verilen ürünler");
+    expect(customerAccount).toContain("Açıklama ve ürünler");
+    expect(customerAccount).toContain("ürün kalemi");
     expect(customerAccount).toContain("12,50");
   });
 
@@ -6588,4 +6666,22 @@ it("PostgreSQL product-credit activation is release-gated, OWNER only, scoped, d
     if (previous === undefined) delete process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED;
     else process.env.PRODUCT_CREDIT_ACTIVATION_ENABLED = previous;
   }
+});
+
+it("PostgreSQL card terminal settings stay tenant-scoped and manager-only", async () => {
+  const local = await createFixture();
+  const foreign = await createFixture();
+  signIn(local.cashier);
+  const input = formData({ label: "Ana kasa", provider: "Banka", model: "Model", enabled: "on", storeId: foreign.store.id });
+  await expectRedirect(saveCardTerminal(input), "/");
+  expect(await readCardTerminalConfiguration(local.store.id)).toBeNull();
+  signIn(local.manager);
+  await expectRedirect(saveCardTerminal(input), "/sales/payment-terminal?saved=1");
+  expect(await readCardTerminalConfiguration(local.store.id))
+    .toMatchObject({label:"Ana kasa", provider:"Banka", model:"Model", enabled:true});
+  expect(await readCardTerminalConfiguration(foreign.store.id)).toBeNull();
+  const disabled = formData({label:"Ana kasa", provider:"Banka", model:"Model"});
+  await expectRedirect(saveCardTerminal(disabled), "/sales/payment-terminal?saved=1");
+  expect(await readCardTerminalConfiguration(local.store.id)).toMatchObject({enabled:false});
+  expect(await prisma.auditEvent.count({where:{storeId:local.store.id,action:"CARD_TERMINAL_CONFIGURATION_SAVED"}})).toBe(2);
 });
