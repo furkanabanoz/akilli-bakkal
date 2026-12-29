@@ -53,4 +53,4 @@ async function main() {
   prisma("migrate","status");
   console.log("PLATFORM_MIGRATION_VERIFIED_59");
 }
-main().catch(e=>{ console.error("PLATFORM_MIGRATION_STOPPED", e instanceof Error && /^[A-Z0-9_]+$/.test(e.message) ? e.message : "OPERATION_FAILED"); process.exitCode=1; });
+main().catch(e=>{ console.error("PLATFORM_MIGRATION_STOPPED", e instanceof Error && /^[A-Z0-9_]+$/.test(e.message) ? e.message : "OPERATION_FAILED"); console.error("PLATFORM_MIGRATION_DIAGNOSTIC", typeof e?.code === "string" && /^[A-Z0-9_]+$/.test(e.code) ? e.code : "NO_CODE"); process.exitCode=1; });
