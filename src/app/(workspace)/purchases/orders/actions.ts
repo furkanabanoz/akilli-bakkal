@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
@@ -13,6 +15,7 @@ const path = "/purchases/orders";
 
 export async function createProcurementDraft(form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "SUPPLIERS");
   const supplierId = String(form.get("supplierId") ?? "");
   const assistantPlan = verifyDraftProof(form.get("assistantProof"), { storeId: user.storeId, userId: user.id }, supplierId);
   if (form.has("assistantProof") && !assistantPlan) redirect(path + "?error=proof");
@@ -75,6 +78,7 @@ export async function createProcurementDraft(form: FormData) {
 
 export async function changeProcurementStatus(form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "SUPPLIERS");
   const orderId = String(form.get("orderId") ?? "");
   const command = form.get("command");
   if (!orderId || (command !== "approve" && command !== "cancel")) redirect(path + "?error=validation");

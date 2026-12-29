@@ -71,6 +71,19 @@ try {
   if (!migrationCompatibility) run(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"]);
   if (process.argv.includes("--build")) {
     run(process.execPath, ["node_modules/next/dist/bin/next", "build", app]);
+  } else if (process.argv.includes("--saas-platform")) {
+    env.AKILLI_BAKKAL_TEST_RUN = "1";
+    env.AKILLI_BAKKAL_TEST_SERVER = name;
+    env.SAAS_PLATFORM_E2E = "1";
+    env.SAAS_PLATFORM_ENABLED = "true";
+    env.SAAS_BILLING_ENABLED = process.env.SAAS_TEST_FREE_MODE === "1" ? "false" : "true";
+    env.SAAS_PLATFORM_ORIGIN = env.PLAYWRIGHT_BASE_URL;
+    env.SAAS_PLATFORM_MFA_KEY = randomBytes(32).toString("base64");
+    env.SAAS_BANK_ACCOUNT_NAMESPACE = "E2E-BANK";
+    env.SAAS_PLATFORM_PREVIEW_APP = app;
+    env.SAAS_ENFORCE_SUBSCRIPTIONS = "false";
+    run(process.execPath, ["node_modules/@playwright/test/cli.js", "test",
+      "--config=playwright.saas-platform.config.ts"]);
   } else if (process.argv.includes("--performance") || process.argv.includes("--performance-browser")) {
     run(pg("psql"), ["-h", "127.0.0.1", "-p", String(port), "-U", "tester", "-d", name,
       "-v", "ON_ERROR_STOP=1", "-f", "scripts/performance-fixture.sql"]);

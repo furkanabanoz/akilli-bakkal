@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth-guard";
@@ -8,6 +10,7 @@ import { monthWindow } from "@/lib/monthly-plan";
 
 export async function savePlan(form: FormData) {
   const { storeId, id } = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(storeId, "CASH");
   const month = String(form.get("month"));
   if (!monthWindow(month)) redirect("/cash/plan?error=1");
   const path = "/cash/plan?month=" + month;

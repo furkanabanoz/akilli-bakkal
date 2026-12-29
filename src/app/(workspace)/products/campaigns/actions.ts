@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
@@ -10,6 +12,7 @@ const field = (form: FormData, key: string) => String(form.get(key) ?? "").trim(
 
 export async function createCampaign(form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "INVENTORY");
   const campaignId = field(form, "campaignId");
   const name = field(form, "name");
   const productId = field(form, "productId");
@@ -68,6 +71,7 @@ export async function createCampaign(form: FormData) {
 
 export async function setCampaignActive(form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "INVENTORY");
   const campaignId = field(form, "campaignId");
   const status = field(form, "active");
   if (!campaignId || !["true", "false"].includes(status)) redirect("/products/campaigns?error=validation");

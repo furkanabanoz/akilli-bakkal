@@ -1,4 +1,6 @@
 "use server";
+
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth-guard";
@@ -8,6 +10,7 @@ import { createProductPackage, setProductPackageActive } from "@/lib/product-pac
 const text = (form: FormData, key: string) => String(form.get(key) || "").trim();
 export async function changePackageAction(productId: string, form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "INVENTORY");
   let failure: string | null = null;
   try {
     const actor = { storeId: user.storeId, userId: user.id };

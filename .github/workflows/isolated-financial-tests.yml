@@ -5,11 +5,13 @@ on:
       - akilli-bakkal-son-surum
       - development/phase1-financial-closure
       - development/product-credit
+      - feature/saas-turkiye
   pull_request:
     branches:
       - akilli-bakkal-son-surum
       - development/phase1-financial-closure
       - development/product-credit
+      - feature/saas-turkiye
   workflow_dispatch:
 permissions:
   contents: read
@@ -81,6 +83,66 @@ jobs:
           PRODUCT_CREDIT_ACTIVATION_ENABLED: "1" # isolated browser fixtures only
           NEXT_TELEMETRY_DISABLED: "1"
         run: node scripts/test-procurement.mjs tests/e2e
+  saas-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [platform, customer, platform-free, customer-free]
+    env:
+      DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/unused
+      DIRECT_URL: postgresql://unused:unused@127.0.0.1:1/unused
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.15.0
+      - name: Install PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+          echo "PG_BIN=$(pg_config --bindir)" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Isolated SaaS administrator and payment browser workflow
+        if: matrix.suite == 'platform'
+        run: node scripts/test-procurement.mjs --saas-platform
+      - name: Isolated SaaS customer center and marketing browser workflow
+        if: matrix.suite == 'customer'
+        env:
+          SAAS_BILLING_ENABLED: "true" # disposable paid-mode acceptance only
+          SAAS_ENFORCE_SUBSCRIPTIONS: "true" # disposable test cluster only
+        run: node scripts/test-procurement.mjs tests/e2e/saas-customer-portal.spec.ts
+      - name: Isolated free-first platform browser workflow
+        if: matrix.suite == 'platform-free'
+        env:
+          SAAS_TEST_FREE_MODE: "1"
+        run: node scripts/test-procurement.mjs --saas-platform
+      - name: Isolated free-first customer browser workflow
+        if: matrix.suite == 'customer-free'
+        env:
+          SAAS_BILLING_ENABLED: "false"
+          SAAS_ENFORCE_SUBSCRIPTIONS: "true" # intentionally test contradictory config safely
+        run: node scripts/test-procurement.mjs tests/e2e/saas-customer-portal.spec.ts
+      - name: Save synthetic SaaS UI screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saas-ui-${{ matrix.suite }}
+          path: |
+            test-results/saas-platform/**/platform-*.png
+            test-results/**/saas-*.png
+          if-no-files-found: warn
+          retention-days: 7
   offline-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -438,3 +438,19 @@ POS düzeltmesi: Değişmemiş sepetin ikinci sekmede açılması artık kayıt 
 - Müşteri, tedarikçi ve kasa ödeme başarı bildirimi artık eşleşen sunucu makbuzundan geliyor; eski URL parametreleri başarı kanıtı değil. Kasa ve cari formlarda aynı sekme kurtarması sağlandı. Farklı sekme/cihaz ve POS-cari ortak kurtarma ayrıca açık.
 - 572/572 birim, 200 PostgreSQL entegrasyonu geçti/2 koşullu atlama, 2/2 Chromium 156 headless hedefli E2E (gider, manuel hareket, tam müşteri/tedarikçi ödemesi; kayıp yanıt, kapanmış kasa ve hiç gönderilmemiş komut), TypeScript, sıfır uyarılı lint, envanter eşitliği ve izole Turbopack üretim derlemesi geçti. İlk ek kasa testinde fikstür ikinci açık kasa yaratmaya çalıştı; doğru aktif oturum kapatılır şekilde düzeltildi ve tekrar test geçti. Bağlantının kasıtlı kesildiği browser testinde Next stream hata mesajı gözlendi, nihai işlem kontrolleri geçti. Bağımsız statik inceleme engelleyici bulgu bildirmedi.
 - Önceki 893d59a ana dal CI #94 tüm işler başarılı. Canlı veri/şema, İrlanda ve SKT/PARTİ/FEFO değişmedi.
+
+### 29 Aralık 2026 — Türkiye SaaS bütünleşik pilot
+
+- Ayrı platform MFA/oturum, fiyat sürümü, manuel doğrulanmış banka ödemesi ve ters kayıt, append-only audit, abonelik erişimi/kotalar, OWNER abonelik merkezi, kamuya açık tanıtım ve test otomasyonu eklendi. Mevcut müşteri/kasa/finans kayıtları platform tahsilatlarından bağımsız. [SaaS pilot teslimi ve açık yayın kapıları](docs/SAAS_DELIVERY_2026-12-29.md).
+- 602 birim, 14 SaaS entegrasyon, commerce 111 geçti/2 koşullu atlandı, 6 hedefli kampanya regresyonu ve 1 eski kayıt migration uyumluluk testi geçti. 59 migration ve şema farkı sıfır. Kod pilot dalında; native PostgreSQL/Chromium, offline ticari yetki ve gerçek ödeme/işletim onayı açık. Canlı DB/yayın yok.
+
+- Aynı gün: ilk uzak pilot `5f97298` CI #52522035205 gerçek PostgreSQL 214 geçti/2 koşullu atlandı, eski migration 1/1, reset guard 4/4, encrypted backup/restore/retention ve mevcut offline Chromium başarılı. Super Admin E2E yanlış OTP reddini gördü fakat Next route announcer ile çift alert selector engeli çıktı; seçici ayrıştırıldı, SaaS browser işleri bağımsızlaştırıldı.
+- Ücretli/deneme/ek süre sınırı yerel kataloğa yansır; yeni offline satış, süre dolumu/geri saat veya sunucudan ticari 403 sonrasında engellenir. Kuyruk ve mükerrer makbuz korunur, yeniden doğrulama ile pencere yenilenir. Bu istemci koruması güvenilir imzalı geçmiş yetkiyi ikame etmez; sunucu sync anında yetkiyi kontrol eder. 604/604 birim, tekrar üretim derlemesi ve lint geçti; yeni native browser gate açık.
+
+- SaaS pilot CI #52522893960 (6fcd0dc) Super Admin 1/1, müşteri/ticari sayfa 2/2 ve offline POS 16/16 Chromium kabulü geçti. Ücretli Akıllı Asistan ve gelişmiş analiz için sunucu tarafı modül kontrolü eklendi; standart tarihi rapor korunur. Yeni customer CI enforcement yalnız geçici DB'de etkinleşir ve doğrudan premium URL reddini sınar; son yerel 604/604 birim, üretim build/lint başarılı.
+
+### 29 Aralık 2026 — Kullanıcı kararı: ücretsiz ilk sürüm
+
+- Furkan, insanların yararlanması için şimdilik ücretsiz kullanımı seçti. Ücretli mod açıkça ayrı `SAAS_BILLING_ENABLED` bayrağı altında kapalı; enforcement tek başına mağazaları kilitlemez. Yeni ücretli yayın/deneme/aktivasyon ve tahsilat reddedilir, geçmiş ödeme düzeltmesi mümkün kalır.
+- Kamuya açık site gerçek 0 TL ücretsiz erişim ve kayıt CTA, OWNER merkezi ücretsiz tam erişim ve korunmuş eski makbuzlar, Super Admin ücretsiz kullanıcılar ve geleceğe özel taslak paketler. [Ücretsiz-first rehber](docs/SAAS_FREE_FIRST.md).
+- 605/605 birim, 16/16 SaaS izole entegrasyon, 59 migration/diff sıfır ve 74 manifest build başarılı. Paid/free browser matrix ile iki modun bağımsız CI kabulü hazır. Önceki kapsamlı CI'da kasa gideri testinin eski URL bekleyişi tespit edildi; gerçek kurtarma makbuzu metni ve aynı DB mutabakatı ile test güncellendi. Canlıya müdahale yok.

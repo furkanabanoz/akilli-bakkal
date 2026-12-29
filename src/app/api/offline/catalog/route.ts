@@ -1,3 +1,5 @@
+import { readTenantAccess } from "@/lib/saas/tenant-access";
+import { commercialWriteError } from "@/lib/saas/tenant-policy";
 import { NextResponse } from "next/server";
 import { productBarcodeCatalog } from "@/lib/product-barcodes";
 import { getServerSession } from "next-auth";
@@ -43,6 +45,9 @@ export async function GET() {
     );
   }
 
+  const access = await readTenantAccess(user.storeId);
+  const accessError = commercialWriteError(access, "POS");
+  if (accessError) return NextResponse.json({ error: accessError }, { status: 403, headers: { "Cache-Control": "no-store" } });
   const storeId = user.storeId;
   const isCashier = user.role === "CASHIER";
 
@@ -160,6 +165,7 @@ export async function GET() {
       })(),
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
+      commercialWriteUntil: access.mode === "FULL" && access.source === "SUBSCRIPTION" ? access.writeUntil.toISOString() : null,
 
       scope: {
         storeId,

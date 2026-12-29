@@ -93,6 +93,9 @@ enum AccountingStatus {
 }
 
 model Store {
+  saasSubscription SaasSubscription?
+  saasLegacyAccess Boolean @default(false)
+  saasQuotaRevision BigInt @default(0)
   productCreditLines ProductCreditLine[]
   productCreditSettlements ProductCreditSettlement[]
   smartAssistantSettings SmartAssistantSettings?
@@ -425,9 +428,9 @@ model Campaign {
   active          Boolean  @default(false)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  store           Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  product         Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
-  category        Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  store           Store    @relation(fields: [storeId], references: [id], onDelete: Restrict, map: "Campaign_store_fkey")
+  product         Product? @relation(fields: [productId], references: [id], onDelete: Restrict, map: "Campaign_product_fkey")
+  category        Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict, map: "Campaign_category_fkey")
   @@index([storeId, active, startsAt, endsAt])
 }
 
@@ -1273,4 +1276,144 @@ model ProductCreditSettlementLine {
   creditLine ProductCreditLine @relation(fields: [creditLineId], references: [id], onDelete: Restrict)
   @@unique([settlementId, creditLineId])
   @@index([creditLineId])
+}
+
+enum SaasSubscriptionState {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  SUSPENDED
+}
+
+enum SaasBillingInterval {
+  MONTH
+  YEAR
+}
+
+model SaasPlan {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  enabled Boolean @default(false)
+  prices SaasPlanPrice[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SaasPlanPrice {
+  id String @id @default(cuid())
+  planId String
+  plan SaasPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  version Int
+  interval SaasBillingInterval
+  amountMinor Int
+  currency String @default("TRY")
+  entitlements Json
+  createdAt DateTime @default(now())
+  subscriptions SaasSubscription[]
+  payments SaasPayment[]
+  previousPayments SaasPayment[] @relation("PreviousSaasPrice")
+  @@unique([planId, interval, version])
+}
+
+model SaasSubscription {
+  id String @id @default(cuid())
+  storeId String @unique
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  priceId String
+  price SaasPlanPrice @relation(fields: [priceId], references: [id], onDelete: Restrict)
+  state SaasSubscriptionState
+  accessUntil DateTime
+  graceUntil DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  payments SaasPayment[]
+  @@index([state, accessUntil])
+}
+
+model SaasPlatformAdmin {
+  id String @id @default(cuid())
+  identityIssuer String
+  identitySubject String
+  active Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  passwordHash String?
+  totpSecretCiphertext String?
+  lastTotpStep BigInt?
+  sessions SaasPlatformSession[]
+  reversals SaasPaymentReversal[]
+  payments SaasPayment[]
+  auditEvents SaasPlatformAudit[]
+  @@unique([identityIssuer, identitySubject])
+}
+
+model SaasPayment {
+  id String @id @default(cuid())
+  subscriptionId String
+  subscription SaasSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  priceId String
+  price SaasPlanPrice @relation(fields: [priceId], references: [id], onDelete: Restrict)
+  recordedById String
+  recordedBy SaasPlatformAdmin @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  bankReference String @unique
+  idempotencyKey String @unique
+  amountMinor Int
+  currency String @default("TRY")
+  receivedAt DateTime
+  periodStart DateTime
+  periodEnd DateTime
+  previousState SaasSubscriptionState
+  previousAccessUntil DateTime
+  previousGraceUntil DateTime?
+  previousPriceId String
+  previousPrice SaasPlanPrice @relation("PreviousSaasPrice", fields: [previousPriceId], references: [id], onDelete: Restrict)
+  appliedGraceUntil DateTime?
+  reversal SaasPaymentReversal?
+  createdAt DateTime @default(now())
+  @@index([subscriptionId, createdAt])
+}
+
+model SaasPlatformAudit {
+  id String @id @default(cuid())
+  actorId String
+  actor SaasPlatformAdmin @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action String
+  targetType String
+  targetId String
+  requestId String @unique
+  requestHash String
+  createdAt DateTime @default(now())
+  @@index([targetType, targetId, createdAt])
+}
+
+
+model SaasPaymentReversal {
+  id String @id @default(cuid())
+  paymentId String @unique
+  payment SaasPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  recordedById String
+  recordedBy SaasPlatformAdmin @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  reason String
+  createdAt DateTime @default(now())
+}
+
+model SaasPlatformSession {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  adminId String
+  admin SaasPlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model SaasPlatformAuthThrottle {
+  key String @id
+  attempts Int
+  windowStart DateTime
+  updatedAt DateTime @updatedAt
+  @@index([windowStart])
 }

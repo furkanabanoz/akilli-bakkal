@@ -1,3 +1,4 @@
+import { assertCommercialQuota } from "@/lib/saas/tenant-access";
 import { createHash } from "node:crypto";
 import { requireOperationalAccounting } from "@/lib/accounting/status";
 import { prisma } from "@/lib/prisma";
@@ -95,6 +96,7 @@ export async function runProductImport(
       matches.map(c => [c?.product.id, c?.product.updatedAt])])).digest("hex");
     if (!expected || expected !== token || preview.some(p => p.error && !p.skipped))
       return { preview, token, saved: false };
+    await assertCommercialQuota(tx, storeId, "PRODUCT", matches.filter(match => !match).length);
     for (const [i, row] of input.entries()) {
       const { barcode, incomplete, ...values } = row;
       const data = {

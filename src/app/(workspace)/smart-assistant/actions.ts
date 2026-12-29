@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { requireRole } from "@/lib/auth-guard";
 import { getAssistantOverview, overviewRecommendations } from "@/lib/smart-assistant/engine";
 import { assistantPeriod, assistantPeriodFilter, resolveAssistantQuestion } from "@/lib/smart-assistant/conversation";
@@ -29,6 +31,7 @@ import { assistantAnalysisQueryKeys, readRecommendationDecision, recommendationD
 
 export async function saveAssistantSettings(form: FormData) {
   const { storeId } = await requireRole(["OWNER"]);
+  await requireCommercialWrite(storeId, "SMART_ASSISTANT");
   const lead = form.get("lead");
   const safety = form.get("safety");
   const { leadTimeDays, safetyStock } = parseSupplyPolicy(lead, safety);
@@ -54,6 +57,7 @@ export async function saveAssistantSettings(form: FormData) {
 
 export async function updateRecommendationState(form: FormData) {
   const { storeId, id: userId } = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(storeId, "SMART_ASSISTANT");
   const period = assistantPeriodFilter(form.get("period"));
   const recommendationId = form.get("recommendation");
   const now = new Date();
@@ -100,6 +104,7 @@ export async function updateRecommendationState(form: FormData) {
 
 export async function askAssistant(question: string, context?: unknown, scenario?: unknown) {
   const { storeId, id } = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(storeId, "SMART_ASSISTANT");
   const business = typeof question === "string" ? parseBusinessQuestion(question) : null;
   const parsed = typeof question === "string" ? resolveAssistantQuestion(question, context) : null;
   const detailed = typeof question === "string" ? parseDetailedQuestion(question) : null;

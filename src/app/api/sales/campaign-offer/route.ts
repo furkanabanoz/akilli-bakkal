@@ -1,3 +1,4 @@
+import { getCommercialWriteError } from "@/lib/saas/tenant-access";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +12,8 @@ export async function POST(request: Request) {
   const user = await prisma.user.findFirst({ where: { id: session.user.id, storeId: session.user.storeId,
     authVersion: session.user.authVersion, active: true, emailVerified: true }, select: { id: true, storeId: true } });
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const accessError = await getCommercialWriteError(user.storeId, "POS");
+  if (accessError) return Response.json({ error: accessError }, { status: 403, headers: { "Cache-Control": "no-store" } });
   const parsed = await readBoundedJson(request, 32_000);
   if (!parsed.ok) return Response.json({ error: parsed.status === 413 ? "request_too_large" : "invalid" }, { status: parsed.status });
   const body = parsed.value as { items?: unknown; discount?: unknown } | null;

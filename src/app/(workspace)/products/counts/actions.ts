@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth-guard";
@@ -12,6 +14,7 @@ const errorCode = (error: unknown) => error instanceof StockError ? error.code :
 
 export async function createCountAction(form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "INVENTORY");
   let id: string;
   try { id = (await createStockCount(prisma, { storeId: user.storeId, userId: user.id }, { title: text(form, "title"), categoryId: text(form, "categoryId") || undefined })).id; }
   catch (error) { redirect(`/products/counts?error=${errorCode(error)}`); }
@@ -20,6 +23,7 @@ export async function createCountAction(form: FormData) {
 
 export async function changeCountAction(id: string, form: FormData) {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "INVENTORY");
   const actor = { storeId: user.storeId, userId: user.id };
   const input = { id, version: Number(text(form, "version")) };
   let failure: string | undefined;

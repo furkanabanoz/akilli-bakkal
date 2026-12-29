@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { requireOperationalAccounting } from "@/lib/accounting/status";
 import { ensureDefaultAccountsInTransaction } from "@/lib/accounting/accounts";
 import { createJournalEntry } from "@/lib/accounting/journal";
@@ -20,6 +22,7 @@ const MAX_AMOUNT = new Prisma.Decimal("9999999999.99");
 
 export async function saveCreditTerms(customerId: string, form: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
+  await requireCommercialWrite(user.storeId, "CUSTOMERS");
   const rawLimit = String(form.get("creditLimit") ?? "").trim().replace(",", ".");
   const rawDays = String(form.get("paymentTermDays") ?? "").trim();
   const policy = String(form.get("creditPolicy") ?? "");
@@ -65,6 +68,7 @@ function validContact(phone: string, email: string) {
 
 export async function createCustomer(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
+  await requireCommercialWrite(user.storeId, "CUSTOMERS");
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
   const email = field(formData, "email", 254).toLowerCase();
@@ -89,6 +93,7 @@ export async function createCustomer(formData: FormData) {
 
 export async function updateCustomer(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
+  await requireCommercialWrite(user.storeId, "CUSTOMERS");
   const customerId = field(formData, "customerId", 200);
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
@@ -113,6 +118,7 @@ export async function updateCustomer(formData: FormData) {
 
 export async function archiveCustomer(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
+  await requireCommercialWrite(user.storeId, "CUSTOMERS");
   const customerId = field(formData, "customerId", 200);
   if (!customerId) redirect("/customers?error=notfound");
 
@@ -148,6 +154,7 @@ export async function archiveCustomer(formData: FormData) {
 
 export async function restoreCustomer(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
+  await requireCommercialWrite(user.storeId, "CUSTOMERS");
   const customerId = field(formData, "customerId", 200);
   if (!customerId) redirect("/customers?tab=archived&error=notfound");
 

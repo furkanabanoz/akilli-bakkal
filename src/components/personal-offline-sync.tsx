@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { getOfflineDb } from "@/lib/offline/db";
 import { syncSealedSales } from "@/lib/offline/personal-sync";
 
 export default function PersonalOfflineSync() {
+  const pathname = usePathname();
+  const platformOrPublic = pathname === "/platform" || pathname.startsWith("/platform/") || pathname === "/tanitim";
   useEffect(() => {
+    if (platformOrPublic) return;
     let active = true;
     let running = false;
     async function synchronize() {
@@ -32,6 +36,6 @@ export default function PersonalOfflineSync() {
       window.removeEventListener("online", synchronize);
       window.removeEventListener("focus", synchronize);
     };
-  }, []);
+  }, [platformOrPublic]);
   return null;
 }

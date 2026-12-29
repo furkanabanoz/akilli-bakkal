@@ -1,6 +1,8 @@
 
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { Prisma, ProductUnit } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 
@@ -37,6 +39,7 @@ export async function updateProduct(
   formData: FormData,
 ) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
+  await requireCommercialWrite(user.storeId, "INVENTORY");
   const storeId = user.storeId;
 
   const editUrl = `/products/${encodeURIComponent(productId)}/edit`;

@@ -133,6 +133,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
     openingValuation: "Ürünün stok açılış değerlemesi tamamlanmadan alış faturası kaydedilemez.",
     closedPeriod: "Fatura tarihi kapalı muhasebe döneminde. Kayıt oluşturulmadı.",
     validation: "Fatura bilgilerini kontrol edin.",
+    subscription: "Alış kaydı için etkin abonelik ve uygun paket gerekiyor. Önceki işlem anahtarı korunur.",
     accountingTransition: "Muhasebe geçişi devam ediyor. Alış faturası kaydı geçici olarak durduruldu. Mağaza yöneticinize başvurun.",
     date: "Fatura ve vade tarihlerini kontrol edin.",
     tax: "Tüm ürünlerin KDV ve iskonto bilgilerini kontrol edin.",

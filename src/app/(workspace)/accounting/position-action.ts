@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { requireRole } from "@/lib/auth-guard";
@@ -29,6 +31,7 @@ type State = { message?: string; error?: boolean };
 
 export async function submitPosition(_: State, form: FormData): Promise<State> {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "ACCOUNTING");
   const actor = { storeId: user.storeId, userId: user.id };
   const text = (name: string) => {
     const value = form.get(name);

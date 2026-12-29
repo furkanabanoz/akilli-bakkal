@@ -1,5 +1,7 @@
 "use server";
 
+import { assertCommercialQuota } from "@/lib/saas/tenant-access";
+
 
 import { Prisma } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
@@ -125,6 +127,7 @@ export async function createProduct(formData: FormData) {
   try {
     createdId = await prisma.$transaction(async (tx) => {
       const accounting = await requireOperationalAccounting(tx, storeId);
+      await assertCommercialQuota(tx, storeId, "PRODUCT", 1);
 
       if (accounting.accountingStatus === "ACTIVE" && quantity > 0) {
         throw new Error("INITIAL_STOCK_REQUIRES_PURCHASE");
@@ -181,6 +184,7 @@ export async function createProduct(formData: FormData) {
       return product.id;
     });
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith("SAAS_")) redirect("/subscription-required?reason=" + (error.message === "SAAS_QUOTA_EXCEEDED" ? "quota" : error.message === "SAAS_MODULE_UNAVAILABLE" ? "module" : "access"));
     if (
       error instanceof Error &&
       error.message === "INITIAL_STOCK_REQUIRES_PURCHASE"

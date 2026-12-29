@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { redirect } from "next/navigation";
 
 import { requireWorkspaceRole } from "@/lib/auth-guard";
@@ -41,6 +43,7 @@ function fail(
 
 export async function addStockAction(productId: string, formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
+  await requireCommercialWrite(user.storeId, "INVENTORY");
 
   let result: StockResult;
 
@@ -66,6 +69,7 @@ export async function removeStockAction(
   formData: FormData,
 ) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
+  await requireCommercialWrite(user.storeId, "INVENTORY");
 
   let result: StockResult;
 
@@ -93,6 +97,7 @@ export async function setStockCountAction(
   formData: FormData,
 ) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/products");
+  await requireCommercialWrite(user.storeId, "INVENTORY");
 
   let result: StockResult;
   try {

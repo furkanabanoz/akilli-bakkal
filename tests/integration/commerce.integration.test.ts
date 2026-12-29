@@ -53,6 +53,7 @@ import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
 import { applyPartyPosition, classifyReturnCredit, openPartyPosition, remainingPosition, reversePartyPosition, settlePartyPosition } from "@/lib/accounting/party-positions";
 import { getInventoryInsights } from "@/lib/inventory-insights-query";
 import { getAssistantOverview } from "@/lib/smart-assistant/engine";
+import { reviewCompletedCampaigns } from "@/lib/smart-assistant/campaign-review";
 import { getExpenseAnomaly, getOpenCashEstimate, getTradeExposure } from "@/lib/smart-assistant/finance";
 import { getProductMarginReview } from "@/lib/smart-assistant/profitability";
 import { compareCompletedSales, getSalesByPayment } from "@/lib/smart-assistant/sales";
@@ -2688,6 +2689,12 @@ describe("migration compatibility", () => {
         const sql = await readFile(join(migrationRoot, migrationName, "migration.sql"), "utf8");
         await admin.query(sql);
       }
+
+      const grandfathered = await admin.query('SELECT "saasLegacyAccess", "saasQuotaRevision"::text FROM "Store" WHERE id=$1', ["legacy_store"]);
+      expect(grandfathered.rows).toEqual([{saasLegacyAccess:true,saasQuotaRevision:"0"}]);
+      await admin.query(`INSERT INTO "Store" (id,name,"updatedAt") VALUES ('new_saas_store','New SaaS store',NOW())`);
+      const newlyRegistered = await admin.query('SELECT "saasLegacyAccess", "saasQuotaRevision"::text FROM "Store" WHERE id=$1', ["new_saas_store"]);
+      expect(newlyRegistered.rows).toEqual([{saasLegacyAccess:false,saasQuotaRevision:"0"}]);
 
       const preservedCustomer = await admin.query(`SELECT balance::text, "productCreditEnabled", "productCreditAgreementReference", "productCreditAgreedAt"
         FROM "Customer" WHERE id='legacy_customer'`);
@@ -5814,9 +5821,6 @@ describe("PostgreSQL assistant campaign accuracy", () => {
     }
 
     async function result() {
-      const { reviewCompletedCampaigns } = await import(
-        "@/lib/smart-assistant/campaign-review"
-      );
       const rows = await reviewCompletedCampaigns(f.store.id, now);
       expect(rows).toHaveLength(1);
       return Object.fromEntries(

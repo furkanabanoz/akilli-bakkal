@@ -158,6 +158,7 @@ export default async function CashPage({ searchParams }: Props) {
     "opening-balance": "Açılış tutarı muhasebedeki kasa bakiyesiyle eşleşmiyor. Farkı kontrol edin.",
     idempotency: "Bu işlem anahtarı farklı bir kayıt için kullanılmış.",
 
+    subscription: "Abonelik erişimi gerekiyor. Bekleyen işlem güvenli biçimde korunuyor.",
     accountingTransition: "Muhasebe geçişi sırasında finansal işlemler geçici olarak durduruldu.",
     validation: "Girilen bilgileri kontrol edin.",
     "already-open": "Bu mağazada zaten açık bir kasa oturumu var.",

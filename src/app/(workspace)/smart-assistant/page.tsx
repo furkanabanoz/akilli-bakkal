@@ -1,3 +1,4 @@
+import { requireCommercialFeature } from "@/lib/saas/tenant-access";
 import { resolvePurchaseGuard } from "@/lib/smart-assistant/purchase-guard";
 import Link from "next/link";
 import { Activity, ArrowUpRight, Boxes, LayoutDashboard, ListChecks, MessagesSquare, PanelRight, RefreshCw, Settings2, Wallet } from "lucide-react";
@@ -94,6 +95,7 @@ export default async function SmartAssistantPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { storeId, id, role, name, storeName } = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialFeature(storeId, "SMART_ASSISTANT");
   const { period, lead, safety, budget, reserve, commitments, cashGuard, calendar, memory, hold, forecast, margin, sales, expense, baskets, ageing, obligations, portfolio, demand, stockQuery, catalog, catalogFilter, campaigns, liquidity: liquidityMode, product: scenarioProduct, price, cost, volume, settings: settingsResult } = await searchParams;
   const settings = await getAssistantSettings(storeId);
   const capitalMode = (await searchParams).capital;

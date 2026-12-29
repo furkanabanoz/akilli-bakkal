@@ -1,5 +1,7 @@
 "use server";
 
+import { assertCommercialWrite } from "@/lib/saas/tenant-access";
+
 
 import { recordValuedPurchaseStock } from "@/lib/accounting/stock-service";
 
@@ -278,6 +280,7 @@ export async function createPurchase(formData: FormData) {
         return existing.id;
       }
 
+      await assertCommercialWrite(tx, user.storeId, "SUPPLIERS");
       // The order row is locked above; retries with the original key already returned.
       if (orderId && await tx.purchase.findFirst({
         where: { storeId: user.storeId, supplierId, invoiceNumber, procurementReceipt: { orderId } },
@@ -686,6 +689,8 @@ export async function createPurchase(formData: FormData) {
       PACKAGE_INVALID_FACTOR: "products",
       PACKAGE_STOCK_LIMIT: "stock",
       PACKAGE_INVALID_PRICE: "validation",
+      SAAS_READ_ONLY: "subscription",
+      SAAS_MODULE_UNAVAILABLE: "subscription",
       ACCOUNTING_TRANSITION_IN_PROGRESS: "accountingTransition",
       ACCOUNTING_PERIOD_CLOSED: "closedPeriod",
       INVALID_SUPPLIER: "supplier",
