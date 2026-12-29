@@ -48,7 +48,8 @@ test("cash plan budgets, expenses, filters and tenant controls", async ({ page }
     await form.locator('select[name="method"]').selectOption(method);
     await form.locator('input[name="note"]').fill(note);
     await form.getByRole("button").click();
-    await expectUrl("/cash", { expense: "created" });
+    await expect(form.locator("..").getByText("Gider kaydedildi.", { exact: true })).toBeVisible();
+    await expectUrl("/cash", {});
   };
   const planSummary = async (planned: string, spent: string) => {
     await expect(page.locator("dl").first().locator("dd")).toHaveText([
@@ -109,7 +110,8 @@ test("cash plan budgets, expenses, filters and tenant controls", async ({ page }
     await expenseForm().locator('select[name="method"]').selectOption("BANK_TRANSFER");
     await expenseForm().locator('input[name="note"]').fill("Foreign rejection");
     await expenseForm().getByRole("button").click();
-    await expectUrl("/cash", { error: "category" });
+    await expect(expenseForm().locator("..").getByText("Gider kategorisi bulunamadı veya arşivlenmiş.", { exact: true })).toBeVisible();
+    await expectUrl("/cash", {});
     expect((await db.query('SELECT count(*)::int AS count FROM "Expense" WHERE "storeId" = $1', [storeId])).rows)
       .toEqual([{ count: 0 }]);
 

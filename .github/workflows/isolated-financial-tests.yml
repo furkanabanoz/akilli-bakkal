@@ -74,7 +74,7 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
           NEXT_TELEMETRY_DISABLED: "1"
-        run: node scripts/test-procurement.mjs tests/e2e/cash-plan-functional.spec.ts tests/e2e/product-edit-functional.spec.ts tests/e2e/staff-functional.spec.ts
+        run: node scripts/test-procurement.mjs tests/e2e/cash-plan-functional.spec.ts tests/e2e/customer-archive.spec.ts tests/e2e/product-edit-functional.spec.ts tests/e2e/staff-functional.spec.ts
       - name: Full isolated browser suite
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100

@@ -2,7 +2,7 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (76)
+## Server Actions (77)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -12,7 +12,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/(workspace)/cash/actions.ts](<src/app/(workspace)/cash/actions.ts>) | `openCashSession`, `closeCashSession`, `createExpenseCategory`, `updateExpenseCategory`, `archiveExpenseCategory`, `restoreExpenseCategory`, `recordExpense`, `recordCashAdjustment` |
 | [src/app/(workspace)/cash/plan/actions.ts](<src/app/(workspace)/cash/plan/actions.ts>) | `savePlan` |
 | [src/app/(workspace)/categories/actions.ts](<src/app/(workspace)/categories/actions.ts>) | `createCategory`, `updateCategory`, `deleteCategory` |
-| [src/app/(workspace)/customers/actions.ts](<src/app/(workspace)/customers/actions.ts>) | `saveCreditTerms`, `createCustomer`, `updateCustomer`, `archiveCustomer`, `recordCustomerPayment` |
+| [src/app/(workspace)/customers/actions.ts](<src/app/(workspace)/customers/actions.ts>) | `saveCreditTerms`, `createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer`, `recordCustomerPayment` |
 | [src/app/(workspace)/customers/product-credit-actions.ts](<src/app/(workspace)/customers/product-credit-actions.ts>) | `previewCustomerProductCredit`, `settleCustomerProductCredit` |
 | [src/app/(workspace)/customers/product-credit-activation-actions.ts](<src/app/(workspace)/customers/product-credit-activation-actions.ts>) | `enableCustomerProductCredit` |
 | [src/app/(workspace)/customers/product-credit-reversal-actions.ts](<src/app/(workspace)/customers/product-credit-reversal-actions.ts>) | `reverseCustomerProductCredit` |
