@@ -124,9 +124,9 @@ export default function RecoverableCashForm({ scope, action, children }: {
     }
   }
 
-  return <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
+  return <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
     <form ref={formRef} onSubmit={submit}>
-      <fieldset className="space-y-3" disabled={!ready || busy || !!pending}>{children}</fieldset>
+      <fieldset className="min-w-0 space-y-3" disabled={!ready || busy || !!pending}>{children}</fieldset>
     </form>
     {pending && <div className="space-y-2 rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
       <p role="status">Sonucu doğrulanmamış {kind === "expense" ? "gider" : "nakit hareketi"} · {pending.fields.amount} ₺</p>
