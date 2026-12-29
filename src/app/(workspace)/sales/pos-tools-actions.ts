@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -9,6 +11,7 @@ import { recordCustomerPayment } from "../customers/actions";
 
 export async function savePosFavorites(productIds: string[]) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/sales");
+  await requireCommercialWrite(user.storeId, "POS");
   if (!Array.isArray(productIds) || productIds.length > 100 ||
     productIds.some((id) => typeof id !== "string" || id.length > 200) || new Set(productIds).size !== productIds.length) {
     return { success: false, error: "En fazla 100 farklı favori ürün seçin." };

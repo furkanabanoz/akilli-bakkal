@@ -1,6 +1,8 @@
 
 "use server";
 
+import { assertCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { registerProductCreditSale } from "@/lib/product-credit/register-sale";
 import { reduceUnpaidProductCreditForReturn } from "@/lib/product-credit/return";
 import { saleProfitabilityWarnings } from "@/lib/sale-profitability";
@@ -430,6 +432,7 @@ export async function completeSale(
       }
 
       const accounting = await requireOperationalAccounting(tx, user.storeId);
+      await assertCommercialWrite(tx, user.storeId, "POS");
       if (signedOfflineSale) await lockOfflineSaleAuthorization(tx, signedOfflineSale);
       await ensureDefaultAccountsInTransaction(tx, user.storeId);
 
@@ -985,6 +988,8 @@ export async function completeSale(
         OFFLINE_DEVICE_REVOKED: "Cihazın offline yetkisi kaldırılmış. Yönetici incelemesi gerekli.",
         OFFLINE_STAFF_NOT_AUTHORIZED: "Personelin offline yetkisi doğrulanamadı. Yönetici incelemesi gerekli.",
         OFFLINE_AUTHORIZATION_EXPIRED: "Offline yetki süresi dolmuş. Yönetici incelemesi gerekli.",
+        SAAS_READ_ONLY: "Yeni satış için etkin abonelik gerekiyor. Var olan satış kayıtları korunur.",
+        SAAS_MODULE_UNAVAILABLE: "Satış noktası mevcut paket kapsamında değil.",
         ACCOUNTING_TRANSITION_IN_PROGRESS: "Muhasebe geçişi devam ediyor. Satış işlemleri geçici olarak durduruldu. Mağaza yöneticinize başvurun.",
         INVALID_PRODUCTS: "Sepetteki bir ürün artık satışta değil.",
         MISSING_INVENTORY: "Bir ürünün stok kaydı bulunamadı.",

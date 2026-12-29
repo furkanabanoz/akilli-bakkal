@@ -1,3 +1,4 @@
+import { getCommercialWriteError } from "@/lib/saas/tenant-access";
 import { NextResponse } from "next/server";
 import { productBarcodeCatalog } from "@/lib/product-barcodes";
 import { getServerSession } from "next-auth";
@@ -43,6 +44,8 @@ export async function GET() {
     );
   }
 
+  const accessError = await getCommercialWriteError(user.storeId, "POS");
+  if (accessError) return NextResponse.json({ error: accessError }, { status: 403, headers: { "Cache-Control": "no-store" } });
   const storeId = user.storeId;
   const isCashier = user.role === "CASHIER";
 

@@ -2,7 +2,7 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (76)
+## Server Actions (79)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -35,6 +35,9 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/(workspace)/suppliers/[id]/return-action.ts](<src/app/(workspace)/suppliers/[id]/return-action.ts>) | `submitSupplierReturn` |
 | [src/app/(workspace)/suppliers/actions.ts](<src/app/(workspace)/suppliers/actions.ts>) | `createSupplier`, `updateSupplier`, `archiveSupplier`, `restoreSupplier`, `deleteArchivedSupplier`, `recordSupplierPayment` |
 | [src/app/forgot-password/actions.ts](<src/app/forgot-password/actions.ts>) | `requestPasswordReset` |
+| [src/app/platform/(secure)/actions.ts](<src/app/platform/(secure)/actions.ts>) | `platformMutation` |
+| [src/app/platform/login/actions.ts](<src/app/platform/login/actions.ts>) | `loginPlatformAction` |
+| [src/app/platform/logout/actions.ts](<src/app/platform/logout/actions.ts>) | `logoutPlatformAction` |
 | [src/app/register/actions.ts](<src/app/register/actions.ts>) | `registerStore`, `resendVerificationEmail`, `verifyEmail` |
 | [src/app/reset-password/actions.ts](<src/app/reset-password/actions.ts>) | `resetPassword` |
 
@@ -61,7 +64,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Sunucu sayfaları (41, ayrı okuma yüzeyi)
+## Sunucu sayfaları (46, ayrı okuma yüzeyi)
 
 - [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
 - [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
@@ -98,11 +101,16 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/(workspace)/sales/page.tsx](<src/app/(workspace)/sales/page.tsx>)
 - [src/app/(workspace)/smart-assistant/page.tsx](<src/app/(workspace)/smart-assistant/page.tsx>)
 - [src/app/(workspace)/staff/page.tsx](<src/app/(workspace)/staff/page.tsx>)
+- [src/app/(workspace)/subscription-required/page.tsx](<src/app/(workspace)/subscription-required/page.tsx>)
+- [src/app/(workspace)/subscription/page.tsx](<src/app/(workspace)/subscription/page.tsx>)
 - [src/app/(workspace)/suppliers/[id]/page.tsx](<src/app/(workspace)/suppliers/[id]/page.tsx>)
 - [src/app/(workspace)/suppliers/page.tsx](<src/app/(workspace)/suppliers/page.tsx>)
 - [src/app/login/page.tsx](<src/app/login/page.tsx>)
+- [src/app/platform/(secure)/page.tsx](<src/app/platform/(secure)/page.tsx>)
+- [src/app/platform/login/page.tsx](<src/app/platform/login/page.tsx>)
 - [src/app/pos-offline/page.tsx](<src/app/pos-offline/page.tsx>)
 - [src/app/register/page.tsx](<src/app/register/page.tsx>)
+- [src/app/tanitim/page.tsx](<src/app/tanitim/page.tsx>)
 - [src/app/verify-email/page.tsx](<src/app/verify-email/page.tsx>)
 
 ## Dosya ve yönetim sınırı

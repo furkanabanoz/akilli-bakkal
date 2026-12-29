@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
@@ -9,6 +11,7 @@ import { lockStockValuation } from "@/lib/accounting/stock-lock";
 
 export async function applyBulkPrices(input: BulkPricingInput, fingerprint: string, form: FormData) {
   const actor = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(actor.storeId, "INVENTORY");
   const reason = String(form.get("reason") ?? "").trim();
   if (!reason || reason.length > 300 || form.get("confirm") !== "on") redirect("/products/pricing?error=confirm");
   try {

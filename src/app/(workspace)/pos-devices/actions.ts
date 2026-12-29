@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
@@ -19,6 +21,7 @@ function deviceIdFrom(form: FormData) {
 
 export async function registerPosDevice(form: FormData) {
   const actor = await requireRole([...managers]);
+  await requireCommercialWrite(actor.storeId, "POS");
   const value = form.get("name");
   const name = typeof value === "string" ? value.trim() : "";
   if (!name || name.length > 100) redirect(page + "?error=validation");
@@ -35,6 +38,7 @@ export async function registerPosDevice(form: FormData) {
 
 export async function grantPosDeviceStaff(form: FormData) {
   const actor = await requireRole([...managers]);
+  await requireCommercialWrite(actor.storeId, "POS");
   const deviceId = deviceIdFrom(form);
   const userId = form.get("userId");
   if (typeof userId !== "string" || !userId || userId.length > 100) {

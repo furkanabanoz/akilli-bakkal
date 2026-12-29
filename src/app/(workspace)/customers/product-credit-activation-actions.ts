@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
@@ -9,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function enableCustomerProductCredit(form: FormData) {
   const user = await requireWorkspaceRole(["OWNER"], "/customers");
+  await requireCommercialWrite(user.storeId, "CUSTOMERS");
   const read = (key: string) => {
     const value = form.get(key);
     return typeof value === "string" ? value.trim() : "";

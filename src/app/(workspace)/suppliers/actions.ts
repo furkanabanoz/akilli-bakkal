@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { createHash as paymentHash } from "node:crypto";
 
 
@@ -42,6 +44,7 @@ function parseAmount(value: string) {
 
 export async function createSupplier(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
+  await requireCommercialWrite(user.storeId, "SUPPLIERS");
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
   const email = field(formData, "email", 254).toLowerCase();
@@ -65,6 +68,7 @@ export async function createSupplier(formData: FormData) {
 
 export async function updateSupplier(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
+  await requireCommercialWrite(user.storeId, "SUPPLIERS");
   const supplierId = field(formData, "supplierId", 200);
   const name = field(formData, "name", 100);
   const phone = field(formData, "phone", 30);
@@ -88,6 +92,7 @@ export async function updateSupplier(formData: FormData) {
 
 export async function archiveSupplier(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
+  await requireCommercialWrite(user.storeId, "SUPPLIERS");
   const supplierId = field(formData, "supplierId", 200);
 
   if (!supplierId) redirect("/suppliers?error=notfound");
@@ -122,6 +127,7 @@ export async function archiveSupplier(formData: FormData) {
 
 export async function restoreSupplier(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
+  await requireCommercialWrite(user.storeId, "SUPPLIERS");
   const supplierId = field(formData, "supplierId", 200);
 
   if (!supplierId) redirect("/suppliers?error=notfound");
@@ -140,6 +146,7 @@ export async function restoreSupplier(formData: FormData) {
 
 export async function deleteArchivedSupplier(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
+  await requireCommercialWrite(user.storeId, "SUPPLIERS");
   const supplierId = field(formData, "supplierId", 200);
 
   if (!supplierId) redirect("/suppliers?error=notfound");

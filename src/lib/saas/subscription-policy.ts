@@ -1,4 +1,4 @@
-// Pure policy foundation. Not wired into production authorization.
+// Pure window policy shared by pilot commercial authorization and billing.
 export type SubscriptionState = "TRIAL" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "SUSPENDED";
 export type AccessMode = "FULL" | "READ_ONLY";
 export type SubscriptionWindow = {

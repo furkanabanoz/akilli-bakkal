@@ -1,5 +1,7 @@
 "use server";
 
+import { assertCommercialWrite, requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
 
 import { createHash as cashRequestHash } from "node:crypto";
@@ -39,6 +41,7 @@ function parseAmount(value: string, allowZero = false) {
 
 export async function openCashSession(formData: FormData) {
   const user = await requireWorkspaceUser("/cash");
+  await requireCommercialWrite(user.storeId, "CASH");
   const openingAmount = parseAmount(field(formData, "openingAmount", 32), true);
   if (!openingAmount) redirect("/cash?error=validation");
 
@@ -196,6 +199,7 @@ export async function closeCashSession(formData: FormData) {
 
 export async function createExpenseCategory(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
+  await requireCommercialWrite(user.storeId, "CASH");
   const name = field(formData, "name", 80);
   if (name.length < 2) redirect("/cash?error=validation");
 
@@ -223,6 +227,7 @@ export async function createExpenseCategory(formData: FormData) {
 
 export async function updateExpenseCategory(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
+  await requireCommercialWrite(user.storeId, "CASH");
   const categoryId = field(formData, "categoryId", 200);
   const name = field(formData, "name", 80);
   if (!categoryId || name.length < 2) redirect("/cash?error=validation");
@@ -253,6 +258,7 @@ export async function updateExpenseCategory(formData: FormData) {
 
 export async function archiveExpenseCategory(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
+  await requireCommercialWrite(user.storeId, "CASH");
   const categoryId = field(formData, "categoryId", 200);
   if (!categoryId) redirect("/cash?error=validation");
   const result = await prisma.expenseCategory.updateMany({
@@ -266,6 +272,7 @@ export async function archiveExpenseCategory(formData: FormData) {
 
 export async function restoreExpenseCategory(formData: FormData) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/cash");
+  await requireCommercialWrite(user.storeId, "CASH");
   const categoryId = field(formData, "categoryId", 200);
   if (!categoryId) redirect("/cash?error=validation");
   const result = await prisma.expenseCategory.updateMany({
@@ -297,7 +304,7 @@ function matchesCashScope(scope: CashCommandScope, user: { storeId: string; id: 
 
 function cashFailure(scope: CashCommandScope | undefined, key: string, reason: string): CashReceipt {
   if (scope === undefined) redirect(`/cash?error=${reason}`);
-  const ambiguous = reason === "scope" || reason === "idempotency";
+  const ambiguous = reason === "scope" || reason === "idempotency" || reason === "subscription";
   return { status: ambiguous ? "unresolved" : "rejected", key, reason };
 }
 
@@ -368,6 +375,7 @@ export async function recordExpense(formData: FormData, scope?: CashCommandScope
   try {
     await prisma.$transaction(async (tx) => {
       if (await prepareCashCommand(tx, user.storeId, journalKey, fingerprint, channel === "CASH" ? scope : undefined) === "replayed") return;
+      await assertCommercialWrite(tx, user.storeId, "CASH");
 
       const category = await tx.expenseCategory.findFirst({
         where: { id: categoryId, storeId: user.storeId, active: true },
@@ -425,6 +433,7 @@ export async function recordExpense(formData: FormData, scope?: CashCommandScope
       });
     });
   } catch (error) {
+    if (error instanceof Error && ["SAAS_READ_ONLY", "SAAS_MODULE_UNAVAILABLE"].includes(error.message)) return cashFailure(scope, requestId, "subscription");
     if (error instanceof Error && error.message === "CASH_IDEMPOTENCY_CONFLICT") {
       return cashFailure(scope, requestId, "idempotency");
     }
@@ -496,6 +505,7 @@ export async function recordCashAdjustment(formData: FormData, scope?: CashComma
   try {
     await prisma.$transaction(async (tx) => {
       if (await prepareCashCommand(tx, user.storeId, journalKey, fingerprint, scope) === "replayed") return;
+      await assertCommercialWrite(tx, user.storeId, "CASH");
 
 
       const movement = await createCashMovement(tx, {
@@ -530,6 +540,7 @@ export async function recordCashAdjustment(formData: FormData, scope?: CashComma
       });
     });
   } catch (error) {
+    if (error instanceof Error && ["SAAS_READ_ONLY", "SAAS_MODULE_UNAVAILABLE"].includes(error.message)) return cashFailure(scope, requestId, "subscription");
     if (error instanceof Error && error.message === "CASH_IDEMPOTENCY_CONFLICT") {
       return cashFailure(scope, requestId, "idempotency");
     }

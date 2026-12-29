@@ -1,5 +1,7 @@
 "use server";
 
+import { assertCommercialQuota, lockCommercialQuota, requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import "server-only";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
@@ -47,6 +49,7 @@ export async function createStaff(formData: FormData) {
 
   try {
     await prisma.$transaction(async (tx) => {
+      await assertCommercialQuota(tx, owner.storeId, "USER", 1);
       const staff = await tx.user.create({
         data: {
           name,
@@ -69,6 +72,7 @@ export async function createStaff(formData: FormData) {
       });
     });
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith("SAAS_")) redirect("/subscription-required?reason=" + (error.message === "SAAS_QUOTA_EXCEEDED" ? "quota" : "access"));
     if (isUniqueConstraintError(error)) {
       redirect("/staff?error=email");
     }
@@ -85,6 +89,7 @@ export async function updateStaff(formData: FormData) {
   const staffId = String(formData.get("staffId") ?? "");
   const roleValue = String(formData.get("role") ?? "");
   const active = formData.get("active") === "true";
+  if (active) await requireCommercialWrite(owner.storeId);
 
   if (!staffId || !isStaffRole(roleValue)) {
     redirect("/staff?error=validation");
@@ -95,6 +100,7 @@ export async function updateStaff(formData: FormData) {
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    await lockCommercialQuota(tx, owner.storeId);
     const staff = await tx.user.findFirst({
       where: {
         id: staffId,
@@ -108,6 +114,7 @@ export async function updateStaff(formData: FormData) {
       return false;
     }
 
+    if (active) await assertCommercialQuota(tx, owner.storeId, "USER", staff.active ? 0 : 1);
     await tx.user.update({
       where: { id: staff.id },
       data: {
@@ -128,6 +135,9 @@ export async function updateStaff(formData: FormData) {
     });
 
     return true;
+  }).catch((error: unknown) => {
+    if (error instanceof Error && error.message.startsWith("SAAS_")) redirect("/subscription-required?reason=" + (error.message === "SAAS_QUOTA_EXCEEDED" ? "quota" : "access"));
+    throw error;
   });
 
   if (!updated) {

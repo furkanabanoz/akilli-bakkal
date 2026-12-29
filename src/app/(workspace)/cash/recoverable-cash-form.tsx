@@ -15,6 +15,7 @@ const fieldNames = {
 const reasons: Record<string, string> = {
   validation: "Girilen bilgileri kontrol edin.",
   category: "Gider kategorisi bulunamadı veya arşivlenmiş.",
+  subscription: "Abonelik erişimi gerekiyor. Bekleyen işlem korunuyor; yenilemeden sonra aynı anahtarla doğrulayın.",
   accountingTransition: "Muhasebe geçişi sürüyor.",
   "session-required": "Nakit işlem için açık kasa oturumu gerekiyor.",
   "session-changed": "Önceki kasa oturumu kapalı ve işlem kaydedilmedi. Güncel kasa oturumuyla yeni işlem oluşturabilirsiniz.",

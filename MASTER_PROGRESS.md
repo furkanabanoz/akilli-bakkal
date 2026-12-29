@@ -438,3 +438,8 @@ POS düzeltmesi: Değişmemiş sepetin ikinci sekmede açılması artık kayıt 
 - Müşteri, tedarikçi ve kasa ödeme başarı bildirimi artık eşleşen sunucu makbuzundan geliyor; eski URL parametreleri başarı kanıtı değil. Kasa ve cari formlarda aynı sekme kurtarması sağlandı. Farklı sekme/cihaz ve POS-cari ortak kurtarma ayrıca açık.
 - 572/572 birim, 200 PostgreSQL entegrasyonu geçti/2 koşullu atlama, 2/2 Chromium 156 headless hedefli E2E (gider, manuel hareket, tam müşteri/tedarikçi ödemesi; kayıp yanıt, kapanmış kasa ve hiç gönderilmemiş komut), TypeScript, sıfır uyarılı lint, envanter eşitliği ve izole Turbopack üretim derlemesi geçti. İlk ek kasa testinde fikstür ikinci açık kasa yaratmaya çalıştı; doğru aktif oturum kapatılır şekilde düzeltildi ve tekrar test geçti. Bağlantının kasıtlı kesildiği browser testinde Next stream hata mesajı gözlendi, nihai işlem kontrolleri geçti. Bağımsız statik inceleme engelleyici bulgu bildirmedi.
 - Önceki 893d59a ana dal CI #94 tüm işler başarılı. Canlı veri/şema, İrlanda ve SKT/PARTİ/FEFO değişmedi.
+
+### 29 Aralık 2026 — Türkiye SaaS bütünleşik pilot
+
+- Ayrı platform MFA/oturum, fiyat sürümü, manuel doğrulanmış banka ödemesi ve ters kayıt, append-only audit, abonelik erişimi/kotalar, OWNER abonelik merkezi, kamuya açık tanıtım ve test otomasyonu eklendi. Mevcut müşteri/kasa/finans kayıtları platform tahsilatlarından bağımsız. [SaaS pilot teslimi ve açık yayın kapıları](docs/SAAS_DELIVERY_2026-12-29.md).
+- 602 birim, 14 SaaS entegrasyon, commerce 111 geçti/2 koşullu atlandı, 6 hedefli kampanya regresyonu ve 1 eski kayıt migration uyumluluk testi geçti. 59 migration ve şema farkı sıfır. Kod pilot dalında; native PostgreSQL/Chromium, offline ticari yetki ve gerçek ödeme/işletim onayı açık. Canlı DB/yayın yok.

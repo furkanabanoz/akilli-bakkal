@@ -5,11 +5,13 @@ on:
       - akilli-bakkal-son-surum
       - development/phase1-financial-closure
       - development/product-credit
+      - feature/saas-turkiye
   pull_request:
     branches:
       - akilli-bakkal-son-surum
       - development/phase1-financial-closure
       - development/product-credit
+      - feature/saas-turkiye
   workflow_dispatch:
 permissions:
   contents: read
@@ -64,6 +66,11 @@ jobs:
           pnpm build
       - name: Install Chromium for E2E
         run: pnpm exec playwright install --with-deps chromium
+      - name: Isolated SaaS administrator and payment browser workflow
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: node scripts/test-procurement.mjs --saas-platform
       - name: Targeted product credit and stock count browser regression
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100

@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { reverseOpeningEntry } from "@/lib/accounting/opening-reversal";
@@ -19,6 +21,7 @@ import { ensureDefaultAccounts, verifyActivationAccounts } from "@/lib/accountin
 
 export async function initializeAccounting() {
   const user = await requireRole(["OWNER", "MANAGER"]);
+  await requireCommercialWrite(user.storeId, "ACCOUNTING");
 
   await ensureDefaultAccounts(user.storeId);
 
@@ -53,6 +56,7 @@ export async function closeAccountingPeriod(formData: FormData) {
 
 export async function beginAccountingTransition(formData: FormData) {
   const user = await requireRole(["OWNER"]);
+  await requireCommercialWrite(user.storeId, "ACCOUNTING");
 
   if (formData.get("confirmed") !== "yes") {
     throw new Error("ACCOUNTING_CONFIRMATION_REQUIRED");
@@ -115,6 +119,7 @@ export async function beginAccountingTransition(formData: FormData) {
 /** Batch only genuinely empty, unvalued inventory. Never infer a cost for stock on hand. */
 export async function valueEmptyOpeningStock(formData: FormData) {
   const user = await requireRole(["OWNER"]);
+  await requireCommercialWrite(user.storeId, "ACCOUNTING");
   if (formData.get("confirmed") !== "yes") {
     throw new Error("ACCOUNTING_CONFIRMATION_REQUIRED");
   }
@@ -170,6 +175,7 @@ export async function valueEmptyOpeningStock(formData: FormData) {
 
 export async function valueOpeningStock(formData: FormData) {
   const user = await requireRole(["OWNER"]);
+  await requireCommercialWrite(user.storeId, "ACCOUNTING");
 
   const productId = String(formData.get("productId") ?? "").trim();
   const quantity = String(formData.get("quantity") ?? "").trim();
@@ -215,6 +221,7 @@ export async function valueOpeningStock(formData: FormData) {
 
 export async function reconcileOpeningBalance(formData: FormData) {
   const user = await requireRole(["OWNER"]);
+  await requireCommercialWrite(user.storeId, "ACCOUNTING");
 
   const accountCode = String(formData.get("accountCode") ?? "");
   const offsetAccountCode = String(formData.get("offsetAccountCode") ?? "");
@@ -251,6 +258,7 @@ export async function reconcileOpeningBalance(formData: FormData) {
 
 export async function activateAccounting(formData: FormData) {
   const user = await requireRole(["OWNER"]);
+  await requireCommercialWrite(user.storeId, "ACCOUNTING");
 
   function readBalance(key: string) {
     const value = String(formData.get(key) ?? "")
@@ -361,6 +369,7 @@ export async function activateAccounting(formData: FormData) {
 
 export async function reconcileFinancialBalance(formData: FormData) {
   const user = await requireRole(["OWNER"]);
+  await requireCommercialWrite(user.storeId, "ACCOUNTING");
 
   const accountCode = String(formData.get("accountCode") ?? "");
   const offsetAccountCode = String(formData.get("offsetAccountCode") ?? "");

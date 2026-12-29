@@ -1,5 +1,7 @@
 "use server";
 
+import { requireCommercialWrite } from "@/lib/saas/tenant-access";
+
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth-guard";
 import { processPartyOpening } from "@/lib/accounting/party-opening";
@@ -10,6 +12,7 @@ type State = { error?: string; token?: string; applied?: number;
 
 export async function submitPartyOpening(_: State, form: FormData): Promise<State> {
   const { storeId, id: userId } = await requireRole(["OWNER"]);
+  await requireCommercialWrite(storeId, "ACCOUNTING");
   const csv = String(form.get("csv") ?? "").trim();
   const text = csv || [form.get("type"), form.get("partyId"), form.get("balance")].join(";");
   const note = String(form.get("note") ?? "");
