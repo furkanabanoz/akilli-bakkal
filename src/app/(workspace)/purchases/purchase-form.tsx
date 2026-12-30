@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { createPurchase } from "./actions";
+import InvoiceImport from "./invoice-import";
 import { withinDeliveryLimit } from "@/lib/delivery-limit";
 import Decimal from "decimal.js";
 import { calculatePackagePurchase, packageBaseQuantity } from "@/lib/packaging";
@@ -398,6 +399,12 @@ export default function PurchaseForm({
           )}
         </div>}
       </section>
+
+      {!order && <InvoiceImport existingIds={lines.map(line => line.id)} onApply={imported => setLines(current => {
+        const ids = new Set(current.map(line => line.id));
+        if (current.length + imported.length > 100 || imported.some(line => ids.has(line.id))) return current;
+        return [...current, ...imported];
+      })} disabled={retrying || storageError} />}
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <div className="border-b border-gray-100 p-5">
