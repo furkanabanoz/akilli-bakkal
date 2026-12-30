@@ -129,7 +129,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
   const entries = [...manifest.matchAll(/^\| \[(src\/app\/\(workspace\)\/[^\r\n]+?\.ts)\]\(<[^>]+>\) \| (.+) \|$/gm)]
     .filter(([, path]) => /(?:^|[-/])actions?\.ts$/.test(path))
     .flatMap(([, path, names]) => [...names.matchAll(/`(\w+)`/g)].map(([, name]) => ({ path, name })));
-  expect(entries).toHaveLength(74);
+  expect(entries).toHaveLength(75);
   const operations = await Promise.all(entries.map(async ({ path, name }) => {
     const load = modules[`../../${path}`];
     expect(load, path).toBeTypeOf("function");
@@ -178,7 +178,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
     if (label === "inactive") await prisma.user.update({ where: { id: data.owner.id }, data: { active: true } });
     expect(await readState(), label).toEqual(before);
   }
-  expect(cases).toBe(384);
+  expect(cases).toBe(389);
 }, 120_000);
 
 type ReportDashboardTestProps = {
