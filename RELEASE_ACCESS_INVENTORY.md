@@ -45,7 +45,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/register/actions.ts](<src/app/register/actions.ts>) | `registerStore`, `resendVerificationEmail`, `verifyEmail` |
 | [src/app/reset-password/actions.ts](<src/app/reset-password/actions.ts>) | `resetPassword` |
 
-## HTTP işleyicileri (19 yöntem, 18 rota)
+## HTTP işleyicileri (20 yöntem, 18 rota)
 
 | Kaynak | Yöntem |
 |---|---|
@@ -65,7 +65,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/offline/sealed-sales/route.ts](<src/app/api/offline/sealed-sales/route.ts>) | `POST` |
 | [src/app/api/pos-health/route.ts](<src/app/api/pos-health/route.ts>) | `GET` |
 | [src/app/api/products/search/route.ts](<src/app/api/products/search/route.ts>) | `GET` |
-| [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET` |
+| [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET`, `POST` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
 ## Sunucu sayfaları (54, ayrı okuma yüzeyi)
