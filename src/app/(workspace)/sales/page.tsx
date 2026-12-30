@@ -84,7 +84,7 @@ export default async function SalesPage() {
             <Package2 size={15} aria-hidden="true" />
             <span className="font-medium tabular-nums">{products.length.toLocaleString("tr-TR")} aktif ürün</span>
           </div>
-          {(user.role === "OWNER" || user.role === "MANAGER") && <Link href="/sales/payment-terminal" className="rounded-lg border px-3 py-2 text-sm font-semibold hover:bg-muted">Kartlı ödeme ayarları</Link>}
+          {(user.role === "OWNER" || user.role === "MANAGER") && <Link href="/sales/payment-terminal" className="rounded-lg border px-3 py-2 text-sm font-semibold hover:bg-muted">Cihaz ve ödeme kurulumu</Link>}
         </header>
 
         <section
