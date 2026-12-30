@@ -80,18 +80,38 @@ try {
     throw 'Stored Vercel key marker does not match the live branch.'
   }
   $env:SAAS_PLATFORM_MFA_KEY = $mfaKey
-  $stage = 'credential-enrollment'
+  $stage = 'password-input'
   Write-Host "Administrator identity: $subject"
   do {
-    $password = Read-Private 'Choose a new password (at least 16 characters, not echoed)'
-    $confirm = Read-Private 'Repeat the password'
-    if ($password -ne $confirm -or $password.Length -lt 16 -or [Text.Encoding]::UTF8.GetByteCount($password) -gt 512) { Write-Host 'Passwords must match and satisfy length requirements.' }
-  } until ($password -ceq $confirm -and $password.Length -ge 16 -and [Text.Encoding]::UTF8.GetByteCount($password) -le 512)
+    [string]$password = Read-Private 'Choose a new password (at least 16 characters, not echoed)'
+    [string]$confirm = Read-Private 'Repeat the password'
+    $passwordValid = ($password -ceq $confirm -and $password.Length -ge 16 -and [Text.Encoding]::UTF8.GetByteCount([string]$password) -le 512)
+    if (-not $passwordValid) { Write-Host 'Passwords must match and satisfy length requirements.' }
+  } until ($passwordValid)
   $confirm = $null
-  # The existing tested generator creates a 160-bit TOTP secret.
-  $totp = & node --import tsx scripts/platform-admin-setup-totp.ts
-  Require-Exit 'Authenticator secret generation'
-  if ($totp -notmatch '^[A-Z2-7]{32}$') { throw 'Authenticator secret generation returned unexpected output.' }
+  # Native Windows CSPRNG, then canonical RFC 4648 base32 encoding. No subprocess output or secret arguments.
+  $stage = 'authenticator-key-generation'
+  $bytes = New-Object byte[] 20
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+  try {
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+    $builder = New-Object System.Text.StringBuilder
+    for ($i=0; $i -lt $bytes.Length; $i+=5) {
+      [void]$builder.Append($alphabet[($bytes[$i] -shr 3)])
+      [void]$builder.Append($alphabet[((($bytes[$i] -band 7) -shl 2) -bor ($bytes[$i+1] -shr 6))])
+      [void]$builder.Append($alphabet[(($bytes[$i+1] -shr 1) -band 31)])
+      [void]$builder.Append($alphabet[((($bytes[$i+1] -band 1) -shl 4) -bor ($bytes[$i+2] -shr 4))])
+      [void]$builder.Append($alphabet[((($bytes[$i+2] -band 15) -shl 1) -bor ($bytes[$i+3] -shr 7))])
+      [void]$builder.Append($alphabet[(($bytes[$i+3] -shr 2) -band 31)])
+      [void]$builder.Append($alphabet[((($bytes[$i+3] -band 3) -shl 3) -bor ($bytes[$i+4] -shr 5))])
+      [void]$builder.Append($alphabet[($bytes[$i+4] -band 31)])
+    }
+    $totp = $builder.ToString()
+    [void]$builder.Clear()
+  } finally { [Array]::Clear($bytes,0,$bytes.Length) }
+  if ($totp -cnotmatch '^[A-Z2-7]{32}$') { throw 'Authenticator secret generation failed.' }
+  $stage = 'authenticator-code-input'
   Write-Host 'Add a time-based account to your authenticator: Akilli Bakkal / furkanabanoz (SHA1, 6 digits, 30 seconds).'
   Write-Host "Private enrollment key (do NOT send in chat or screenshots): $totp"
   $otp = Read-Private 'Enter the current 6-digit authenticator code'
@@ -102,6 +122,7 @@ try {
   $env:SAAS_PLATFORM_ADMIN_TOTP_CODE = $otp
   $password = $null; $totp = $null; $otp = $null
   # Run the existing private provisioning CLI with fresh MFA evidence.
+  $stage = 'administrator-database-enrollment'
   & node scripts/platform-admin-setup-local-helper.mjs provision
   Require-Exit 'Administrator enrollment'
   foreach ($name in @('SAAS_PLATFORM_ADMIN_PASSWORD','SAAS_PLATFORM_ADMIN_TOTP_SECRET','SAAS_PLATFORM_ADMIN_TOTP_CODE','SAAS_PLATFORM_MFA_KEY')) {
@@ -116,6 +137,7 @@ try {
   Write-Host 'Keep the DPAPI key safely backed up; Windows account loss prevents using the local encrypted key. Vercel recovery/rotation is a separate operator action.'
 } catch {
   Write-Host "PLATFORM_ADMIN_SETUP_STOPPED: $stage. Do not share passwords, authenticator keys, codes or database URLs."
+  Write-Host ("Diagnostic type: " + $_.Exception.GetType().Name)
   Write-Host 'If a step failed after the key was stored, preserve the local DPAPI key and do not rotate it. Ask the operator to verify the recorded stage.'
   exit 1
 } finally {
