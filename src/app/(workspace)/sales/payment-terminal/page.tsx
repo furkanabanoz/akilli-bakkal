@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { readCardTerminalConfiguration } from "@/lib/card-terminal-store";
 import { saveCardTerminal } from "./actions";
+import HardwareSetup from "./hardware-setup";
 
 export default async function PaymentTerminalPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const actor = await requireWorkspaceRole(["OWNER", "MANAGER"], "/sales/payment-terminal");
@@ -9,11 +10,11 @@ export default async function PaymentTerminalPage({ searchParams }: { searchPara
     readCardTerminalConfiguration(actor.storeId),
     searchParams,
   ]);
-  return <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
+  return <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
     <Link className="text-sm font-semibold text-emerald-700 hover:underline" href="/sales">← Satış noktasına dön</Link>
     <header>
-      <h1 className="text-2xl font-semibold">Kartlı ödeme ayarları</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Harici banka POS cihazınızı tanımlayın ve kasiyerlere gösterin.</p>
+      <h1 className="text-2xl font-semibold">Cihaz ve ödeme kurulumu</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Harici banka POS, barkod okuyucu ve yazıcıları tek yerden hazırlayın.</p>
     </header>
     {query.saved && <p role="status" className="rounded-lg border border-emerald-500 p-3 text-sm">Cihaz ayarları kaydedildi.</p>}
     {query.error && <p role="alert" className="rounded-lg border border-red-500 p-3 text-sm">Cihaz adı, sağlayıcı ve model alanlarını kontrol edin.</p>}
@@ -40,5 +41,6 @@ export default async function PaymentTerminalPage({ searchParams }: { searchPara
       </ol>
       <p className="rounded-lg bg-muted p-3 text-sm"><strong>Otomatik bağlantı henüz desteklenmiyor.</strong> Sağlayıcının onaylı cihaz protokolü sağlandığında otomatik tahsilat ve gerçek bağlantı testi eklenebilir. Bu sayfaya kart numarası, PIN, parola veya API anahtarı girmeyin.</p>
     </section>
+    <HardwareSetup />
   </main>;
 }
