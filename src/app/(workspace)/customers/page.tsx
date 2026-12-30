@@ -92,6 +92,7 @@ export default async function CustomersPage({ searchParams }: Props) {
           <h1 className="text-2xl font-semibold tracking-tight">Müşteri hesapları</h1>
           <p className="mt-1 text-sm text-muted-foreground">Veresiye bakiyelerini ve hesap ekstrelerini inceleyin.</p>
         </div>
+        <Link href="/customers/growth" className="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-800">Müşteri büyüme merkezi</Link>
         <a href="#customer-directory" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Hesaplara git</a>
       </header>
 

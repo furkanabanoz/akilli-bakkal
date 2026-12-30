@@ -2,7 +2,7 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (84)
+## Server Actions (85)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -13,6 +13,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/(workspace)/cash/plan/actions.ts](<src/app/(workspace)/cash/plan/actions.ts>) | `savePlan` |
 | [src/app/(workspace)/categories/actions.ts](<src/app/(workspace)/categories/actions.ts>) | `createCategory`, `updateCategory`, `deleteCategory` |
 | [src/app/(workspace)/customers/actions.ts](<src/app/(workspace)/customers/actions.ts>) | `saveCreditTerms`, `createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer`, `recordCustomerPayment` |
+| [src/app/(workspace)/customers/growth/actions.ts](<src/app/(workspace)/customers/growth/actions.ts>) | `assignCustomerGroup` |
 | [src/app/(workspace)/customers/product-credit-actions.ts](<src/app/(workspace)/customers/product-credit-actions.ts>) | `previewCustomerProductCredit`, `settleCustomerProductCredit` |
 | [src/app/(workspace)/customers/product-credit-activation-actions.ts](<src/app/(workspace)/customers/product-credit-activation-actions.ts>) | `enableCustomerProductCredit` |
 | [src/app/(workspace)/customers/product-credit-reversal-actions.ts](<src/app/(workspace)/customers/product-credit-reversal-actions.ts>) | `reverseCustomerProductCredit` |
@@ -68,7 +69,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET`, `POST` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Sunucu sayfaları (54, ayrı okuma yüzeyi)
+## Sunucu sayfaları (55, ayrı okuma yüzeyi)
 
 - [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
 - [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
@@ -76,6 +77,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/(workspace)/cash/plan/page.tsx](<src/app/(workspace)/cash/plan/page.tsx>)
 - [src/app/(workspace)/categories/page.tsx](<src/app/(workspace)/categories/page.tsx>)
 - [src/app/(workspace)/customers/[id]/page.tsx](<src/app/(workspace)/customers/[id]/page.tsx>)
+- [src/app/(workspace)/customers/growth/page.tsx](<src/app/(workspace)/customers/growth/page.tsx>)
 - [src/app/(workspace)/customers/page.tsx](<src/app/(workspace)/customers/page.tsx>)
 - [src/app/(workspace)/insights/page.tsx](<src/app/(workspace)/insights/page.tsx>)
 - [src/app/(workspace)/intelligence/page.tsx](<src/app/(workspace)/intelligence/page.tsx>)
