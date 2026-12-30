@@ -1,0 +1,1 @@
+{"buildCommand":"node scripts/ops-platform-service-desk-20261230.mjs && pnpm build"}
