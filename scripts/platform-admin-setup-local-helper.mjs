@@ -15,19 +15,21 @@ function verifiedConnection() {
 }
 async function main() {
   const connectionString = verifiedConnection();
-  if (process.argv[2] === "provision") {
+  if (process.argv[2] === "provision" || process.argv[2] === "rotate") {
     if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error("PRIVATE_TERMINAL_REQUIRED");
-    const result = spawnSync(process.execPath, ["--import", "tsx", "scripts/provision-saas-admin.ts", "create"], {
+    const op = process.argv[2] === "rotate" ? "rotate" : "create";
+    if (op === "rotate" && (process.env.SAAS_PLATFORM_ADMIN_SUBJECT !== "furkanabanoz" || process.env.SAAS_PLATFORM_PROVISION_CONFIRM !== "rotate:furkanabanoz")) throw new Error("WRONG_ROTATION_SUBJECT");
+    const result = spawnSync(process.execPath, ["--import", "tsx", "scripts/provision-saas-admin.ts", op], {
       env: { ...process.env, SAAS_PLATFORM_PROVISION_DATABASE_URL: connectionString },
       stdio: "inherit"
     });
     if (result.status !== 0) throw new Error("PROVISION_FAILED");
-  } else if (process.argv[2] === "verify") {
+  } else if (process.argv[2] === "verify" || process.argv[2] === "verify-rotate") {
     const db = new Client({ connectionString, connectionTimeoutMillis: 10000 });
     try {
       await db.connect();
-      const { rows } = await db.query('SELECT (SELECT count(*)::int FROM public."SaasPlatformAdmin") AS admins, (SELECT count(*)::int FROM public."_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL) AS migrations');
-      if (rows[0].admins !== 0 || rows[0].migrations !== 59) throw new Error("WRONG_BASELINE");
+      const { rows } = await db.query(`SELECT (SELECT count(*)::int FROM public."SaasPlatformAdmin") AS admins, (SELECT count(*)::int FROM public."SaasPlatformAdmin" WHERE "identitySubject" = 'furkanabanoz' AND "identityIssuer" = 'LOCAL_PLATFORM_V1' AND active) AS matching, (SELECT count(*)::int FROM public."_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL) AS migrations`);
+      if (rows[0].migrations !== 59 || (process.argv[2] === "verify" ? rows[0].admins !== 0 : rows[0].admins !== 1 || rows[0].matching !== 1)) throw new Error("WRONG_BASELINE");
       process.stdout.write("READY");
     } finally { await db.end(); }
   } else throw new Error("WRONG_OPERATION");
