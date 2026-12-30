@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { hash } from "bcryptjs";
 import { Pool, type QueryResultRow } from "pg";
 import { encryptTotpSecret, hashAdminPassword, mfaKeyFromEnv, PLATFORM_IDENTITY_ISSUER } from "../../src/lib/saas/admin-auth-crypto";
 import "../integration/safety";
@@ -195,7 +196,7 @@ test("isolated Super Admin MFA and complete platform billing browser workflow", 
     await page.getByRole("button", { name: "Oturumu kapat" }).click();
     await expect(page.getByRole("heading", { name: "Platform yönetimine giriş" })).toBeVisible();
     expect(await count('SELECT count(*) FROM "SaasPlatformSession" WHERE id=$1', [session.id])).toBe(0);
-    for (const path of ["/platform", "/platform/operations", "/platform/audit", "/platform/billing", `/platform/stores/${store.id}`]) {
+    for (const path of ["/platform", "/platform/operations", "/platform/audit", "/platform/billing", "/platform/analytics", "/platform/service", `/platform/stores/${store.id}`]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/platform\/login$/);
     }
@@ -235,4 +236,59 @@ test("free-first platform can prepare drafts but cannot enroll or charge", async
   await expect(draft.getByRole("button",{name:"Paketi yayınla"})).toBeDisabled();
   for (const width of [320,390,1440]) await assertWidth(page,width);
   await page.screenshot({path:testInfo.outputPath("platform-free-1440.png"),fullPage:false});
+});
+
+test("service desk: OWNER opens ticket, admin responds and publishes targeted announcement", async ({page,browser,baseURL}) => {
+  test.skip(process.env.SAAS_SERVICE_DESK_ENABLED!=="true" || process.env.SAAS_BILLING_ENABLED==="true","Isolated free-mode service fixture only");
+  const suffix=randomBytes(5).toString("hex"), subject="service-admin-"+suffix, password="Synthetic Service "+randomBytes(12).toString("hex")+"!";
+  const storeId=randomUUID(), ownerEmail=randomUUID()+"@integration.invalid", ownerPassword=randomUUID()+"Aa1!";
+  await row('INSERT INTO "SaasPlatformAdmin" (id,"identityIssuer","identitySubject",active,"passwordHash","totpSecretCiphertext","updatedAt") VALUES ($1,$2,$3,true,$4,$5,NOW()) RETURNING id',[randomUUID(),PLATFORM_IDENTITY_ISSUER,subject,await hashAdminPassword(password),encryptTotpSecret(seed,subject,key)]);
+  await row('INSERT INTO "Store" (id,name,"updatedAt") VALUES ($1,$2,NOW()) RETURNING id',[storeId,"Service store "+suffix]);
+  await row('INSERT INTO "User" (id,name,email,"passwordHash",role,active,"emailVerified","authVersion","storeId","updatedAt") VALUES ($1,$2,$3,$4,\'OWNER\',true,true,0,$5,NOW()) RETURNING id',[randomUUID(),"Fixture Owner",ownerEmail,await hash(ownerPassword,10),storeId]);
+  const customerContext=await browser.newContext({serviceWorkers:"block",baseURL}), customer=await customerContext.newPage();
+  try {
+    await customer.goto("/login");
+    await customer.getByLabel("E-posta adresi").fill(ownerEmail);
+    await customer.getByLabel("Parola").fill(ownerPassword);
+    await customer.locator('button[type="submit"]').click();
+    await expect(customer).not.toHaveURL(/\/login(?:\?.*)?$/);
+    await customer.goto("/support");
+    const ticketSubject="Ticket "+suffix;
+    await customer.getByLabel("Konu",{exact:true}).fill(ticketSubject);
+    await customer.getByLabel("Açıklama",{exact:true}).fill("Synthetic support request");
+    await customer.getByRole("button",{name:"Talebi gönder"}).click();
+    await expect.poll(()=>count('SELECT count(*) FROM "SaasSupportTicket" WHERE "storeId"=$1 AND subject=$2',[storeId,ticketSubject])).toBe(1);
+    const ticket=await row<{id:string}>('SELECT id FROM "SaasSupportTicket" WHERE "storeId"=$1 AND subject=$2',[storeId,ticketSubject]);
+    await page.goto("/platform/login");
+    await page.getByLabel("Yönetici kimliği").fill(subject);
+    await page.getByLabel("Parola",{exact:true}).fill(password);
+    await page.getByLabel("Doğrulama kodu").fill(correctCode());
+    await page.getByRole("button",{name:"Güvenli giriş yap"}).click();
+    await expect(page.getByRole("heading",{name:"İşletme ve abonelik yönetimi"})).toBeVisible({timeout:90000});
+    await page.goto("/platform/analytics?days=7&filter=catalog");
+    await expect(page.getByRole("heading",{name:"Büyüme ve aktivasyon"})).toBeVisible();
+    await expect(page.getByText("Service store "+suffix,{exact:true})).toBeVisible();
+    await assertWidth(page,320);
+    await page.goto("/platform/service?ticket="+ticket.id);
+    await expect(page.getByRole("heading",{name:ticketSubject})).toBeVisible();
+    await page.getByLabel("Yanıt",{exact:true}).fill("Synthetic admin response");
+    await page.getByRole("button",{name:"Yanıt gönder"}).click();
+    await expect.poll(()=>count('SELECT count(*) FROM "SaasSupportMessage" WHERE "ticketId"=$1 AND "adminId" IS NOT NULL',[ticket.id])).toBe(1);
+    const announcement="Notice "+suffix;
+    await page.getByLabel("Başlık",{exact:true}).fill(announcement);
+    await page.getByLabel("Duyuru hedefi",{exact:true}).selectOption(storeId);
+    await page.getByLabel("Duyuru",{exact:true}).fill("Synthetic notice body");
+    await page.getByRole("button",{name:"Taslak oluştur"}).click();
+    await expect.poll(()=>count('SELECT count(*) FROM "SaasAnnouncement" WHERE title=$1',[announcement])).toBe(1);
+    const draft=page.locator("details").filter({hasText:announcement});
+    await openDetails(draft);
+    await draft.getByRole("checkbox").check();
+    await draft.getByRole("button",{name:"Yayınla"}).click();
+    await expect.poll(()=>count('SELECT count(*) FROM "SaasAnnouncement" WHERE title=$1 AND "publishedAt" IS NOT NULL',[announcement])).toBe(1);
+    for(const width of [320,390,1440])await assertWidth(page,width);
+    await customer.goto("/support?ticket="+ticket.id);
+    await expect(customer.getByText("Synthetic admin response",{exact:true})).toBeVisible();
+    await expect(customer.getByText("Synthetic notice body",{exact:true})).toBeVisible();
+    for(const width of [320,390,1440])await assertWidth(customer,width);
+  } finally {await customerContext.close();}
 });
