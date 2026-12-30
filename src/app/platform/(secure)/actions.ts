@@ -93,6 +93,7 @@ export async function platformMutation(_previous: PlatformActionResult, form: Fo
       default: throw new Error("INVALID_INPUT");
     }
     revalidatePath("/platform");
+    revalidatePath("/platform/billing");
     revalidatePath("/subscription");
     revalidatePath("/tanitim");
     return { status: "ok", message: "İşlem kaydedildi." };
