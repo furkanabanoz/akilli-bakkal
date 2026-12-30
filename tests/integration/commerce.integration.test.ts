@@ -129,7 +129,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
   const entries = [...manifest.matchAll(/^\| \[(src\/app\/\(workspace\)\/[^\r\n]+?\.ts)\]\(<[^>]+>\) \| (.+) \|$/gm)]
     .filter(([, path]) => /(?:^|[-/])actions?\.ts$/.test(path))
     .flatMap(([, path, names]) => [...names.matchAll(/`(\w+)`/g)].map(([, name]) => ({ path, name })));
-  expect(entries).toHaveLength(73);
+  expect(entries).toHaveLength(74);
   const operations = await Promise.all(entries.map(async ({ path, name }) => {
     const load = modules[`../../${path}`];
     expect(load, path).toBeTypeOf("function");
@@ -140,7 +140,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
   const ownerOnly = new Set(["closeAccountingPeriod", "beginAccountingTransition", "valueOpeningStock",
     "reconcileOpeningBalance", "activateAccounting", "reconcileFinancialBalance", "reverseOpeningBalance",
     "cancelAccountingTransition", "undoOpeningStock", "submitPartyOpening", "createStaff", "updateStaff",
-    "valueEmptyOpeningStock", "enableCustomerProductCredit", "reverseCustomerProductCredit", "saveAssistantSettings"]);
+    "valueEmptyOpeningStock", "enableCustomerProductCredit", "reverseCustomerProductCredit", "saveAssistantSettings", "ownerServiceAction"]);
   const shared = new Set(["completeSale", "openCashSession", "closeCashSession"]);
   const readState = () => prisma.$queryRaw`
     SELECT
@@ -152,7 +152,8 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
       (SELECT count(*) FROM "Sale" WHERE "storeId" = ${storeId}) AS sales,
       (SELECT count(*) FROM "CashMovement" WHERE "storeId" = ${storeId}) AS cash,
       (SELECT count(*) FROM "PartyPosition" WHERE "storeId" = ${storeId}) AS positions,
-      (SELECT count(*) FROM "AuditEvent" WHERE "storeId" = ${storeId}) AS audit
+      (SELECT count(*) FROM "AuditEvent" WHERE "storeId" = ${storeId}) AS audit,
+      (SELECT count(*) FROM "SaasSupportTicket" WHERE "storeId" = ${storeId}) AS support
   `;
   const before = await readState();
   let cases = 0;
@@ -177,7 +178,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
     if (label === "inactive") await prisma.user.update({ where: { id: data.owner.id }, data: { active: true } });
     expect(await readState(), label).toEqual(before);
   }
-  expect(cases).toBe(378);
+  expect(cases).toBe(384);
 }, 120_000);
 
 type ReportDashboardTestProps = {

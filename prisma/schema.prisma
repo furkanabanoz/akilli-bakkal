@@ -93,6 +93,8 @@ enum AccountingStatus {
 }
 
 model Store {
+  saasSupportTickets SaasSupportTicket[]
+  saasAnnouncements SaasAnnouncement[]
   saasSubscription SaasSubscription?
   saasLegacyAccess Boolean @default(false)
   saasQuotaRevision BigInt @default(0)
@@ -212,6 +214,8 @@ model PosFavoriteSet {
 }
 
 model User {
+  supportTickets SaasSupportTicket[]
+  supportMessages SaasSupportMessage[]
   smartRecommendationStates SmartRecommendationState[]
   stockCountsCreated      StockCount[] @relation("StockCountCreator")
   stockCountsApproved     StockCount[] @relation("StockCountApprover")
@@ -1333,6 +1337,8 @@ model SaasSubscription {
 }
 
 model SaasPlatformAdmin {
+  supportMessages SaasSupportMessage[]
+  announcements SaasAnnouncement[]
   id String @id @default(cuid())
   identityIssuer String
   identitySubject String
@@ -1416,4 +1422,56 @@ model SaasPlatformAuthThrottle {
   windowStart DateTime
   updatedAt DateTime @updatedAt
   @@index([windowStart])
+}
+
+enum SaasSupportStatus {
+  OPEN
+  WAITING_CUSTOMER
+  CLOSED
+}
+enum SaasSupportPriority {
+  NORMAL
+  HIGH
+  URGENT
+}
+model SaasSupportTicket {
+  id String @id
+  storeId String
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  subject String @db.VarChar(160)
+  category String @db.VarChar(40)
+  status SaasSupportStatus @default(OPEN)
+  priority SaasSupportPriority @default(NORMAL)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages SaasSupportMessage[]
+  @@index([storeId, updatedAt])
+  @@index([status, updatedAt])
+}
+model SaasSupportMessage {
+  id String @id
+  ticketId String
+  ticket SaasSupportTicket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  ownerId String?
+  owner User? @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  adminId String?
+  admin SaasPlatformAdmin? @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  body String @db.VarChar(4000)
+  createdAt DateTime @default(now())
+  @@index([ticketId, createdAt])
+}
+model SaasAnnouncement {
+  id String @id
+  storeId String?
+  store Store? @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  adminId String
+  admin SaasPlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  title String @db.VarChar(160)
+  body String @db.VarChar(4000)
+  createdAt DateTime @default(now())
+  publishedAt DateTime?
+  archivedAt DateTime?
+  @@index([storeId, publishedAt])
 }

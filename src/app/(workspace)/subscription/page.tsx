@@ -1,3 +1,4 @@
+import { serviceDeskEnabled } from "@/lib/saas/service-desk";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Banknote, CalendarDays, CheckCircle2, CircleHelp, Clock3, LockKeyhole, Mail, ReceiptText } from "lucide-react";
@@ -27,6 +28,7 @@ export default async function SubscriptionPage({ searchParams }: Props) {
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Aboneliğim</h1>
           <p className="mt-1 break-words text-sm text-muted-foreground">{data.storeName} için paket, erişim ve ödeme geçmişi.</p>
         </div>
+        {serviceDeskEnabled() && <Link href="/support" className={buttonClass}><CircleHelp size={16}/> Yardım ve duyurular</Link>}
         <Link href="/tanitim#paketler" className={buttonClass}>{data.freeAccess ? "Ücretsiz kullanım" : "Yayınlanan paketler"} <ArrowRight size={16} aria-hidden="true" /></Link>
       </header>
 

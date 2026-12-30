@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { prisma } from "@/lib/prisma";
 
-const tables = ["SaasPlan", "SaasPlanPrice", "SaasSubscription", "SaasPlatformAdmin", "SaasPayment", "SaasPlatformAudit", "SaasPaymentReversal", "SaasPlatformSession", "SaasPlatformAuthThrottle"];
+const tables = ["SaasPlan", "SaasPlanPrice", "SaasSubscription", "SaasPlatformAdmin", "SaasPayment", "SaasPlatformAudit", "SaasPaymentReversal", "SaasPlatformSession", "SaasPlatformAuthThrottle", "SaasSupportTicket", "SaasSupportMessage", "SaasAnnouncement"];
 afterAll(async () => { await prisma.$disconnect(); });
 
 describe("SaaS migration PostgreSQL policy", () => {
