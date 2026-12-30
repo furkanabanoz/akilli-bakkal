@@ -136,6 +136,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
     take: PAGE_SIZE,
   });
   const errorMessages: Record<string, string> = {
+    existingInvoice: "Aynı tedarikçi, fatura numarası ve fatura tarihiyle kayıt zaten var. Yeni stok veya ödeme hareketi oluşturulmadı. Alış geçmişinden mevcut faturayı kontrol edin.",
     orderInvoice: "Bu fatura numarası aynı sipariş için daha önce kaydedildi. Teslim kayıtlarını kontrol edin.",
     packageQuantity: "Ambalaj adedi sıfırdan büyük tam sayı olmalıdır; temel birim miktarını doğrudan da girebilirsiniz.",
     openingValuation: "Ürünün stok açılış değerlemesi tamamlanmadan alış faturası kaydedilemez.",
@@ -179,6 +180,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
       {params.error && (
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {errorMessages[first(params.error)] || "İşlem tamamlanamadı."}
+          {first(params.error) === "existingInvoice" && <a className="ml-2 font-semibold underline" href="#purchase-history">Alış geçmişine git</a>}
         </p>
       )}
       {createdPurchase && (

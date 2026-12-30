@@ -16,3 +16,7 @@ Sonraki ürün işleri: erken maliyet/raf etiketi bağlantısı, donanım kurulu
 TRY/SATIS, tek standart KDV satırı, birim başına fiyat ve satır iskontosu olan basit Invoice belgeleri desteklenir. XML alanları ve belge genel toplamı yeniden hesaplanarak doğrulanır; iade, özel vergi, tevkifat, döviz, ek ücret ve yuvarlama farkı içeren belgeler otomatik aktarılmaz. Tüm kalemler eşleşmeli, tutar aynı olmalı, kullanıcı miktar ve birimleri kontrol ettiğini işaretlemelidir. Fatura numarası/tarihi aktarılır, tedarikçi yalnız birebir tek eşleşmede seçilir. Bu özellik e-fatura düzenleme veya resmi belge doğrulama servisi değildir.
 
 Kayıt sonrasında ve fatura geçmişinde "Fiyat ve marj önizlemesi" bağlantısı yalnız ilgili faturanın ürünlerini mevcut Toplu satış fiyatı ekranında seçer. Güncel maliyetlerden hedef marj önizlemesi, açık onay ve ardından değişen ürünlere raf etiketi yazdırma mevcut güvenli fiyat akışını kullanır.
+
+## Mükerrer alış belgesi koruması
+
+Bağımsız alışta aynı mağaza, tedarikçi, tarih ve büyük/küçük harf duyarsız fatura numarası ile ikinci kayıt engellenir. Mevcut işlem anahtarıyla birebir tekrar önceki kaydı döndürmeye devam eder. Kontrol mevcut mağaza stok değerleme kilidi altında ve herhangi bir finans/stok yazmasından önce gerçekleşir. Fatura tarihi/numarası boş olan eski belgeler veya farklı tarihli kayıtlar eşleştirilmez; sipariş teslimleri mevcut siparişe özgü kontrolünü korur.

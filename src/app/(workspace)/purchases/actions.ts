@@ -293,6 +293,20 @@ export async function createPurchase(formData: FormData) {
       });
       if (!supplier) throw new Error("INVALID_SUPPLIER");
 
+      // The store valuation lock is already held, so concurrent purchase
+      // submissions cannot both pass this check. Preserve original-key retries
+      // and the independent purchase-order receipt workflow.
+      if (!orderId && invoiceNumber && invoiceDate) {
+        // Equality rather than ILIKE: %, _ and backslashes in invoice numbers
+        // are literal characters, not patterns.
+        const duplicate = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM "Purchase" WHERE "storeId"=${user.storeId}
+            AND "supplierId"=${supplierId} AND "invoiceDate"=${invoiceDate}
+            AND lower("invoiceNumber")=lower(${invoiceNumber}) LIMIT 1
+        `;
+        if (duplicate.length) throw new Error("DUPLICATE_STANDALONE_INVOICE");
+      }
+
       const products = await tx.product.findMany({
         where: {
           storeId: user.storeId,
@@ -696,6 +710,7 @@ export async function createPurchase(formData: FormData) {
       INVALID_SUPPLIER: "supplier",
       INVALID_PROCUREMENT_ORDER: "order",
       DUPLICATE_ORDER_INVOICE: "orderInvoice",
+      DUPLICATE_STANDALONE_INVOICE: "existingInvoice",
       PROCUREMENT_QUANTITY_CONFLICT: "orderQuantity",
       IDEMPOTENCY_CONFLICT: "duplicate",
       INVALID_PRODUCTS: "products",
