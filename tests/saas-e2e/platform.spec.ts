@@ -161,13 +161,44 @@ test("isolated Super Admin MFA and complete platform billing browser workflow", 
     }
   });
 
+  await test.step("operator tools show store diagnostics, filtered audit and safe session closure", async () => {
+    await page.goto(`/platform?status=trial&q=${encodeURIComponent(storeName)}#tenants`);
+    const matching=page.locator("#tenants details").filter({has:page.getByText(storeName,{exact:true})});
+    await openDetails(matching);
+    await matching.getByRole("link",{name:"İşletme detayları"}).click();
+    await expect(page.getByRole("heading",{name:storeName,exact:true})).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Personel durumu"})).toBeVisible();
+    await expect(page.getByText("Tam erişim",{exact:true})).toBeVisible();
+    for (const width of [320,390,1440]) await assertWidth(page,width);
+    await page.goto(`/platform/billing?q=${encodeURIComponent(storeName)}&status=reversed`);
+    await expect(page.getByRole("heading",{name:"Tahsilat merkezi"})).toBeVisible();
+    await expect(page.locator("details").getByText("Terslendi",{exact:true})).toBeVisible();
+    for (const width of [320,390,1440]) await assertWidth(page,width);
+    await page.goto("/platform/audit?action=BANK_PAYMENT");
+    await expect(page.getByRole("heading",{name:"Denetim merkezi"})).toBeVisible();
+    await expect(page.getByRole("cell",{name:"BANK_PAYMENT",exact:false})).toHaveCount(1);
+    for (const width of [320,390,1440]) await assertWidth(page,width);
+    const extra=await row<{id:string}>('INSERT INTO "SaasPlatformSession" (id, "tokenHash", "adminId", "expiresAt") VALUES ($1,$2,$3,NOW()+interval \'10 minutes\') RETURNING id',[randomUUID(),randomBytes(32).toString("hex"),admin.id]);
+    await page.goto("/platform/operations");
+    await expect(page.getByRole("heading",{name:"Operasyon ve güvenlik"})).toBeVisible();
+    await expect(page.getByText("Bu oturum",{exact:true})).toBeVisible();
+    for (const width of [320,390,1440]) await assertWidth(page,width);
+    await page.getByRole("checkbox",{name:/Bu tarayıcı dışındaki/}).check();
+    await page.getByRole("button",{name:"Diğer oturumları kapat"}).click();
+    await expect.poll(()=>count('SELECT count(*) FROM "SaasPlatformSession" WHERE id=$1',[extra.id])).toBe(0);
+    expect(await sessionCount(admin.id)).toBe(1);
+    expect(await count('SELECT count(*) FROM "SaasPlatformAudit" WHERE "actorId"=$1 AND action=$2',[admin.id,"PLATFORM_SESSIONS_REVOKED"])).toBe(1);
+  });
+
   await test.step("logout revokes platform session and reopening dashboard denies access", async () => {
     const session = await row<{ id: string }>('SELECT id FROM "SaasPlatformSession" WHERE "adminId"=$1', [admin.id]);
     await page.getByRole("button", { name: "Oturumu kapat" }).click();
     await expect(page.getByRole("heading", { name: "Platform yönetimine giriş" })).toBeVisible();
     expect(await count('SELECT count(*) FROM "SaasPlatformSession" WHERE id=$1', [session.id])).toBe(0);
-    await page.goto("/platform");
-    await expect(page).toHaveURL(/\/platform\/login$/);
+    for (const path of ["/platform", "/platform/operations", "/platform/audit", "/platform/billing", `/platform/stores/${store.id}`]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/platform\/login$/);
+    }
     const actions = (await db.query<{ action: string }>('SELECT action FROM "SaasPlatformAudit" WHERE "actorId"=$1', [admin.id])).rows.map(event => event.action);
     expect(actions).toEqual(expect.arrayContaining(["PLATFORM_SESSION_STARTED", "PLAN_CREATE", "PRICE_CREATE", "PLAN_PUBLICATION", "TRIAL_ENROLL", "BANK_PAYMENT", "BANK_PAYMENT_REVERSE", "PLATFORM_SESSION_ENDED"]));
   });
@@ -190,7 +221,7 @@ test("free-first platform can prepare drafts but cannot enroll or charge", async
   await expect(page.getByRole("main").getByRole("status")).toContainText("Ücretsiz kullanım etkin");
   const details = page.locator("#tenants details").filter({has:page.getByText(storeName,{exact:true})});
   await openDetails(details);
-  await expect(details.getByText("Tam erişim")).toBeVisible();
+  await expect(details.getByText("Tam erişim",{exact:true})).toBeVisible();
   await expect(details.getByRole("button",{name:"Deneme aboneliği oluştur"})).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Doğrulanan ödemeyi işle"})).toHaveCount(0);
   const planCode = "FREE-DRAFT-" + suffix;

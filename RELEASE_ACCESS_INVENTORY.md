@@ -2,7 +2,7 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (81)
+## Server Actions (82)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -37,6 +37,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/(workspace)/suppliers/actions.ts](<src/app/(workspace)/suppliers/actions.ts>) | `createSupplier`, `updateSupplier`, `archiveSupplier`, `restoreSupplier`, `deleteArchivedSupplier`, `recordSupplierPayment` |
 | [src/app/forgot-password/actions.ts](<src/app/forgot-password/actions.ts>) | `requestPasswordReset` |
 | [src/app/platform/(secure)/actions.ts](<src/app/platform/(secure)/actions.ts>) | `platformMutation` |
+| [src/app/platform/(secure)/operations/actions.ts](<src/app/platform/(secure)/operations/actions.ts>) | `closeOtherSessions` |
 | [src/app/platform/login/actions.ts](<src/app/platform/login/actions.ts>) | `loginPlatformAction` |
 | [src/app/platform/logout/actions.ts](<src/app/platform/logout/actions.ts>) | `logoutPlatformAction` |
 | [src/app/register/actions.ts](<src/app/register/actions.ts>) | `registerStore`, `resendVerificationEmail`, `verifyEmail` |
@@ -65,7 +66,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Sunucu sayfaları (47, ayrı okuma yüzeyi)
+## Sunucu sayfaları (51, ayrı okuma yüzeyi)
 
 - [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
 - [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
@@ -108,7 +109,11 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/(workspace)/suppliers/[id]/page.tsx](<src/app/(workspace)/suppliers/[id]/page.tsx>)
 - [src/app/(workspace)/suppliers/page.tsx](<src/app/(workspace)/suppliers/page.tsx>)
 - [src/app/login/page.tsx](<src/app/login/page.tsx>)
+- [src/app/platform/(secure)/audit/page.tsx](<src/app/platform/(secure)/audit/page.tsx>)
+- [src/app/platform/(secure)/billing/page.tsx](<src/app/platform/(secure)/billing/page.tsx>)
+- [src/app/platform/(secure)/operations/page.tsx](<src/app/platform/(secure)/operations/page.tsx>)
 - [src/app/platform/(secure)/page.tsx](<src/app/platform/(secure)/page.tsx>)
+- [src/app/platform/(secure)/stores/[id]/page.tsx](<src/app/platform/(secure)/stores/[id]/page.tsx>)
 - [src/app/platform/login/page.tsx](<src/app/platform/login/page.tsx>)
 - [src/app/pos-offline/page.tsx](<src/app/pos-offline/page.tsx>)
 - [src/app/register/page.tsx](<src/app/register/page.tsx>)
