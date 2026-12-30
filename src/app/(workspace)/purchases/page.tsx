@@ -36,6 +36,14 @@ function validDate(value: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : "";
 }
 
+function invoicePricingHref(items: { productId: string | null }[]) {
+  const ids = [...new Set(items.map(item => item.productId).filter((id): id is string => Boolean(id && id.length <= 120)))];
+  if (!ids.length || ids.length > 100) return null;
+  const params = new URLSearchParams({ mode: "margin" });
+  ids.forEach(id => params.append("ids", id));
+  return "/products/pricing?" + params.toString();
+}
+
 function invoiceDateLabel(value: Date | null) {
   return value
     ? value.toLocaleDateString("tr-TR", { timeZone: "UTC" })
@@ -103,7 +111,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
     prisma.purchase.count({ where }),
     createdId && createdId.length <= 200 ? prisma.purchase.findFirst({
       where: { id: createdId, storeId: user.storeId, userId: user.id },
-      select: { id: true, idempotencyKey: true, procurementReceipt: { select: { orderId: true } } },
+      select: { id: true, idempotencyKey: true, items: { select: { productId: true }, take: 101 }, procurementReceipt: { select: { orderId: true } } },
     }) : null,
   ]);
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
@@ -116,7 +124,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
       items: {
         orderBy: { id: "asc" },
         select: {
-          id: true, productName: true, unit: true, quantity: true, unitCost: true,
+          id: true, productId: true, productName: true, unit: true, quantity: true, unitCost: true,
           lineTotal: true, netAmount: true, vatRate: true, vatAmount: true, discountAmount: true,
           priceIncludesVat: true, packageName: true, packageQuantity: true,
           packageUnitCost: true, packageFactor: true,
@@ -174,9 +182,10 @@ export default async function PurchasesPage({ searchParams }: Props) {
         </p>
       )}
       {createdPurchase && (
-        <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-          Alış faturası kaydedildi. Stok ve tedarikçi bakiyesi güncellendi.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+          <p role="status">Alış faturası kaydedildi. Stok ve tedarikçi bakiyesi güncellendi.</p>
+          {invoicePricingHref(createdPurchase.items) && <Link className="inline-flex min-h-11 items-center rounded-lg border border-emerald-700 px-3 font-semibold" href={invoicePricingHref(createdPurchase.items)!}>Bu ürünlerin satış fiyatlarını gözden geçir →</Link>}
+        </div>
       )}
       <section id="new-purchase" aria-labelledby="new-purchase-heading" className="scroll-mt-24 space-y-3">
         <h2 id="new-purchase-heading" className="text-lg font-semibold">Yeni alış faturası</h2>
@@ -255,6 +264,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
         ) : (
           <div className="space-y-2" aria-label="Alış faturaları listesi">
             {purchases.map((purchase) => {
+              const pricingHref = invoicePricingHref(purchase.items);
               const fullyPaid = purchase.paidAmount.gte(purchase.total);
               const status = fullyPaid ? "Tam ödendi" : purchase.paidAmount.eq(0) ? "Vadeli" : "Kısmi ödeme";
               return (
@@ -310,6 +320,10 @@ export default async function PurchasesPage({ searchParams }: Props) {
                       <div><dt className="text-xs text-muted-foreground">İlk kalan borç</dt><dd className="mt-1 font-medium">{money(purchase.total.minus(purchase.paidAmount))}</dd></div>
                       <div><dt className="text-xs text-muted-foreground">Fatura toplamı</dt><dd className="mt-1 text-base font-semibold">{money(purchase.total)}</dd></div>
                     </dl>
+                    {pricingHref && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 p-3">
+                      <p className="text-sm text-muted-foreground">Bu faturadaki ürünlerin güncel maliyetine göre satış fiyatlarını kontrol edin. Onay vermeden fiyatlar değişmez.</p>
+                      <Link className="inline-flex min-h-11 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted" href={pricingHref}>Fiyat ve marj önizlemesi</Link>
+                    </div>}
                     {purchase.netAmount === null && <p className="text-xs text-amber-700">Eski kayıt · KDV ayrıntısı yok. Eksik değerler “—” olarak gösterilir.</p>}
                   </div>
                 </details>

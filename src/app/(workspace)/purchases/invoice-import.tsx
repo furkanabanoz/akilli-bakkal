@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Decimal from "decimal.js";
+import { parseUblInvoice, type InvoiceDocument } from "@/lib/purchase-ubl-import";
 import {
   MAX_INVOICE_FILE, MAX_INVOICE_ROWS, parseInvoiceTable, parseInvoiceText,
   validateInvoiceRow, type InvoiceMatch, type InvoiceRow, type InvoiceProduct,
@@ -15,7 +16,7 @@ const money = (s: string | number) => Number(s).toLocaleString("tr-TR", { style:
 
 export default function InvoiceImport({ existingIds, onApply, disabled = false }: {
   existingIds: string[];
-  onApply: (lines: DraftLine[]) => void;
+  onApply: (lines: DraftLine[], document?: Omit<InvoiceDocument, "rows">) => boolean;
   disabled?: boolean;
 }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -24,12 +25,15 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [sourceName, setSourceName] = useState("");
+  const [invoiceDoc, setDocument] = useState<Omit<InvoiceDocument, "rows"> | null>(null);
+  const [unitChecked, setUnitChecked] = useState(false);
   const [manual, setManual] = useState<{ row: number; query: string; results: InvoiceProduct[]; searched: boolean } | null>(null);
 
 
   async function matchRows(input: Row[]) {
     const active = input.filter(row => !row.skipped && !row.match);
     if (!active.length) return;
+    setUnitChecked(false);
     const response = await fetch("/api/purchases/products/search", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(active.map(({ name, barcode }) => ({ name: name.trim(), barcode: barcode.trim() }))),
@@ -51,25 +55,30 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
   }
 
   async function load(file: File) {
-    setBusy(true); setError(""); setMessage(""); setRows([]); setSourceName(""); setManual(null);
+    setBusy(true); setError(""); setMessage(""); setRows([]); setSourceName(""); setManual(null); setDocument(null); setUnitChecked(false);
     try {
       if (!file.size || file.size > MAX_INVOICE_FILE) throw new Error("Dosya boş veya 2 MB sınırını aşıyor.");
       if (/\.xlsx$/i.test(file.name)) {
         const { readSheet } = await import("read-excel-file/browser");
         await prepare(await readSheet(file), file.name);
+      } else if (/\.xml$/i.test(file.name)) {
+        const { rows: parsed, ...metadata } = parseUblInvoice(await file.text());
+        const next = parsed.map(row => ({ ...row, original: row.name || row.barcode, match: null, skipped: false }));
+        setDocument(metadata); setRows(next); setSourceName(file.name);
+        await matchRows(next);
       } else if (/\.(csv|tsv|txt)$/i.test(file.name)) {
         const buffer = await file.arrayBuffer();
         let content: string;
         try { content = new TextDecoder("utf-8", { fatal: true }).decode(buffer); }
         catch { content = new TextDecoder("windows-1254").decode(buffer); }
         await prepare(parseInvoiceText(content), file.name);
-      } else throw new Error("CSV, TSV, TXT veya XLSX dosyası seçin.");
+      } else throw new Error("CSV, TSV, TXT, XLSX veya XML dosyası seçin.");
     } catch (e) { setError(e instanceof Error ? e.message : "Dosya okunamadı."); }
     finally { setBusy(false); }
   }
 
   async function loadPaste() {
-    setBusy(true); setError(""); setMessage(""); setRows([]); setSourceName(""); setManual(null);
+    setBusy(true); setError(""); setMessage(""); setRows([]); setSourceName(""); setManual(null); setDocument(null); setUnitChecked(false);
     try { await prepare(parseInvoiceText(paste), "Yapıştırılan liste"); }
     catch (e) { setError(e instanceof Error ? e.message : "Liste okunamadı."); }
     finally { setBusy(false); }
@@ -78,6 +87,7 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
   function edit(index: number, patch: Partial<Row>) {
     setRows(current => current.map((row, i) => i === index ? { ...row, ...patch } : row));
     setMessage("");
+    setUnitChecked(false);
   }
 
   const selected = rows.filter(row => !row.skipped);
@@ -92,7 +102,8 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
   const valid = evaluated.flatMap(r => "line" in r && r.line ? [{ line: r.line, total: r.total }] : []);
   const total = valid.reduce((sum, r) => sum.plus(r.total), new Decimal(0));
   const canApply = !busy && !disabled && selected.length > 0 && valid.length === selected.length &&
-    existingIds.length + selected.length <= MAX_INVOICE_ROWS && total.lte("9999999999.99");
+    existingIds.length + selected.length <= MAX_INVOICE_ROWS && total.lte("9999999999.99") &&
+    (!invoiceDoc || (unitChecked && existingIds.length === 0 && selected.length === rows.length && total.eq(invoiceDoc.total)));
 
   function downloadTemplate() {
     const blob = new Blob(["\uFEFFÜrün adı;Barkod;Miktar;Birim alış fiyatı;KDV;Fiyat türü;İskonto\r\nÖrnek ürün;;2;12,50;10;KDV hariç;0\r\n"], { type: "text/csv;charset=utf-8" });
@@ -105,10 +116,10 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
     if (event.key === "Enter" && event.target instanceof HTMLInputElement && event.target.type !== "checkbox" && event.target.type !== "file") event.preventDefault();
   }}>
     <summary className="cursor-pointer font-semibold">Dosyadan fatura kalemlerini aktar</summary>
-    <p className="mt-2 text-sm text-muted-foreground">Excel, CSV veya yapıştırılmış tablodan en fazla 100 kalemi mevcut ürünlerle eşleştirin. Bu işlem stok veya cari hareket oluşturmaz; yalnızca aşağıdaki alış faturası taslağını doldurur.</p>
+    <p className="mt-2 text-sm text-muted-foreground">Excel, CSV, desteklenen basit UBL XML veya yapıştırılmış tablodan en fazla 100 kalemi mevcut ürünlerle eşleştirin. Bu işlem stok veya cari hareket oluşturmaz; yalnızca aşağıdaki alış faturası taslağını doldurur.</p>
     <div className="mt-3 flex flex-wrap gap-2">
-      <label className="min-w-0 flex-1 text-sm font-medium">Dosya seç (CSV / XLSX / TSV / TXT)
-        <input type="file" accept=".csv,.xlsx,.tsv,.txt" disabled={busy || disabled} className={fieldClass} onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void load(file); }} />
+      <label className="min-w-0 flex-1 text-sm font-medium">Dosya seç (CSV / XLSX / TSV / TXT / XML)
+        <input type="file" accept=".csv,.xlsx,.tsv,.txt,.xml" disabled={busy || disabled} className={fieldClass} onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void load(file); }} />
       </label>
       <button type="button" className={buttonClass + " self-end"} onClick={downloadTemplate}>Örnek CSV indir</button>
     </div>
@@ -126,12 +137,19 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
           <button type="button" className={buttonClass} disabled={busy || disabled} onClick={() => {
             setBusy(true); setError(""); void matchRows(rows).catch(e => setError(e instanceof Error ? e.message : "Eşleştirme başarısız.")).finally(() => setBusy(false));
           }}>Eşleşmeyenleri yeniden ara</button>
-          <button type="button" className={buttonClass} disabled={busy || disabled} onClick={() => { setRows([]); setSourceName(""); setManual(null); }}>Aktarımı iptal et</button>
+          <button type="button" className={buttonClass} disabled={busy || disabled} onClick={() => { setRows([]); setSourceName(""); setManual(null); setDocument(null); setUnitChecked(false); }}>Aktarımı iptal et</button>
         </div>
       </div>
+      {invoiceDoc && <div className="space-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+        <p className="font-semibold">XML fatura bilgileri</p>
+        <p>{invoiceDoc.invoiceNumber} · {invoiceDoc.invoiceDate} · {invoiceDoc.supplierName || "Tedarikçi adı belirtilmemiş"}</p>
+        <p>Belge toplamı: <strong>{money(invoiceDoc.total)}</strong> · Hazır kalemler: {money(total.toFixed(2))}</p>
+        <p className="text-xs text-muted-foreground">XML tamamı boş bir fatura taslağına aktarılır. Tüm kalemler ve toplam eşleşmeli. Belge birimleri katalogdaki temel/koli birimiyle karşılaştırılmalıdır; otomatik birim dönüşümü yapılmaz.</p>
+        <label className="flex items-start gap-2"><input type="checkbox" checked={unitChecked} disabled={busy || disabled} onChange={event => setUnitChecked(event.target.checked)} /> Tüm belge miktarlarını ve birimlerini kontrol ettim.</label>
+      </div>}
       <fieldset disabled={busy || disabled} className="space-y-2">
         <label className="block text-sm">Boş fiyat türlerini topluca tamamla
-          <select className={fieldClass} value="" onChange={event => { const priceType = event.target.value as InvoiceRow["priceType"]; if (priceType) setRows(current => current.map(row => row.priceType ? row : { ...row, priceType })); }}>
+          <select className={fieldClass} value="" disabled={Boolean(invoiceDoc)} onChange={event => { const priceType = event.target.value as InvoiceRow["priceType"]; if (priceType) setRows(current => current.map(row => row.priceType ? row : { ...row, priceType })); }}>
             <option value="">Faturadan kontrol edip seçin</option><option value="excluded">KDV hariç</option><option value="included">KDV dahil</option>
           </select>
         </label>
@@ -141,8 +159,8 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
             const result = evaluate(row);
             return <div key={row.sourceRow} className="rounded-xl border border-border p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold">Satır {row.sourceRow} · {row.original || "İsimsiz ürün"}</p>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={row.skipped} onChange={e => edit(i, { skipped: e.target.checked })} /> Bu satırı atla</label>
+                <p className="text-sm font-semibold">Satır {row.sourceRow} · {row.original || "İsimsiz ürün"}{row.sourceUnit ? " · Belge birimi: " + row.sourceUnit : ""}</p>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={row.skipped} disabled={Boolean(invoiceDoc)} onChange={e => edit(i, { skipped: e.target.checked })} /> Bu satırı atla</label>
               </div>
               {!row.skipped && <>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -179,8 +197,8 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
                 </label>}
 
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                  {([["quantity","Miktar"],["unitCost","Birim alış fiyatı"],["vatRate","KDV %"],["discountAmount","İskonto TL"]] as const).map(([field,label]) => <label key={field} className="text-xs">{label}<input className={fieldClass} inputMode="decimal" maxLength={20} value={row[field]} onChange={e => edit(i, { [field]: e.target.value })}/></label>)}
-                  <label className="text-xs">Fiyat türü<select className={fieldClass} value={row.priceType} onChange={e => edit(i, { priceType: e.target.value as InvoiceRow["priceType"] })}><option value="">Seçin</option><option value="excluded">KDV hariç</option><option value="included">KDV dahil</option></select></label>
+                  {([["quantity","Miktar"],["unitCost","Birim alış fiyatı"],["vatRate","KDV %"],["discountAmount","İskonto TL"]] as const).map(([field,label]) => <label key={field} className="text-xs">{label}<input className={fieldClass} inputMode="decimal" maxLength={20} readOnly={Boolean(invoiceDoc)} value={row[field]} onChange={e => edit(i, { [field]: e.target.value })}/></label>)}
+                  <label className="text-xs">Fiyat türü<select className={fieldClass} value={row.priceType} disabled={Boolean(invoiceDoc)} onChange={e => edit(i, { priceType: e.target.value as InvoiceRow["priceType"] })}><option value="">Seçin</option><option value="excluded">KDV hariç</option><option value="included">KDV dahil</option></select></label>
                 </div>
                 {"error" in result ? <p className="mt-2 text-sm text-red-600">{result.error}</p> : <p className="mt-2 text-sm">Toplam: <strong>{money(result.total!)}</strong> · Net birim maliyet: {money(result.netUnitCost!)} (mevcut {money(row.match!.product.purchasePrice)})</p>}
               </>}
@@ -191,7 +209,8 @@ export default function InvoiceImport({ existingIds, onApply, disabled = false }
       {existingIds.length + selected.length > MAX_INVOICE_ROWS && <p role="alert" className="text-sm text-red-600">Mevcut kalemlerle birlikte en fazla 100 ürün eklenebilir.</p>}
       <button type="button" className="min-h-11 w-full rounded-lg bg-emerald-700 px-3 font-semibold text-white disabled:opacity-50" disabled={!canApply} onClick={() => {
         if (!canApply) return;
-        onApply(valid.map(r => r.line)); setRows([]); setSourceName(""); setManual(null); setPaste(""); setMessage(`${valid.length} kalem fatura taslağına eklendi. Tedarikçi, tarih ve ödeme bilgilerini kontrol edip faturayı ayrıca kaydedin.`);
+        if (!onApply(valid.map(r => r.line), invoiceDoc ?? undefined)) { setError("Mevcut fatura bilgileriyle çakışma var. Belge numarasını ve tedarikçiyi kontrol edin."); return; }
+        setRows([]); setSourceName(""); setManual(null); setDocument(null); setUnitChecked(false); setPaste(""); setMessage(`${valid.length} kalem fatura taslağına eklendi. Tedarikçi, tarih ve ödeme bilgilerini kontrol edip faturayı ayrıca kaydedin.`);
       }}> {selected.length} kalemi fatura taslağına ekle</button>
     </div>}
   </details>;

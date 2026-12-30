@@ -7,6 +7,7 @@ export const MAX_INVOICE_ROWS = 100;
 export const MAX_INVOICE_FILE = 2 * 1024 * 1024;
 export type InvoiceRow = {
   sourceRow: number;
+  sourceUnit?: string;
   name: string;
   barcode: string;
   quantity: string;

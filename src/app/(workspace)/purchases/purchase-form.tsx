@@ -85,6 +85,7 @@ export default function PurchaseForm({
   const [retrying, setRetrying] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [invoiceDate, setInvoiceDate] = useState("");
+  const [invoiceNumber, setInvoiceNumber] = useState("");
   const [dueDate, setDueDate] = useState("");
 
   useEffect(() => {
@@ -315,6 +316,8 @@ export default function PurchaseForm({
           Fatura numarası {order && <span aria-hidden="true">*</span>}
           <input
             name="invoiceNumber"
+            value={invoiceNumber}
+            onChange={event => setInvoiceNumber(event.target.value)}
             required={Boolean(order)}
             maxLength={100}
             className="mt-1 w-full rounded-lg border px-3 py-2.5"
@@ -400,11 +403,24 @@ export default function PurchaseForm({
         </div>}
       </section>
 
-      {!order && <InvoiceImport existingIds={lines.map(line => line.id)} onApply={imported => setLines(current => {
-        const ids = new Set(current.map(line => line.id));
-        if (current.length + imported.length > 100 || imported.some(line => ids.has(line.id))) return current;
-        return [...current, ...imported];
-      })} disabled={retrying || storageError} />}
+      {!order && <InvoiceImport existingIds={lines.map(line => line.id)} onApply={(imported, document) => {
+        const ids = new Set(lines.map(line => line.id));
+        if (lines.length + imported.length > 100 || imported.some(line => ids.has(line.id))) return false;
+        if (document) {
+          if (lines.length || (invoiceNumber && invoiceNumber !== document.invoiceNumber)) return false;
+          const matches = suppliers.filter(s => s.name === document.supplierName);
+          if (supplierId && matches.length === 1 && matches[0].id !== supplierId) return false;
+          setInvoiceNumber(document.invoiceNumber);
+          setInvoiceDate(document.invoiceDate);
+          if (dueDate && dueDate < document.invoiceDate) setDueDate("");
+          if (!supplierId && matches.length === 1) setSupplierId(matches[0].id);
+        }
+        setLines(current => {
+          const existing = new Set(current.map(line => line.id));
+          return current.length + imported.length > 100 || imported.some(line => existing.has(line.id)) ? current : [...current, ...imported];
+        });
+        return true;
+      }} disabled={retrying || storageError} />}
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <div className="border-b border-gray-100 p-5">
