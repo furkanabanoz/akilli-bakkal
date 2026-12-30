@@ -172,7 +172,7 @@ test("isolated Super Admin MFA and complete platform billing browser workflow", 
     for (const width of [320,390,1440]) await assertWidth(page,width);
     await page.goto(`/platform/billing?q=${encodeURIComponent(storeName)}&status=reversed`);
     await expect(page.getByRole("heading",{name:"Tahsilat merkezi"})).toBeVisible();
-    await expect(page.getByText("Terslendi",{exact:true})).toBeVisible();
+    await expect(page.locator("details").getByText("Terslendi",{exact:true})).toBeVisible();
     for (const width of [320,390,1440]) await assertWidth(page,width);
     await page.goto("/platform/audit?action=BANK_PAYMENT");
     await expect(page.getByRole("heading",{name:"Denetim merkezi"})).toBeVisible();
