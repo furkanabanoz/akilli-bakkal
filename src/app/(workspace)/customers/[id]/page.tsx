@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import RecoverablePaymentForm from "@/components/recoverable-payment-form";
-import { paymentStorageKey, type PaymentScope } from "@/lib/payment-recovery";
+import { paymentStorageKey, type TillBoundPaymentScope } from "@/lib/payment-recovery";
 import { prisma } from "@/lib/prisma";
 import { CampaignForm as HydratedForm } from "../../products/campaigns/campaign-form";
 import { archiveCustomer, restoreCustomer, recordCustomerPayment, updateCustomer, saveCreditTerms } from "../actions";
@@ -47,7 +47,7 @@ export default async function CustomerAccountPage({
 }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/customers");
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [customer, ledgerTotals, purchaseSummary, lastPaymentSummary] = await Promise.all([
+  const [customer, ledgerTotals, purchaseSummary, lastPaymentSummary, activePaymentTill] = await Promise.all([
     prisma.customer.findFirst({
       where: { id, storeId: user.storeId },
       select: {
@@ -95,6 +95,7 @@ export default async function CustomerAccountPage({
       _max: { createdAt: true },
     }),
     prisma.customerLedgerEntry.aggregate({ where: { storeId: user.storeId, customerId: id, type: "PAYMENT", amount: { lt: 0 } }, _max: { createdAt: true } }),
+    prisma.cashSession.findFirst({ where: { storeId: user.storeId, closedAt: null }, select: { id: true } }),
   ]);
   if (!customer) notFound();
   // The financial journal retains TL values, but quantity-denominated debts
@@ -160,7 +161,8 @@ export default async function CustomerAccountPage({
         ? "Müşteri arşivlendi; hesap geçmişi korundu."
         : "";
 
-  const paymentScope: PaymentScope = {
+  const paymentScope: TillBoundPaymentScope = {
+    cashSessionId: activePaymentTill?.id ?? null,
     storeId: user.storeId, userId: user.id, targetId: customer.id, operation: "CUSTOMER_PAYMENT",
   };
 

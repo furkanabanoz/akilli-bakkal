@@ -28,6 +28,9 @@ export type CashMovementInput = {
   customerLedgerEntryId?: string;
   supplierLedgerEntryId?: string;
   expenseId?: string;
+  // Undefined preserves normal direct/legacy callers. Recoverable requests
+  // pass the exact original till (or null when none existed).
+  expectedSessionId?: string | null;
 };
 
 
@@ -46,18 +49,26 @@ export async function createCashMovement(
     throw new Error("INVALID_CASH_MOVEMENT");
   }
 
-  // Açık kasa satırını transaction boyunca kilitle.
-  const sessions = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id"
-    FROM "CashSession"
-    WHERE "storeId" = ${input.storeId}
-      AND "closedAt" IS NULL
-    FOR UPDATE
-  `;
+  // Açık kasa satırını transaction boyunca kilitle. Recoverable commands
+  // must not silently follow a different till after its predecessor closes.
+  if (input.expectedSessionId === null) throw new CashSessionError();
+  const sessions = input.expectedSessionId === undefined
+    ? await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "CashSession"
+      WHERE "storeId" = ${input.storeId} AND "closedAt" IS NULL
+      FOR UPDATE
+    `
+    : await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "CashSession"
+      WHERE "storeId" = ${input.storeId} AND "id" = ${input.expectedSessionId}
+        AND "closedAt" IS NULL
+      FOR UPDATE
+    `;
 
   const session = sessions[0];
 
   if (!session) {
+    if (input.expectedSessionId !== undefined) throw new Error("CASH_SESSION_CHANGED");
     throw new CashSessionError();
   }
 

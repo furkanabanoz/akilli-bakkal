@@ -17,7 +17,7 @@ import { redirect } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { createCashMovement } from "@/lib/cash";
 import { prisma } from "@/lib/prisma";
-import { samePaymentScope, type PaymentReceipt, type PaymentScope } from "@/lib/payment-recovery";
+import { hasPaymentTillBinding, validPaymentTillBinding, samePaymentScope, type PaymentReceipt, type PaymentScope } from "@/lib/payment-recovery";
 
 const MAX_AMOUNT = new Prisma.Decimal("9999999999.99");
 
@@ -173,19 +173,23 @@ export async function recordSupplierPayment(formData: FormData, receiptScope?: P
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/suppliers");
   const supplierId = field(formData, "supplierId", 200);
   const idempotencyKey = field(formData, "idempotencyKey", 36);
-  const scope: PaymentScope = {
+  const identity: PaymentScope = {
     storeId: user.storeId, userId: user.id, targetId: supplierId, operation: "SUPPLIER_PAYMENT",
   };
-  const receiptBase = { scope, idempotencyKey };
-  // The pending browser command must never be applied to a newly signed-in account.
-  if (receiptScope !== undefined && !samePaymentScope(receiptScope, scope)) {
-    return { ...receiptBase, status: "unresolved", reason: "scope" };
+  // The pending browser command must never be applied to a newly signed-in
+  // account. The optional till field is untrusted and checked against this store.
+  if (receiptScope !== undefined && (!samePaymentScope(receiptScope, identity) || !validPaymentTillBinding(receiptScope))) {
+    return { scope: identity, idempotencyKey, status: "unresolved", reason: "scope" };
   }
+  const scope: PaymentScope = receiptScope && hasPaymentTillBinding(receiptScope)
+    ? { ...identity, cashSessionId: receiptScope.cashSessionId }
+    : identity;
+  const receiptBase = { scope, idempotencyKey };
   function complete(): PaymentReceipt {
     if (receiptScope !== undefined) return { ...receiptBase, status: "confirmed" };
     redirect(`/suppliers/${supplierId}?payment=1`);
   }
-  function reject(reason: "validation" | "balance" | "document" | "accountingTransition" | "session-required" | "idempotency"): PaymentReceipt {
+  function reject(reason: "validation" | "balance" | "document" | "accountingTransition" | "session-required" | "session-changed" | "idempotency"): PaymentReceipt {
     if (receiptScope !== undefined) {
       return reason === "idempotency"
         ? { ...receiptBase, status: "unresolved", reason }
@@ -228,6 +232,7 @@ export async function recordSupplierPayment(formData: FormData, receiptScope?: P
       channel,
       note,
       ...(documentId ? { documentId } : {}),
+        ...(scope.cashSessionId !== undefined ? { cashSessionId: scope.cashSessionId } : {}),
     }))
     .digest("hex");
 
@@ -252,6 +257,13 @@ export async function recordSupplierPayment(formData: FormData, receiptScope?: P
     }
 
     return reject("idempotency");
+  }
+
+  // An old recoverable command has no original till. It can confirm the
+  // identical committed receipt above, but cannot safely start a till write.
+  // Keep legacy direct/POS redirects (no receipt scope) unchanged.
+  if (receiptScope !== undefined && !hasPaymentTillBinding(scope) && channel === "CASH") {
+    return { ...receiptBase, status: "unresolved", reason: "legacy-session" };
   }
 
   let paid: boolean;
@@ -339,6 +351,7 @@ export async function recordSupplierPayment(formData: FormData, receiptScope?: P
           method: "CASH",
           amount: amount.negated(),
           supplierLedgerEntryId: entry.id,
+          expectedSessionId: scope.cashSessionId,
           note,
         });
       }
@@ -383,6 +396,9 @@ export async function recordSupplierPayment(formData: FormData, receiptScope?: P
     }
     if (error instanceof Error && error.message === "CASH_SESSION_REQUIRED") {
       return reject("session-required");
+    }
+    if (error instanceof Error && error.message === "CASH_SESSION_CHANGED") {
+      return reject("session-changed");
     }
     throw error;
   }
