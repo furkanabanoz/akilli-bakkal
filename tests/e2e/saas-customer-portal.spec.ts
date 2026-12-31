@@ -68,6 +68,11 @@ test("public catalog uses published latest prices; owner portal isolates histori
     }
     await db.query(`INSERT INTO "SaasPaymentReversal" (id,"paymentId","recordedById",reason) VALUES ($1,$2,$3,$4)`, [id(), ownReversed, actor, "Private operator correction"]);
 
+    if (process.env.SAAS_BILLING_ENABLED !== "true") {
+      const productId = id();
+      await db.query('INSERT INTO "Product" (id,name,"storeId","salePrice","updatedAt") VALUES ($1,$2,$3,40,now())', [productId, "Onboarding product", ownStore]);
+      await db.query('INSERT INTO "Inventory" (id,"productId","storeId",quantity,"updatedAt") VALUES ($1,$2,$3,5,now())', [id(), productId, ownStore]);
+    }
     await db.end();
     dbOpen = false;
     await page.goto("/tanitim");
@@ -83,6 +88,11 @@ test("public catalog uses published latest prices; owner portal isolates histori
       await login(page, ownerEmail, pwd);
       await page.goto("/subscription");
       await expect(page.getByTestId("free-owner-access")).toContainText("Ücretsiz kullanım etkin");
+      const setup = page.getByTestId("owner-onboarding");
+      await expect(setup.getByTestId("onboarding-progress")).toHaveText("2 / 4 adım");
+      await expect(setup.getByTestId("onboarding-product")).toContainText("Tamamlandı");
+      await expect(setup.getByTestId("onboarding-cash")).toContainText("Bekliyor");
+      await expect(setup.getByRole("link", { name: "Sıradaki öneri: Kasa yönetimine git" })).toHaveAttribute("href", "/cash");
       await expect(page.getByTestId("configured-bank-iban")).toHaveCount(0);
       const oldReceipts = page.getByTestId("subscription-payment");
       await expect(oldReceipts).toHaveCount(2);
@@ -94,8 +104,11 @@ test("public catalog uses published latest prices; owner portal isolates histori
       try {
         const newOwner = await newContext.newPage();
         await login(newOwner, pendingEmail, pwd);
-        await newOwner.goto("/subscription");
+        await newOwner.goto(`/subscription?storeId=${ownStore}`);
         await expect(newOwner.getByTestId("free-owner-access")).toContainText("Tam erişim");
+        await expect(newOwner.getByTestId("onboarding-progress")).toHaveText("1 / 4 adım");
+        await expect(newOwner.getByTestId("onboarding-product")).toContainText("Bekliyor");
+        await expect(newOwner.getByRole("link", { name: "Sıradaki öneri: Ürünleri yönet" })).toHaveAttribute("href", "/products");
         await expect(newOwner.getByTestId("subscription-payment")).toHaveCount(0);
       } finally { await newContext.close(); }
       return;
@@ -120,6 +133,7 @@ test("public catalog uses published latest prices; owner portal isolates histori
     await login(page, ownerEmail, pwd);
     await page.goto(`/subscription?storeId=${foreignStore}&subscriptionId=${foreignSubscription}`);
     const main = page.locator('main[data-ui-page="subscription"]');
+    await expect(main.getByTestId("owner-onboarding")).toHaveCount(0);
     await expect(main.getByRole("heading", { name: "Aboneliğim", exact: true })).toBeVisible();
     await expect(main).toContainText(ownerName);
     await expect(main).toContainText(publicName);
