@@ -81,6 +81,9 @@ export default async function PurchasesPage({ searchParams }: Props) {
   } : null;
   const where: Prisma.PurchaseWhereInput = {
     storeId: user.storeId,
+    // Legacy malformed foreign-supplier links must not disclose another tenant
+    // through either the regular history or a forged supplier review URL.
+    supplier: { storeId: user.storeId },
     ...(historySupplier ? { supplierId: historySupplier } : {}),
     AND: [
       ...(q ? [{ OR: [
