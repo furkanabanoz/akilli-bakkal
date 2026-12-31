@@ -374,6 +374,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
           <a href="#accounting-journal" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Yevmiye kayıtları</a>
           {canUsePositions && <a href="#accounting-positions" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Avans ve mahsuplar</a>}
           <a href="#accounting-exports" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Dönem raporları</a>
+          <Link href="/accounting/pos-reconciliation" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">POS mutabakat önizlemesi</Link>
           {user.role === "OWNER" && <Link href="/accounting/backups" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Yedekleme ve kurtarma durumu</Link>}
         </nav>
         <form action="/accounting/trial-balance" aria-labelledby="accounting-exports" className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-3 xl:grid-cols-4 print:hidden">
