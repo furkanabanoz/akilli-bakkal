@@ -10,6 +10,7 @@ test("financial audit opens from accounting, refreshes the findings and remains 
   const email = ownerId + "@audit.invalid", password = randomUUID() + "Aa1!";
   const customerName = "Denetim müşteri " + cardId.slice(0, 6);
   const foreignName = "Foreign audit secret " + randomUUID();
+  const expenseId = randomUUID(), categoryId = randomUUID(), debitAccount = randomUUID(), creditAccount = randomUUID(), journalId = randomUUID();
 
   await db.connect();
   try {
@@ -21,6 +22,10 @@ test("financial audit opens from accounting, refreshes the findings and remains 
       [cardId, storeId, customerName, randomUUID(), foreignStoreId, foreignName]);
     await db.query('INSERT INTO "CustomerLedgerEntry" (id,"storeId","customerId",type,amount,"balanceAfter") VALUES ($1,$2,$3,\'OPENING\',100,100)',
       [randomUUID(), storeId, cardId]);
+
+    await db.query(`UPDATE "Store" SET "accountingStatus"='ACTIVE', "accountingActivatedAt"=NOW()-INTERVAL '1 day' WHERE id=$1`, [storeId]);
+    await db.query('INSERT INTO "ExpenseCategory" (id,"storeId",name,"updatedAt") VALUES ($1,$2,$3,NOW())', [categoryId, storeId, "Audit expense"]);
+    await db.query(`INSERT INTO "Expense" (id,"storeId","userId","categoryId",amount,"paymentChannel") VALUES ($1,$2,$3,$4,12,'BANK_TRANSFER')`, [expenseId, storeId, ownerId, categoryId]);
 
     await page.goto("/login");
     await page.getByLabel("E-posta adresi").fill(email);
@@ -34,6 +39,8 @@ test("financial audit opens from accounting, refreshes the findings and remains 
     await expect(page.getByRole("link", { name: customerName })).toHaveAttribute("href", "/customers/" + cardId);
     await expect(page.getByText("₺20,00", { exact: true })).toBeVisible();
     await expect(page.getByText(foreignName, { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Eksik kesinleşmiş fiş · Gider", { exact: true })).toBeVisible();
+    await expect(page.getByText("İşlem kimliği: " + expenseId, { exact: true })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
@@ -42,8 +49,12 @@ test("financial audit opens from accounting, refreshes the findings and remains 
     expect((await db.query('SELECT balance::text AS balance FROM "Customer" WHERE id=$1', [cardId])).rows)
       .toEqual([{ balance: "120.00" }]);
     await db.query('UPDATE "Customer" SET balance=100 WHERE id=$1 AND "storeId"=$2', [cardId, storeId]);
+    await db.query(`INSERT INTO "ChartOfAccount" (id,"storeId",code,name,type,"updatedAt") VALUES ($1,$3,'770','Gider','EXPENSE',NOW()),($2,$3,'102','Banka','ASSET',NOW())`, [debitAccount, creditAccount, storeId]);
+    await db.query(`INSERT INTO "JournalEntry" (id,"storeId","entryNumber",description,"sourceType","sourceId",status,"updatedAt") VALUES ($1,$2,1,'Audit fixture','EXPENSE',$3,'POSTED',NOW())`, [journalId, storeId, expenseId]);
+    await db.query('INSERT INTO "JournalLine" (id,"journalEntryId","accountId",debit,credit) VALUES ($1,$3,$4,12,0),($2,$3,$5,0,12)', [randomUUID(), randomUUID(), journalId, debitAccount, creditAccount]);
     await page.getByRole("button", { name: "Yeniden tara" }).click();
     await expect(page.getByText("Bu kontrollerde tutarsızlık bulunmadı", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: customerName })).toHaveCount(0);
+    await expect(page.getByText("Eksik kesinleşmiş fiş · Gider", { exact: true })).toHaveCount(0);
   } finally { await db.end(); }
 });
