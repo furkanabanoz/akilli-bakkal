@@ -23,3 +23,7 @@ Kullanıcının ayrıca açık kararı, fiyat/vergisel belge/sözleşme koşulla
 Yerelde 605/605 birim; 16/16 SaaS entegrasyon (ücretsiz modda yanlışlıkla enforcement true, eski askıdaki mağaza, kota, ücretli yayın/deneme/ödeme reddi, önceki makbuz tersleme); 59 migration deploy/status ve diff sıfır; üretim build 74 manifest doğrulaması. Native CI matrix paid/free admin ve customer senaryolarını ayrı ayrı çalıştırır; free müşteri testinde yanlış enforcement=true bile ücretsiz erişimin korunduğu ve ücretli katalog saklandığı kontrol edilir.
 
 Önceki ücretli pilotun yerel/native test kanıtı `docs/SAAS_DELIVERY_2026-12-29.md` içinde tarihsel olarak saklanır. Ücretsiz mod bu belgedeki yeni ticari karar ile onu tamamlar ve mevcut rollout kararının yerine geçer.
+
+## İşletme sahibinin ilk kurulum rehberi
+
+Ücretsiz modda `/subscription` ekranında yalnız doğrulanmış OWNER, kendi mağazasının dört temel kullanım göstergesini görür: doğrulanmış hesap, pozitif satış fiyatlı aktif ürün, daha önce açılmış kasa oturumu, iptal edilmemiş gerçek satış kaydı. İlk satıştan önce pozitif stoklu ürün bulunmuyorsa stok kontrolü önerilir; daha sonra stok azalması geçmiş kasa/satış adımlarını sıfırlamaz. Muhasebe durumu ayrı gösterilir; otomatik aktivasyon, sahte satış, test tahsilatı, abonelik veya ücret oluşturulmaz. Gösterge zorunlu erişim koşulu değildir. Mevcut ürün/kasa/satış/muhasebe ekranlarına bağlantı sağlar. Yeni şema veya sunucu yazma yolu yoktur.

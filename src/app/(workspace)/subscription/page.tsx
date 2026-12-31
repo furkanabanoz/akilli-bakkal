@@ -1,4 +1,5 @@
 import { serviceDeskEnabled } from "@/lib/saas/service-desk";
+import OwnerOnboarding from "@/components/saas/owner-onboarding";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Banknote, CalendarDays, CheckCircle2, CircleHelp, Clock3, LockKeyhole, Mail, ReceiptText } from "lucide-react";
@@ -97,6 +98,8 @@ export default async function SubscriptionPage({ searchParams }: Props) {
           </div>
         </>
       )}
+
+      {data.freeAccess && <OwnerOnboarding />}
 
       <section id="odemeler" aria-labelledby="payments" className="scroll-mt-4 overflow-hidden rounded-2xl border border-border bg-card">
         <header className="border-b border-border p-5 sm:px-6"><h2 id="payments" className="flex items-center gap-2 font-semibold"><ReceiptText size={19} aria-hidden="true" /> Ödeme geçmişi</h2><p className="mt-1 text-xs text-muted-foreground">Platform abonelik ödemeleri; mağazanızın kasa veya muhasebe hareketleri değildir. Tarihler Türkiye saatine göredir.</p></header>
