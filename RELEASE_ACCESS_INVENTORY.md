@@ -69,10 +69,11 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET`, `POST` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Sunucu sayfaları (55, ayrı okuma yüzeyi)
+## Sunucu sayfaları (56, ayrı okuma yüzeyi)
 
 - [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
 - [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
+- [src/app/(workspace)/accounting/pos-reconciliation/page.tsx](<src/app/(workspace)/accounting/pos-reconciliation/page.tsx>)
 - [src/app/(workspace)/cash/page.tsx](<src/app/(workspace)/cash/page.tsx>)
 - [src/app/(workspace)/cash/plan/page.tsx](<src/app/(workspace)/cash/plan/page.tsx>)
 - [src/app/(workspace)/categories/page.tsx](<src/app/(workspace)/categories/page.tsx>)
