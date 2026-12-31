@@ -98,14 +98,40 @@ test("retries a direct purchase after the save response is lost without posting 
     expect((await db.query('SELECT count(*)::int AS n, sum(debit-credit)::text AS difference FROM "JournalLine" WHERE "journalEntryId" IN (SELECT id FROM "JournalEntry" WHERE "storeId"=$1)', [id])).rows)
       .toEqual([{ n: 5, difference: "0.00" }]);
 
+    // A fresh request is not an idempotent retry. The same invoice must
+    // be rejected without creating any additional financial or stock entries.
     await page.goto("/purchases");
     await expect(page.getByText("Önceki gönderimin sonucu bilinmiyor.", { exact: false })).toHaveCount(0);
     await fillInvoice("INV-1");
+    const duplicateKey = await page.locator("input[name=idempotencyKey]").inputValue();
+    expect(duplicateKey).not.toBe(requestKey);
+    await submit.dblclick();
+    await expect(page).toHaveURL(/error=existingInvoice/);
+    await expect(page.getByText("Yeni stok veya ödeme hareketi oluşturulmadı.", { exact: false })).toBeVisible();
+    expect((await db.query(`SELECT
+      (SELECT count(*)::int FROM "Purchase" WHERE "storeId"=$1) AS invoices,
+      (SELECT quantity::int FROM "Inventory" WHERE "storeId"=$1) AS stock,
+      (SELECT "inventoryValue"::text FROM "Inventory" WHERE "storeId"=$1) AS stock_value,
+      (SELECT count(*)::int FROM "StockMovement" WHERE "storeId"=$1) AS stock_movements,
+      (SELECT balance::text FROM "Supplier" WHERE "storeId"=$1) AS supplier,
+      (SELECT count(*)::int FROM "SupplierLedgerEntry" WHERE "storeId"=$1) AS supplier_entries,
+      (SELECT count(*)::int FROM "CashMovement" WHERE "storeId"=$1) AS cash_entries,
+      (SELECT count(*)::int FROM "JournalEntry" WHERE "storeId"=$1) AS journals`, [id])).rows)
+      .toEqual([{ invoices: 1, stock: 3, stock_value: "30.00", stock_movements: 1,
+        supplier: "27.00", supplier_entries: 2, cash_entries: 1, journals: 2 }]);
+
+    // After reviewing the history, a genuinely distinct invoice can be
+    // recorded; a double click still produces only one additional purchase.
+    await page.goto("/purchases");
+    await expect(page.locator("input[name=idempotencyKey]")).toHaveValue(duplicateKey);
+    await page.getByRole("button", { name: "Geçmişi kontrol ettim, yeni fatura başlat" }).click();
+    await expect(page.locator("input[name=idempotencyKey]")).not.toHaveValue(duplicateKey);
+    await fillInvoice("INV-2");
     await submit.dblclick();
     await expect(page).toHaveURL(/created=/);
     expect((await db.query(`SELECT count(*)::int AS invoices, count(DISTINCT "idempotencyKey")::int AS keys,
       count(DISTINCT "requestFingerprint")::int AS fingerprints FROM "Purchase" WHERE "storeId"=$1`, [id])).rows)
-      .toEqual([{ invoices: 2, keys: 2, fingerprints: 1 }]);
+      .toEqual([{ invoices: 2, keys: 2, fingerprints: 2 }]);
     expect((await db.query(`SELECT
       (SELECT quantity::int FROM "Inventory" WHERE "storeId"=$1) AS stock,
       (SELECT "inventoryValue"::text FROM "Inventory" WHERE "storeId"=$1) AS stock_value,
