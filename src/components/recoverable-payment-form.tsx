@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useRouter } from "next/navigation";
 import {
   canReleasePendingPayment, paymentFormData, paymentFromFields, paymentReceiptMatches,
-  paymentStorageKey, validPendingPayment,
-  type PaymentReceipt, type PaymentScope, type PendingPayment,
+  paymentStorageKey, validPendingPayment, paymentNeedsTill,
+  type PaymentReceipt, type PaymentScope, type PendingPayment, type TillBoundPaymentScope,
 } from "@/lib/payment-recovery";
 
 const reasons = {
@@ -13,7 +13,9 @@ const reasons = {
   balance: "Tutar açık bakiyeyi aşıyor veya cari hesap ödeme kabul etmiyor.",
   document: "Belge açık değil veya bu cariye ait değil.",
   accountingTransition: "Muhasebe geçişi sürüyor.",
-  "session-required": "Nakit işlem için açık kasa oturumu gerekiyor.",
+  "session-required": "Bu ödeme için açık kasa oturumu gerekiyor.",
+  "session-changed": "İşlemin hazırlandığı kasa artık açık değil ve bu işlem kaydedilmedi. Kasa bilgileri yenilenecek; kayıtları kontrol ettikten sonra gerekiyorsa yeni ödeme oluşturun.",
+  "legacy-session": "Önceki sürümde hazırlanan ödemenin kasa oturumu doğrulanamadı. İşlem bilgisi korunuyor; yeni ödeme oluşturmadan önce cari ve kasa hareketlerini kontrol edin.",
   idempotency: "İşlem anahtarı başka bir kayıtla eşleşiyor.",
   scope: "Oturum veya cari hesap değişti.",
 };
@@ -21,7 +23,7 @@ const reasons = {
 export default function RecoverablePaymentForm({
   scope, action, className, children,
 }: {
-  scope: PaymentScope;
+  scope: TillBoundPaymentScope;
   action: (formData: FormData, scope: PaymentScope) => Promise<PaymentReceipt>;
   className?: string;
   children?: ReactNode;
@@ -89,7 +91,10 @@ export default function RecoverablePaymentForm({
         // A server-confirmed rejection of the first, uninterrupted request is safe
         // to correct. A rejection during recovery does not disprove an earlier
         // request with uncertain outcome; retain that command.
-        if (canReleasePendingPayment(result, initial)) removeConfirmed(payment);
+        if (canReleasePendingPayment(result, initial)) {
+          removeConfirmed(payment);
+          if (result.reason === "session-changed" || result.reason === "session-required") router.refresh();
+        }
         setMessage(reasons[result.reason]);
       }
     } catch {
@@ -106,13 +111,18 @@ export default function RecoverablePaymentForm({
     setConfirmed(false);
     let payment: PendingPayment | null;
     try {
-      payment = paymentFromFields(new FormData(event.currentTarget), scopeRef.current, crypto.randomUUID());
+      payment = paymentFromFields(new FormData(event.currentTarget), scope, crypto.randomUUID());
     } catch {
       setBlocked(true);
       return;
     }
     if (!payment) {
       setMessage(reasons.validation);
+      return;
+    }
+    if (scope.cashSessionId === null && paymentNeedsTill(payment.scope.operation, payment.method)) {
+      setMessage(reasons["session-required"]);
+      router.refresh();
       return;
     }
     try {
@@ -143,6 +153,8 @@ export default function RecoverablePaymentForm({
         <p>{pending.amount} ₺ · {pending.method}{pending.documentId && ` · Belge: ${pending.documentId}`}</p>
         {pending.note && <p>Açıklama: {pending.note}</p>}
         <p>Bu işlem saklandı. Sonuç kesinleşene kadar yeni bir ödeme oluşturmayın.</p>
+        {pending.version === 1 && paymentNeedsTill(pending.scope.operation, pending.method) &&
+          <p>Önceki sürümün işlem kaydı: yalnızca kesinleşmiş ödeme doğrulanabilir. Eski kasa bilinmediğinde işlem tekrar yazılmaz.</p>}
         <button type="button" disabled={busy || blocked} onClick={() => void send(pending, false)} className="rounded-lg border border-amber-700 px-3 py-2 font-semibold disabled:opacity-50">
           {busy ? "İşlem doğrulanıyor…" : "Aynı işlemi yeniden doğrula"}
         </button>

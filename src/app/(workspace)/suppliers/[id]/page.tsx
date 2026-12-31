@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import RecoverablePaymentForm from "@/components/recoverable-payment-form";
-import { paymentStorageKey, type PaymentScope } from "@/lib/payment-recovery";
+import { paymentStorageKey, type TillBoundPaymentScope } from "@/lib/payment-recovery";
 import { prisma } from "@/lib/prisma";
 import {
   archiveSupplier,
@@ -47,7 +47,7 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
     Number.isSafeInteger(requestedPage) && requestedPage > 0
       ? requestedPage
       : 1;
-  const [supplier, purchaseTotals, ledgerTotals, purchases, purchaseCount] =
+  const [supplier, purchaseTotals, ledgerTotals, purchases, purchaseCount, activePaymentTill] =
     await Promise.all([
       prisma.supplier.findFirst({
         where: { id, storeId: user.storeId },
@@ -90,6 +90,7 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
         take: PURCHASE_PAGE_SIZE,
       }),
       prisma.purchase.count({ where: { storeId: user.storeId, supplierId: id } }),
+      prisma.cashSession.findFirst({ where: { storeId: user.storeId, closedAt: null }, select: { id: true } }),
     ]);
   if (!supplier) notFound();
   const performance = supplierPerformance(await prisma.procurementOrder.findMany({
@@ -110,7 +111,8 @@ export default async function SupplierDetailPage({ params, searchParams }: Props
     ),
   );
 
-  const paymentScope: PaymentScope = {
+  const paymentScope: TillBoundPaymentScope = {
+    cashSessionId: activePaymentTill?.id ?? null,
     storeId: user.storeId, userId: user.id, targetId: supplier.id, operation: "SUPPLIER_PAYMENT",
   };
 

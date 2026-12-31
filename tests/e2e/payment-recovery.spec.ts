@@ -2,14 +2,15 @@ import { randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
-import { paymentStorageKey, type PaymentScope, type PendingPayment } from "../../src/lib/payment-recovery";
+import { paymentStorageKey, type TillBoundPaymentScope, type PendingPayment } from "../../src/lib/payment-recovery";
 
-test("full customer and supplier payments survive a lost committed response and same-tab reload", async ({ page }) => {
+test("full customer and supplier payments survive a lost committed response, till change and same-tab reload", async ({ page }) => {
   const db = new Client({ connectionString: process.env.DATABASE_URL });
   const storeId = randomUUID();
   const userId = randomUUID();
   const customerId = randomUUID();
   const supplierId = randomUUID();
+  let currentTill = randomUUID();
   const email = userId + "@integration.invalid";
   const password = randomUUID() + "Aa1!";
   await db.connect();
@@ -18,7 +19,7 @@ test("full customer and supplier payments survive a lost committed response and 
     await db.query('INSERT INTO "User" (id,name,email,"passwordHash",role,"storeId","updatedAt") VALUES ($1,$1,$2,$3,\'OWNER\',$4,now())', [userId, email, await hash(password, 10), storeId]);
     await db.query('INSERT INTO "Customer" (id,name,"storeId",balance,"updatedAt") VALUES ($1,$1,$2,12.34,now())', [customerId, storeId]);
     await db.query('INSERT INTO "Supplier" (id,name,"storeId",balance,"updatedAt") VALUES ($1,$1,$2,56.78,now())', [supplierId, storeId]);
-    await db.query('INSERT INTO "CashSession" (id,"storeId","openedByUserId","openingAmount") VALUES ($1,$2,$3,100)', [randomUUID(), storeId, userId]);
+    await db.query('INSERT INTO "CashSession" (id,"storeId","openedByUserId","openingAmount") VALUES ($1,$2,$3,100)', [currentTill, storeId, userId]);
 
     await page.goto("/login");
     await page.getByLabel("E-posta adresi").fill(email);
@@ -32,7 +33,7 @@ test("full customer and supplier payments survive a lost committed response and 
       { operation: "SUPPLIER_PAYMENT" as const, targetId: supplierId, path: `/suppliers/${supplierId}`,
         accountTable: "Supplier", ledgerTable: "SupplierLedgerEntry", amount: "56.78", submitLabel: "Ödemeyi kaydet" },
     ]) {
-      const scope: PaymentScope = { storeId, userId, operation: payment.operation, targetId: payment.targetId };
+      const scope: TillBoundPaymentScope = { storeId, userId, operation: payment.operation, targetId: payment.targetId, cashSessionId: currentTill };
       const key = paymentStorageKey(scope);
       const note = `Recovery ${payment.operation}`;
       const readPending = async (): Promise<PendingPayment | null> => page.evaluate(storageKey => {
@@ -66,11 +67,16 @@ test("full customer and supplier payments survive a lost committed response and 
       await failed;
       await page.unroute(intercept);
       const pending = await readPending();
-      expect(pending).toMatchObject({ scope, amount: payment.amount, method: "CASH", note, documentId: "" });
+      expect(pending).toMatchObject({ version: 2, scope, amount: payment.amount, method: "CASH", note, documentId: "" });
       expect(pending?.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
       const committed = await snapshot();
       expect(committed).toEqual({ balance: "0.00", entries: 1, movements: 1, journals: 1, audits: 1 });
 
+      // Simulate closing the original till and opening another after the server
+      // committed; recovery must confirm the existing receipt, never write to B.
+      await db.query('UPDATE "CashSession" SET "closedAt"=now(), "closedByUserId"=$2 WHERE id=$1 AND "storeId"=$3', [currentTill, userId, storeId]);
+      currentTill = randomUUID();
+      await db.query('INSERT INTO "CashSession" (id,"storeId","openedByUserId","openingAmount") VALUES ($1,$2,$3,100)', [currentTill, storeId, userId]);
       // Success-looking URL is intentionally not accepted as a receipt.
       const confirmation = page.getByText(payment.operation === "CUSTOMER_PAYMENT" ? "Tahsilat kaydedildi." : "Tedarikçi ödemesi kaydedildi.", { exact: true });
       await page.goto(payment.path + "?payment=1");
@@ -86,6 +92,8 @@ test("full customer and supplier payments survive a lost committed response and 
       await expect.poll(readPending).toBeNull();
       await expect(confirmation).toBeVisible();
       expect(await snapshot()).toEqual(committed);
+      expect((await db.query('SELECT "cashSessionId" FROM "CashMovement" WHERE "storeId"=$1 AND type::text=$2', [storeId, payment.operation])).rows)
+        .toEqual([{ cashSessionId: scope.cashSessionId }]);
       expect((await db.query(`SELECT "idempotencyKey", amount::text, note FROM "${payment.ledgerTable}" WHERE "storeId"=$1 AND type='PAYMENT'`, [storeId])).rows)
         .toEqual([{ idempotencyKey: pending!.idempotencyKey, amount: `-${payment.amount}`, note }]);
     }
