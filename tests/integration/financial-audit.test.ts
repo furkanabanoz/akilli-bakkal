@@ -132,12 +132,14 @@ describe("financial integrity audit (real PostgreSQL)", () => {
     expect(result.journals.rows.map(row => [row.entryNumber, row.difference.toFixed(2), row.invalidAccount]))
       .toEqual([[5, "0.00", true], [2, "-20.00", false], [1, "20.00", false]]);
     expect(result.scope).toEqual({ customerEntries: 1, supplierEntries: 1, cashMovements: 1 });
+    expect(result.sources.available).toBe(false);
 
     const render = async () => renderToStaticMarkup(await AccountingPage({ searchParams: Promise.resolve({ audit: "1" }) }));
     signIn(own.owner);
     const markup = await render();
     expect(markup).toContain("Finansal denetim merkezi");
     expect(markup).toContain("Arşivlenmiş");
+    expect(markup).toContain("Muhasebe etkin değil");
     expect(markup).toContain("Overstated customer");
     expect(markup).not.toContain("Foreign private");
     expect(markup).not.toContain(foreignCustomer.id);
@@ -166,4 +168,27 @@ describe("financial integrity audit (real PostgreSQL)", () => {
     const markup = renderToStaticMarkup(await AccountingPage({ searchParams: Promise.resolve({ audit: "1" }) }));
     expect(markup).toContain("İlk 25 aday gösteriliyor; toplam 29");
   });
+
+  it("shows a current source with a missing journal in the same read-only report, not an inactive clean result", async () => {
+    const own = await fixture("Source audit panel");
+    await prisma.store.update({ where: { id: own.store.id }, data: {
+      accountingStatus: "ACTIVE", accountingActivatedAt: new Date("2026-01-01T00:00:00Z"),
+    } });
+    const category = await prisma.expenseCategory.create({ data: { storeId: own.store.id, name: "Expense audit" } });
+    const expense = await prisma.expense.create({ data: {
+      storeId: own.store.id, userId: own.owner.id, categoryId: category.id,
+      amount: "12", paymentChannel: "BANK_TRANSFER", createdAt: new Date("2026-01-03T00:00:00Z"),
+    } });
+    const audit = await loadFinancialAudit(own.store.id);
+    expect(audit.sources.available).toBe(true);
+    expect(audit.sources.total).toBe(1);
+    expect(audit.sources.rows[0]).toMatchObject({ sourceType: "EXPENSE", sourceId: expense.id, postedCount: 0 });
+    signIn(own.owner);
+    const markup = renderToStaticMarkup(await AccountingPage({ searchParams: Promise.resolve({ audit: "1" }) }));
+    expect(markup).toContain("İşlem–yevmiye bağlantıları");
+    expect(markup).toContain("Eksik kesinleşmiş fiş");
+    expect(markup).toContain(expense.id);
+    expect(markup).not.toContain("Bu kontrollerde tutarsızlık bulunmadı");
+  });
+
 });

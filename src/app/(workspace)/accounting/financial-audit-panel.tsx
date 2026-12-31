@@ -46,7 +46,7 @@ function PartySection({ result, kind }: { result: FinancialAudit["customers"]; k
 
 export default function FinancialAuditPanel({ audit, storeName }: { audit: FinancialAudit; storeName: string }) {
   const scopeTotal = Object.values(audit.scope).reduce((sum, n) => sum + n, 0);
-  const findings = audit.customers.total + audit.suppliers.total + audit.cash.total + audit.journals.total + scopeTotal;
+  const findings = audit.customers.total + audit.suppliers.total + audit.cash.total + audit.journals.total + audit.sources.total + scopeTotal;
   return <main data-ui-page="finance" className="min-h-screen min-w-0 bg-background p-4 text-foreground tabular-nums [overflow-wrap:anywhere] sm:p-6">
     <div className="mx-auto max-w-6xl space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -61,7 +61,7 @@ export default function FinancialAuditPanel({ audit, storeName }: { audit: Finan
       </header>
       <section className="rounded-xl border border-border bg-card p-4" aria-label="Denetim özeti">
         <p className="text-lg font-semibold">{findings ? "İncelenmesi gereken kayıtlar var" : "Bu kontrollerde tutarsızlık bulunmadı"}</p>
-        <p className="mt-1 text-sm text-muted-foreground">Cari kart, kapanmış kasa, kesinleşmiş yevmiye fişi ve seçili mağaza bağlantıları aynı veri anında kontrol edildi. Sonuçlar salt okunurdur; hiçbir kayıt değişmez. Eski hareket geçmişi eksikse cari farkların kaynağı ayrıca doğrulanmalıdır.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Cari kart, kapanmış kasa, kesinleşmiş yevmiye fişi ve mağaza kapsamı{audit.sources.available ? ", ayrıca seçili işlem bağlantıları" : ""} aynı veri anında değerlendirildi. Sonuçlar salt okunurdur; hiçbir kayıt değişmez. Eski hareket geçmişi eksikse cari farkların kaynağı ayrıca doğrulanmalıdır.</p>
         <p className="mt-2 text-xs text-muted-foreground">Bu tarama bütün finansal olayları veya banka ekstresini doğrulamaz. Aynı olay birden fazla kontrole takılabilir.</p>
       </section>
       <div className="grid gap-3 lg:grid-cols-2">
@@ -97,6 +97,35 @@ export default function FinancialAuditPanel({ audit, storeName }: { audit: Finan
           <Link prefetch={false} href="/accounting#accounting-journal" className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">Yevmiye kayıtlarına git</Link>
         </section>
       </div>
+      <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">İşlem–yevmiye bağlantıları</h2>
+          {audit.sources.available ? <Count total={audit.sources.total}/> : <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">Muhasebe etkin değil</span>}
+        </div>
+        {audit.sources.available ? <>
+          <p className="text-sm text-muted-foreground">Muhasebe etkinleştikten ({audit.sources.activatedAt && date.format(audit.sources.activatedAt)}) sonra kaydedilen uygun satış, iade, alış ve gider olayları için aynı mağazada tam olarak bir kesinleşmiş fiş aranır.</p>
+          <p className="text-xs text-muted-foreground">Sıfır tutarlı, etkinleşme anındaki ve önceki işlemler; vergi bilgisi eksik alışlar ve özgün kesinleşmiş satış fişi bulunmayan eski iadeler bu kontrolün kapsamı dışındadır. Fişin tutar ve hesap dağılımını doğrulamaz.</p>
+          {!audit.sources.rows.length ? <p className="text-sm text-muted-foreground">Kapsamdaki işlemlerin her biri bir kesinleşmiş fişle eşleşiyor.</p> : <ul className="divide-y divide-border">
+            {audit.sources.rows.map(row => {
+              const source = {
+                SALE: { label: "Satış", href: "/sales/history" },
+                SALE_RETURN: { label: "Satış iadesi", href: "/sales/history" },
+                PURCHASE: { label: "Alış", href: "/purchases" },
+                EXPENSE: { label: "Gider", href: "/cash" },
+              }[row.sourceType];
+              return <li key={row.sourceType + ":" + row.sourceId} className="grid gap-2 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                <div className="min-w-0">
+                  <p className="font-semibold">{row.postedCount === 0 ? "Eksik kesinleşmiş fiş" : "Birden fazla kesinleşmiş fiş"} · {source.label}</p>
+                  <p className="text-muted-foreground">{date.format(row.createdAt)} · {money(row.amount)} · {row.postedCount} fiş (beklenen 1)</p>
+                  <p className="break-all text-xs text-muted-foreground">İşlem kimliği: {row.sourceId}</p>
+                </div>
+                <Link prefetch={false} href={source.href} className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">İlgili modül</Link>
+              </li>;
+            })}
+          </ul>}
+          <ResultLimit total={audit.sources.total}/>
+        </> : <p className="text-sm text-muted-foreground">Bu tarama yalnızca etkin muhasebe döneminde anlamlıdır; eşleşme sonucu hesaplanmadı.</p>}
+      </section>
       <section className="space-y-2 rounded-xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Mağaza bağlantı bütünlüğü</h2><Count total={scopeTotal}/></div>
         <dl className="grid gap-2 text-sm sm:grid-cols-3">
