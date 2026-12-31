@@ -27,6 +27,7 @@ test("cash plan budgets, expenses, filters and tenant controls", async ({ page }
   const nextMonth = monthNumber === 12
     ? `${year + 1}-01`
     : `${year}-${String(monthNumber + 1).padStart(2, "0")}`;
+  const [nextYear, nextMonthNumber] = nextMonth.split("-").map(Number);
 
   const signIn = async () => {
     await page.goto("/login");
@@ -222,9 +223,12 @@ test("cash plan budgets, expenses, filters and tenant controls", async ({ page }
 
     await page.goto(`/cash/plan?month=${month}`);
     await planSummary("170.00", "48.00");
+    // Construct both Istanbul midnights separately. Adding one calendar month
+    // to a UTC instant on the previous civil day loses the last day in some months.
+    // Prisma stores this timestamp without a timezone as UTC.
     const financialTotals = (await db.query(
-      'SELECT (SELECT COALESCE(SUM(amount), 0)::text FROM "ExpenseBudget" WHERE "storeId" = $1 AND month = $4) AS planned, (SELECT COALESCE(SUM(amount), 0)::text FROM "Expense" WHERE "storeId" = $1 AND "createdAt" >= make_timestamptz($2, $3, 1, 0, 0, 0, \'Europe/Istanbul\') AND "createdAt" < make_timestamptz($2, $3, 1, 0, 0, 0, \'Europe/Istanbul\') + INTERVAL \'1 month\') AS spent',
-      [storeId, year, monthNumber, month],
+      'SELECT (SELECT COALESCE(SUM(amount), 0)::text FROM "ExpenseBudget" WHERE "storeId" = $1 AND month = $4) AS planned, (SELECT COALESCE(SUM(amount), 0)::text FROM "Expense" WHERE "storeId" = $1 AND "createdAt" >= (make_timestamptz($2, $3, 1, 0, 0, 0, \'Europe/Istanbul\') AT TIME ZONE \'UTC\') AND "createdAt" < (make_timestamptz($5, $6, 1, 0, 0, 0, \'Europe/Istanbul\') AT TIME ZONE \'UTC\')) AS spent',
+      [storeId, year, monthNumber, month, nextYear, nextMonthNumber],
     )).rows[0];
     expect(financialTotals).toEqual({ planned: "170.00", spent: "48.00" });
     expect({
