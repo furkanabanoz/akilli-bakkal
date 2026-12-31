@@ -153,6 +153,7 @@ function isActivePath(pathname: string, href: string) {
 function childPageLabel(pathname: string) {
   const sections: Record<string, string> = {
     "/sales/payment-terminal": "Cihaz ve ödeme kurulumu",
+    "/customers/growth": "Müşteri büyüme merkezi",
     "/products/analysis": "Stok analizi",
     "/products/counts": "Stok sayımları",
     "/products/import": "Ürün aktarımı",
