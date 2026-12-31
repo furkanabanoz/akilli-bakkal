@@ -5,12 +5,15 @@ import { formatQty } from "@/lib/product-labels";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import PurchaseForm from "./purchase-form";
+import DuplicateReview from "./duplicate-review";
+import { loadDuplicatePurchaseReview } from "@/lib/purchase-duplicate-review";
+import { purchaseReviewFilters } from "@/lib/purchase-review-range";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 
 type Props = {
-  searchParams: Promise<{ page?: string | string[]; error?: string | string[]; created?: string | string[]; order?: string; q?: string | string[]; from?: string | string[]; to?: string | string[] }>;
+  searchParams: Promise<{ page?: string | string[]; error?: string | string[]; created?: string | string[]; order?: string; q?: string | string[]; from?: string | string[]; to?: string | string[]; historySupplier?: string | string[]; duplicateReview?: string | string[]; reviewFrom?: string | string[]; reviewTo?: string | string[] }>;
 };
 
 function first(value: string | string[] | undefined) {
@@ -54,6 +57,8 @@ export default async function PurchasesPage({ searchParams }: Props) {
   const user = await requireWorkspaceRole(["OWNER", "MANAGER"], "/purchases");
   const purchaseScope = `akilli-bakkal:purchase:${user.storeId}:${user.id}`;
   const params = await searchParams;
+  const reviewFilters = params.duplicateReview === "1" ? purchaseReviewFilters(params.reviewFrom, params.reviewTo) : null;
+  const historySupplier = typeof params.historySupplier === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(params.historySupplier) ? params.historySupplier : "";
   const order = typeof params.order === "string" && params.order ? await prisma.procurementOrder.findFirst({ where: {
     id: params.order, storeId: user.storeId, status: { in: ["APPROVED", "PARTIAL"] }, supplier: { active: true },
   }, select: { id: true, supplierId: true, reference: true,
@@ -76,24 +81,26 @@ export default async function PurchasesPage({ searchParams }: Props) {
   } : null;
   const where: Prisma.PurchaseWhereInput = {
     storeId: user.storeId,
+    ...(historySupplier ? { supplierId: historySupplier } : {}),
     AND: [
       ...(q ? [{ OR: [
         { invoiceNumber: { contains: q, mode: "insensitive" as const } },
         { supplier: { name: { contains: q, mode: "insensitive" as const } } },
         { items: { some: { productName: { contains: q, mode: "insensitive" as const } } } },
       ] }] : []),
-      ...(dateRange ? [{ OR: [
+      ...(dateRange ? historySupplier ? [{ invoiceDate: dateRange }] : [{ OR: [
         { invoiceDate: dateRange },
         { invoiceDate: null, createdAt: dateRange },
       ] }] : []),
     ],
   };
-  const filterActive = Boolean(q || from || to);
+  const filterActive = Boolean(q || from || to || historySupplier);
   function historyHref(nextPage: number, clear = false) {
     const query = new URLSearchParams();
     if (order) query.set("order", order.id);
     if (!clear) {
       if (q) query.set("q", q);
+      if (historySupplier) query.set("historySupplier", historySupplier);
       if (from) query.set("from", from);
       if (to) query.set("to", to);
       if (nextPage > 1) query.set("page", String(nextPage));
@@ -101,7 +108,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
     return `/purchases${query.size ? "?" + query.toString() : ""}#purchase-history`;
   }
   const createdId = first(params.created);
-  const [suppliers, count, createdPurchase] = await Promise.all([
+  const [suppliers, count, createdPurchase, review] = await Promise.all([
     prisma.supplier.findMany({
       where: { storeId: user.storeId, active: true, id: order?.supplierId },
       select: { id: true, name: true },
@@ -113,6 +120,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
       where: { id: createdId, storeId: user.storeId, userId: user.id },
       select: { id: true, idempotencyKey: true, items: { select: { productId: true }, take: 101 }, procurementReceipt: { select: { orderId: true } } },
     }) : null,
+    reviewFilters?.valid ? loadDuplicatePurchaseReview(user.storeId, reviewFilters.from, reviewFilters.to) : null,
   ]);
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const page = Number.isFinite(requestedPage) ? Math.min(pageCount, Math.max(1, requestedPage)) : 1;
@@ -121,6 +129,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
     include: {
       supplier: { select: { name: true } },
       user: { select: { name: true } },
+      procurementReceipt: { select: { purchaseId: true } },
       items: {
         orderBy: { id: "asc" },
         select: {
@@ -172,6 +181,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
         <nav aria-label="Satın alma kısayolları" className="flex flex-wrap gap-2 text-sm font-medium">
           <a href="#new-purchase" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-white hover:bg-emerald-800"><Plus size={16} aria-hidden="true" /> Yeni fatura</a>
           <a href="#purchase-history" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Fatura geçmişi</a>
+          {reviewFilters ? <a href="#duplicate-review" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Mükerrer fatura incelemesi</a> : <Link prefetch={false} href="/purchases?duplicateReview=1#duplicate-review" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Mükerrer fatura incelemesi</Link>}
           <Link href="/purchases/orders" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Siparişler</Link>
           <Link href="/suppliers" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 hover:bg-muted">Tedarikçi hesapları</Link>
         </nav>
@@ -235,6 +245,8 @@ export default async function PurchasesPage({ searchParams }: Props) {
 
       </section>
 
+      {reviewFilters && <DuplicateReview from={reviewFilters.from} to={reviewFilters.to} review={review} />}
+
       <section id="purchase-history" aria-labelledby="purchase-history-heading" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-card p-3 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -245,6 +257,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
         </div>
         <form action="/purchases#purchase-history" method="get" aria-label="Fatura geçmişini filtrele" className="grid gap-3 rounded-xl border border-border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,150px)_minmax(0,150px)_auto] lg:items-end">
           {order && <input type="hidden" name="order" value={order.id} />}
+          {historySupplier && <input type="hidden" name="historySupplier" value={historySupplier} />}
           <label className="min-w-0 text-sm font-medium sm:col-span-2 lg:col-span-1">
             Fatura, tedarikçi veya ürün
             <input type="search" name="q" maxLength={100} defaultValue={q} placeholder="Örn. süt, fatura no, tedarikçi" className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3" />
@@ -257,6 +270,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
           </div>
           {invalidRange && <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-4">Başlangıç tarihi bitiş tarihinden sonra olamaz. Tarih filtresi uygulanmadı.</p>}
         </form>
+        {historySupplier && <p className="rounded-lg border border-border p-2 text-sm text-muted-foreground">Tedarikçi ve belge tarihi filtresi etkin{purchases.length > 0 ? ": " + purchases[0].supplier.name : ""}. Diğer tedarikçileri görmek için filtreyi temizleyin.</p>}
         <p className="text-xs text-muted-foreground">Ödeme durumu fatura kaydedildiği andaki bilgidir; sonradan yapılan ödemeler için <Link href="/suppliers" className="font-medium underline">tedarikçi hesaplarına</Link> bakın.</p>
         {purchases.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
@@ -275,7 +289,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
                     <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] sm:items-center sm:gap-5">
                       <div className="min-w-0">
                         <p className="font-semibold">{purchase.supplier.name}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{purchase.invoiceNumber ? `Fatura: ${purchase.invoiceNumber}` : "Fatura numarası yok"} · {invoiceDateLabel(purchase.invoiceDate ?? purchase.createdAt)} · {purchase.items.length} kalem</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{purchase.invoiceNumber ? `Fatura: ${purchase.invoiceNumber}` : "Fatura numarası yok"} · {invoiceDateLabel(purchase.invoiceDate ?? purchase.createdAt)} · {purchase.items.length} kalem{historySupplier && (purchase.procurementReceipt ? " · Sipariş teslimi" : " · Bağımsız alış")}</p>
                       </div>
                       <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-medium ${fullyPaid ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{status}</span>
                       <p className="font-semibold tabular-nums sm:text-right">{money(purchase.total)}</p>
