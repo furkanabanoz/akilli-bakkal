@@ -30,6 +30,8 @@ import {
   closeAccountingPeriod,
 } from "./actions";
 import { getAccountingReconciliation } from "@/lib/accounting/reconciliation";
+import { loadFinancialAudit } from "@/lib/accounting/financial-audit";
+import FinancialAuditPanel from "./financial-audit-panel";
 
 
 export const dynamic = "force-dynamic";
@@ -50,9 +52,14 @@ const accountTypes = {
   EXPENSE: "Gider",
 };
 
-export default async function AccountingPage({ searchParams }: { searchParams?: Promise<{ position?: string | string[] }> } = {}) {
+export default async function AccountingPage({ searchParams }: { searchParams?: Promise<{ position?: string | string[]; audit?: string | string[] }> } = {}) {
   const user = await requireRole(["OWNER", "MANAGER"]);
-  const rawSearch = (await searchParams)?.position;
+  const params = await searchParams;
+  if (params?.audit === "1") {
+    const audit = await loadFinancialAudit(user.storeId);
+    return <FinancialAuditPanel audit={audit} storeName={user.storeName}/>;
+  }
+  const rawSearch = params?.position;
   const positionSearch = typeof rawSearch === "string" ? rawSearch.trim().slice(0, 100) : "";
 
   const [accounts, totals, entries, entryCount] =
@@ -370,6 +377,7 @@ export default async function AccountingPage({ searchParams }: { searchParams?: 
           </form>
         </header>
         <nav aria-label="Muhasebe bölümleri" className="flex flex-wrap gap-2 border-y border-border py-3 text-sm font-medium print:hidden">
+          <Link prefetch={false} href="/accounting?audit=1" className="inline-flex min-h-11 items-center rounded-lg border border-emerald-600 px-3 font-semibold hover:bg-muted">Finansal denetim merkezi</Link>
           <a href="#accounting-balances" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Hesap planı ve mizan</a>
           <a href="#accounting-journal" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Yevmiye kayıtları</a>
           {canUsePositions && <a href="#accounting-positions" className="inline-flex min-h-11 items-center rounded-lg border px-3 hover:bg-muted">Avans ve mahsuplar</a>}
