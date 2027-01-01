@@ -73,7 +73,7 @@ export default function RegisterForm({ availabilityError, free }: { availability
               <div role="status" className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
                 <p className="font-semibold">Yeni kayıtlar geçici olarak kullanılamıyor</p>
                 <p className="mt-2">{availabilityError}</p>
-                <p className="mt-2">Mevcut, doğrulanmış hesaplarla giriş yapılabilir. Platform yöneticisinden e-posta adresinize özel bir işletme daveti isteyebilirsiniz.</p>
+                <p className="mt-2">Mevcut, doğrulanmış hesaplarla giriş yapılabilir. Platform yöneticisinden e-posta adresinize özel bir işletme daveti isteyebilirsiniz. Daha önce kayıt olduysanız mevcut hesabınız için doğrulama bağlantısı isteyin.</p>
                 <Link href="/davet" className="mt-3 block font-semibold underline">Davet bağlantısı hakkında</Link>
                 <Link href="/demo" className="mt-3 block font-semibold underline">Misafir olarak dene</Link>
                 <Link href="/login" className="mt-3 inline-block font-semibold underline">Giriş ekranına dön</Link>

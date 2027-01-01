@@ -5,7 +5,7 @@ import { requirePlatformAdmin } from "@/lib/saas/admin-auth";
 import { listOwnerInvitations } from "@/lib/saas/owner-invitations";
 import { formatPlatformDate, queryPage } from "@/lib/saas/platform-tools";
 import { ToolShell, panel, muted, Empty } from "../tool-shell";
-import { ManageInvitationForm, NewInvitationForm } from "./invitation-form";
+import { AssistedVerificationForm, ManageInvitationForm, NewInvitationForm } from "./invitation-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "İşletme davetleri", robots: { index: false, follow: false } };
@@ -19,6 +19,11 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
       <h2 className="text-lg font-semibold">Yeni işletme daveti</h2>
       <p className={`mb-5 mt-1 ${muted}`}>Yeni, bağımsız bir işletme ve henüz giriş yapamayan yönetici hesabı hazırlanır. Daveti alan kişi kendi parolasını belirler. Abonelik veya ödeme oluşturulmaz.</p>
       <NewInvitationForm requestId={randomUUID()} />
+    </section>
+    <section className={panel}>
+      <h2 className="text-lg font-semibold">Yarım kalan normal kayıt</h2>
+      <p className={`mb-4 mt-1 ${muted}`}>Daha önce kayıt olmuş ancak e-postası doğrulanmamış işletme sahibi için yeni doğrulama bağlantısı hazırlayın. Aynı hesap ve mağaza korunur; alıcının kayıt sırasında seçtiği parolayı girmesi gerekir. Unutulan parola bu işlemle değiştirilemez.</p>
+      <AssistedVerificationForm requestId={randomUUID()} />
     </section>
     <section className={panel}>
       <h2 className="text-lg font-semibold">Etkinleştirilmemiş davetler</h2>

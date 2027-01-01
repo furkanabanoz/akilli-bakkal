@@ -21,11 +21,11 @@ const hashToken = (value: string) => PREFIX + hash(value);
 const validEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const validRequest = (value: string) => /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
 
-function inviteUrl(raw: string) {
+function accountLink(raw: string, path: "/davet" | "/verify-email") {
   const origin = getAppUrl();
   if (!["https:", "http:"].includes(origin.protocol) || origin.username || origin.password ||
     origin.search || origin.hash || origin.pathname !== "/") throw new Error("INVITE_ORIGIN");
-  const url = new URL("/davet", origin);
+  const url = new URL(path, origin);
   url.hash = new URLSearchParams({ token: raw }).toString();
   return url.toString();
 }
@@ -49,7 +49,7 @@ async function audit(tx: Prisma.TransactionClient, actor: PlatformAdmin, request
 export async function createOwnerInvitation(actor: PlatformAdmin, input: { storeName: string; name: string; email: string; requestId: string }) {
   const storeName = input.storeName.trim(), name = input.name.trim(), email = input.email.trim().toLowerCase();
   if (storeName.length < 2 || storeName.length > 120 || name.length < 2 || name.length > 100 || !validEmail(email)) throw new Error("INVALID_INPUT");
-  const raw = randomBytes(32).toString("hex"), url = inviteUrl(raw);
+  const raw = randomBytes(32).toString("hex"), url = accountLink(raw, "/davet");
   // An unknown, random password is never shown to the administrator or recipient.
   const passwordHash = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
   return prisma.$transaction(async tx => {
@@ -76,7 +76,7 @@ async function lockPendingOwner(tx: Prisma.TransactionClient, userId: string) {
 export async function changeOwnerInvitation(actor: PlatformAdmin, input: { userId: string; requestId: string; operation: "reissue" | "revoke" }) {
   if (!input.userId || input.userId.length > 128 || !["reissue", "revoke"].includes(input.operation)) throw new Error("INVALID_INPUT");
   const raw = input.operation === "reissue" ? randomBytes(32).toString("hex") : null;
-  const url = raw ? inviteUrl(raw) : null;
+  const url = raw ? accountLink(raw, "/davet") : null;
   return prisma.$transaction(async tx => {
     await lockAdmin(tx, actor, input.requestId);
     const owner = await lockPendingOwner(tx, input.userId);
@@ -119,6 +119,38 @@ export async function redeemOwnerInvitation(token: unknown, emailInput: unknown,
     return true;
   });
   return success ? { success: true as const } : invalid;
+}
+
+/** Assisted delivery for an existing incomplete self-registration only.
+ * The normal verification endpoint still requires their ORIGINAL password.
+ * Never sets a password, verifies an account, creates a store or activates an inactive user. */
+export async function issueExistingOwnerVerification(actor: PlatformAdmin, input: { email: string; requestId: string }) {
+  const email = input.email.trim().toLowerCase();
+  if (!validEmail(email)) throw new Error("INVALID_INPUT");
+  const raw = randomBytes(32).toString("hex"), url = accountLink(raw, "/verify-email");
+  return prisma.$transaction(async tx => {
+    await lockAdmin(tx, actor, input.requestId);
+    const owners = await tx.$queryRaw<{ id: string; email: string }[]>`
+      SELECT id,email FROM "User" WHERE email=${email} AND role='OWNER' AND active=true
+        AND "emailVerified"=false FOR UPDATE`;
+    if (owners.length !== 1) throw new Error("NOT_UNVERIFIED_OWNER");
+    const owner = owners[0];
+    // The inviter workflow is a different identity path; never use this action on its reserved accounts.
+    if (await tx.saasPlatformAudit.findFirst({ where: { action: CREATED, targetType: TARGET, targetId: owner.id }, select: { id: true } })) {
+      throw new Error("NOT_UNVERIFIED_OWNER");
+    }
+    const now = new Date();
+    await tx.emailVerificationToken.deleteMany({ where: { userId: owner.id, expiresAt: { lte: now } } });
+    // Preserve existing delivered links. Bound concurrent valid tokens rather than revoking them.
+    if (await tx.emailVerificationToken.count({ where: { userId: owner.id, expiresAt: { gt: now } } }) >= 5) {
+      throw new Error("VERIFICATION_LINK_LIMIT");
+    }
+    await tx.emailVerificationToken.create({ data: { token: hash(raw), userId: owner.id, expiresAt: new Date(now.getTime() + TTL) } });
+    const action = "OWNER_ASSISTED_VERIFICATION_ISSUED";
+    await tx.saasPlatformAudit.create({ data: { actorId: actor.id, requestId: input.requestId, action, targetType: "UNVERIFIED_OWNER",
+      targetId: owner.id, requestHash: hash(JSON.stringify([action, owner.id, actor.id, input.requestId])) } });
+    return { url, email: owner.email };
+  });
 }
 
 // Query pending marked users before pagination; activated/ordinary users cannot crowd out old invitations.
