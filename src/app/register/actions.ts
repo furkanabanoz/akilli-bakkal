@@ -85,6 +85,8 @@ export async function registerStore(input: {
   const availabilityError = accountEmailAvailabilityError();
   if (availabilityError) return { success: false, error: availabilityError };
 
+  if (!(await allowPublicRegistrationAction("register"))) return { success: true, message: genericMessage };
+
   const rateLimit = await consumeRateLimit(
     "store-registration",
     email,
@@ -94,8 +96,6 @@ export async function registerStore(input: {
   if (!rateLimit.allowed) {
     return { success: true, message: genericMessage };
   }
-
-  if (!(await allowPublicRegistrationAction("register"))) return { success: true, message: genericMessage };
 
   const existingUser = await prisma.user.findUnique({
     where: { email },
@@ -168,6 +168,8 @@ export async function resendVerificationEmail(emailInput: string) {
   const availabilityError = accountEmailAvailabilityError();
   if (availabilityError) return { success: false, error: availabilityError };
 
+  if (!(await allowPublicRegistrationAction("resend"))) return { success: true, message: genericMessage };
+
   const rateLimit = await consumeRateLimit(
     "email-verification",
     email,
@@ -177,8 +179,6 @@ export async function resendVerificationEmail(emailInput: string) {
   if (!rateLimit.allowed) {
     return { success: true, message: genericMessage };
   }
-
-  if (!(await allowPublicRegistrationAction("resend"))) return { success: true, message: genericMessage };
 
   const user = await prisma.user.findUnique({
     where: { email },
@@ -221,7 +221,7 @@ export async function resendVerificationEmail(emailInput: string) {
 }
 
 export async function verifyEmail(token: string, password: string) {
-  const invalid = { success: false, error: "Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı." };
+  const invalid = { success: false, error: "Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı." } as const;
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token) ||
       typeof password !== "string" || password.length < 10 || password.length > 128) {
     return invalid;
@@ -257,5 +257,5 @@ export async function verifyEmail(token: string, password: string) {
     return true;
   });
 
-  return verified ? { success: true } : invalid;
+  return verified ? { success: true as const } : invalid;
 }
