@@ -1,14 +1,18 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { LockKeyhole, Store } from "lucide-react";
 import { lockPersonalSessions } from "@/lib/offline/lock-personnel";
 
+const subscribe = () => () => {};
+
 export default function LoginForm() {
+  // Keep credentials out of native form submissions until React can handle sign-in.
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -71,7 +75,7 @@ export default function LoginForm() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form method="post" onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label
               htmlFor="email"
@@ -81,6 +85,7 @@ export default function LoginForm() {
             </label>
 
             <input
+              disabled={!ready}
               id="email"
               name="email"
               type="email"
@@ -105,6 +110,7 @@ export default function LoginForm() {
             </label>
 
             <input
+              disabled={!ready}
               id="password"
               name="password"
               type="password"
@@ -134,7 +140,7 @@ export default function LoginForm() {
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={!ready || isSubmitting}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <LockKeyhole size={17} aria-hidden="true" />
