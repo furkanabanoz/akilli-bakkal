@@ -5,7 +5,8 @@ import { Client } from "pg";
 import { encode } from "next-auth/jwt";
 
 for (const shardRole of ["OWNER", "MANAGER", "CASHIER"] as const) {
-for (const scope of ["access", "assistant"] as const) {
+for (const scope of ["access", "assistant", "purchase"] as const) {
+if (scope === "purchase" && shardRole !== "OWNER") continue;
 if (scope === "assistant" && shardRole === "CASHIER") continue;
 test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ browser, baseURL }, testInfo) => {
   test.setTimeout(scope === "access" ? 180_000 : 240_000);
@@ -36,12 +37,17 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
         await db.query('INSERT INTO "Sale" (id,"storeId","userId","paymentMethod",total,subtotal) VALUES ($1,$1,$2,\'CASH\',1,1)',
           [store, email]);
         await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$1,$1,1,1,1,0.40)', [store]);
-        // Give the demand model 36 full in-stock days, with one customer receipt.
+        // Purchase forecasts need 35+ complete days. Keep the small-sample
+        // analytics scenario independent of the purchase history.
+        const saleDays = scope === "purchase"
+          ? Array.from({ length: 36 }, (_, index) => 36 - index)
+          : [34, 5];
+        const openingStock = saleDays.length + 1;
         await db.query(`UPDATE "Product" SET "createdAt"=NOW()-interval '40 days',"vatRate"=20 WHERE id=$1`, [store]);
         await db.query(`INSERT INTO "Inventory" (id,"productId","storeId",quantity,"updatedAt") VALUES ($1,$1,$1,0,NOW())`, [store]);
         await db.query(`INSERT INTO "StockMovement" (id,"productId","storeId",type,"quantityChange","stockBefore","stockAfter","createdAt")
-          VALUES ($1,$2,$2,'INITIAL',37,0,37,NOW()-interval '37 days')`, [randomUUID(), store]);
-        for (let days = 36; days >= 1; days--) {
+          VALUES ($1,$2,$2,'INITIAL',$3,0,$3,NOW()-interval '37 days')`, [randomUUID(), store, openingStock]);
+        for (const [index, days] of saleDays.entries()) {
           const saleId = randomUUID();
           await db.query(`INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal,"createdAt")
             VALUES ($1,$2,$3,$4,'CASH',1,1,NOW()-$5::int * interval '1 day')`,
@@ -49,7 +55,7 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
           await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$2,$2,1,1,1,0.40)', [saleId, store]);
           await db.query(`INSERT INTO "StockMovement" (id,"productId","storeId","saleId",type,"quantityChange","stockBefore","stockAfter","createdAt")
             SELECT $1,"storeId","storeId",id,'SALE',-1,$2,$3,"createdAt" FROM "Sale" WHERE id=$4`,
-          [randomUUID(), days + 1, days, saleId]);
+          [randomUUID(), openingStock - index, openingStock - index - 1, saleId]);
         }
         await db.query(`INSERT INTO "StockMovement" (id,"productId","storeId","saleId",type,"quantityChange","stockBefore","stockAfter","createdAt")
           VALUES ($1,$2,$2,$2,'SALE',-1,1,0,NOW())`, [randomUUID(), store]);
@@ -157,64 +163,64 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
           await intelligenceNav.getByRole("link", { name: "Genel bakış", exact: true }).click();
           await expect(page).toHaveURL(new URL("/intelligence", baseURL).toString());
         }
+        if (scope === "purchase") {
+          await page.goto("/smart-assistant?lead=7&safety=5&budget=200&cashGuard=1&reserve=40&commitments=10#inventory");
+          await expect(page.getByText("0,00 TL KDV dahil alış sınırı.", { exact: false })).toBeVisible();
+          await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) })
+            .getByText("Bu sınırlar içinde aktarılabilir kalem yok.")).toBeVisible();
+          await page.goto("/smart-assistant?liquidity=review&reserve=40#finance");
+          await expect(page.getByText("Nakit konumu · TL", { exact: true })).toBeVisible();
+          await expect(page.getByText("Başlangıç: 150,00 TL", { exact: true })).toBeVisible();
+          if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.locator("#finance").screenshot({ path: testInfo.outputPath("assistant-finance.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }" });
+          }
+          await db.query('DELETE FROM "CashSession" WHERE id=$1 AND "storeId"=$1', [store]);
+          await page.goto("/smart-assistant?lead=7&safety=5&budget=200#inventory");
+          const balanced = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) });
+          await expect(balanced.getByText("1 kalem · 1 stok riski yüksek")).toBeVisible();
+          await balanced.locator("summary").click();
+          if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.getByRole("heading", { name: "Karşılaştırmalı satın alma planları" }).locator("xpath=ancestor::section[1]").screenshot({
+              path: testInfo.outputPath("assistant-purchase.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }",
+            });
+          }
+          await balanced.getByRole("link", { name: "Taslak önizlemesini aç" }).click();
+          await expect(page.getByRole("combobox", { name: "Tedarikçi", exact: true })).toHaveValue(store);
+          await expect(page.getByRole("combobox", { name: "Ürün 1", exact: true })).toHaveValue(store);
+          await expect(page.getByText("Henüz hiçbir kayıt oluşturulmadı.", { exact: false })).toBeVisible();
+          if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.getByRole("heading", { name: "Satın alma taslağını incele" }).locator("xpath=ancestor::form").screenshot({ path: testInfo.outputPath("assistant-draft.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }" });
+          }
+          const orders = await db.query('SELECT COUNT(*)::int AS count FROM "ProcurementOrder" WHERE "storeId"=$1', [store]);
+          expect(orders.rows[0].count).toBe(0);
+          await page.getByLabel("Sipariş numarası").fill("V3 planı");
+          await page.getByRole("button", { name: "Taslak oluştur", exact: true }).click();
+          await expect(page.getByText("Sipariş kaydedildi.")).toBeVisible();
+          const outcome = await db.query(`SELECT o.status, i.quantity, COUNT(a.id)::int AS evidence
+            FROM "ProcurementOrder" o JOIN "Inventory" i ON i."productId"=o."storeId" AND i."storeId"=o."storeId"
+            LEFT JOIN "AuditEvent" a ON a."storeId"=o."storeId" AND a.action='SMART_ASSISTANT_DRAFT_CREATED'
+            WHERE o."storeId"=$1 GROUP BY o.status,i.quantity`, [store]);
+          expect(outcome.rows).toEqual([{ status: "DRAFT", quantity: "0.000", evidence: 1 }]);
+          await page.goto("/smart-assistant?memory=review#recommendations");
+          await expect(page.getByRole("link", { name: "V3 planı", exact: true })).toBeVisible();
+          await page.goto("/smart-assistant?calendar=7#calendar");
+          await expect(page.getByText("Belgeli tedarikçi ödemesi", { exact: true })).toBeVisible();
+          await page.goto("/smart-assistant?catalog=1&lead=7&safety=5&budget=200&liquidity=review#stock-intelligence");
+          const catalogGroup = page.locator("#stock-intelligence").getByRole("article").filter({ hasText: "Son 7 stoklu gözlem" });
+          await expect(catalogGroup.getByRole("link", { name: store, exact: true })).toBeVisible();
+          await expect(catalogGroup.getByRole("link", { name: foreign, exact: true })).toHaveCount(0);
+          await expect(page.getByRole("heading", { name: "15 günlük görünüm" })).toBeVisible();
+          await expect(page.locator("#finance").getByText("Belgeli ödeme: 100,00 TL")).toHaveCount(3);
+          if (process.env.CAPTURE_ASSISTANT_UI === "1") {
+            await page.locator("#stock-intelligence").screenshot({ path: testInfo.outputPath("assistant-stock.png"), style: "nextjs-portal { display: none; }" });
+          }
+          return;
+        }
         if (scope === "assistant" && role !== "CASHIER") {
           await page.goto("/smart-assistant");
           await page.locator("#daily-summary > summary").click();
           await expect(page.getByRole("heading", { name: "Akıllı Asistan" })).toBeVisible();
           await expect(page.getByRole("heading", { name: "Günlük yönetici özeti" })).toBeVisible();
-          if (role === "OWNER") {
-            await page.goto("/smart-assistant?lead=7&safety=5&budget=200&cashGuard=1&reserve=40&commitments=10#inventory");
-            await expect(page.getByText("0,00 TL KDV dahil alış sınırı.", { exact: false })).toBeVisible();
-            await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) })
-              .getByText("Bu sınırlar içinde aktarılabilir kalem yok.")).toBeVisible();
-            await page.goto("/smart-assistant?liquidity=review&reserve=40#finance");
-            await expect(page.getByText("Nakit konumu · TL", { exact: true })).toBeVisible();
-            await expect(page.getByText("Başlangıç: 150,00 TL", { exact: true })).toBeVisible();
-            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
-              await page.locator("#finance").screenshot({ path: testInfo.outputPath("assistant-finance.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }" });
-            }
-            await db.query('DELETE FROM "CashSession" WHERE id=$1 AND "storeId"=$1', [store]);
-            await page.goto("/smart-assistant?lead=7&safety=5&budget=200#inventory");
-            const balanced = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) });
-            await expect(balanced.getByText("1 kalem · 1 stok riski yüksek")).toBeVisible();
-            await balanced.locator("summary").click();
-            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
-              await page.getByRole("heading", { name: "Karşılaştırmalı satın alma planları" }).locator("xpath=ancestor::section[1]").screenshot({
-                path: testInfo.outputPath("assistant-purchase.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }",
-              });
-            }
-            await balanced.getByRole("link", { name: "Taslak önizlemesini aç" }).click();
-            await expect(page.getByRole("combobox", { name: "Tedarikçi", exact: true })).toHaveValue(store);
-            await expect(page.getByRole("combobox", { name: "Ürün 1", exact: true })).toHaveValue(store);
-            await expect(page.getByText("Henüz hiçbir kayıt oluşturulmadı.", { exact: false })).toBeVisible();
-            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
-              await page.getByRole("heading", { name: "Satın alma taslağını incele" }).locator("xpath=ancestor::form").screenshot({ path: testInfo.outputPath("assistant-draft.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }" });
-            }
-            const orders = await db.query('SELECT COUNT(*)::int AS count FROM "ProcurementOrder" WHERE "storeId"=$1', [store]);
-            expect(orders.rows[0].count).toBe(0);
-            await page.getByLabel("Sipariş numarası").fill("V3 planı");
-            await page.getByRole("button", { name: "Taslak oluştur", exact: true }).click();
-            await expect(page.getByText("Sipariş kaydedildi.")).toBeVisible();
-            const outcome = await db.query(`SELECT o.status, i.quantity, COUNT(a.id)::int AS evidence
-              FROM "ProcurementOrder" o JOIN "Inventory" i ON i."productId"=o."storeId" AND i."storeId"=o."storeId"
-              LEFT JOIN "AuditEvent" a ON a."storeId"=o."storeId" AND a.action='SMART_ASSISTANT_DRAFT_CREATED'
-              WHERE o."storeId"=$1 GROUP BY o.status,i.quantity`, [store]);
-            expect(outcome.rows).toEqual([{ status: "DRAFT", quantity: "0.000", evidence: 1 }]);
-            await page.goto("/smart-assistant?memory=review#recommendations");
-            await expect(page.getByRole("link", { name: "V3 planı", exact: true })).toBeVisible();
-            await page.goto("/smart-assistant?calendar=7#calendar");
-            await expect(page.getByText("Belgeli tedarikçi ödemesi", { exact: true })).toBeVisible();
-            await page.goto("/smart-assistant?catalog=1&lead=7&safety=5&budget=200&liquidity=review#stock-intelligence");
-            const catalogGroup = page.locator("#stock-intelligence").getByRole("article").filter({ hasText: "Son 7 stoklu gözlem" });
-            await expect(catalogGroup.getByRole("link", { name: store, exact: true })).toBeVisible();
-            await expect(catalogGroup.getByRole("link", { name: foreign, exact: true })).toHaveCount(0);
-            await expect(page.getByRole("heading", { name: "15 günlük görünüm" })).toBeVisible();
-            await expect(page.locator("#finance").getByText("Belgeli ödeme: 100,00 TL")).toHaveCount(3);
-            if (process.env.CAPTURE_ASSISTANT_UI === "1") {
-              await page.locator("#stock-intelligence").screenshot({ path: testInfo.outputPath("assistant-stock.png"), style: "nextjs-portal { display: none; }" });
-            }
-            await page.goto("/smart-assistant");
-          }
           if (role === "OWNER" && process.env.CAPTURE_ASSISTANT_UI === "1") {
             await expect(page.getByRole("heading", { name: "Günlük yönetici özeti" })).toBeVisible();
             await page.screenshot({ path: testInfo.outputPath("assistant-desktop.png"), style: "nextjs-portal { display: none; }" });
