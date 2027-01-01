@@ -36,21 +36,23 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
         await db.query('INSERT INTO "Sale" (id,"storeId","userId","paymentMethod",total,subtotal) VALUES ($1,$1,$2,\'CASH\',1,1)',
           [store, email]);
         await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$1,$1,1,1,1,0.40)', [store]);
-        const historicSale = randomUUID();
-        const openingHistorySale = randomUUID();
+        // Give the demand model 36 full in-stock days, with one customer receipt.
         await db.query(`UPDATE "Product" SET "createdAt"=NOW()-interval '40 days',"vatRate"=20 WHERE id=$1`, [store]);
-        await db.query(`INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal,"createdAt")
-          VALUES ($1,$2,$3,$2,'CASH',1,1,NOW()-interval '5 days')`, [historicSale, store, email]);
-        await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$2,$2,1,1,1,0.40)', [historicSale, store]);
-        await db.query(`INSERT INTO "Sale" (id,"storeId","userId","paymentMethod",total,subtotal,"createdAt")
-          VALUES ($1,$2,$3,'CASH',1,1,NOW()-interval '34 days')`, [openingHistorySale, store, email]);
-        await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$2,$2,1,1,1,0.40)', [openingHistorySale, store]);
         await db.query(`INSERT INTO "Inventory" (id,"productId","storeId",quantity,"updatedAt") VALUES ($1,$1,$1,0,NOW())`, [store]);
+        await db.query(`INSERT INTO "StockMovement" (id,"productId","storeId",type,"quantityChange","stockBefore","stockAfter","createdAt")
+          VALUES ($1,$2,$2,'INITIAL',37,0,37,NOW()-interval '37 days')`, [randomUUID(), store]);
+        for (let days = 36; days >= 1; days--) {
+          const saleId = randomUUID();
+          await db.query(`INSERT INTO "Sale" (id,"storeId","userId","customerId","paymentMethod",total,subtotal,"createdAt")
+            VALUES ($1,$2,$3,$4,'CASH',1,1,NOW()-$5::int * interval '1 day')`,
+          [saleId, store, email, days === 5 ? store : null, days]);
+          await db.query('INSERT INTO "SaleItem" (id,"saleId","productId","productName",quantity,"unitPrice","lineTotal","costAmount") VALUES ($1,$1,$2,$2,1,1,1,0.40)', [saleId, store]);
+          await db.query(`INSERT INTO "StockMovement" (id,"productId","storeId","saleId",type,"quantityChange","stockBefore","stockAfter","createdAt")
+            SELECT $1,"storeId","storeId",id,'SALE',-1,$2,$3,"createdAt" FROM "Sale" WHERE id=$4`,
+          [randomUUID(), days + 1, days, saleId]);
+        }
         await db.query(`INSERT INTO "StockMovement" (id,"productId","storeId","saleId",type,"quantityChange","stockBefore","stockAfter","createdAt")
-          VALUES ($1,$2,$2,NULL,'INITIAL',3,0,3,NOW()-interval '35 days'),
-                 ($6,$2,$2,$7,'SALE',-1,3,2,NOW()-interval '34 days'),
-                 ($3,$2,$2,$4,'SALE',-1,2,1,NOW()-interval '5 days'),
-                 ($5,$2,$2,$2,'SALE',-1,1,0,NOW())`, [randomUUID(), store, randomUUID(), historicSale, randomUUID(), randomUUID(), openingHistorySale]);
+          VALUES ($1,$2,$2,$2,'SALE',-1,1,0,NOW())`, [randomUUID(), store]);
         await db.query('UPDATE "Supplier" SET balance=100 WHERE id=$1 AND "storeId"=$1', [store]);
         const purchase = randomUUID();
         await db.query(`INSERT INTO "Purchase" (id,"storeId","supplierId","userId",total,"dueDate")
@@ -161,7 +163,7 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
           await expect(page.getByRole("heading", { name: "Akıllı Asistan" })).toBeVisible();
           await expect(page.getByRole("heading", { name: "Günlük yönetici özeti" })).toBeVisible();
           if (role === "OWNER") {
-            await page.goto("/smart-assistant?lead=30&safety=5&budget=200&cashGuard=1&reserve=40&commitments=10#inventory");
+            await page.goto("/smart-assistant?lead=7&safety=5&budget=200&cashGuard=1&reserve=40&commitments=10#inventory");
             await expect(page.getByText("0,00 TL KDV dahil alış sınırı.", { exact: false })).toBeVisible();
             await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) })
               .getByText("Bu sınırlar içinde aktarılabilir kalem yok.")).toBeVisible();
@@ -172,7 +174,7 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
               await page.locator("#finance").screenshot({ path: testInfo.outputPath("assistant-finance.png"), style: "nextjs-portal { display: none; } header.sticky { position: static; }" });
             }
             await db.query('DELETE FROM "CashSession" WHERE id=$1 AND "storeId"=$1', [store]);
-            await page.goto("/smart-assistant?lead=30&safety=5&budget=200#inventory");
+            await page.goto("/smart-assistant?lead=7&safety=5&budget=200#inventory");
             const balanced = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Dengeli · risk öncelikli" }) });
             await expect(balanced.getByText("1 kalem · 1 stok riski yüksek")).toBeVisible();
             await balanced.locator("summary").click();
@@ -202,7 +204,7 @@ test(`workspace ${shardRole} ${scope}: permissions and tenant scope`, async ({ b
             await expect(page.getByRole("link", { name: "V3 planı", exact: true })).toBeVisible();
             await page.goto("/smart-assistant?calendar=7#calendar");
             await expect(page.getByText("Belgeli tedarikçi ödemesi", { exact: true })).toBeVisible();
-            await page.goto("/smart-assistant?catalog=1&lead=30&safety=5&budget=200&liquidity=review#stock-intelligence");
+            await page.goto("/smart-assistant?catalog=1&lead=7&safety=5&budget=200&liquidity=review#stock-intelligence");
             const catalogGroup = page.locator("#stock-intelligence").getByRole("article").filter({ hasText: "Son 7 stoklu gözlem" });
             await expect(catalogGroup.getByRole("link", { name: store, exact: true })).toBeVisible();
             await expect(catalogGroup.getByRole("link", { name: foreign, exact: true })).toHaveCount(0);

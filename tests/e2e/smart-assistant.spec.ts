@@ -113,7 +113,7 @@ test("assistant budget safety and responsive financial presentation", async ({ p
 
     await page.goto("/smart-assistant?budget=0&liquidity=review");
     await expect(page.locator("#inventory")).not.toContainText("Bütçe geçersiz");
-    await expect(page.locator("#inventory input[name=budget]")).toHaveValue(/^0([.,]00)?$/);
+    await expect(page.locator("#inventory").getByRole("textbox", { name: /KDV hariç bütçe/ })).toHaveValue(/^0([.,]00)?$/);
 
     await page.goto("/smart-assistant?budget=10000&reserve=-500&commitments=100&cashGuard=1");
 
@@ -123,8 +123,8 @@ test("assistant budget safety and responsive financial presentation", async ({ p
       await expect(inventory).toContainText(
         "Kasa koruma bilgileri geçersiz; satın alma planı oluşturulmadı."
       );
-      await expect(inventory.locator('input[name="reserve"]')).toHaveValue("-500");
-      await expect(inventory.locator('input[name="cashGuard"]')).toBeChecked();
+      await expect(inventory.getByRole("textbox", { name: "Kasa rezervi (TL)" })).toHaveValue("-500");
+      await expect(inventory.getByRole("checkbox", { name: "Kasa sınırını uygula" })).toBeChecked();
       await expect(inventory.getByRole("link", {
         name: /Taslağı incele|Taslak önizlemesini aç/i
       })).toHaveCount(0);
