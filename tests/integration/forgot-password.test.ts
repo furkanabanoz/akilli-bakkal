@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   deleteTokens: vi.fn(),
   createToken: vi.fn(),
   sendEmail: vi.fn(),
+  availabilityError: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -24,6 +25,7 @@ vi.mock("@/lib/rate-limit", () => ({
 vi.mock("@/lib/mail", () => ({
   sendPasswordResetEmail: mocks.sendEmail,
 }));
+vi.mock("@/lib/account-email-readiness", () => ({ accountEmailAvailabilityError: mocks.availabilityError }));
 vi.mock("@/lib/app-url", () => ({
   getAppUrl: () => new URL("https://example.test"),
 }));
@@ -44,10 +46,18 @@ describe("PostgreSQL password reset request", () => {
     mocks.deleteTokens.mockResolvedValue({ count: 0 });
     mocks.createToken.mockResolvedValue({});
     mocks.sendEmail.mockResolvedValue(undefined);
+    mocks.availabilityError.mockReturnValue(null);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("stops before database writes when verification mail is globally unavailable", async () => {
+    mocks.availabilityError.mockReturnValue("E-posta hizmeti kullanılamıyor.");
+    await expect(requestPasswordReset("owner@example.test")).resolves.toEqual({ success: false, error: "E-posta hizmeti kullanılamıyor." });
+    expect(mocks.consumeRateLimit).not.toHaveBeenCalled();
+    expect(mocks.createToken).not.toHaveBeenCalled();
   });
 
   it("reports a safe service error when the rate-limit database query fails", async () => {

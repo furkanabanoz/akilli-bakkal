@@ -37,7 +37,7 @@ const test = base.extend<{ publicSafety: void }>({
             const value: unknown = Array.isArray(args) && args.length === 1 ? args[0] : null;
             if (url.pathname === "/verify-email") {
               safe = typeof value === "string" && !/^[a-f0-9]{64}$/.test(value);
-            } else if (url.pathname === "/register") {
+            } else if (url.pathname === "/register" || url.pathname === "/verify-email/resend") {
               // Only malformed resend addresses or trim-invalid store names.
               safe = typeof value === "string"
                 ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
@@ -70,9 +70,10 @@ async function fillRegistration(page: Page) {
   await page.getByLabel("Ad soyad").fill("Sentetik Kullanıcı");
   await page.getByLabel("E-posta", { exact: true }).fill("public-pages@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Synthetic-only-123!");
+  await page.getByLabel("Parolayı tekrar yazın", { exact: true }).fill("Synthetic-only-123!");
 }
 
-test("offline: reconnect navigates to the anonymous login via root", async ({ page }) => {
+test("offline: reconnect navigates to the public introduction via root", async ({ page }) => {
   await page.goto("/offline");
   await expect(page.getByRole("heading", { name: "Bağlantı kesildi" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Akıllı Bakkal" })).toBeVisible();
@@ -81,8 +82,9 @@ test("offline: reconnect navigates to the anonymous login via root", async ({ pa
     request.isNavigationRequest() && new URL(request.url()).pathname === "/");
   await page.getByRole("button", { name: "Tekrar bağlan" }).click();
   await rootRequest;
-  await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
-  await expect(page.getByRole("button", { name: "Giriş yap", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/tanitim$/);
+  await expect(page.getByRole("heading", { name: /Mağazanız/i })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Ana gezinme" }).getByRole("link", { name: "Giriş yap" })).toHaveAttribute("href", "/login");
 });
 
 test("register: native required, minimum-length and email validation prevent submission", async ({ page }) => {
@@ -91,8 +93,9 @@ test("register: native required, minimum-length and email validation prevent sub
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "İşletme hesabı oluştur" })).toBeVisible();
   const submit = page.getByRole("button", { name: "Hesap oluştur", exact: true });
-  const resend = page.getByRole("button", { name: "Doğrulama e-postasını yeniden gönder" });
-  await expect(resend).toBeDisabled();
+  await expect(page.locator("form")).toHaveAttribute("method", "post");
+  await expect(submit).toBeEnabled();
+  await expect(page.getByRole("link", { name: "Doğrulama e-postasını yeniden iste" })).toHaveAttribute("href", "/verify-email/resend");
   for (const label of ["Mağaza adı", "Ad soyad", "E-posta", "Parola"]) {
     await expect(page.getByLabel(label, { exact: true })).toHaveAttribute("required", "");
   }
@@ -121,7 +124,7 @@ test("register: native required, minimum-length and email validation prevent sub
   await expect(page.getByLabel("Parola", { exact: true })).toHaveAttribute("type", "password");
 });
 
-test("register: trim-invalid registration and malformed resend return real action errors", async ({ page }) => {
+test("register: server validation, password confirmation and resend recovery", async ({ page }) => {
   await page.goto("/register");
   await fillRegistration(page);
   // Two spaces pass HTML minLength, but the server rejects the trimmed name
@@ -132,15 +135,20 @@ test("register: trim-invalid registration and malformed resend return real actio
   await expect(page.getByRole("button", { name: "Hesap oluştur", exact: true })).toBeEnabled();
   await expect(publicMain(page).getByRole("status")).toHaveCount(0);
 
-  await page.getByLabel("E-posta", { exact: true }).fill("not-an-email");
-  const resend = page.getByRole("button", { name: "Doğrulama e-postasını yeniden gönder" });
+  await fillRegistration(page);
+  await page.getByLabel("Parolayı tekrar yazın").fill("Different-only-123!");
+  await page.getByRole("button", { name: "Hesap oluştur", exact: true }).click();
+  await expect(publicMain(page).getByRole("alert")).toHaveText("Parolalar eşleşmiyor.");
+  await page.getByRole("link", { name: "Doğrulama e-postasını yeniden iste" }).click();
+  await expect(page).toHaveURL(/\/verify-email\/resend$/);
+  const resend = page.getByRole("button", { name: "Bağlantı iste" });
   await expect(resend).toBeEnabled();
+  const email = page.getByLabel("E-posta adresi");
+  await email.fill("not-an-email");
   await resend.click();
-  await expect(publicMain(page).getByRole("alert")).toHaveText("Geçerli bir e-posta girin.");
-  await expect(resend).toBeEnabled();
-  await page.getByLabel("E-posta", { exact: true }).clear();
-  await expect(resend).toBeDisabled();
-  await page.getByRole("link", { name: "Zaten hesabınız var mı? Giriş yapın" }).click();
+  expect(await email.evaluate((input: HTMLInputElement) => input.validity.typeMismatch)).toBe(true);
+  await expect(publicMain(page).getByRole("alert")).toHaveCount(0);
+  await page.getByRole("link", { name: "Giriş yap", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -161,17 +169,32 @@ for (const [description, suffix] of [
     const verify = page.getByRole("button", { name: "E-postayı doğrula", exact: true });
     for (let attempt = 0; attempt < 2; attempt++) {
       await verify.click();
-      await expect(publicMain(page).getByRole("alert")).toHaveText("Bağlantı geçersiz veya süresi dolmuş.");
+      await expect(publicMain(page).getByRole("alert")).toContainText("Doğrulama bağlantısı eksik veya geçersiz.");
       await expect(verify).toBeEnabled();
     }
-    expect(posts).toHaveLength(2);
-    expect(JSON.parse(posts[0])).toEqual([suffix.startsWith("#") ? "not-a-valid-token" : ""]);
+    expect(posts).toHaveLength(0);
     await expect(page.getByRole("link", { name: "Giriş yap", exact: true })).toHaveCount(0);
     await page.getByRole("link", { name: "Yeni bağlantı iste" }).click();
-    await expect(page).toHaveURL(/\/register$/);
-    await expect(page.getByRole("heading", { name: "İşletme hesabı oluştur" })).toBeVisible();
+    await expect(page).toHaveURL(/\/verify-email\/resend$/);
+    await expect(page.getByRole("heading", { name: "Doğrulama bağlantısını yeniden iste" })).toBeVisible();
   });
 }
+
+test("public home: introduction, help and mobile navigation", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/tanitim$/);
+  const header = page.getByRole("navigation", { name: "Ana gezinme" });
+  await expect(header.getByRole("link", { name: "Hesap oluştur" })).toHaveAttribute("href", "/register");
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await header.getByRole("link", { name: "Yardım" }).click();
+  await expect(page.getByRole("heading", { name: "Başlangıç ve hesap yardımı" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "İlk mağaza kurulumu" })).toBeVisible();
+  await page.getByText("Kayıt oldum ama e-posta gelmedi. Ne yapmalıyım?", { exact: true }).click();
+  await expect(page.getByRole("link", { name: "Bağlantıyı yeniden iste", exact: true })).toBeVisible();
+});
 
 test("price search [MOCKED API]: input guard, Enter submission, loading and result controls", async ({ page }, testInfo) => {
   testInfo.annotations.push({ type: "mocked-evidence", description: "Same-origin price API fulfilled in Playwright; no provider call." });

@@ -20,6 +20,9 @@ const url = "postgresql://tester:" + key + "@127.0.0.1:" + port + "/" + name;
 const env = { ...process.env, DATABASE_URL: url, DIRECT_URL: url, PGPASSWORD: key, PROCUREMENT_TEST_APP: app,
   BACKUP_DIRECTORY: join(dir, "backups"), BACKUP_MIRROR_DIRECTORY: "", RESET_DATABASE_URL: "", AKILLI_BAKKAL_RESET_TEST_DATA_DIRECTORY: "",
   PLAYWRIGHT_BASE_URL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100", AUTH_SECRET: randomBytes(32).toString("hex") };
+// Never inherit live email credentials into isolated tests or builds.
+env.RESEND_API_KEY = "";
+env.EMAIL_FROM = "";
 // A caller's libpq configuration must not redirect createdb or psql away from the test cluster.
 for (const key of Object.keys(env)) {
   if (["PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE"].includes(key.toUpperCase())) delete env[key];

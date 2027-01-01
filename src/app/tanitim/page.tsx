@@ -5,6 +5,7 @@ import { ArrowDown, ArrowRight, BarChart3, Banknote, Boxes, ChartNoAxesCombined,
 import { EntitlementList } from "@/components/saas/entitlement-list";
 import { billingIntervalLabel, formatSaasMoney, supportEmail, supportHref } from "@/lib/saas/customer-presentation";
 import { freeAccessEntitlements, publishedSaasPlans } from "@/lib/saas/customer-portal";
+import { accountEmailAvailabilityError } from "@/lib/account-email-readiness";
 import { paidBillingEnabled } from "@/lib/saas/commercial-mode";
 
 export const metadata: Metadata = {
@@ -65,6 +66,7 @@ function ApplicationOverview() {
 
 export default async function MarketingPage() {
   const free = !paidBillingEnabled();
+  const registrationUnavailable = Boolean(accountEmailAvailabilityError());
   const freeFlow = [
     { icon: Store, title: "İşletme hesabını oluştur", detail: "Hesabını aç, e-posta adresini doğrula." },
     { icon: ClipboardCheck, title: "Mağazanı hazırla", detail: "Ürünlerini, kasa ve işletme bilgilerini ekle." },
@@ -86,8 +88,8 @@ export default async function MarketingPage() {
       <header className="border-b border-border bg-card">
         <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-7 lg:px-10" aria-label="Ana gezinme">
           <Link href="/tanitim" aria-label="Akıllı Bakkal tanıtım" className="inline-flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"><Image src="/icons/icon-192.png" width={37} height={37} alt="" className="rounded-lg" /><span className="text-lg">Akıllı Bakkal</span></Link>
-          <div className="order-3 flex w-full flex-wrap gap-5 pt-1 text-sm font-medium text-muted-foreground md:order-0 md:w-auto md:pt-0"><a className="hover:text-foreground" href="#ozellikler">Özellikler</a><a className="hover:text-foreground" href="#paketler">{free ? "Ücretsiz kullanım" : "Paketler"}</a><a className="hover:text-foreground" href="#nasil-calisir">Nasıl çalışır?</a></div>
-          <Link href="/login" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4">Giriş yap <ArrowRight size={16} aria-hidden="true" /></Link>
+          <div className="order-3 flex w-full flex-wrap gap-5 pt-1 text-sm font-medium text-muted-foreground md:order-0 md:w-auto md:pt-0"><a className="hover:text-foreground" href="#ozellikler">Özellikler</a><a className="hover:text-foreground" href="#paketler">{free ? "Ücretsiz kullanım" : "Paketler"}</a><a className="hover:text-foreground" href="#nasil-calisir">Nasıl çalışır?</a><Link className="hover:text-foreground" href="/yardim">Yardım</Link></div>
+          <div className="flex flex-wrap items-center gap-2"><Link href="/login" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4">Giriş yap <ArrowRight size={16} aria-hidden="true" /></Link><Link href="/register" className={primaryButton}>Hesap oluştur</Link></div>
         </nav>
       </header>
       <main className="[overflow-wrap:anywhere]">
@@ -97,6 +99,7 @@ export default async function MarketingPage() {
             <h1 className="text-balance text-4xl font-semibold leading-[1.06] tracking-[-0.045em] sm:text-5xl lg:text-6xl">Mağazanız.<br /> Tüm işleriniz.<br /><span className="text-brand-600">Tek sistemde.</span></h1>
             <p className="mt-6 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">Satış yapmak, stoğu izlemek ve işletmenin hesabını tutmak için farklı araçlar arasında geçiş yapmak zorunda kalmayın. Günlük operasyonlarınızı Akıllı Bakkal&apos;da bir araya getirin.</p>
             <div className="mt-8 flex flex-wrap gap-3">{free ? <><Link className={primaryButton} href="/register">Ücretsiz başla <ArrowRight size={17} aria-hidden="true" /></Link><a className={outlineButton} href="#paketler">Ücretsiz kullanım <ArrowDown size={17} aria-hidden="true" /></a></> : <><a className={primaryButton} href="#paketler">Paketleri incele <ArrowDown size={17} aria-hidden="true" /></a><Link className={outlineButton} href="/register">İşletme hesabı oluştur <ArrowRight size={17} aria-hidden="true" /></Link></>}</div>
+            {registrationUnavailable && <p role="status" className="mt-4 max-w-lg rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">Yeni hesapların e-posta doğrulama hizmeti geçici olarak kullanılamıyor. Mevcut hesaplarla giriş yapılabilir.</p>}
           </div>
           <ApplicationOverview />
         </section>
@@ -122,12 +125,24 @@ export default async function MarketingPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-7 lg:px-10"><h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Başlamak için üç adım</h2><div className="mt-8 grid gap-4 md:grid-cols-3">{(free ? freeFlow : flow).map(({ icon: Icon, title, detail }) => <article key={title} className="rounded-2xl bg-muted/50 p-6"><Icon size={26} className="text-brand-600" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{detail}</p></article>)}</div></div>
         </section>
 
+        <section id="guvenlik" className="border-b border-border bg-card py-14 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-7 lg:px-10">
+            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">İşletmenize özel çalışma alanı</h2>
+            <div className="mt-7 grid gap-4 sm:grid-cols-3">
+              <article className="rounded-xl border border-border p-5"><h3 className="font-semibold">Ayrı mağaza kayıtları</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Ürünler, satışlar, cari hesaplar ve finans kayıtları mağazaya göre sınırlandırılır.</p></article>
+              <article className="rounded-xl border border-border p-5"><h3 className="font-semibold">Personel yetkileri</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">İşletme sahibi, yönetici ve kasiyer rolleriyle çalışma alanlarınızı yönetin.</p></article>
+              <article className="rounded-xl border border-border p-5"><h3 className="font-semibold">Hesap doğrulama</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Giriş öncesi e-posta doğrulaması ve hesap kurtarma akışı sunulur.</p></article>
+            </div>
+            <Link href="/yardim" className={outlineButton + " mt-6"}>Başlangıç ve hesap yardımını incele <ArrowRight size={17} aria-hidden="true" /></Link>
+          </div>
+        </section>
+
         <section className="mx-auto grid max-w-7xl gap-7 px-4 py-14 sm:px-7 sm:py-20 lg:grid-cols-[0.7fr_1.3fr] lg:gap-14 lg:px-10">
           <div><CircleHelp size={25} className="mb-4 text-brand-600" aria-hidden="true" /><h2 className="text-3xl font-semibold tracking-tight">Sık sorulan sorular</h2>{contact && <a className="mt-4 inline-flex items-center gap-2 font-medium text-brand-600" href={contact}>Bize ulaşın <ArrowRight size={17} aria-hidden="true" /></a>}</div>
           <div className="divide-y divide-border border-y border-border">{(free ? freeFaqs : faqs).map(faq => <details key={faq.question} className="group py-4"><summary className="cursor-pointer text-sm font-semibold leading-6 sm:text-base">{faq.question}</summary><p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{faq.answer}</p></details>)}</div>
         </section>
       </main>
-      <footer className="bg-[#103f32] text-white"><div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-9 sm:px-7 lg:flex-row lg:items-center lg:justify-between lg:px-10"><div><p className="text-lg font-semibold">Akıllı Bakkal</p><p className="mt-1 text-sm text-[#b9dfcd]">Türkiye için market ve işletme yönetimi.</p></div><div className="flex flex-wrap gap-5 text-sm text-white"><Link className="hover:underline" href="/login">Giriş yap</Link><Link className="hover:underline" href="/register">Hesap oluştur</Link><Link className="hover:underline" href="/subscription">Abonelik merkezi</Link>{contact && <a className="hover:underline" href={contact}>İletişim</a>}</div></div></footer>
+      <footer className="bg-[#103f32] text-white"><div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-9 sm:px-7 lg:flex-row lg:items-center lg:justify-between lg:px-10"><div><p className="text-lg font-semibold">Akıllı Bakkal</p><p className="mt-1 text-sm text-[#b9dfcd]">Türkiye için market ve işletme yönetimi.</p></div><div className="flex flex-wrap gap-5 text-sm text-white"><Link className="hover:underline" href="/login">Giriş yap</Link><Link className="hover:underline" href="/register">Hesap oluştur</Link><Link className="hover:underline" href="/subscription">Abonelik merkezi</Link><Link className="hover:underline" href="/yardim">Yardım</Link><a className="hover:underline" href="#guvenlik">Veri güvenliği</a>{contact && <a className="hover:underline" href={contact}>İletişim</a>}</div></div></footer>
     </div>
   );
 }

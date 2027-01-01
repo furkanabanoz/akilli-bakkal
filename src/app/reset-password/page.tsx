@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -15,7 +15,10 @@ import {
 } from "lucide-react";
 import { resetPassword } from "./actions";
 
+const subscribe = () => () => {};
+
 export default function ResetPasswordPage() {
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const router = useRouter();
 
   const resetToken = useRef("");
@@ -31,24 +34,22 @@ export default function ResetPasswordPage() {
     confirmPassword.length > 0 && password === confirmPassword;
 
   useEffect(() => {
-    const fragment = window.location.hash;
-    const token = new URLSearchParams(fragment.slice(1)).get("token");
-
-    if (token) {
-      resetToken.current = token;
+    function readFragment() {
+      const fragment = window.location.hash;
+      const token = new URLSearchParams(fragment.slice(1)).get("token");
+      if (fragment) {
+        resetToken.current = token ?? "";
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      }
     }
-
-    if (fragment) {
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${window.location.search}`,
-      );
-    }
+    readFragment();
+    window.addEventListener("hashchange", readFragment);
+    return () => window.removeEventListener("hashchange", readFragment);
   }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!ready || busy) return;
     setError("");
 
     const token = resetToken.current;
@@ -125,7 +126,7 @@ export default function ResetPasswordPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form method="post" onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label
                   htmlFor="password"
@@ -141,6 +142,7 @@ export default function ResetPasswordPage() {
                   />
 
                   <input
+                    disabled={!ready || busy}
                     id="password"
                     type={showPassword ? "text" : "password"}
                     required
@@ -191,6 +193,7 @@ export default function ResetPasswordPage() {
                   />
 
                   <input
+                    disabled={!ready || busy}
                     id="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
                     required
@@ -241,7 +244,7 @@ export default function ResetPasswordPage() {
 
               <button
                 type="submit"
-                disabled={busy || !passwordValid || !passwordsMatch}
+                disabled={!ready || busy || !passwordValid || !passwordsMatch}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <LockKeyhole size={18} />

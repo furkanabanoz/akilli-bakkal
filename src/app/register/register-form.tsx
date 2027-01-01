@@ -1,163 +1,118 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { registerStore, resendVerificationEmail } from "./actions";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Mail, ShieldCheck, Store } from "lucide-react";
+import { registerStore } from "./actions";
 
-export default function RegisterForm() {
+const subscribe = () => () => {};
+const field = "min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-foreground focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60";
+const button = "inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
+
+export default function RegisterForm({ availabilityError, free }: { availabilityError: string | null; free: boolean }) {
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [storeName, setStoreName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const disabled = !ready || busy || Boolean(availabilityError);
+  const resendHref = "/verify-email/resend";
 
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
+    if (disabled) return;
     setError("");
-    setMessage("");
-
+    if (password !== confirmation) {
+      setError("Parolalar eşleşmiyor.");
+      return;
+    }
+    setBusy(true);
     try {
       const result = await registerStore({ storeName, name, email, password });
       if (result.success) {
-        setMessage(
-          result.message ??
-            "Kayıt isteğiniz alındı. E-posta adresi uygunsa doğrulama bağlantısı gönderilecektir.",
-        );
-      } else {
-        setError(result.error ?? "Kayıt tamamlanamadı.");
-      }
+        setPassword("");
+        setConfirmation("");
+        setSent(true);
+      } else setError(result.error ?? "Kayıt tamamlanamadı. Lütfen tekrar deneyin.");
     } catch {
-      setError("Kayıt tamamlanamadı. Lütfen daha sonra tekrar deneyin.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleResend() {
-    setBusy(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const result = await resendVerificationEmail(email);
-      if (result.success) {
-        setMessage(
-          result.message ??
-            "Kayıt isteğiniz alındı. E-posta adresi uygunsa doğrulama bağlantısı gönderilecektir.",
-        );
-      } else {
-        setError(result.error ?? "İstek tamamlanamadı.");
-      }
-    } catch {
-      setError("İstek tamamlanamadı. Lütfen daha sonra tekrar deneyin.");
+      setError("Kayıt şu anda tamamlanamadı. Lütfen tekrar deneyin.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <p className="text-sm font-semibold text-emerald-700">Akıllı Bakkal</p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-          İşletme hesabı oluştur
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Mağazanızı ve ilk yönetici hesabınızı oluşturun. Giriş için e-posta
-          doğrulaması gerekir.
-        </p>
-
-        <form onSubmit={handleRegister} className="mt-6 grid gap-4">
-          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            Mağaza adı
-            <input
-              value={storeName}
-              onChange={(event) => setStoreName(event.target.value)}
-              required
-              minLength={2}
-              maxLength={120}
-              autoComplete="organization"
-              className="rounded-lg border border-slate-300 px-3 py-2.5"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            Ad soyad
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              minLength={2}
-              maxLength={100}
-              autoComplete="name"
-              className="rounded-lg border border-slate-300 px-3 py-2.5"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            E-posta
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              maxLength={254}
-              autoComplete="email"
-              className="rounded-lg border border-slate-300 px-3 py-2.5"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            Parola
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              minLength={10}
-              maxLength={128}
-              autoComplete="new-password"
-              className="rounded-lg border border-slate-300 px-3 py-2.5"
-            />
-          </label>
-
-          {message && (
-            <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-              {message}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
-          >
-            {busy ? "İşleniyor..." : "Hesap oluştur"}
-          </button>
-        </form>
-
-        <div className="mt-5 border-t border-slate-100 pt-4">
-          <button
-            type="button"
-            onClick={handleResend}
-            disabled={busy || !email}
-            className="text-sm font-medium text-emerald-700 hover:underline disabled:opacity-50"
-          >
-            Doğrulama e-postasını yeniden gönder
-          </button>
-          <Link
-            href="/login"
-            className="mt-4 block text-sm text-slate-600 hover:text-emerald-700"
-          >
-            Zaten hesabınız var mı? Giriş yapın
-          </Link>
+    <main className="min-h-dvh bg-background px-4 py-8 text-foreground sm:py-12">
+      <div className="mx-auto max-w-5xl">
+        <nav aria-label="Kayıt gezinmesi" className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/tanitim" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft size={16} aria-hidden="true" /> Tanıtım sayfası</Link>
+          <Link href="/login" className="text-sm font-semibold text-brand-600 hover:underline">Zaten hesabım var</Link>
+        </nav>
+        <div className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:grid-cols-[0.85fr_1.15fr]">
+          <aside className="bg-[#103f32] p-6 text-white sm:p-9">
+            <Store size={30} aria-hidden="true" />
+            <p className="mt-4 text-sm font-semibold text-[#b9dfcd]">Akıllı Bakkal</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight">Mağazanızı ilk adımda hazırlayın.</h2>
+            <p className="mt-3 text-sm leading-6 text-[#d5e9df]">{free ? "Ücretsiz erişim. Kart ve banka bilgisi gerekmez." : "Hesap oluşturmak kendiliğinden ücretli üyelik başlatmaz."}</p>
+            <ol className="mt-7 space-y-5 text-sm">
+              <li className="flex gap-3"><Store size={20} className="shrink-0" aria-hidden="true" /> İşletmenizin yönetici hesabını oluşturun.</li>
+              <li className="flex gap-3"><Mail size={20} className="shrink-0" aria-hidden="true" /> E-posta adresinizi doğrulayın.</li>
+              <li className="flex gap-3"><ShieldCheck size={20} className="shrink-0" aria-hidden="true" /> Kendi mağazanıza giriş yapıp ürünlerinizi ekleyin.</li>
+            </ol>
+            <Link href="/yardim" className="mt-8 inline-block text-sm font-medium underline underline-offset-4">Başlangıç ve yardım kılavuzu</Link>
+          </aside>
+          <section className="min-w-0 p-6 sm:p-9">
+            <h1 className="text-2xl font-semibold tracking-tight">İşletme hesabı oluştur</h1>
+            <p className="mt-2 text-sm text-muted-foreground">İşletmenize özel çalışma alanı ve ilk yönetici hesabı.</p>
+            {availabilityError ? (
+              <div role="status" className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+                <p className="font-semibold">Yeni kayıtlar geçici olarak kullanılamıyor</p>
+                <p className="mt-2">{availabilityError}</p>
+                <p className="mt-2">Mevcut, doğrulanmış hesaplarla giriş yapılabilir.</p>
+                <Link href="/login" className="mt-3 inline-block font-semibold underline">Giriş ekranına dön</Link>
+              </div>
+            ) : sent ? (
+              <div role="status" className="mt-6 rounded-xl border border-border bg-background p-5">
+                <CheckCircle2 className="text-brand-600" size={30} aria-hidden="true" />
+                <h2 className="mt-3 text-xl font-semibold">E-posta kutunuzu kontrol edin</h2>
+                <p className="mt-2 break-all text-sm font-medium">{email.trim()}</p>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">Adres yeni veya doğrulama bekleyen bir hesaba uygunsa, doğrulama bağlantısı gönderilir. Posta ve istenmeyen e-posta klasörlerini kontrol edin. Bağlantı gelmediyse yeniden isteyin. Daha önce doğruladıysanız giriş yapabilirsiniz.</p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <Link href={resendHref} className={button}>Yeni bağlantı iste</Link>
+                  <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-brand-600 hover:underline">Giriş yap</Link>
+                </div>
+                <button type="button" className="mt-4 text-sm text-muted-foreground underline" onClick={() => { setSent(false); setError(""); }}>E-posta adresini değiştir</button>
+              </div>
+            ) : (
+              <form method="post" onSubmit={handleRegister} className="mt-6 grid gap-4">
+                <label className="grid gap-1.5 text-sm font-medium">Mağaza adı<input className={field} disabled={disabled} required minLength={2} maxLength={120} autoComplete="organization" value={storeName} onChange={e => setStoreName(e.target.value)} /></label>
+                <label className="grid gap-1.5 text-sm font-medium">Ad soyad<input className={field} disabled={disabled} required minLength={2} maxLength={100} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label>
+                <label className="grid gap-1.5 text-sm font-medium">E-posta<input className={field} disabled={disabled} required type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+                <div>
+                  <label htmlFor="registration-password" className="mb-1.5 block text-sm font-medium">Parola</label>
+                  <div className="relative">
+                    <input id="registration-password" className={field + " pr-12"} disabled={disabled} required type={visible ? "text" : "password"} minLength={10} maxLength={128} autoComplete="new-password" aria-describedby="password-help" value={password} onChange={e => setPassword(e.target.value)} />
+                    <button type="button" disabled={disabled} aria-label={visible ? "Parolayı gizle" : "Parolayı göster"} onClick={() => setVisible(v => !v)} className="absolute inset-y-0 right-1 flex w-10 items-center justify-center text-muted-foreground">{visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button>
+                  </div>
+                  <p id="password-help" className="mt-1.5 text-xs text-muted-foreground">10–128 karakter kullanın.</p>
+                </div>
+                <label className="grid gap-1.5 text-sm font-medium">Parolayı tekrar yazın<input className={field} disabled={disabled} required type={visible ? "text" : "password"} minLength={10} maxLength={128} autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label>
+                {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+                <button type="submit" disabled={disabled} className={button}>{busy ? "Hesap oluşturuluyor..." : "Hesap oluştur"}</button>
+              </form>
+            )}
+            <div className="mt-6 border-t border-border pt-4 text-sm">
+              <p className="text-muted-foreground">Daha önce kayıt oldunuz ama bağlantı gelmedi mi?</p>
+              <Link href={resendHref} className="mt-1 inline-block font-medium text-brand-600 hover:underline">Doğrulama e-postasını yeniden iste</Link>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

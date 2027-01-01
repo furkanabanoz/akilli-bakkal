@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { sendEmailVerificationEmail } from "@/lib/mail";
 import { getAppUrl } from "@/lib/app-url";
+import { accountEmailAvailabilityError } from "@/lib/account-email-readiness";
 
 const genericMessage =
   "Kayıt isteğiniz alındı. E-posta adresi uygunsa doğrulama bağlantısı gönderilecektir.";
@@ -79,6 +80,9 @@ export async function registerStore(input: {
       error: "Bilgileri kontrol edin. Parola 10-128 karakter olmalıdır.",
     };
   }
+
+  const availabilityError = accountEmailAvailabilityError();
+  if (availabilityError) return { success: false, error: availabilityError };
 
   const rateLimit = await consumeRateLimit(
     "store-registration",
@@ -157,6 +161,9 @@ export async function resendVerificationEmail(emailInput: string) {
   if (!isValidEmail(email)) {
     return { success: false, error: "Geçerli bir e-posta girin." };
   }
+
+  const availabilityError = accountEmailAvailabilityError();
+  if (availabilityError) return { success: false, error: availabilityError };
 
   const rateLimit = await consumeRateLimit(
     "email-verification",
