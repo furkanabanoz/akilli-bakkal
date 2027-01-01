@@ -294,6 +294,28 @@ test("price search [MOCKED API]: stale results clear, empty/error states and ret
   expect(queries).toEqual(["sonuç", "boş", "hata", "varsayılan", "bağlantı", "sonuç"]);
 });
 
+test("invite activation requires a fragment before asking for credentials", async ({ page }) => {
+  let posts = 0;
+  page.on("request", request => { if (request.method() === "POST") posts++; });
+  for (const suffix of ["", "#token=malformed", "?token=malformed"]) {
+    await page.goto("/davet" + suffix);
+    await expect(page.getByRole("heading", { name: "İşletme davetini etkinleştir" })).toBeVisible();
+    await expect(publicMain(page).getByRole("status")).toContainText("Davet bağlantısı eksik veya geçersiz.");
+    await expect(page.getByTestId("activate-owner-invitation")).toHaveCount(0);
+    await expect(page.locator("input[type=password]")).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).hash).toBe("");
+    await expect(page.getByRole("link", { name: "Kayıt ve davet seçenekleri" })).toHaveAttribute("href", "/register");
+  }
+  // Syntactically valid but synthetic token: do not submit. A reload must not restore it.
+  await page.goto("/davet#token=" + "a".repeat(64));
+  await expect(page.getByTestId("activate-owner-invitation")).toBeVisible();
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
+  await page.reload();
+  await expect(publicMain(page).getByRole("status")).toContainText("Davet bağlantısı eksik veya geçersiz.");
+  await expect(page.getByTestId("activate-owner-invitation")).toHaveCount(0);
+  expect(posts).toBe(0);
+});
+
 test("guest demo: local-only sale, stock, payment, search and reset", async ({ page }) => {
   await page.goto("/tanitim");
   await page.getByRole("link", { name: "Misafir olarak dene" }).click();
