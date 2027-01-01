@@ -18,6 +18,7 @@ const setup = [
   { icon: ShieldCheck, title: "Raporları ve önerileri inceleyin", detail: "Günlük raporlar ve Akıllı Asistan ile stok, nakit ve satın alma kararlarını değerlendirin. Tahminlerin veri kapsamı ve varsayımlarına dikkat edin." },
 ];
 const answers = [
+  { q: "Otomatik kayıt kapalıyken nasıl başlayabilirim?", a: "Platform yöneticisinden işletmeniz için tek kullanımlık davet isteyin. Yalnız size gönderilen e-posta bağlantısını açıp kendi parolanızı belirleyin. Davet 24 saat geçerlidir. Otomatik parola sıfırlama e-posta hizmeti kapalıysa çalışmaz; parolanızı güvenle saklayın.", href: "/davet", link: "Davet etkinleştirme sayfası" },
   { q: "Kayıt oldum ama e-posta gelmedi. Ne yapmalıyım?", a: "E-posta adresinizi doğru yazdığınızdan emin olun. Gelen kutusu ve istenmeyen e-posta klasörünü kontrol edin. Yeni hesap açmak yerine doğrulama bağlantısını yeniden isteyin. Sistem geçici hizmet uyarısı veriyorsa daha sonra tekrar deneyin.", href: "/verify-email/resend", link: "Bağlantıyı yeniden iste" },
   { q: "Doğrulama bağlantısının süresi doldu.", a: "Doğrulama bağlantısı 24 saat geçerlidir ve tek kullanımlıktır. Her bağlantının süresi ayrıdır. Hesabınızı ilk kez doğruladığınızda o hesaba ait bütün doğrulama bağlantıları geçersiz olur.", href: "/verify-email/resend", link: "Yeni bağlantı iste" },
   { q: "Doğruladım ama giriş yapamıyorum.", a: "Kayıt sırasında kullandığınız adresi ve parolanızı kontrol edin. Bir personel hesabı kullanıyorsanız hesabınızın aktif olup olmadığını işletme yöneticinize sorun.", href: "/login", link: "Giriş ekranı" },

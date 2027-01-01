@@ -7,7 +7,7 @@ import { syncSealedSales } from "@/lib/offline/personal-sync";
 
 export default function PersonalOfflineSync() {
   const pathname = usePathname();
-  const platformOrPublic = pathname === "/platform" || pathname.startsWith("/platform/") || pathname === "/tanitim";
+  const platformOrPublic = pathname === "/platform" || pathname.startsWith("/platform/") || pathname === "/tanitim" || pathname === "/davet";
   useEffect(() => {
     if (platformOrPublic) return;
     let active = true;

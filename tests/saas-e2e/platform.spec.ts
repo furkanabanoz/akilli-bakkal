@@ -292,3 +292,59 @@ test("service desk: OWNER opens ticket, admin responds and publishes targeted an
     for(const width of [320,390,1440])await assertWidth(customer,width);
   } finally {await customerContext.close();}
 });
+
+test("manual invitation without email provider: MFA admin issues, recipient activates and signs in", async ({ page, browser, baseURL }) => {
+  test.skip(process.env.SAAS_BILLING_ENABLED === "true", "Free-mode invitation fixture only");
+  const suffix = randomBytes(6).toString("hex");
+  const subject = "invite-admin-" + suffix, adminPassword = "Synthetic Invite " + randomBytes(12).toString("hex") + "!";
+  const customerEmail = suffix + "@invite.invalid", customerPassword = "Synthetic-" + randomUUID();
+  const storeName = "Invite Store " + suffix;
+  await row('INSERT INTO "SaasPlatformAdmin" (id,"identityIssuer","identitySubject",active,"passwordHash","totpSecretCiphertext","updatedAt") VALUES ($1,$2,$3,true,$4,$5,NOW()) RETURNING id',
+    [randomUUID(),PLATFORM_IDENTITY_ISSUER,subject,await hashAdminPassword(adminPassword),encryptTotpSecret(seed,subject,key)]);
+  await page.goto("/platform/invitations");
+  await expect(page).toHaveURL(/\/platform\/login$/);
+  await page.getByLabel("Yönetici kimliği").fill(subject);
+  await page.getByLabel("Parola", { exact: true }).fill(adminPassword);
+  await page.getByLabel("Doğrulama kodu").fill(correctCode());
+  await page.getByRole("button", { name: "Güvenli giriş yap" }).click();
+  await expect(page.getByRole("heading", { name: "İşletme ve abonelik yönetimi" })).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("link", { name: "İşletme davetleri" }).click();
+  await expect(page.getByRole("heading", { name: "İşletme davetleri" })).toBeVisible();
+  for (const width of [320, 390, 1440]) await assertWidth(page, width);
+  const form = page.getByTestId("new-owner-invitation");
+  await form.getByLabel("İşletme adı", { exact: true }).fill(storeName);
+  await form.getByLabel("İşletme sahibinin adı", { exact: true }).fill("Synthetic Owner");
+  await form.getByLabel("E-posta adresi", { exact: true }).fill(customerEmail);
+  await form.getByRole("checkbox").check();
+  await form.getByRole("button", { name: "Davet oluştur" }).click();
+  const linkField = form.getByLabel("Tek kullanımlık bağlantı (24 saat)");
+  await expect(linkField).toBeVisible();
+  const link = await linkField.inputValue();
+  const owner = await row<{ id: string; storeId: string; active: boolean; emailVerified: boolean }>('SELECT id,"storeId",active,"emailVerified" FROM "User" WHERE email=$1',[customerEmail]);
+  expect(owner).toMatchObject({active:false,emailVerified:false});
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block" });
+  const customer = await context.newPage();
+  try {
+    await customer.goto(link);
+    await expect(customer).toHaveURL(/\/davet$/);
+    await expect(customer.getByRole("heading", { name: "İşletme davetini etkinleştir" })).toBeVisible();
+    await assertWidth(customer, 320);
+    const activation = customer.getByTestId("activate-owner-invitation");
+    await activation.getByLabel("E-posta adresi").fill(customerEmail);
+    await activation.getByLabel("Yeni parola", { exact: true }).fill(customerPassword);
+    await activation.getByLabel("Parolayı tekrar girin", { exact: true }).fill(customerPassword);
+    await activation.getByRole("button", {name:"Hesabımı etkinleştir"}).click();
+    await expect(customer.getByRole("heading", {name:"İşletmeniz hazır"})).toBeVisible();
+    expect(await row('SELECT active,"emailVerified","authVersion" FROM "User" WHERE id=$1',[owner.id])).toMatchObject({active:true,emailVerified:true,authVersion:1});
+    expect(await count('SELECT count(*) FROM "EmailVerificationToken" WHERE "userId"=$1',[owner.id])).toBe(0);
+    expect(await count('SELECT count(*) FROM "SaasSubscription" WHERE "storeId"=$1',[owner.storeId])).toBe(0);
+    await customer.getByRole("link", {name:"Giriş yap",exact:true}).click();
+    await customer.getByLabel("E-posta adresi").fill(customerEmail);
+    await customer.getByLabel("Parola").fill(customerPassword);
+    await customer.locator('button[type="submit"]').click();
+    await expect(customer.getByRole("heading", {name:"Gösterge paneli"})).toBeVisible({timeout:90_000});
+    await expect(customer.getByText(storeName,{exact:false}).first()).toBeVisible();
+    await customer.goto("/platform/invitations");
+    await expect(customer).toHaveURL(/\/platform\/login$/);
+  } finally { await context.close(); }
+});

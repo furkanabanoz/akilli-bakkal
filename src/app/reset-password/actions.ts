@@ -39,9 +39,13 @@ export async function resetPassword(
         return false;
       }
 
+      // Serialize password reset with account activation on the user row.
+      const active = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "User" WHERE id = ${resetToken.userId} AND active=true FOR UPDATE`;
+      if (active.length !== 1) return false;
       const deleted = await tx.passwordResetToken.deleteMany({
         where: {
           token: hashedToken,
+          userId: resetToken.userId,
           expiresAt: { gt: new Date() },
         },
       });

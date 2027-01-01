@@ -6,7 +6,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 /** Vercel overwrites this forwarded header with the request's external address.
  * Never trust an arbitrary x-forwarded-for on a self-hosted instance.
  */
-export async function allowPublicRegistrationAction(scope: "register" | "resend") {
+export async function allowPublicRegistrationAction(scope: "register" | "resend" | "invite") {
   if (process.env.VERCEL === "1") {
     const requestHeaders = await headers();
     const address = requestHeaders.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
