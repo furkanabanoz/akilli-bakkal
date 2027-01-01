@@ -3,6 +3,9 @@ import {
   canReleasePendingPayment, paymentReceiptMatches, paymentStorageKey, validPendingPayment,
   type PaymentReceipt, type PaymentScope, type PendingPayment,
 } from "./payment-recovery";
+import { serializePendingPayment, type PaymentVerification } from "./payment-verification-contract";
+
+export { serializePendingPayment } from "./payment-verification-contract";
 
 // Separate database: the offline POS queue and its schema are not changed.
 const DATABASE = "akilli-bakkal-financial-recovery";
@@ -12,6 +15,7 @@ type PendingGroup = { key: string; commands: StoredCommand[]; conflicted: boolea
 type Retirement = { key: string; digest: string };
 type Envelope = { payment: PendingPayment; raw: string; digest: string };
 export type SharedPaymentState = { pending: PendingPayment | null; conflictCount: number };
+export type SharedPaymentReview = { state: SharedPaymentState; conflicts: PendingPayment[] };
 
 class PaymentDatabase extends Dexie {
   pending!: Table<PendingGroup, string>;
@@ -20,20 +24,6 @@ class PaymentDatabase extends Dexie {
     super(DATABASE);
     this.version(1).stores({ pending: "key", retired: "key" });
   }
-}
-
-/** Canonical identity of the entire command, including its original till. */
-export function serializePendingPayment(payment: PendingPayment): string {
-  const { scope } = payment;
-  return JSON.stringify({
-    version: payment.version,
-    scope: {
-      storeId: scope.storeId, userId: scope.userId, operation: scope.operation, targetId: scope.targetId,
-      ...(Object.hasOwn(scope, "cashSessionId") ? { cashSessionId: scope.cashSessionId } : {}),
-    },
-    idempotencyKey: payment.idempotencyKey, amount: payment.amount,
-    method: payment.method, note: payment.note, documentId: payment.documentId,
-  });
 }
 
 function parsePayment(raw: string, scope: PaymentScope): PendingPayment {
@@ -106,7 +96,7 @@ export function subscribeSharedPayments(callback: () => void): () => void {
   };
 }
 
-type WorkResult<T> = { group: PendingGroup | undefined; changed: boolean; value: T; clearShadow?: boolean };
+type WorkResult<T> = { group: PendingGroup | undefined; changed: boolean; value: T; clearShadowRaw?: string };
 
 /**
  * Reconcile the tab's legacy/preserved shadow with the shared database under
@@ -148,7 +138,10 @@ async function operate<T>(
         }
       }
       const result = await work(db, key, group);
-      return { value: result.value, changed: changed || result.changed, clearShadow: clearShadow || !!result.clearShadow };
+      // Bind cleanup to the actual shadow captured by this transaction, not
+      // an earlier async caller's observation of sessionStorage.
+      return { value: result.value, changed: changed || result.changed, clearShadow: clearShadow ||
+        (legacy !== null && result.clearShadowRaw === legacy.raw) };
     });
   } finally {
     db.close();
@@ -168,6 +161,62 @@ export function readSharedPayment(scope: PaymentScope): Promise<SharedPaymentSta
   return operate(scope, async (_db, _key, group) => ({
     group, changed: false, value: snapshot(group, scope),
   }));
+}
+
+/** One consistent snapshot for the conflict UI; no data from another scope. */
+export function readSharedPaymentReview(scope: PaymentScope): Promise<SharedPaymentReview> {
+  return operate(scope, async (_db, _key, group) => ({
+    group, changed: false, value: {
+      state: snapshot(group, scope),
+      conflicts: group?.conflicted ? group.commands.map(command => parsePayment(command.raw, scope)) : [],
+    },
+  }));
+}
+
+/** A receipt for the same UUID but a different command is not proof. */
+export function paymentVerificationMatches(
+  verification: unknown, payment: PendingPayment, commandDigest: string,
+): verification is PaymentVerification {
+  if (!verification || typeof verification !== "object" || !digestPattern.test(commandDigest)) return false;
+  const value = verification as Partial<PaymentVerification>;
+  return value.commandDigest === commandDigest &&
+    ["confirmed", "not-found", "mismatch", "unresolved"].includes(value.status ?? "") &&
+    paymentReceiptMatches({ ...value, status: "confirmed" }, payment);
+}
+
+/**
+ * Read-only server verification can release an EXACT committed conflict
+ * command. Missing/mismatching records are not proof of absence, and a
+ * previously conflicted group never becomes an ordinary sendable command.
+ */
+export async function retireVerifiedSharedPayment(
+  scope: PaymentScope, payment: PendingPayment, verification: PaymentVerification,
+): Promise<{ released: boolean; state: SharedPaymentState }> {
+  const input = await envelope(payment, scope);
+  if (!paymentVerificationMatches(verification, payment, input.digest)) {
+    throw new Error("INVALID_PAYMENT_VERIFICATION");
+  }
+  return operate<{ released: boolean; state: SharedPaymentState }>(scope, async (db, key, group) => {
+    const unchanged = { group, changed: false, value: { released: false, state: snapshot(group, scope) } };
+    if (verification.status !== "confirmed" || !group?.conflicted) return unchanged;
+    const index = group.commands.findIndex(command => command.raw === input.raw && command.digest === input.digest);
+    if (index < 0) return unchanged;
+    const retiredKey = retirementKey(key, payment);
+    const prior = await db.retired.get(retiredKey);
+    if (prior && (!digestPattern.test(prior.digest) || prior.key !== retiredKey)) throw new Error("INVALID_PAYMENT_RETIREMENT");
+    // Another digest with this UUID is permanently protected: even a
+    // semantically equivalent proof may not overwrite an earlier tombstone.
+    if (prior) return unchanged;
+    const commands = group.commands.filter((_command, commandIndex) => commandIndex !== index);
+    const remaining = commands.length > 0 ? { key, commands, conflicted: true } : undefined;
+    await db.retired.put({ key: retiredKey, digest: input.digest });
+    if (remaining) await db.pending.put(remaining);
+    else await db.pending.delete(key);
+    return {
+      group: remaining, changed: true, clearShadowRaw: input.raw,
+      value: { released: true, state: snapshot(remaining, scope) },
+    };
+  });
 }
 
 export async function claimSharedPayment(
@@ -223,8 +272,6 @@ export async function finishSharedPaymentAttempt(
     throw new Error("UNCONFIRMED_PAYMENT");
   }
   const input = await envelope(payment, scope);
-  const shadow = sessionStorage.getItem(paymentStorageKey(scope));
-  const isThisShadow = shadow !== null && serializePendingPayment(parsePayment(shadow, scope)) === input.raw;
   return operate<{ released: boolean; state: SharedPaymentState }>(scope, async (db, key, group) => {
     const command = group?.commands[0];
     if (!group || group.conflicted || command?.raw !== input.raw || command.digest !== input.digest ||
@@ -246,6 +293,6 @@ export async function finishSharedPaymentAttempt(
     // No amount, note or document text is retained in retired rows.
     await db.retired.put({ key: retiredKey, digest: input.digest });
     await db.pending.delete(key);
-    return { group: undefined, changed: true, clearShadow: isThisShadow, value: { released: true, state: snapshot(undefined, scope) } };
+    return { group: undefined, changed: true, clearShadowRaw: input.raw, value: { released: true, state: snapshot(undefined, scope) } };
   });
 }

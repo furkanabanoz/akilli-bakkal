@@ -7,6 +7,7 @@ const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "
 
 function money(value: Prisma.Decimal | null) {
   if (value === null) return "Eksik";
+  if (!value.isFinite()) return "Geçersiz tutar";
   const [integer, fraction] = value.abs().toFixed(2).split(".");
   return `${value.isNegative() ? "-" : ""}₺${integer.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${fraction}`;
 }
@@ -46,7 +47,7 @@ function PartySection({ result, kind }: { result: FinancialAudit["customers"]; k
 
 export default function FinancialAuditPanel({ audit, storeName }: { audit: FinancialAudit; storeName: string }) {
   const scopeTotal = Object.values(audit.scope).reduce((sum, n) => sum + n, 0);
-  const findings = audit.customers.total + audit.suppliers.total + audit.cash.total + audit.journals.total + audit.sources.total + scopeTotal;
+  const findings = audit.customers.total + audit.suppliers.total + audit.cash.total + audit.journals.total + audit.sources.total + audit.sourceAmounts.total + scopeTotal;
   return <main data-ui-page="finance" className="min-h-screen min-w-0 bg-background p-4 text-foreground tabular-nums [overflow-wrap:anywhere] sm:p-6">
     <div className="mx-auto max-w-6xl space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -61,7 +62,7 @@ export default function FinancialAuditPanel({ audit, storeName }: { audit: Finan
       </header>
       <section className="rounded-xl border border-border bg-card p-4" aria-label="Denetim özeti">
         <p className="text-lg font-semibold">{findings ? "İncelenmesi gereken kayıtlar var" : "Bu kontrollerde tutarsızlık bulunmadı"}</p>
-        <p className="mt-1 text-sm text-muted-foreground">Cari kart, kapanmış kasa, kesinleşmiş yevmiye fişi ve mağaza kapsamı{audit.sources.available ? ", ayrıca seçili işlem bağlantıları" : ""} aynı veri anında değerlendirildi. Sonuçlar salt okunurdur; hiçbir kayıt değişmez. Eski hareket geçmişi eksikse cari farkların kaynağı ayrıca doğrulanmalıdır.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Cari kart, kapanmış kasa, kesinleşmiş yevmiye fişi ve mağaza kapsamı{audit.sources.available ? ", ayrıca seçili işlem bağlantıları ve brüt işlem tutarları" : ""} aynı veri anında değerlendirildi. Sonuçlar salt okunurdur; hiçbir kayıt değişmez. Eski hareket geçmişi eksikse cari farkların kaynağı ayrıca doğrulanmalıdır.</p>
         <p className="mt-2 text-xs text-muted-foreground">Bu tarama bütün finansal olayları veya banka ekstresini doğrulamaz. Aynı olay birden fazla kontrole takılabilir.</p>
       </section>
       <div className="grid gap-3 lg:grid-cols-2">
@@ -125,6 +126,43 @@ export default function FinancialAuditPanel({ audit, storeName }: { audit: Finan
           </ul>}
           <ResultLimit total={audit.sources.total}/>
         </> : <p className="text-sm text-muted-foreground">Bu tarama yalnızca etkin muhasebe döneminde anlamlıdır; eşleşme sonucu hesaplanmadı.</p>}
+      </section>
+      <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">İşlem–yevmiye tutar mutabakatı</h2>
+          {audit.sourceAmounts.available && audit.sourceAmounts.checked > 0
+            ? <Count total={audit.sourceAmounts.total}/>
+            : <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">{audit.sourceAmounts.available ? "Doğrulanabilir fiş yok" : "Muhasebe etkin değil"}</span>}
+        </div>
+        {audit.sourceAmounts.available ? <>
+          <p className="text-sm text-muted-foreground">Satış, iade, alış ve giderlerin brüt kaynak tutarı, özgün kesinleşmiş fişindeki ilgili borç ve alacak hesaplarının toplamlarıyla karşılaştırılır. Satış ve iadede maliyet/stok satırları brüt tutara dahil edilmez.</p>
+          <p className="text-sm"><strong>{audit.sourceAmounts.checked}</strong> / {audit.sourceAmounts.eligible} kapsam adayı kontrol edildi. {audit.sourceAmounts.eligible - audit.sourceAmounts.checked} adayda tek, özgün ve yapısal olarak geçerli fiş bulunamadı.</p>
+          <p className="text-xs text-muted-foreground">Sıfır ve etkinleşme öncesi/anındaki işlemler, vergi üst bilgisi eksik alışlar, özgün satış fişi bulunmayan iadeler ve ödeme kanalı bilinmeyen giderler kapsam dışıdır. Tek tek KDV, maliyet ve ödeme dağılımı doğrulanmaz.</p>
+          {!audit.sourceAmounts.rows.length && audit.sourceAmounts.checked > 0 ? <p className="text-sm text-muted-foreground">Kontrol edilen fişlerde brüt tutar farkı bulunmadı.</p> : <ul className="divide-y divide-border">
+            {audit.sourceAmounts.rows.map(row => {
+              const source = {
+                SALE: { label: "Satış", href: "/sales/history" },
+                SALE_RETURN: { label: "Satış iadesi", href: "/sales/history" },
+                PURCHASE: { label: "Alış", href: "/purchases" },
+                EXPENSE: { label: "Gider", href: "/cash" },
+              }[row.sourceType];
+              return <li key={row.sourceType + ":" + row.sourceId} className="space-y-2 py-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="font-semibold">Brüt tutar farkı · {source.label}</p>
+                  <p className="text-muted-foreground">Fiş #{row.entryNumber} · {date.format(row.createdAt)}</p>
+                </div>
+                <p className="break-all text-xs text-muted-foreground">İşlem kimliği: {row.sourceId}</p>
+                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div><dt className="text-xs text-muted-foreground">Kaynak tutarı</dt><dd className="font-medium">{money(row.sourceAmount)}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Fişte brüt borç</dt><dd>{money(row.grossDebit)}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Fişte brüt alacak</dt><dd>{money(row.grossCredit)}</dd></div>
+                </dl>
+                <Link prefetch={false} href={source.href} className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">İlgili modül</Link>
+              </li>;
+            })}
+          </ul>}
+          <ResultLimit total={audit.sourceAmounts.total}/>
+        </> : <p className="text-sm text-muted-foreground">Etkin muhasebe dönemine geçiş yapılmadığı için tutar karşılaştırması hesaplanmadı.</p>}
       </section>
       <section className="space-y-2 rounded-xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Mağaza bağlantı bütünlüğü</h2><Count total={scopeTotal}/></div>

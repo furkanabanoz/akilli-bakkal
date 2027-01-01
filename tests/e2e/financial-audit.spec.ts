@@ -50,10 +50,18 @@ test("financial audit opens from accounting, refreshes the findings and remains 
       .toEqual([{ balance: "120.00" }]);
     await db.query('UPDATE "Customer" SET balance=100 WHERE id=$1 AND "storeId"=$2', [cardId, storeId]);
     await db.query(`INSERT INTO "ChartOfAccount" (id,"storeId",code,name,type,"updatedAt") VALUES ($1,$3,'770','Gider','EXPENSE',NOW()),($2,$3,'102','Banka','ASSET',NOW())`, [debitAccount, creditAccount, storeId]);
-    await db.query(`INSERT INTO "JournalEntry" (id,"storeId","entryNumber",description,"sourceType","sourceId",status,"updatedAt") VALUES ($1,$2,1,'Audit fixture','EXPENSE',$3,'POSTED',NOW())`, [journalId, storeId, expenseId]);
-    await db.query('INSERT INTO "JournalLine" (id,"journalEntryId","accountId",debit,credit) VALUES ($1,$3,$4,12,0),($2,$3,$5,0,12)', [randomUUID(), randomUUID(), journalId, debitAccount, creditAccount]);
+    await db.query(`INSERT INTO "JournalEntry" (id,"storeId","entryNumber",description,"sourceType","sourceId",status,"idempotencyKey","updatedAt") VALUES ($1,$2,1,'Audit fixture','EXPENSE',$3,'POSTED',$4,NOW())`, [journalId, storeId, expenseId, "EXPENSE_REQUEST:" + randomUUID()]);
+    await db.query('INSERT INTO "JournalLine" (id,"journalEntryId","accountId",debit,credit) VALUES ($1,$3,$4,11,0),($2,$3,$5,0,11)', [randomUUID(), randomUUID(), journalId, debitAccount, creditAccount]);
+    await page.getByRole("button", { name: "Yeniden tara" }).click();
+    await expect(page.getByText("Brüt tutar farkı · Gider", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 / 1 kapsam adayı kontrol edildi.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Bu kontrollerde tutarsızlık bulunmadı", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Eksik kesinleşmiş fiş · Gider", { exact: true })).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await db.query('UPDATE "JournalLine" SET debit=CASE WHEN debit>0 THEN 12 ELSE 0 END, credit=CASE WHEN credit>0 THEN 12 ELSE 0 END WHERE "journalEntryId"=$1', [journalId]);
     await page.getByRole("button", { name: "Yeniden tara" }).click();
     await expect(page.getByText("Bu kontrollerde tutarsızlık bulunmadı", { exact: true })).toBeVisible();
+    await expect(page.getByText("Brüt tutar farkı · Gider", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: customerName })).toHaveCount(0);
     await expect(page.getByText("Eksik kesinleşmiş fiş · Gider", { exact: true })).toHaveCount(0);
   } finally { await db.end(); }

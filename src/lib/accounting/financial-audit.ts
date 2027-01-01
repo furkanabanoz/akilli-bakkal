@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSourceCoverage } from "./source-coverage";
+import { getSourceAmountAudit } from "./source-amount-audit";
 
 export const AUDIT_PREVIEW_LIMIT = 25;
 
@@ -141,6 +142,7 @@ export async function getFinancialAudit(tx: Prisma.TransactionClient, storeId: s
     cash: preview(cash),
     journals: preview(journals),
     sources: await getSourceCoverage(tx, storeId),
+    sourceAmounts: await getSourceAmountAudit(tx, storeId),
     scope: {
       customerEntries: Number(scope.customerEntries),
       supplierEntries: Number(scope.supplierEntries),

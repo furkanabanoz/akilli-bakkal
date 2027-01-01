@@ -105,3 +105,104 @@ test("two customer account tabs recover one shared committed payment without cre
     await db.end();
   }
 });
+
+test("conflicting legacy tabs can verify a committed receipt without writing or releasing an unmatched command", async ({ page, context }) => {
+  const db = new Client({ connectionString: process.env.DATABASE_URL });
+  const scope: TillBoundPaymentScope = {
+    storeId: randomUUID(), userId: randomUUID(), targetId: randomUUID(),
+    operation: "CUSTOMER_PAYMENT", cashSessionId: randomUUID(),
+  };
+  const { storeId, userId, targetId, cashSessionId } = scope;
+  const email = userId + "@integration.invalid";
+  const password = randomUUID() + "Aa1!";
+  await db.connect();
+  try {
+    await db.query('INSERT INTO "Store" (id,name,"updatedAt","accountingStatus","accountingActivatedAt") VALUES ($1,$1,now(),\'ACTIVE\',now())', [storeId]);
+    await db.query('INSERT INTO "User" (id,name,email,"passwordHash",role,"storeId","updatedAt") VALUES ($1,$1,$2,$3,\'OWNER\',$4,now())', [userId, email, await hash(password, 10), storeId]);
+    await db.query('INSERT INTO "Customer" (id,name,"storeId",balance,"updatedAt") VALUES ($1,$1,$2,100.00,now())', [targetId, storeId]);
+    await db.query('INSERT INTO "CashSession" (id,"storeId","openedByUserId","openingAmount") VALUES ($1,$2,$3,100)', [cashSessionId, storeId, userId]);
+    await page.goto("/login");
+    await page.getByLabel("E-posta adresi").fill(email);
+    await page.getByLabel("Parola").fill(password);
+    await page.getByRole("button", { name: "Giriş yap" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    const path = `/customers/${targetId}`;
+    const intercept = `**${path}`;
+    const snapshot = async () => (await db.query(`SELECT
+      (SELECT balance::text FROM "Customer" WHERE id=$1) AS balance,
+      (SELECT count(*)::int FROM "CustomerLedgerEntry" WHERE "storeId"=$2 AND type='PAYMENT') AS entries,
+      (SELECT count(*)::int FROM "CashMovement" WHERE "storeId"=$2 AND type='CUSTOMER_PAYMENT') AS movements,
+      (SELECT count(*)::int FROM "JournalEntry" WHERE "storeId"=$2 AND "sourceType"='CUSTOMER_PAYMENT') AS journals,
+      (SELECT count(*)::int FROM "AuditEvent" WHERE "storeId"=$2 AND action='CUSTOMER_PAYMENT') AS audits`, [targetId, storeId])).rows[0];
+    const submit = (tab: Page) => tab.getByRole("button", { name: "Tahsil et", exact: true });
+    const paymentForm = (tab: Page) => tab.locator("form").filter({ has: submit(tab) });
+    await page.goto(path);
+    await expect(submit(page)).toBeEnabled();
+    await paymentForm(page).locator('input[name="amount"]').fill("10.00");
+    await paymentForm(page).locator('select[name="method"]').selectOption("CASH");
+    await paymentForm(page).locator('input[name="note"]').fill("Committed conflict fixture");
+    await page.route(intercept, async route => {
+      if (route.request().method() !== "POST") return route.continue();
+      await route.fetch(); // Commit the real payment, discard the response.
+      await route.abort("connectionreset");
+    });
+    const dropped = page.waitForEvent("requestfailed", request => request.method() === "POST" && new URL(request.url()).pathname === path);
+    await submit(page).click();
+    await dropped;
+    await page.unroute(intercept);
+    await expect(page.getByText("Sonucu doğrulanmamış ödeme", { exact: true })).toBeVisible();
+    const key = paymentStorageKey(scope);
+    const raw = await page.evaluate(k => sessionStorage.getItem(k), key);
+    expect(raw).not.toBeNull();
+    const original: PendingPayment = JSON.parse(raw!);
+    expect(original.scope).toEqual(scope);
+    const committed = await snapshot();
+    expect(committed).toEqual({ balance: "90.00", entries: 1, movements: 1, journals: 1, audits: 1 });
+
+    // Simulate a second legacy tab with an independent command whose outcome
+    // is not yet known. A real IndexedDB conflict must preserve both.
+    const other = await context.newPage();
+    await other.goto(path);
+    const uncommitted: PendingPayment = { ...original, idempotencyKey: randomUUID(), amount: "6.00", note: "Unmatched conflict fixture" };
+    await other.evaluate(({ k, value }) => sessionStorage.setItem(k, value), { k: key, value: JSON.stringify(uncommitted) });
+    await other.reload();
+    const conflictSection = (tab: Page) => tab.getByRole("region", { name: "Çakışan ödeme kayıtları" });
+    const row = (tab: Page, note: string) => conflictSection(tab).getByRole("article").filter({ hasText: note });
+    const verify = (tab: Page, note: string) => row(tab, note).getByRole("button", { name: "Sunucuda kaydı doğrula" });
+    const conflictCount = (tab: Page, count: number) => conflictSection(tab).getByRole("heading", { name: `Çakışan ödeme kayıtları (${count})` });
+
+    for (const tab of [page, other]) {
+      await expect(conflictCount(tab, 2)).toBeVisible();
+      await expect(submit(tab)).toBeDisabled();
+      await expect(tab.getByRole("button", { name: "Aynı işlemi yeniden doğrula" })).toHaveCount(0);
+      await expect(row(tab, original.note)).toContainText(original.idempotencyKey);
+      await expect(row(tab, original.note)).toContainText(cashSessionId!);
+    }
+    await other.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => conflictSection(other).evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await verify(other, uncommitted.note).click();
+    await expect(other.getByText("Sunucuda eşleşen kayıt bulunamadı.", { exact: false })).toBeVisible();
+    await expect(conflictCount(other, 2)).toBeVisible();
+    expect(await snapshot()).toEqual(committed);
+
+    await verify(page, original.note).click();
+    await expect(page.getByText("Yalnızca doğrulanmış bekleyen kayıt kaldırıldı.", { exact: false })).toBeVisible();
+    for (const tab of [page, other]) {
+      await expect(conflictCount(tab, 1)).toBeVisible();
+      await expect(row(tab, original.note)).toHaveCount(0);
+      await expect(row(tab, uncommitted.note)).toBeVisible();
+      await expect(submit(tab)).toBeDisabled();
+      await expect(tab.getByRole("button", { name: "Aynı işlemi yeniden doğrula" })).toHaveCount(0);
+    }
+    expect(await page.evaluate(k => sessionStorage.getItem(k), key)).toBeNull();
+    expect(await other.evaluate(k => JSON.parse(sessionStorage.getItem(k)!), key)).toEqual(uncommitted);
+    expect(await snapshot()).toEqual(committed);
+    // A formerly conflicted group of one is still a conflict after a reload.
+    await page.reload();
+    await expect(conflictCount(page, 1)).toBeVisible();
+    await expect(submit(page)).toBeDisabled();
+    expect(await snapshot()).toEqual(committed);
+  } finally {
+    await db.end();
+  }
+});

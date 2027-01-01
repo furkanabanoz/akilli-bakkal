@@ -1,6 +1,8 @@
 
 import ProductTable from "./product-table";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import StockIntegrityPanel from "./stock-integrity-panel";
 import {
   PackagePlus,
   Package,
@@ -29,6 +31,7 @@ type Props = {
     barcode?: string | string[];
     stock?: string | string[];
     status?: string | string[];
+    audit?: string | string[];
   }>;
 };
 
@@ -46,6 +49,11 @@ export default async function ProductsPage({
     user.role === "OWNER" || user.role === "MANAGER";
 
   const params = await searchParams;
+
+  if (getParam(params.audit) === "1") {
+    if (!canManage) redirect("/");
+    return <StockIntegrityPanel storeId={user.storeId}/>;
+  }
 
   const created = getParam(params.created);
   const updated = getParam(params.updated);
@@ -282,6 +290,7 @@ export default async function ProductsPage({
               <nav aria-label="Ürün işlemleri" className="mt-1 grid rounded-lg border border-gray-200 bg-white p-1 shadow-md sm:absolute sm:right-0 sm:z-30 sm:w-52">
                 <Link href="/products/counts" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Stok sayımları</Link>
                 <Link href="/products/analysis" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Stok analizi</Link>
+                <Link prefetch={false} href="/products?audit=1" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Stok tutarlılık denetimi</Link>
                 <Link href={scopedUrl("/products/import")} className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Excel / CSV aktar</Link>
                 <Link href={scopedUrl("/products/pricing")} className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Toplu fiyat</Link>
                 <Link href="/products/campaigns" className="rounded-md px-3 py-2 text-sm hover:bg-emerald-50">Kampanyalar</Link>
