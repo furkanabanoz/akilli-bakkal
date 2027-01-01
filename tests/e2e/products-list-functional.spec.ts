@@ -111,13 +111,14 @@ test("products list searches, filters, views rows and scopes roles", async ({ br
     await operationMenu.locator("summary").click();
     const operationHrefs = await operationMenu.locator("nav a").evaluateAll(links => links.map(link => (link as HTMLAnchorElement).getAttribute("href")));
     expect(operationHrefs).toEqual([
-      "/products/counts", "/products/analysis", "/products/import", "/products/pricing", "/products/campaigns", "/products/labels",
+      "/products/counts", "/products/analysis", "/products?audit=1", "/products/import", "/products/pricing", "/products/campaigns", "/products/labels",
     ]);
     for (const href of operationHrefs) {
       if (!href) throw new Error("product operation link missing");
       if (!await operationMenu.locator("nav").isVisible()) await operationMenu.locator("summary").click();
       await operationMenu.locator(`nav a[href="${href}"]`).click();
-      await expect(page).toHaveURL(new RegExp(`${href.replace("/", "\\/")}$`));
+      await expect.poll(() => { const url = new URL(page.url()); return url.pathname + url.search; }).toBe(href);
+      if (href === "/products?audit=1") await expect(page.getByRole("heading", { name: "Stok tutarlılık denetimi" })).toBeVisible();
       await page.goto("/products");
     }
 

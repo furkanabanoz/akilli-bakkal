@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { canRetireSharedPayment, serializePendingPayment } from "@/lib/payment-recovery-store";
+import { canRetireSharedPayment, paymentVerificationMatches, serializePendingPayment } from "@/lib/payment-recovery-store";
 import { type PaymentReceipt, type PendingPayment, type TillBoundPaymentScope } from "@/lib/payment-recovery";
+import type { PaymentVerification } from "@/lib/payment-verification-contract";
 
 const scope: TillBoundPaymentScope = { storeId: "store", userId: "owner", targetId: "customer", operation: "CUSTOMER_PAYMENT", cashSessionId: "till-A" };
 const payment: PendingPayment = {
@@ -40,5 +42,22 @@ describe("shared payment durable identity and retirement", () => {
     const legacyScope = { operation: "CUSTOMER_PAYMENT" as const, storeId: "store", userId: "owner", targetId: "customer" };
     expect(canRetireSharedPayment({ ...closed, scope: legacyScope }, 3, 3)).toBe(false);
     expect(canRetireSharedPayment({ ...receipt, status: "unresolved", reason: "idempotency" }, 3, 3)).toBe(false);
+  });
+
+  it("binds server verification to every command byte and the original till, not just a UUID", () => {
+    const digest = createHash("sha256").update(serializePendingPayment(payment)).digest("hex");
+    const proof: PaymentVerification = { ...receipt, status: "confirmed", commandDigest: digest };
+    expect(paymentVerificationMatches(proof, payment, digest)).toBe(true);
+    for (const status of ["not-found", "mismatch", "unresolved"] as const) {
+      expect(paymentVerificationMatches({ ...proof, status }, payment, digest)).toBe(true);
+    }
+    expect(paymentVerificationMatches({ ...proof, status: "rejected" }, payment, digest)).toBe(false);
+    expect(paymentVerificationMatches({ ...proof, commandDigest: undefined }, payment, digest)).toBe(false);
+    expect(paymentVerificationMatches({ ...proof, scope: { ...scope, cashSessionId: "till-B" } }, payment, digest)).toBe(false);
+    expect(paymentVerificationMatches({ ...proof, scope: { ...scope, userId: "another-user" } }, payment, digest)).toBe(false);
+    const altered = { ...payment, note: "another request with the same UUID" };
+    const alteredDigest = createHash("sha256").update(serializePendingPayment(altered)).digest("hex");
+    expect(paymentVerificationMatches(proof, altered, alteredDigest)).toBe(false);
+    expect(paymentVerificationMatches(proof, payment, "invalid-digest")).toBe(false);
   });
 });

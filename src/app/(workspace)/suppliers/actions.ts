@@ -2,7 +2,7 @@
 
 import { requireCommercialWrite } from "@/lib/saas/tenant-access";
 
-import { createHash as paymentHash } from "node:crypto";
+import { paymentRequestFingerprint } from "@/lib/payment-request-fingerprint";
 
 
 
@@ -224,17 +224,11 @@ export async function recordSupplierPayment(formData: FormData, receiptScope?: P
     return reject("validation");
   }
 
-  const requestFingerprint = paymentHash("sha256")
-    .update(JSON.stringify({
-      supplierId,
-      userId: user.id,
-      amount: amount.toFixed(2),
-      channel,
-      note,
-      ...(documentId ? { documentId } : {}),
-        ...(scope.cashSessionId !== undefined ? { cashSessionId: scope.cashSessionId } : {}),
-    }))
-    .digest("hex");
+  const requestFingerprint = paymentRequestFingerprint({
+    operation: "SUPPLIER_PAYMENT", targetId: supplierId,
+    userId: user.id, amount: amount.toFixed(2), method: channel, note, documentId,
+    cashSessionId: scope.cashSessionId,
+  });
 
   const idempotencyWhere = {
     storeId_idempotencyKey: {

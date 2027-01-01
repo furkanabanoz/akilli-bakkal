@@ -2,7 +2,7 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (85)
+## Server Actions (86)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -17,6 +17,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/(workspace)/customers/product-credit-actions.ts](<src/app/(workspace)/customers/product-credit-actions.ts>) | `previewCustomerProductCredit`, `settleCustomerProductCredit` |
 | [src/app/(workspace)/customers/product-credit-activation-actions.ts](<src/app/(workspace)/customers/product-credit-activation-actions.ts>) | `enableCustomerProductCredit` |
 | [src/app/(workspace)/customers/product-credit-reversal-actions.ts](<src/app/(workspace)/customers/product-credit-reversal-actions.ts>) | `reverseCustomerProductCredit` |
+| [src/app/(workspace)/payment-verification-actions.ts](<src/app/(workspace)/payment-verification-actions.ts>) | `verifyPendingPayment` |
 | [src/app/(workspace)/pos-devices/actions.ts](<src/app/(workspace)/pos-devices/actions.ts>) | `registerPosDevice`, `grantPosDeviceStaff`, `revokePosDevice`, `revokePosDeviceStaff` |
 | [src/app/(workspace)/pos-devices/history/actions.ts](<src/app/(workspace)/pos-devices/history/actions.ts>) | `reviewOfflineReceipt` |
 | [src/app/(workspace)/products/[id]/edit/actions.ts](<src/app/(workspace)/products/[id]/edit/actions.ts>) | `updateProduct` |

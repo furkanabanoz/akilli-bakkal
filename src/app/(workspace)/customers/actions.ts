@@ -9,7 +9,7 @@ import { tradeDocumentBalance } from "@/lib/accounting/party-positions";
 
 
 import "server-only";
-import { createHash } from "node:crypto";
+import { paymentRequestFingerprint } from "@/lib/payment-request-fingerprint";
 import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -225,19 +225,11 @@ export async function recordCustomerPayment(formData: FormData, receiptScope?: P
     return reject("validation");
   }
 
-  const requestFingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        customerId,
-        userId: user.id,
-        amount: amount.toFixed(2),
-        method,
-        note,
-        ...(documentId ? { documentId } : {}),
-        ...(scope.cashSessionId !== undefined ? { cashSessionId: scope.cashSessionId } : {}),
-      }),
-    )
-    .digest("hex");
+  const requestFingerprint = paymentRequestFingerprint({
+    operation: "CUSTOMER_PAYMENT", targetId: customerId,
+    userId: user.id, amount: amount.toFixed(2), method, note, documentId,
+    cashSessionId: scope.cashSessionId,
+  });
   const idempotencyWhere = {
     storeId_idempotencyKey: {
       storeId: user.storeId,

@@ -31,7 +31,10 @@ test("cash plan budgets, expenses, filters and tenant controls", async ({ page }
 
   const signIn = async () => {
     await page.goto("/login");
-    await page.getByLabel("E-posta adresi").fill(email);
+    const emailField = page.getByLabel("E-posta adresi");
+    await expect(page.locator("form").filter({ has: emailField })).toHaveAttribute("method", "post");
+    await expect(emailField).toBeEnabled();
+    await emailField.fill(email);
     await page.getByLabel("Parola").fill(password);
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/$/);
