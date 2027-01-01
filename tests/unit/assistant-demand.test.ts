@@ -134,6 +134,94 @@ describe("Assistant demand forecasting", () => {
     expect(estimateDemand(values, true)?.variabilityClass).toBe("Z");
   });
 
+  it("keeps the entire final holdout independent of model selection and refitting", () => {
+    const training = Array.from({ length: 56 }, (_, index) => String(index % 7 + 1));
+    const unchanged = estimateDemand([...training, ...Array<string>(7).fill("4")], false)!;
+    const changed = estimateDemand([...training, ...Array<string>(7).fill("30")], false)!;
+    // The final seven observations are not eligible to pick the family, score
+    // the family, or alter ANY prediction in the fixed-origin holdout.
+    expect(changed.method).toBe(unchanged.method);
+    expect(changed.evidence.selectionError).toBe(unchanged.evidence.selectionError);
+    expect(changed.validation.expected).toBe(unchanged.validation.expected);
+    expect(changed.validation.observed).toBe("210.000");
+    expect(changed.evidence.quality).toBe("LOW");
+    expect(changed.evidence.holdoutBias?.startsWith("-")).toBe(true);
+    expect(changed.evidence.holdoutDays).toBe(7);
+    expect(changed.daily).not.toBe(unchanged.daily); // final fit uses all known data
+  });
+
+  it("reports strong held-out evidence only with enough stable observations", () => {
+    const short = estimateDemand(Array<string>(21).fill("5"), true)!;
+    const stable = estimateDemand(Array<string>(77).fill("5"), true)!;
+    expect(short.evidence.quality).toBe("LOW");
+    expect(stable.evidence).toMatchObject({
+      quality: "HIGH", observedDays: 77, holdoutDays: 7, positiveDays: 77,
+      holdoutWape: "0.0", holdoutBias: "0.0", selectionWape: "0.0", baselineError: "0.000",
+      modelError: "0.000",
+    });
+    expect(stable.evidence.horizonBands.every(band => band.method === "ROLLING_FULL_WINDOW")).toBe(true);
+    expect(short.evidence.horizonBands.find(band => band.days === 30)).toMatchObject({
+      method: "SCALED_SHORTER_WINDOW", sampleDays: 7,
+    });
+  });
+
+  it("does not promote a volatile training history simply because the final week looks good", () => {
+    const training = Array.from({ length: 56 }, (_, index) => index % 2 ? "100" : "0");
+    const result = estimateDemand([...training, ...Array<string>(7).fill("50")], false)!;
+    expect(Number(result.evidence.holdoutWape)).toBeLessThanOrEqual(25);
+    expect(Number(result.evidence.selectionWape)).toBeGreaterThan(65);
+    expect(result.evidence.quality).toBe("LOW");
+  });
+
+  it("bounds pathological history and daily quantity input", () => {
+    expect(estimateDemand(Array<string>(367).fill("2"), true)).toBeNull();
+    expect(estimateDemand([...Array<string>(20).fill("2"), "1e50"], false)).toBeNull();
+  });
+
+  it("does not manufacture a relative error percentage from zero held-out sales", () => {
+    const result = estimateDemand([...Array<string>(49).fill("3"), ...Array<string>(7).fill("0")], false)!;
+    expect(result.evidence).toMatchObject({
+      quality: "LOW", holdoutWape: null, holdoutBias: null,
+      modelError: "3.000", baselineError: "3.000",
+    });
+    expect(result.horizons[0]).toEqual({ days: 7, expected: "0.000", low: "0.000", high: "21.000" });
+  });
+
+  it("selects a damped trend when pre-holdout rolling errors demonstrate a gain", () => {
+    const result = estimateDemand(Array.from({ length: 70 }, (_, index) => String(index + 10)), false)!;
+    expect(result.method).toBe("Sönümlü eğilim");
+    expect(Number(result.evidence.modelError)).toBeLessThan(Number(result.evidence.baselineError));
+    expect(Number(result.horizons[2].expected)).toBeLessThan(30 * (80 + 30));
+    expect(Number(result.horizons[2].low)).toBeLessThanOrEqual(Number(result.horizons[2].expected));
+    expect(Number(result.horizons[2].high)).toBeGreaterThanOrEqual(Number(result.horizons[2].expected));
+  });
+
+  it("never treats gapped stocked observations as a contiguous calendar window", () => {
+    const days = Array.from({ length: 35 }, (_, index) => addCalendarDays("2026-02-01", index * 2));
+    const result = estimateDemand(days.map(() => "3"), false, { days, forecastStart: "2026-04-15" })!;
+    expect(result.evidence).toMatchObject({ holdoutContiguous: false, recentCalendarGapDays: 4, quality: "LOW" });
+    expect(result.evidence.horizonBands).toEqual([7, 14, 30].map(days => expect.objectContaining({
+      days, method: "SCALED_SHORTER_WINDOW", sampleDays: 1,
+    })));
+  });
+
+  it("refuses malformed or unsorted forecast calendars without inventing weekdays", () => {
+    const days = Array.from({ length: 21 }, (_, day) => addCalendarDays("2026-02-01", day));
+    const values = days.map(() => "2");
+    expect(estimateDemand(values, true, { days: days.slice(0, -1), forecastStart: "2026-03-01" })).toBeNull();
+    expect(estimateDemand(values, true, { days: days.toReversed(), forecastStart: "2026-03-01" })).toBeNull();
+    expect(estimateDemand(values, true, { days, forecastStart: "2026-02-21" })).toBeNull();
+    expect(estimateDemand(values, true, { days: [...days.slice(0, -1), "2026-02-30"], forecastStart: "2026-03-01" })).toBeNull();
+  });
+
+  it("does not infer high confidence from a single late spike", () => {
+    const values = Array<string>(35).fill("0");
+    values[34] = "100";
+    const result = estimateDemand(values, true)!;
+    expect(result.evidence).toMatchObject({ quality: "LOW", positiveDays: 1, holdoutWape: "100.0", holdoutBias: "-100.0" });
+    expect(Number(result.horizons[2].high) - Number(result.horizons[2].low)).toBeGreaterThan(100);
+  });
+
   it("can select stock-adjusted intermittent demand from enough observed events", () => {
     const values = Array.from({ length: 46 }, (_, index) => index % 10 === 8 ? "10" : "0");
     const result = estimateDemand(values, false);

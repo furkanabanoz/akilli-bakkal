@@ -3,7 +3,7 @@ export const recommendationDecisionEvent = "SMART_ASSISTANT_RECOMMENDATION_DECID
 export const assistantAnalysisQueryKeys = [
   "calendar", "memory", "hold", "forecast", "margin", "sales", "expense", "baskets", "ageing", "obligations",
   "portfolio", "demand", "stockQuery", "catalog", "catalogFilter", "campaigns", "liquidity", "capital",
-  "product", "price", "cost", "volume",
+  "product", "price", "cost", "volume", "riskWatch", "watchLead",
 ] as const;
 
 type Status = "READ" | "ACCEPTED" | "SNOOZED" | "DISMISSED";

@@ -26,6 +26,7 @@ import Decimal from "decimal.js";
 import { assistantDraftHref } from "@/lib/smart-assistant/draft-proof";
 import { parseBusinessQuestion } from "@/lib/smart-assistant/business-question";
 import { answerBusinessQuestion } from "@/lib/smart-assistant/business-answer";
+import { readProactiveLead } from "@/lib/smart-assistant/proactive-stock-model";
 import { formatTL as tl } from "@/lib/smart-assistant/money";
 import { assistantAnalysisQueryKeys, readRecommendationDecision, recommendationDecisionEvent, type RecommendationDecisionSnapshot } from "@/lib/smart-assistant/recommendation-history";
 
@@ -122,7 +123,9 @@ export async function askAssistant(question: string, context?: unknown, scenario
   const limit = await consumeRateLimit("smart-assistant-question", `${storeId}:${id}`, 15, 60_000);
   if (!limit.allowed) return `Çok sık soru gönderdiniz. ${limit.retryAfterSeconds} saniye sonra yeniden deneyin.`;
   if (business && business !== "purchase-tomorrow") {
-    return answerBusinessQuestion(business, storeId, id, new Date(), settings?.cashReserve == null ? null : new Decimal(settings.cashReserve.toString()));
+    const input = scenario && typeof scenario === "object" && !Array.isArray(scenario) ? scenario as Record<string, unknown> : {};
+    const watchLead = readProactiveLead(input.watchLead !== undefined ? input.watchLead : input.lead !== undefined ? input.lead : settings?.leadTimeDays ?? undefined);
+    return answerBusinessQuestion(business, storeId, id, new Date(), settings?.cashReserve == null ? null : new Decimal(settings.cashReserve.toString()), watchLead);
   }
   if (overdueCustomer) {
     const review = await reviewOverdueCustomers(storeId, new Date());

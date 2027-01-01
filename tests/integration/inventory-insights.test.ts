@@ -92,6 +92,17 @@ describe("PostgreSQL assistant demand", () => {
     return { data, movement, result, getProductDemand };
   }
 
+  // Steady sales plus matching adjustments keep physical on-hand quantity
+  // at five throughout the 90-day window without fabricating stock coverage.
+  async function seedReliableDemand(f: Awaited<ReturnType<typeof setup>>) {
+    for (let days = 90; days >= 1; days--) {
+      const date = new Date(Date.UTC(2026, 11, 18 - days, 12)).toISOString();
+      await sale(f.data, date, "1");
+      await f.movement(date, "5", "4", "-1");
+      await f.movement(new Date(+new Date(date) + 3600000).toISOString(), "4", "5", "1");
+    }
+  }
+
   it("forecasts during an incomplete business day", async () => {
     const f = await setup();
     await sale(f.data, "2026-12-15T12:00:00Z", "2");
@@ -396,11 +407,21 @@ describe("PostgreSQL assistant demand", () => {
 
   it("uses verified demand for shared product decisions", async () => {
     const f = await setup();
-    await sale(f.data, "2026-12-15T12:00:00Z", "2");
+    await seedReliableDemand(f);
     const result = await resolveDecision(f.data);
     expect(result.source.source).toBe("STOCK_ADJUSTED");
     expect(result.consistent).toBe(true);
     expect(result.purchaseQuantity).not.toBeNull();
+  });
+
+  it("keeps verified but weak demand visible without recommending a purchase", async () => {
+    const f = await setup();
+    await sale(f.data, "2026-12-15T12:00:00Z", "2");
+    expect((await f.result())?.forecast?.evidence.quality).toBe("LOW");
+    const result = await resolveDecision(f.data);
+    expect(result.consistent).toBe(true);
+    expect(result.source.source).toBe("UNAVAILABLE");
+    expect(result.purchaseQuantity).toBeNull();
   });
 
   it("uses labeled recorded demand with missing movement history", async () => {
@@ -502,7 +523,7 @@ describe("PostgreSQL assistant demand", () => {
 
   it("preserves a consistent snapshot during concurrent inventory changes", async () => {
     const f = await setup();
-    await sale(f.data, "2026-12-15T12:00:00Z", "2");
+    await seedReliableDemand(f);
 
     const { getProductsDemand } = await import(
       "@/lib/smart-assistant/demand-query"
@@ -549,7 +570,7 @@ describe("PostgreSQL assistant demand", () => {
 
   it("keeps catalog and purchasing decisions consistent", async () => {
     const f = await setup();
-    await sale(f.data, "2026-12-15T12:00:00Z", "2");
+    await seedReliableDemand(f);
 
     const { reviewCatalog } = await import(
       "@/lib/smart-assistant/catalog"
@@ -598,7 +619,7 @@ describe("PostgreSQL assistant demand", () => {
 
   it("includes stock movements exactly at the analysis timestamp", async () => {
     const f = await setup();
-    await sale(f.data, "2026-12-15T12:00:00Z", "2");
+    await seedReliableDemand(f);
     await f.movement(now.toISOString(), "5", "4", "-1");
 
     await prisma.inventory.update({
@@ -637,7 +658,7 @@ describe("PostgreSQL assistant demand", () => {
 
   it("measures catalog demand in a 20000-product store", async () => {
     const f = await setup();
-    await sale(f.data, "2026-12-15T12:00:00Z", "2");
+    await seedReliableDemand(f);
 
     for (let offset = 0; offset < 19999; offset += 1000) {
       await prisma.product.createMany({

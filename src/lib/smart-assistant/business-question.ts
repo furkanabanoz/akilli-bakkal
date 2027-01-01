@@ -7,6 +7,7 @@ const questions = [
   ["collections", "Hangi müşterilerden tahsilat yapmalıyım?", /hangi musteriler.*tahsilat|kimden tahsilat/],
   ["supplier-compare", "Hangi tedarikçiyle çalışmak daha avantajlı?", /hangi tedarikci.*(?:avantaj|uygun|iyi)/],
   ["profit-opportunities", "Kârımı artırmak için ne yapmalıyım?", /kar.*(?:artir|yukselt)/],
+  ["early-stock-risk", "Tedarik süresinden önce hangi ürünlerin stoğu tükenebilir?", /tedarik.*once.*(?:stok|tuken)|(?:erken|onceden).*stok.*risk/],
   ["top-actions", "Bugün yapmam gereken en önemli üç işlem nedir?", /(?:en onemli|en acil).*(?:uc|3).*(?:islem|is|gorev|aksiyon)/],
 ] as const;
 
