@@ -21,3 +21,5 @@ E-posta sahipliği manuel olarak bağlantının **doğru posta kutusuna** özel 
 ## Doğrulama
 
 PostgreSQL entegrasyonu isim alanını, mevcut hesap korumasını, aktif olmadan giriş ve reset engelini, denetim kayıtlarını, iptal/yenileme ve eşzamanlı tek kullanımı; SaaS browser senaryosu ayrı MFA oturumunu, formu, mobil görünümü ve alıcının girişini kapsar. Gerçek e-posta gönderilmez. Yalnız sentetik kullanıcılarla izole DB'de çalıştırılır.
+
+Kamuya açık tanıtım, kayıt, doğrulama isteği ve yardım sayfaları otomatik e-posta hizmeti kapalıyken gerçek durumu gösterir. `SAAS_SUPPORT_EMAIL` açıkça ayarlanırsa ziyaretçi kendi e-posta uygulamasıyla yeni işletme veya önceki kayıt doğrulaması için ayrı talep gönderebilir. Gönderim otomatik değildir; adres tanımlanmamışsa sahte iletişim bilgisi gösterilmez. Sıfırlama sayfasında çalışmayan form gizlenir; parola ve bağlantı paylaşılmaması hatırlatılır.

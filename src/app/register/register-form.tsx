@@ -9,7 +9,7 @@ const subscribe = () => () => {};
 const field = "min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-foreground focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60";
 const button = "inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
 
-export default function RegisterForm({ availabilityError, free }: { availabilityError: string | null; free: boolean }) {
+export default function RegisterForm({ availabilityError, free, inviteContact, verificationContact }: { availabilityError: string | null; free: boolean; inviteContact: string | null; verificationContact: string | null }) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [storeName, setStoreName] = useState("");
   const [name, setName] = useState("");
@@ -60,8 +60,8 @@ export default function RegisterForm({ availabilityError, free }: { availability
             <h2 className="mt-2 text-2xl font-semibold tracking-tight">Mağazanızı ilk adımda hazırlayın.</h2>
             <p className="mt-3 text-sm leading-6 text-[#d5e9df]">{free ? "Ücretsiz erişim. Kart ve banka bilgisi gerekmez." : "Hesap oluşturmak kendiliğinden ücretli üyelik başlatmaz."}</p>
             <ol className="mt-7 space-y-5 text-sm">
-              <li className="flex gap-3"><Store size={20} className="shrink-0" aria-hidden="true" /> İşletmenizin yönetici hesabını oluşturun.</li>
-              <li className="flex gap-3"><Mail size={20} className="shrink-0" aria-hidden="true" /> E-posta adresinizi doğrulayın.</li>
+              <li className="flex gap-3"><Store size={20} className="shrink-0" aria-hidden="true" /> {availabilityError ? "Platform yöneticisinden işletme daveti isteyin." : "İşletmenizin yönetici hesabını oluşturun."}</li>
+              <li className="flex gap-3"><Mail size={20} className="shrink-0" aria-hidden="true" /> {availabilityError ? "E-posta adresinize özel davet bağlantısıyla kendi parolanızı belirleyin." : "E-posta adresinizi doğrulayın."}</li>
               <li className="flex gap-3"><ShieldCheck size={20} className="shrink-0" aria-hidden="true" /> Kendi mağazanıza giriş yapıp ürünlerinizi ekleyin.</li>
             </ol>
             <Link href="/yardim" className="mt-8 inline-block text-sm font-medium underline underline-offset-4">Başlangıç ve yardım kılavuzu</Link>
@@ -73,8 +73,9 @@ export default function RegisterForm({ availabilityError, free }: { availability
               <div role="status" className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
                 <p className="font-semibold">Yeni kayıtlar geçici olarak kullanılamıyor</p>
                 <p className="mt-2">{availabilityError}</p>
-                <p className="mt-2">Mevcut, doğrulanmış hesaplarla giriş yapılabilir. Platform yöneticisinden e-posta adresinize özel bir işletme daveti isteyebilirsiniz. Daha önce kayıt olduysanız mevcut hesabınız için doğrulama bağlantısı isteyin.</p>
-                <Link href="/davet" className="mt-3 block font-semibold underline">Davet bağlantısı hakkında</Link>
+                <p className="mt-2">Mevcut, doğrulanmış hesaplarla giriş yapılabilir. Yeni işletmeler kişiye özel davetle açılabilir.</p>
+                {inviteContact ? <div className="mt-4 grid gap-2"><a href={inviteContact} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white hover:bg-emerald-900">İşletme daveti iste</a><p className="text-xs leading-5">E-posta uygulamanız açılır. İşletme adınızı ve ad soyadınızı yazın; parolanızı veya bağlantılarınızı paylaşmayın.</p></div> : <p className="mt-3 font-medium">Henüz herkese açık destek adresi tanımlanmadı. Sizi davet eden platform yöneticisiyle iletişime geçin veya misafir demoyu deneyin.</p>}
+                <Link href="/davet" className="mt-3 block font-semibold underline">Davet bağlantım var</Link>
                 <Link href="/demo" className="mt-3 block font-semibold underline">Misafir olarak dene</Link>
                 <Link href="/login" className="mt-3 inline-block font-semibold underline">Giriş ekranına dön</Link>
               </div>
@@ -110,7 +111,7 @@ export default function RegisterForm({ availabilityError, free }: { availability
             )}
             <div className="mt-6 border-t border-border pt-4 text-sm">
               <p className="text-muted-foreground">Daha önce kayıt oldunuz ama bağlantı gelmedi mi?</p>
-              <Link href={resendHref} className="mt-1 inline-block font-medium text-brand-600 hover:underline">Doğrulama e-postasını yeniden iste</Link>
+              {availabilityError ? <><p className="mt-1 text-muted-foreground">Yeniden hesap açmayın. Mevcut kayıt parolanızla doğrulama yapabilirsiniz; yeni bağlantı için platform yöneticisine başvurun.</p>{verificationContact && <a className="mt-2 inline-block font-medium text-brand-600 hover:underline" href={verificationContact}>Mevcut hesabım için doğrulama bağlantısı iste</a>}</> : <Link href={resendHref} className="mt-1 inline-block font-medium text-brand-600 hover:underline">Doğrulama e-postasını yeniden iste</Link>}
             </div>
           </section>
         </div>

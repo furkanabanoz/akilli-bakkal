@@ -68,7 +68,7 @@ export default async function MarketingPage() {
   const free = !paidBillingEnabled();
   const registrationUnavailable = Boolean(accountEmailAvailabilityError());
   const freeFlow = [
-    { icon: Store, title: "İşletme hesabını oluştur", detail: "Hesabını aç, e-posta adresini doğrula." },
+    { icon: Store, title: registrationUnavailable ? "İşletme daveti iste" : "İşletme hesabını oluştur", detail: registrationUnavailable ? "Platform yöneticisinden kişiye özel davet al ve kendi parolanı belirle." : "Hesabını aç, e-posta adresini doğrula." },
     { icon: ClipboardCheck, title: "Mağazanı hazırla", detail: "Ürünlerini, kasa ve işletme bilgilerini ekle." },
     { icon: PackageCheck, title: "Ücretsiz kullan", detail: "Satışa başla. Ücretli üyelik, kart veya deneme süresi gerekmez." },
   ];
@@ -89,7 +89,7 @@ export default async function MarketingPage() {
         <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-7 lg:px-10" aria-label="Ana gezinme">
           <Link href="/tanitim" aria-label="Akıllı Bakkal tanıtım" className="inline-flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"><Image src="/icons/icon-192.png" width={37} height={37} alt="" className="rounded-lg" /><span className="text-lg">Akıllı Bakkal</span></Link>
           <div className="order-3 flex w-full flex-wrap gap-5 pt-1 text-sm font-medium text-muted-foreground md:order-0 md:w-auto md:pt-0"><a className="hover:text-foreground" href="#ozellikler">Özellikler</a><a className="hover:text-foreground" href="#paketler">{free ? "Ücretsiz kullanım" : "Paketler"}</a><a className="hover:text-foreground" href="#nasil-calisir">Nasıl çalışır?</a><Link className="hover:text-foreground" href="/yardim">Yardım</Link></div>
-          <div className="flex flex-wrap items-center gap-2"><Link href="/login" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4">Giriş yap <ArrowRight size={16} aria-hidden="true" /></Link><Link href="/register" className={primaryButton}>Hesap oluştur</Link></div>
+          <div className="flex flex-wrap items-center gap-2"><Link href="/login" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4">Giriş yap <ArrowRight size={16} aria-hidden="true" /></Link><Link href="/register" className={primaryButton}>{registrationUnavailable ? "Kayıt seçenekleri" : "Hesap oluştur"}</Link></div>
         </nav>
       </header>
       <main className="[overflow-wrap:anywhere]">
@@ -98,8 +98,8 @@ export default async function MarketingPage() {
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">Türkiye’deki perakende işletmeleri için</p>
             <h1 className="text-balance text-4xl font-semibold leading-[1.06] tracking-[-0.045em] sm:text-5xl lg:text-6xl">Mağazanız.<br /> Tüm işleriniz.<br /><span className="text-brand-600">Tek sistemde.</span></h1>
             <p className="mt-6 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">Satış yapmak, stoğu izlemek ve işletmenin hesabını tutmak için farklı araçlar arasında geçiş yapmak zorunda kalmayın. Günlük operasyonlarınızı Akıllı Bakkal&apos;da bir araya getirin.</p>
-            <div className="mt-8 flex flex-wrap gap-3">{free ? <><Link className={primaryButton} href="/register">Ücretsiz başla <ArrowRight size={17} aria-hidden="true" /></Link><Link className={outlineButton} href="/demo">Misafir olarak dene <ArrowRight size={17} aria-hidden="true" /></Link></> : <><a className={primaryButton} href="#paketler">Paketleri incele <ArrowDown size={17} aria-hidden="true" /></a><Link className={outlineButton} href="/demo">Misafir olarak dene <ArrowRight size={17} aria-hidden="true" /></Link></>}</div>
-            {registrationUnavailable && <p role="status" className="mt-4 max-w-lg rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">Yeni hesapların e-posta doğrulama hizmeti geçici olarak kullanılamıyor. Mevcut hesaplarla giriş yapılabilir. Yeni işletmeler platform yöneticisinden <Link href="/yardim" className="font-semibold underline">kişiye özel davet</Link> isteyebilir.</p>}
+            <div className="mt-8 flex flex-wrap gap-3">{free ? <><Link className={primaryButton} href="/register">{registrationUnavailable ? "Davetle ücretsiz başla" : "Ücretsiz başla"} <ArrowRight size={17} aria-hidden="true" /></Link><Link className={outlineButton} href="/demo">Misafir olarak dene <ArrowRight size={17} aria-hidden="true" /></Link></> : <><a className={primaryButton} href="#paketler">Paketleri incele <ArrowDown size={17} aria-hidden="true" /></a><Link className={outlineButton} href="/demo">Misafir olarak dene <ArrowRight size={17} aria-hidden="true" /></Link></>}</div>
+            {registrationUnavailable && <p role="status" className="mt-4 max-w-lg rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">Otomatik kayıt ve e-posta ile parola sıfırlama şu anda kullanılamıyor. Mevcut doğrulanmış hesaplarla giriş yapılabilir. Yeni işletmeler için <Link href="/register" className="font-semibold underline">kişiye özel davet seçeneklerine</Link> bakın.</p>}
           </div>
           <ApplicationOverview />
         </section>
@@ -131,7 +131,7 @@ export default async function MarketingPage() {
             <div className="mt-7 grid gap-4 sm:grid-cols-3">
               <article className="rounded-xl border border-border p-5"><h3 className="font-semibold">Ayrı mağaza kayıtları</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Ürünler, satışlar, cari hesaplar ve finans kayıtları mağazaya göre sınırlandırılır.</p></article>
               <article className="rounded-xl border border-border p-5"><h3 className="font-semibold">Personel yetkileri</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">İşletme sahibi, yönetici ve kasiyer rolleriyle çalışma alanlarınızı yönetin.</p></article>
-              <article className="rounded-xl border border-border p-5"><h3 className="font-semibold">Hesap doğrulama</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Giriş öncesi e-posta doğrulaması ve hesap kurtarma akışı sunulur.</p></article>
+              <article className="rounded-xl border border-border p-5"><h3 className="font-semibold">Hesap doğrulama</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{registrationUnavailable ? "Doğrulanmış hesaplar ve kişiye özel işletme davetleriyle giriş yapılır. Otomatik parola sıfırlama geçici olarak kapalı." : "Giriş öncesi e-posta doğrulaması ve hesap kurtarma akışı sunulur."}</p></article>
             </div>
             <Link href="/yardim" className={outlineButton + " mt-6"}>Başlangıç ve hesap yardımını incele <ArrowRight size={17} aria-hidden="true" /></Link>
           </div>

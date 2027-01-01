@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Package, ReceiptText, ShieldCheck, Wallet } from "lucide-react";
 import { supportEmail, supportHref } from "@/lib/saas/customer-presentation";
 import { paidBillingEnabled } from "@/lib/saas/commercial-mode";
+import { accountEmailAvailabilityError } from "@/lib/account-email-readiness";
 
 export const metadata: Metadata = {
   title: "Başlangıç ve hesap yardımı",
@@ -31,6 +32,7 @@ const answers = [
 export default function HelpPage() {
   const contact = supportHref(supportEmail(process.env.SAAS_SUPPORT_EMAIL), "Akıllı Bakkal hesap ve kullanım desteği");
   const free = !paidBillingEnabled();
+  const registrationUnavailable = Boolean(accountEmailAvailabilityError());
   return <div className="min-h-dvh bg-background text-foreground">
     <header className="border-b border-border bg-card"><nav aria-label="Ana gezinme" className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
       <Link href="/tanitim" className="inline-flex items-center gap-2 font-semibold"><Image src="/icons/icon-192.png" width={36} height={36} className="rounded-lg" alt="" /> Akıllı Bakkal</Link>
@@ -40,6 +42,7 @@ export default function HelpPage() {
       <BookOpen size={30} className="text-brand-600" aria-hidden="true" />
       <h1 className="mt-4 text-4xl font-semibold tracking-tight">Başlangıç ve hesap yardımı</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">Yeni mağazanızı hazırlayın, hesabınıza erişin ve günlük işlemlerinizi güvenle başlatın. {free ? "Ücretsiz kullanım için kart veya banka bilgisi gerekmez." : "Hesap açmak otomatik olarak ödeme başlatmaz."}</p>
+      {registrationUnavailable && <div role="status" className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p className="font-semibold">Otomatik e-posta hizmeti geçici olarak kapalı.</p><p className="mt-1">Yeni işletme daveti veya önceki kaydınız için doğrulama bağlantısı isteyebilirsiniz. Parola sıfırlama şu anda kullanılamaz.</p><Link href="/register" className="mt-2 inline-block font-semibold underline">Kayıt ve davet seçenekleri</Link>{!contact && <p className="mt-2">Henüz herkese açık destek adresi tanımlanmadı.</p>}</div>}
       <section className="mt-8 grid gap-3 sm:grid-cols-3" aria-label="Hesap işlemleri">
         {[["/register","İşletme hesabı oluştur"],["/verify-email/resend","Doğrulama bağlantısını yeniden iste"],["/forgot-password","Parolayı sıfırla"]].map(([href,label]) => <Link key={href} href={href} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm font-semibold hover:bg-muted">{label}<ArrowRight size={18} className="shrink-0 text-brand-600" aria-hidden="true" /></Link>)}
       </section>

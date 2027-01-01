@@ -78,6 +78,7 @@ try {
     env.AKILLI_BAKKAL_TEST_RUN = "1";
     env.AKILLI_BAKKAL_TEST_SERVER = name;
     env.SAAS_PLATFORM_E2E = "1";
+    env.SAAS_SUPPORT_EMAIL = "support-fixture@example.invalid"; // public synthetic address only
     env.APP_URL = env.PLAYWRIGHT_BASE_URL;
     env.NEXTAUTH_URL = env.PLAYWRIGHT_BASE_URL;
     env.SAAS_SERVICE_DESK_ENABLED = "true"; // verified disposable cluster only

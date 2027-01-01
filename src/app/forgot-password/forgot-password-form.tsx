@@ -44,11 +44,10 @@ export default function ForgotPasswordForm({ availabilityError }: { availability
         </h1>
 
         <p className="mt-2 text-sm text-muted-foreground">
-          Hesabınıza kayıtlı e-posta adresini girin.
+          {availabilityError ? "Otomatik parola sıfırlama, e-posta hizmeti yeniden etkinleştirildiğinde kullanılabilir." : "Hesabınıza kayıtlı e-posta adresini girin."}
         </p>
 
-        <form method="post" onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {availabilityError && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">{availabilityError}</p>}
+        {availabilityError ? <div role="status" className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950"><p>Şu anda sıfırlama bağlantısı gönderilemiyor. Parolanızı veya hesap bağlantılarınızı kimseyle paylaşmayın.</p><Link href="/yardim" className="mt-2 inline-block font-semibold underline">Hesap yardımı</Link></div> : <form method="post" onSubmit={handleSubmit} className="mt-6 space-y-4">
           <label className="block text-sm font-medium" htmlFor="reset-email">E-posta adresi</label>
           <input
             id="reset-email"
@@ -82,7 +81,7 @@ export default function ForgotPasswordForm({ availabilityError }: { availability
           >
             {busy ? "Gönderiliyor..." : "Sıfırlama bağlantısı gönder"}
           </button>
-        </form>
+        </form>}
 
         <Link
           href="/login"
