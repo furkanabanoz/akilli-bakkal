@@ -518,3 +518,8 @@ POS düzeltmesi: Değişmemiş sepetin ikinci sekmede açılması artık kayıt 
 
 - Otomatik mail hazır değilken kayıt/davet, doğrulama isteği, parola sıfırlama ve yardım sayfaları gerçek durumu açıklar. Sadece açıkça yapılandırılmış ve doğrulanan biçimdeki `SAAS_SUPPORT_EMAIL` adresine ayrı mailto talepleri; otomatik ağ gönderimi veya gerçek alıcı yok. Destek adresi yoksa ziyaretçiye bu durum açıklanır. Parola sıfırlama formu kullanılamazken gizlenir. Yeni şema veya ücret yok.
 - TypeScript, hedefli lint, izole Turbopack üretim derlemesi ve 90 manifest trace kontrolü geçti. Geçici loopback üretim sunucusunda 5 public rota × 2 iletişim yapılandırması (adres yok/sentetik adres) 10/10 HTTP/HTML doğrulaması; gerçek mail ve canlı DB kullanılmadı. E-posta kapalı platform tarayıcı kontrolü eklendi; uzak exact-head CI zorunlu.
+
+### 1 Ocak 2027 — Davet bağlantısı eksik sayfa güvenliği (yayın adayı)
+
+- Davet sayfası fragment okunmadan veya 64 hex karakterlik bağlantı yokken parola ve e-posta formu göstermez. Bağlantıyı kaynağından yeniden açma ve kayıt/davet seçenekleri yönlendirmesi sunulur. Geçerli biçim sunucu yetki/son kullanma kontrolünün ikamesi değildir; mevcut sunucu işleyişi değişmez. Doğrudan, hatalı fragment ve hatalı query rotaları için gerçek browser regresyonu eklendi.
+- Yerel TypeScript, hedefli ESLint, Turbopack üretim derlemesi/90 manifest trace ve iki SSR HTTP kontrolü başarılı; gerçek browser fragment ve aktivasyon kontrolleri exact-head CI bekliyor. Canlı DB yazımı yok.
