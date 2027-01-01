@@ -378,7 +378,7 @@ test("assisted delivery preserves prior registration and original owner password
     await expect(customer).toHaveURL(/\/verify-email$/);
     await customer.getByLabel("Parola",{exact:true}).fill("Wrong-password-123");
     await customer.getByRole("button",{name:"E-postayı doğrula"}).click();
-    await expect(customer.getByRole("alert")).toContainText("Bağlantı geçersiz");
+    await expect(customer.getByRole("main").getByRole("alert")).toContainText("Bağlantı geçersiz");
     await customer.getByLabel("Parola",{exact:true}).fill(customerPassword);
     await customer.getByRole("button",{name:"E-postayı doğrula"}).click();
     await expect(customer.getByRole("link",{name:"Giriş yap",exact:true})).toBeVisible();
