@@ -2,7 +2,7 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (89)
+## Server Actions (90)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -41,7 +41,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/davet/actions.ts](<src/app/davet/actions.ts>) | `activateInvitation` |
 | [src/app/forgot-password/actions.ts](<src/app/forgot-password/actions.ts>) | `requestPasswordReset` |
 | [src/app/platform/(secure)/actions.ts](<src/app/platform/(secure)/actions.ts>) | `platformMutation` |
-| [src/app/platform/(secure)/invitations/actions.ts](<src/app/platform/(secure)/invitations/actions.ts>) | `issueInvitation`, `updateInvitation` |
+| [src/app/platform/(secure)/invitations/actions.ts](<src/app/platform/(secure)/invitations/actions.ts>) | `issueInvitation`, `updateInvitation`, `issueAssistedVerification` |
 | [src/app/platform/(secure)/operations/actions.ts](<src/app/platform/(secure)/operations/actions.ts>) | `closeOtherSessions` |
 | [src/app/platform/(secure)/service/actions.ts](<src/app/platform/(secure)/service/actions.ts>) | `platformServiceAction` |
 | [src/app/platform/login/actions.ts](<src/app/platform/login/actions.ts>) | `loginPlatformAction` |

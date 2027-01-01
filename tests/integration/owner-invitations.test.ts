@@ -5,7 +5,7 @@ vi.mock("@/lib/mail", () => ({ sendEmailVerificationEmail: vi.fn(), sendPassword
 
 import { prisma } from "@/lib/prisma";
 import { PLATFORM_IDENTITY_ISSUER } from "@/lib/saas/admin-auth-crypto";
-import { createOwnerInvitation, changeOwnerInvitation, redeemOwnerInvitation, listOwnerInvitations } from "@/lib/saas/owner-invitations";
+import { createOwnerInvitation, changeOwnerInvitation, redeemOwnerInvitation, listOwnerInvitations, issueExistingOwnerVerification } from "@/lib/saas/owner-invitations";
 import { authenticateCredentials } from "@/lib/auth-credentials";
 import { registerStore, resendVerificationEmail, verifyEmail } from "@/app/register/actions";
 import { requestPasswordReset } from "@/app/forgot-password/actions";
@@ -137,5 +137,45 @@ describe("PostgreSQL manually delivered owner invitations", () => {
     expect(await prisma.emailVerificationToken.count({ where: { userId: owner.id } })).toBe(0);
     expect(await prisma.user.findUnique({ where: { id: owner.id } })).toMatchObject({ active: activated, emailVerified: activated, authVersion: activated ? 1 : 0 });
     expect(await redeemOwnerInvitation(third, values.email, pass)).toMatchObject({ success: false });
+  });
+
+  it("assists an existing unverified owner without creating a store or replacing their original password", async () => {
+    const operator = await admin(), values = input(), pass = password();
+    vi.stubEnv("RESEND_API_KEY", "re_fixture_invalid_never_deliver");
+    vi.stubEnv("EMAIL_FROM", "fixture@example.invalid");
+    expect(await registerStore({ ...values, password: pass })).toMatchObject({ success: true });
+    const owner = await prisma.user.findUniqueOrThrow({ where: { email: values.email } });
+    const original = await prisma.emailVerificationToken.findFirstOrThrow({ where: { userId: owner.id } });
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("EMAIL_FROM", "");
+    const request = { email: " " + values.email.toUpperCase() + " ", requestId: randomUUID() };
+    const link = await issueExistingOwnerVerification(operator, request);
+    const url = new URL(link.url);
+    expect(url.origin).toBe("https://example.invalid");
+    expect(url.pathname).toBe("/verify-email");
+    expect(url.search).toBe("");
+    const token = new URLSearchParams(url.hash.slice(1)).get("token")!;
+    expect(token).toMatch(/^[a-f0-9]{64}$/);
+    expect(await prisma.emailVerificationToken.findUnique({ where: { token: tokenHash(token) } })).toMatchObject({ userId: owner.id });
+    expect(await prisma.emailVerificationToken.findUnique({ where: { id: original.id } })).not.toBeNull();
+    expect(await prisma.user.findUnique({ where: { id: owner.id } })).toMatchObject({ active: true, emailVerified: false, authVersion: 0, passwordHash: owner.passwordHash, storeId: owner.storeId });
+    await expect(issueExistingOwnerVerification(operator, request)).rejects.toThrow("INVITE_REPLAY");
+    const expired = await admin(true, true);
+    await expect(issueExistingOwnerVerification(expired, { ...request, requestId: randomUUID() })).rejects.toThrow("FORBIDDEN");
+    for (let n = 0; n < 3; n++) await issueExistingOwnerVerification(operator, { ...request, requestId: randomUUID() });
+    await expect(issueExistingOwnerVerification(operator, { ...request, requestId: randomUUID() })).rejects.toThrow("VERIFICATION_LINK_LIMIT");
+    expect(await prisma.emailVerificationToken.count({ where: { userId: owner.id } })).toBe(5);
+    const invited = input();
+    await createOwnerInvitation(operator, invited);
+    await expect(issueExistingOwnerVerification(operator, { email: invited.email, requestId: randomUUID() })).rejects.toThrow("NOT_UNVERIFIED_OWNER");
+    expect(await redeemOwnerInvitation(token, values.email, pass)).toMatchObject({ success: false });
+    expect(await verifyEmail(token, "Wrong-password-123")).toMatchObject({ success: false });
+    expect(await verifyEmail(token, pass)).toMatchObject({ success: true });
+    expect(await prisma.emailVerificationToken.count({ where: { userId: owner.id } })).toBe(0);
+    expect(await prisma.user.findUnique({ where: { id: owner.id } })).toMatchObject({ active: true, emailVerified: true, authVersion: 1, passwordHash: owner.passwordHash, storeId: owner.storeId });
+    expect(await prisma.store.count({ where: { name: values.storeName } })).toBe(1);
+    expect(await authenticateCredentials({ email: values.email, password: pass })).toMatchObject({ storeId: owner.storeId });
+    await expect(issueExistingOwnerVerification(operator, { ...request, requestId: randomUUID() })).rejects.toThrow("NOT_UNVERIFIED_OWNER");
+    expect(await prisma.saasPlatformAudit.count({ where: { action: "OWNER_ASSISTED_VERIFICATION_ISSUED", targetId: owner.id } })).toBe(4);
   });
 });

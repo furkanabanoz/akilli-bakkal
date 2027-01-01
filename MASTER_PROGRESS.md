@@ -508,3 +508,8 @@ POS düzeltmesi: Değişmemiş sepetin ikinci sekmede açılması artık kayıt 
 
 - `/demo` ziyaretçi hesabı, gerçek veri, ödeme veya sunucu yazımı olmadan yerel bellek içinde küçük bir sentetik POS kataloğu gösterir. Arama, sepet, stok sınırı, nakit/kart simülasyonu, son 5 satış, stok kuralı ve sıfırlama. Tam Akıllı Asistan analizi değil; örnek basit kurallar. Kuruş bazında tam sayı; yenilemede bellek sıfırlanır. Offline senkronizasyon bu rotada çalışmaz.
 - Tanıtım hero ve kayıt engeli ekranından erişim. İki birim testi ve public E2E (mobil, satış, stok, ödeme, arama, reset, hiçbir ağ yazımı) eklendi. Canlı mağaza verisine erişim, migration, alan adı alımı, otomatik ödeme yok.
+
+### 1 Ocak 2027 — Önceden yarım kalmış kayıtlar için manuel doğrulama (yayın adayı)
+
+- Super Admin ayrı origin/MFA/oturum/tekrar-anahtarı kontrolü ve User satır kilidiyle yalnız aktif, doğrulanmamış, normal OWNER için canonical /verify-email bağlantısı üretir. Ham token bir defa gösterilir; yalnız tam e-posta kutusuna özel gönderilmelidir. Asıl kayıt parolası mevcut public verifyEmail tarafından şart koşulur. Hesabın hiçbir alanı, parola veya mağazası değişmez; yeni mağaza/abonelik yok.
+- Davetle ayrılmış pasif hesaplar, doğrulanmış hesaplar ve personel kapsam dışıdır. Eski geçerli tokenlar korunur, manüel üretim hesapta 5 canlı token varken durur; otomatik yeniden gönderim ayrı hız sınırına tabidir. Platform audit. Otomatik e-posta ve unutulan parola kurtarma hâlâ doğrulanmış gönderici gerektirir.

@@ -348,3 +348,41 @@ test("manual invitation without email provider: MFA admin issues, recipient acti
     await expect(customer).toHaveURL(/\/platform\/login$/);
   } finally { await context.close(); }
 });
+
+test("assisted delivery preserves prior registration and original owner password", async ({ page, browser, baseURL }) => {
+  test.skip(process.env.SAAS_BILLING_ENABLED === "true", "Free-mode invitation fixture only");
+  const suffix = randomBytes(6).toString("hex"), subject = "assist-admin-" + suffix;
+  const adminPassword = "Synthetic Assist " + randomBytes(12).toString("hex") + "!";
+  const customerEmail = suffix + "@assist.invalid", customerPassword = "Synthetic-" + randomUUID(), storeId = randomUUID();
+  await row('INSERT INTO "SaasPlatformAdmin" (id,"identityIssuer","identitySubject",active,"passwordHash","totpSecretCiphertext","updatedAt") VALUES ($1,$2,$3,true,$4,$5,NOW()) RETURNING id',
+    [randomUUID(),PLATFORM_IDENTITY_ISSUER,subject,await hashAdminPassword(adminPassword),encryptTotpSecret(seed,subject,key)]);
+  await row('INSERT INTO "Store" (id,name,"updatedAt") VALUES ($1,$2,NOW()) RETURNING id',[storeId,"Assisted store " + suffix]);
+  const owner = await row<{id:string}>('INSERT INTO "User" (id,name,email,"passwordHash",role,active,"emailVerified","authVersion","storeId","updatedAt") VALUES ($1,$2,$3,$4,\'OWNER\',true,false,0,$5,NOW()) RETURNING id',[randomUUID(),"Synthetic Owner",customerEmail,await hash(customerPassword,10),storeId]);
+  await page.goto("/platform/login");
+  await page.getByLabel("Yönetici kimliği").fill(subject);
+  await page.getByLabel("Parola",{exact:true}).fill(adminPassword);
+  await page.getByLabel("Doğrulama kodu").fill(correctCode());
+  await page.getByRole("button",{name:"Güvenli giriş yap"}).click();
+  await expect(page.getByRole("heading",{name:"İşletme ve abonelik yönetimi"})).toBeVisible({timeout:90000});
+  await page.goto("/platform/invitations");
+  const form = page.getByTestId("assisted-owner-verification");
+  await form.getByLabel("Kayıtta kullanılan e-posta").fill(customerEmail);
+  await form.getByRole("checkbox").check();
+  await form.getByRole("button",{name:"Doğrulama bağlantısı oluştur"}).click();
+  const link = form.getByLabel("Tek kullanımlık bağlantı (24 saat)");
+  await expect(link).toBeVisible();
+  expect(await row('SELECT "emailVerified","authVersion","storeId" FROM "User" WHERE id=$1',[owner.id])).toMatchObject({emailVerified:false,authVersion:0,storeId});
+  const context = await browser.newContext({baseURL,serviceWorkers:"block"}), customer = await context.newPage();
+  try {
+    await customer.goto(await link.inputValue());
+    await expect(customer).toHaveURL(/\/verify-email$/);
+    await customer.getByLabel("Parola",{exact:true}).fill("Wrong-password-123");
+    await customer.getByRole("button",{name:"E-postayı doğrula"}).click();
+    await expect(customer.getByRole("main").getByRole("alert")).toContainText("Bağlantı geçersiz");
+    await customer.getByLabel("Parola",{exact:true}).fill(customerPassword);
+    await customer.getByRole("button",{name:"E-postayı doğrula"}).click();
+    await expect(customer.getByRole("link",{name:"Giriş yap",exact:true})).toBeVisible();
+    expect(await row('SELECT "emailVerified","authVersion","storeId" FROM "User" WHERE id=$1',[owner.id])).toMatchObject({emailVerified:true,authVersion:1,storeId});
+    expect(await count('SELECT count(*) FROM "User" WHERE email=$1',[customerEmail])).toBe(1);
+  } finally { await context.close(); }
+});

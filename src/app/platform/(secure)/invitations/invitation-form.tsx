@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { issueInvitation, updateInvitation, type InvitationResult } from "./actions";
+import { issueInvitation, updateInvitation, issueAssistedVerification, type InvitationResult } from "./actions";
 
 const initial: InvitationResult = { status: "idle", message: "" };
 const input = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950";
@@ -50,6 +50,17 @@ export function ManageInvitationForm({ requestId, userId }: { requestId: string;
       <button name="operation" value="reissue" disabled={busy} className="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800">Yeni bağlantı</button>
       <button name="operation" value="revoke" disabled={busy} className="min-h-10 rounded-lg border border-red-300 px-3 text-sm font-semibold text-red-700 disabled:opacity-50 dark:text-red-300">İptal et</button>
     </div>
+    <Result state={state} />
+  </form>;
+}
+
+export function AssistedVerificationForm({ requestId }: { requestId: string }) {
+  const [state, action, busy] = useActionState(issueAssistedVerification, initial);
+  return <form action={action} className="space-y-4" data-testid="assisted-owner-verification">
+    <input type="hidden" name="requestId" value={requestId} />
+    <label className="grid max-w-lg gap-1.5 text-sm font-medium">Kayıtta kullanılan e-posta<input name="email" type="email" className={input} required maxLength={254} disabled={busy} /></label>
+    <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" name="confirm" value="yes" required disabled={busy} /> Adresi kontrol ettim; bağlantıyı yalnız bu kişinin e-posta kutusuna göndereceğim.</label>
+    <button className={button} disabled={busy}>{busy ? "Hazırlanıyor…" : "Doğrulama bağlantısı oluştur"}</button>
     <Result state={state} />
   </form>;
 }

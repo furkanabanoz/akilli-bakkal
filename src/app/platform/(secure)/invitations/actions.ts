@@ -1,7 +1,7 @@
 "use server";
 
 import { requirePlatformAdminForMutation } from "@/lib/saas/admin-auth";
-import { changeOwnerInvitation, createOwnerInvitation } from "@/lib/saas/owner-invitations";
+import { changeOwnerInvitation, createOwnerInvitation, issueExistingOwnerVerification } from "@/lib/saas/owner-invitations";
 import { revalidatePath } from "next/cache";
 
 export type InvitationResult = { status: "idle" | "ok" | "error"; message: string; url?: string; email?: string };
@@ -18,6 +18,8 @@ function failure(error: unknown): InvitationResult {
     ? "Bu e-posta zaten kullanılıyor. Mevcut bir hesabın parolası veya doğrulama durumu davetle değiştirilemez."
     : message === "NOT_PENDING" ? "Bu hesap artık bekleyen bir davet değil."
     : message === "INVITE_REPLAY" ? "Bu işlem zaten işlendi. Bağlantı kaybolduysa yeni davet oluşturun."
+    : message === "NOT_UNVERIFIED_OWNER" ? "Bu adres aktif ancak doğrulanmamış bir işletme sahibi hesabına ait değil."
+    : message === "VERIFICATION_LINK_LIMIT" ? "Bu hesabın beş geçerli bağlantısı var. Önce önceki bağlantıyı kullanın veya süresinin dolmasını bekleyin."
     : message === "INVALID_INPUT" ? "İşletme adı, ad soyad ve e-posta bilgilerini kontrol edin."
     : "Davet işlemi tamamlanamadı. Oturumunuzu, uygulama adresini ve bağlantınızı kontrol edin." };
 }
@@ -45,5 +47,15 @@ export async function updateInvitation(_previous: InvitationResult, form: FormDa
     const result = await changeOwnerInvitation(actor, { userId: field(form, "userId"), requestId: field(form, "requestId"), operation });
     refresh();
     return { status: "ok", message: operation === "reissue" ? "Eski bağlantı iptal edildi. Yeni bağlantıyı yalnız belirtilen e-posta adresine gönderin." : "Davet iptal edildi. Hesap etkinleştirilmedi.", ...(result.url ? { url: result.url, email: result.email } : {}) };
+  } catch (error) { return failure(error); }
+}
+
+export async function issueAssistedVerification(_previous: InvitationResult, form: FormData): Promise<InvitationResult> {
+  const actor = await requirePlatformAdminForMutation();
+  if (form.get("confirm") !== "yes") return { status: "error", message: "Bağlantıyı yalnız belirtilen e-posta kutusuna göndereceğinizi onaylayın." };
+  try {
+    const result = await issueExistingOwnerVerification(actor, { email: field(form, "email"), requestId: field(form, "requestId") });
+    refresh();
+    return { status: "ok", message: "Doğrulama bağlantısı hazır. Hesap sahibi kayıt sırasında seçtiği parolayı kullanmalıdır. Parola veya doğrulama durumu değiştirilmedi.", ...result };
   } catch (error) { return failure(error); }
 }
