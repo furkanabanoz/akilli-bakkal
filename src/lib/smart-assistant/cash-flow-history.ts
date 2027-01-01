@@ -3,9 +3,11 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { assistantPeriod } from "./conversation";
 import { forecastFlowHorizon } from "./forecast";
+import { buildOperatingCashSeries } from "./cash-flow-series";
 import { addCalendarDays, istanbulDateKey } from "./time";
 
 export async function getOperatingCashForecast(storeId: string, now: Date) {
+  if (!Number.isFinite(+now)) return null;
   const { from, to } = assistantPeriod("90", now);
   const firstDay = istanbulDateKey(from);
   const endDay = istanbulDateKey(to);
@@ -37,14 +39,11 @@ export async function getOperatingCashForecast(storeId: string, now: Date) {
   ], { isolationLevel: "RepeatableRead" });
   const first = history._min.createdAt;
   if (!first) return null;
-  const firstRecordedDay = istanbulDateKey(first);
-  const byDay = new Map(movements.map(row => [row.day, row.total]));
-  const values: string[] = [];
-  for (let day = firstDay; day < endDay; day = addCalendarDays(day, 1)) {
-    if (day > firstRecordedDay) values.push(byDay.get(day) ?? "0");
-  }
+  const series = buildOperatingCashSeries(firstDay, endDay, istanbulDateKey(first), movements);
+  if (!series) return null;
+  const { values, ...coverage } = series;
   return {
-    observedDays: values.length,
+    ...coverage,
     horizons: ([7, 15, 30] as const).map(days => ({ days, result: forecastFlowHorizon(values, days, 1) })),
   };
 }

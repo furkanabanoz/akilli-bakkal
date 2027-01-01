@@ -27,6 +27,7 @@ export function resolveProductDecision(
 
   const source = selectDemandSource({
     forecastDaily: demand?.forecast?.daily ?? null,
+    forecastQuality: demand?.forecast?.evidence.quality ?? null,
     recordedDaily: demand?.integrity === "INSUFFICIENT" &&
       demand.missingMovementHistory
       ? row.insight?.daily30 ?? null

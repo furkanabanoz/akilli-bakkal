@@ -41,7 +41,7 @@ export async function reviewCatalog(storeId: string, page: number, q: string, su
     const shared = resolved.decision;
     const consistentStock = resolved.consistent &&
       demand?.integrity !== "INVALID";
-    const replenishment = consistentStock && demand?.forecast
+    const replenishment = consistentStock && resolved.source.source === "STOCK_ADJUSTED" && demand?.forecast
       ? estimateReplenishment({
           dailyDemand: demand.forecast.daily,
           dailyStandardDeviation: demand.forecast.dailyStandardDeviation,
@@ -64,7 +64,7 @@ export async function reviewCatalog(storeId: string, page: number, q: string, su
       decision = critical
         ? "Bugün inceleyin · teslimattan önce stok tükenebilir" : "Yakında sipariş ihtiyacını inceleyin";
     } else if (position && target && row.pendingInHorizon !== "0" && available?.lt(target) && position.gte(target)) {
-      decision = "Bekleyin · zamanında beklenen açık sipariş hedefi karşılıyor";
+      decision = "Kayıtlı tarihli açık sipariş toplamı hedefi karşılıyor; teslimat öncesi stok ve tarihi doğrulayın";
     } else if (cover?.gt(60)) {
       decision = "Almayın · mevcut hızla 60 günden fazla stok; kampanyayı değerlendirin";
     } else if (position && target) {
@@ -74,6 +74,8 @@ export async function reviewCatalog(storeId: string, page: number, q: string, su
     }
     if (resolved.source.source === "RECORDED_SALES") {
       decision += " · Düşük güven: kayıtlı satış ortalaması";
+    } else if (demand?.forecast?.evidence.quality === "LOW") {
+      decision += " · Düşük tahmin güveni: sipariş miktarı önerilmez";
     } else if (resolved.source.source === "STOCK_ADJUSTED") {
       decision += " · Stok geçmişine dayalı tahmin";
     }

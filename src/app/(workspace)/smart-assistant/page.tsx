@@ -38,6 +38,9 @@ import { reviewCompletedCampaigns } from "@/lib/smart-assistant/campaign-review"
 import signature from "./signature.module.css";
 import CashPosition from "./cash-position";
 import AssistantDisclosure from "./assistant-disclosure";
+import { getProactiveStockRisks } from "@/lib/smart-assistant/proactive-stock";
+import { readProactiveLead } from "@/lib/smart-assistant/proactive-stock-model";
+import { buildDecisionBrief, decisionScope, noUrgentDecision } from "@/lib/smart-assistant/decision-brief";
 
 const sections = [
   ["overview", "Genel Bakış", LayoutDashboard], ["finance", "Finans", Wallet],
@@ -96,7 +99,7 @@ export default async function SmartAssistantPage({ searchParams }: {
 }) {
   const { storeId, id, role, name, storeName } = await requireRole(["OWNER", "MANAGER"]);
   await requireCommercialFeature(storeId, "SMART_ASSISTANT");
-  const { period, lead, safety, budget, reserve, commitments, cashGuard, calendar, memory, hold, forecast, margin, sales, expense, baskets, ageing, obligations, portfolio, demand, stockQuery, catalog, catalogFilter, campaigns, liquidity: liquidityMode, product: scenarioProduct, price, cost, volume, settings: settingsResult } = await searchParams;
+  const { period, lead, safety, budget, reserve, commitments, cashGuard, calendar, memory, hold, forecast, margin, sales, expense, baskets, ageing, obligations, portfolio, demand, stockQuery, catalog, catalogFilter, campaigns, riskWatch, watchLead, liquidity: liquidityMode, product: scenarioProduct, price, cost, volume, settings: settingsResult } = await searchParams;
   const settings = await getAssistantSettings(storeId);
   const capitalMode = (await searchParams).capital;
   const settingsPanel = role === "OWNER" && <details id="assistant-settings" open={settings?.enabled === false || settingsResult === "invalid" || settingsResult === "saved"} className={panel}>
@@ -130,6 +133,8 @@ export default async function SmartAssistantPage({ searchParams }: {
     : { leadTimeDays: settings?.leadTimeDays ?? undefined, safetyStock: settings?.safetyStock?.toString() };
   const { leadTimeDays, safetyStock } = supply;
   const now = new Date();
+  const riskLead = readProactiveLead(watchLead === undefined ? leadTimeDays : watchLead);
+  const proactiveStock = riskWatch === "review" ? await getProactiveStockRisks(storeId, riskLead, now) : null;
   const [capitalOverview, capitalMatrix, financialAbc] = capitalMode === "review"
     ? await Promise.all([getCapitalOverview(storeId), getCapitalDemandMatrix(storeId, now), getFinancialAbc(storeId, now)])
     : [null, null, null];
@@ -140,7 +145,7 @@ export default async function SmartAssistantPage({ searchParams }: {
   const [{ data, brief, trade, cash, liquidity }, projection] = await Promise.all([
     getAssistantSnapshot(storeId, selected, now, {
       supplierDetails: obligations === "review",
-      detailedLiquidity: liquidityMode === "review" || forecast === "cash" || reserveAmount !== null,
+      detailedLiquidity: true,
       receivables: liquidityMode === "review" || forecast === "cash",
     }),
     forecast === "cash" ? getOperatingCashForecast(storeId, now) : null,
@@ -226,7 +231,7 @@ export default async function SmartAssistantPage({ searchParams }: {
   const [demandResult, capitalClass] = selectedDemand ? await Promise.all([
     getProductDemand(storeId, selectedDemand.id, now), getCapitalClass(storeId, selectedDemand.id),
   ]) : [null, null];
-  const demandDaily = demandResult?.forecast ? new Decimal(demandResult.forecast.daily) : null;
+  const demandDaily = demandResult?.forecast && demandResult.forecast.evidence.quality !== "LOW" ? new Decimal(demandResult.forecast.daily) : null;
   const currentQuantity = demandResult?.product.inventory?.quantity;
   const withoutReceipts = demandDaily?.gt(0) && currentQuantity && currentQuantity.gte(0)
     ? new Decimal(currentQuantity.toString()).div(demandDaily) : null;
@@ -279,10 +284,22 @@ export default async function SmartAssistantPage({ searchParams }: {
   const maximumFlow = Decimal.max(0, ...liquidity.horizons.flatMap(item => [item.outgoing, item.incoming ?? 0, item.expenses ?? 0]));
   const planSuppliers = new Set(decisionPlan?.lines.flatMap(line =>
     line.price && preferred?.ids.includes(line.productId) ? [line.price.supplierId] : [])).size;
-  const primaryDecision = dueThisWeek.gt(0) ? "Siparişten önce ödemeleri güvenceye alın."
-    : preferred?.ids.length ? "Dengeli sipariş planını inceleyin."
-      : recommendations[0]?.label ?? "Şu anda acil bir aksiyon yok.";
-  const primaryHref = dueThisWeek.gt(0) ? "#finance" : preferred?.ids.length ? "#inventory" : recommendations[0]?.destination;
+  const decisions = buildDecisionBrief({
+    available: liquidity.available?.toString() ?? null, outgoing: dueThisWeek.toString(),
+    expense: liquidity.horizons[0].projectedExpense?.toString() ?? null,
+    reserve: invalidReserve ? "invalid" : reserveAmount?.toString() ?? null,
+    payablesIncomplete: liquidity.incomplete, rules, visibleIds: recommendations.map(item => item.id),
+    proactive: proactiveStock?.status === "READY" && proactiveStock.leadTimeDays !== null
+      ? { count: proactiveStock.rows.length, checked: proactiveStock.checked, evaluated: proactiveStock.evaluated, leadDays: proactiveStock.leadTimeDays } : undefined,
+    purchase: { count: preferred?.ids.length ?? 0, net: preferred?.net.toString() ?? null,
+      guardRequired: purchaseGuard.required, blocked: purchaseGuard.blocked, invalid: invalidBudget },
+  });
+  const primary = decisions[0];
+  function decisionHref(href: string) {
+    if (!href.startsWith("/smart-assistant")) return href;
+    const url = new URL(href, "https://assistant.invalid");
+    return { pathname: url.pathname, query: { ...navigationQuery, period: selected, ...Object.fromEntries(url.searchParams) }, hash: url.hash.slice(1) };
+  }
   return <main data-ui-page="admin" className={`${signature.workspace} mx-auto max-w-[1700px] min-w-0 space-y-4 px-3 pb-10 pt-5 sm:px-6 lg:px-8 lg:pt-6`}>
     <header id="overview" className={`${signature.masthead} flex scroll-mt-24 flex-wrap items-center justify-between gap-3 pb-4`}>
       <div className="flex min-w-0 items-center gap-3">
@@ -323,10 +340,8 @@ export default async function SmartAssistantPage({ searchParams }: {
     <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
       <section className={`${signature.hero} min-w-0 p-5 sm:p-7 xl:col-start-1 xl:row-start-1`} aria-labelledby="daily-brief">
         <p className={`${signature.heroMuted} text-sm font-medium [overflow-wrap:anywhere]`}>{greeting}{firstName ? `, ${firstName}` : ""}.</p>
-        <h2 id="daily-brief" className={`${signature.editorial} mt-2 max-w-[20ch] text-[clamp(2rem,4vw,3.8rem)] leading-[1.02]`}>{primaryDecision}</h2>
-        <p className={`${signature.heroMuted} mt-3 max-w-xl text-sm leading-6`}>{dueThisWeek.gt(0)
-          ? `Bu hafta ${money(dueThisWeek)} belgeli ödeme var. Önce bu tutarı ayırmak gecikme riskini azaltır.`
-          : preferred?.ids.length ? "Dengeli alternatif, mevcut sınırlar içindeki doğrulanmış alış kalemlerini önceliklendirir." : recommendations[0]?.reason ?? "Erişilebilir kayıtlarda kritik stok, vade veya başka bir açık görev görünmüyor."}</p>
+        <h2 id="daily-brief" className={`${signature.editorial} mt-2 max-w-[20ch] text-[clamp(2rem,4vw,3.8rem)] leading-[1.02]`}>{primary?.title ?? noUrgentDecision}</h2>
+        <p className={`${signature.heroMuted} mt-3 max-w-xl text-sm leading-6`}>{primary ? `${primary.kind} · ${primary.detail}` : decisionScope}</p>
         <div className={`${signature.heroLedger} mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4`}>
           <div className="min-w-0">
             <p className={`${signature.heroMuted} text-xs`}>Dengeli satın alma · KDV hariç</p>
@@ -334,13 +349,13 @@ export default async function SmartAssistantPage({ searchParams }: {
             {preferred?.ids.length ? <p className={`${signature.heroMuted} text-xs`}>{preferred.ids.length} ürün · {planSuppliers} tedarikçi</p> : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {primaryHref && <a href={primaryHref} className={`${signature.heroButton} inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold`}>{dueThisWeek.gt(0) ? "Nakit kararını aç" : preferred?.ids.length ? "Planı incele" : "Kararı incele"}<ArrowUpRight className="size-4" aria-hidden="true" /></a>}
-            {primaryHref !== "#inventory" && <a href="#inventory" className={`${signature.heroLedger} inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium`}>Satın alma</a>}
+            {primary && <Link prefetch={false} href={decisionHref(primary.href)} className={`${signature.heroButton} inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold`}>Kararı incele<ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
+            {primary?.href !== "/smart-assistant#inventory" && <a href="#inventory" className={`${signature.heroLedger} inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium`}>Satın alma</a>}
           </div>
         </div>
       </section>
-      <div id="chat" className="min-w-0 scroll-mt-24 xl:col-start-1 xl:row-start-2"><QuestionPanel key={`${storeId}:${id}:${JSON.stringify(planningQuery)}`} examples={exampleQuestions} scenario={planningQuery}
-        proactive={preferred?.ids.length ? `${preferred.ids.length} kalem, seçili sınırlar içinde dengeli plana uyuyor.` : recommendations[0]?.reason} /></div>
+      <div id="chat" className="min-w-0 scroll-mt-24 xl:col-start-1 xl:row-start-2"><QuestionPanel key={`${storeId}:${id}:${JSON.stringify(planningQuery)}:${String(watchLead)}`} examples={exampleQuestions} scenario={{ ...planningQuery, ...(watchLead !== undefined ? { watchLead: typeof watchLead === "string" ? watchLead : "invalid" } : {}) }}
+        proactive={primary?.detail} /></div>
       <aside className={`${signature.rail} min-w-0 px-4 py-3 xl:col-start-2 xl:row-span-2 xl:row-start-1`} aria-label="İşletme bağlamı">
         <details open>
           <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 font-semibold">Karar masası <PanelRight className="size-4" aria-hidden="true" /></summary>
@@ -349,14 +364,14 @@ export default async function SmartAssistantPage({ searchParams }: {
             <div className="flex flex-wrap justify-between gap-x-2"><dt>7 günlük belgeli ödeme</dt><dd className="font-semibold">{money(dueThisWeek)}</dd></div>
             <div className="flex flex-wrap justify-between gap-x-2"><dt>Kritik stok</dt><dd className="font-semibold">{data.stock.lowStockCount} ürün</dd></div>
           </dl>
-          <h3 className={`${signature.eyebrow} ${signature.railSection} pt-3`}>Öncelikli görevler</h3>
-          {!recommendations.length && <p className="my-3 text-sm">Açık görev bulunmuyor.</p>}
-          {recommendations.slice(0, 3).map(item => <details className={`${signature.railRow} mt-2 text-sm`} key={item.id}>
-            <summary className="min-h-11 cursor-pointer py-2 font-medium">{item.label}</summary>
-            <p className="text-xs leading-5 text-[var(--signature-muted)]">{item.priority >= 2 ? "Bugün" : "Bu hafta"} · {item.reason}</p>
-            <p className="mt-1 text-xs leading-5">{item.id.startsWith("stock") || item.id.startsWith("purchase") ? "Gecikme stok açığı yaratabilir." : "İncelenmezse kayıt farkı açıklanamayabilir."}</p>
-            <div className="flex flex-wrap gap-x-3"><Link className="inline-flex min-h-10 items-center text-xs underline" href={item.destination}>Kaynağı aç</Link><a className="inline-flex min-h-10 items-center text-xs underline" href="#recommendations">Görevi yönet</a></div>
+          <h3 className={`${signature.eyebrow} ${signature.railSection} pt-3`}>Sıradaki kararlar</h3>
+          {decisions.length <= 1 && <p className="my-3 text-sm">Başka öncelikli karar görünmüyor.</p>}
+          {decisions.slice(1, 4).map(item => <details className={`${signature.railRow} mt-2 text-sm`} key={item.id}>
+            <summary className="min-h-11 cursor-pointer py-2 font-medium">{item.title}</summary>
+            <p className="text-xs leading-5 text-[var(--signature-muted)]">{item.kind} · {item.detail}</p>
+            <div className="flex flex-wrap gap-x-3"><Link prefetch={false} className="inline-flex min-h-10 items-center text-xs underline" href={decisionHref(item.href)}>Kaynağı aç</Link></div>
           </details>)}
+          <div className="flex flex-wrap gap-x-3"><a className="inline-flex min-h-10 items-center text-xs underline" href="#recommendations">Görevleri yönet</a><a className="inline-flex min-h-10 items-center text-xs underline" href="#early-stock-risk">Erken stok riski</a></div>
           <a href="#calendar" className={`${signature.railSection} mt-2 flex min-h-11 items-center justify-between text-sm font-medium`}>İşletme takvimi <ArrowUpRight className="size-4" aria-hidden="true" /></a>
         </details>
       </aside>
@@ -558,8 +573,8 @@ export default async function SmartAssistantPage({ searchParams }: {
       {forecast !== "cash" ? <Link className="text-sm underline" href={{ query: { ...navigationQuery,
         period: selected, forecast: "cash",
       } }}>Birleşik nakit senaryolarını aç</Link> : <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
-        <p>Bugünkü kasa ve banka tabanına, belgeli vadeler, kalan tekrarlayan sabit gider bütçesi ve yarından itibaren beklenen işletme hareketi eklenir. Geçmiş seri {projection?.observedDays ?? 0} tamamlanmış günün nakit satış, iade ve sabit bütçeli olmayan giderlerini kapsar.</p>
-        <p>Düşük / temel / yüksek senaryolarda tarihsel hata bandı ve belgeli alacakların sırasıyla %0 / %50 / %100 tahsil edileceği varsayılır. Kart tahsilatı, belgelenmemiş borçlar, transferler ve yeni satın almalar dahil değildir; bu bir alım limiti değildir.</p>
+        <p>Bugünkü kasa ve banka tabanına, belgeli vadeler, kalan tekrarlayan sabit gider bütçesi ve yarından itibaren beklenen işletme hareketi eklenir. Geçmiş seri {projection?.observedDays ?? 0} tamamlanmış günün nakit satış, iade ve sabit bütçeli olmayan gider kayıtlarını kapsar. {projection && `${projection.recordedDays} gün hareket kaydı, ${projection.zeroFilledDays} gün uygun hareket kaydı yok (sıfırla dolduruldu; faaliyet olmadığı doğrulanmadı). Tahmin başlangıcı ${projection.forecastStart}.`}</p>
+        <p>Düşük / temel / yüksek senaryolarda model seçiminden ayrılan geçmiş doğrulama pencerelerinin en büyük mutlak hata bandı (olasılık aralığı değildir) ve belgeli alacakların sırasıyla %0 / %50 / %100 tahsil edileceği varsayılır. Kart tahsilatı, belgelenmemiş borçlar, transferler ve yeni satın almalar dahil değildir; bu bir alım limiti değildir.</p>
         <div className="grid gap-2 sm:grid-cols-3">
           {liquidity.horizons.map(item => {
             const operating = projection?.horizons.find(row => row.days === item.days)?.result ?? null;
@@ -572,6 +587,7 @@ export default async function SmartAssistantPage({ searchParams }: {
                 <div><dt className="inline">Düşük: </dt><dd className="inline">{money(combined.low)}</dd></div>
                 <div><dt className="inline">Temel: </dt><dd className="inline">{money(combined.base)}</dd></div>
                 <div><dt className="inline">Yüksek: </dt><dd className="inline">{money(combined.high)}</dd></div>
+                {operating && <div className="mt-2 text-xs text-muted-foreground">Model: {operating.method} · {operating.evidence.evaluationWindows} doğrulama penceresi ({operating.evidence.independentEvaluationWindows} örtüşmeyen dönem) · Ortalama mutlak hata {money(new Decimal(operating.error))} · İmzalı sapma {money(new Decimal(operating.evidence.meanSignedError))}. Az sayıda örtüşmeyen dönem düşük kanıttır.</div>}
               </dl> : <p>{!operating ? "Yetersiz geçmiş" : "Bakiye, vade veya sabit gider kapsamı eksik"}</p>}
             </div>;
           })}
@@ -754,7 +770,7 @@ export default async function SmartAssistantPage({ searchParams }: {
               <div><dt className="text-muted-foreground">Tedarik süresinde beklenen</dt><dd className="font-semibold">{row.pendingInHorizon}</dd></div>
               <div><dt className="text-muted-foreground">Stok karşılama</dt><dd className="font-semibold">{row.cover === null ? "Bilinmiyor" : row.cover.toFixed(1) + " gün"}</dd></div>
             </dl>
-            {row.demand?.forecast && <p className="text-xs text-muted-foreground">{row.demand.forecast.horizons.map(item => `${item.days}g: ${item.expected}`).join(" · ")} temel birim · Son 7 stoklu gözlem: tahmin {row.demand.forecast.validation.expected}, gerçekleşen {row.demand.forecast.validation.observed} · Mutlak hata {row.demand.forecast.error}/gün</p>}
+            {row.demand?.forecast && <p className="text-xs text-muted-foreground">{row.demand.forecast.horizons.map(item => `${item.days}g: ${item.expected}`).join(" · ")} temel birim · Son 7 stoklu gözlem (bağımsız doğrulama): tahmin {row.demand.forecast.validation.expected}, gerçekleşen {row.demand.forecast.validation.observed} · Mutlak hata {row.demand.forecast.error}/gün · Güven: {({HIGH:"Yüksek",MEDIUM:"Orta",LOW:"Düşük"})[row.demand.forecast.evidence.quality]}</p>}
             {row.replenishment && <p className="text-xs text-muted-foreground">
               Varsayım · Ekonomik sipariş miktarı: {row.replenishment.economicOrder ?? "hesaplanamadı (pozitif talep ve kayıtlı maliyet gerekli)"} · Dinamik güvenlik stoğu: {row.replenishment.safetyStock ?? "hesaplanamadı (tedarik süresi gerekli)"}.
               Miktarlar temel birimdedir. Senaryo sipariş başına {replenishmentAssumptions.orderCost} TL, yıllık %{Number(replenishmentAssumptions.annualHoldingRate) * 100} elde tutma maliyeti ve %{replenishmentAssumptions.serviceLevel} hizmet seviyesi varsayar; taslak miktarını değiştirmez.
@@ -807,11 +823,12 @@ export default async function SmartAssistantPage({ searchParams }: {
         {demandResult && <div className="space-y-2 text-sm">
           <p><strong>{demandResult.product.name}</strong> · Son 90 tamamlanmış gün içinde {demandResult.observed} gün değerlendirildi; {demandResult.covered} günün tamamında stok vardı. Stoksuz günler sıfır talep olarak işlenmedi.</p>
           {demandResult.forecast ? <>
-            <p className="text-muted-foreground">{demandResult.forecast.method} · Son 7 uygun günün ortalama mutlak hatası: {demandResult.forecast.error} temel birim. Tahmin stok erişiminin devam ettiği varsayımına dayanır; aralık garanti değildir.</p>
+            <p className="text-muted-foreground">{demandResult.forecast.method} · Model seçiminden ayrılan son 7 stoklu gözlemin ortalama mutlak hatası: {demandResult.forecast.error} temel birim. Tahmin stok erişiminin devam ettiği varsayımına dayanır; aralık garanti değildir.</p>
+            <p className="rounded border p-2">Tahmin kanıtı: <strong>{({HIGH:"Yüksek",MEDIUM:"Orta",LOW:"Düşük"})[demandResult.forecast.evidence.quality]}</strong> · Gerçek talebe göre mutlak hata (WAPE): {demandResult.forecast.evidence.holdoutWape === null ? "hesaplanamadı (sıfır gerçekleşen)" : `%${demandResult.forecast.evidence.holdoutWape}`} · İmzalı sapma: {demandResult.forecast.evidence.holdoutBias === null ? "hesaplanamadı" : `%${demandResult.forecast.evidence.holdoutBias}`} (pozitif: fazla tahmin). {demandResult.forecast.evidence.quality === "LOW" && "Bu modelden sipariş miktarı önerilmez."} Son 7 gözlem kısa bir doğrulama örneğidir; geçmişe sonradan işlenen iadeler seriyi değiştirebilir.</p>
             {withoutReceipts?.lte(30) && demandDaily && currentQuantity && <p>Hiç teslimat gelmez ve kayıtlı hız sürerse stok yaklaşık {withoutReceipts.toFixed(1)} gün yeter. Önümüzdeki 7 günde karşılanamayabilecek talep: {Decimal.max(0, demandDaily.mul(7).minus(currentQuantity.toString())).toFixed(3)} temel birim. Bu gerçekleşmiş satış kaybı değildir.</p>}
             <dl className="grid gap-2 sm:grid-cols-3">
               {demandResult.forecast.horizons.map(row => <div key={row.days} className="rounded-lg border p-3">
-                <dt>{row.days} gün</dt><dd className="font-semibold">{row.expected} temel birim</dd><dd className="text-muted-foreground">{row.low}–{row.high} tahmin bandı</dd>
+                <dt>{row.days} gün</dt><dd className="font-semibold">{row.expected} temel birim</dd><dd className="text-muted-foreground">{row.low}–{row.high} tahmin bandı</dd><dd className="text-xs text-muted-foreground">{demandResult.forecast?.evidence.horizonBands.find(band => band.days === row.days)?.method === "ROLLING_FULL_WINDOW" ? "Tam dönem geçmiş pencereleri" : "Kısa pencereden ölçeklenen hata"} · {demandResult.forecast?.evidence.horizonBands.find(band => band.days === row.days)?.samples ?? 0} geçmiş örnek (örtüşebilir ve seçim dönemini içerebilir); olasılık aralığı değildir.</dd>
               </div>)}
             </dl>
             {demandResult.forecast.weekdayProfile && <details>
@@ -851,7 +868,7 @@ export default async function SmartAssistantPage({ searchParams }: {
         </article>)}
       </div>}
     </AssistantDisclosure>
-    <AssistantDisclosure id="inventory" title="Stok ve sipariş planı" initialOpen={budget !== undefined || reserve !== undefined || commitments !== undefined || cashGuard !== undefined || lead !== undefined || safety !== undefined} className={panel}>
+    <AssistantDisclosure id="inventory" title="Stok ve sipariş planı" initialOpen={riskWatch === "review" || budget !== undefined || reserve !== undefined || commitments !== undefined || cashGuard !== undefined || lead !== undefined || safety !== undefined} className={panel}>
       <header className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
         <h2 className={`${signature.editorial} text-2xl`}>Kritik stok ve sipariş planı</h2>
         <dl className="flex flex-wrap gap-x-4 gap-y-2 text-xs tabular-nums">
@@ -860,6 +877,30 @@ export default async function SmartAssistantPage({ searchParams }: {
           <div><dt className="text-muted-foreground">KDV dahil sınır</dt><dd className="font-semibold">{grossLimit === null ? (cashScenario || automaticGuard ? "Hesaplanamadı" : "Uygulanmadı") : money(grossLimit)}</dd></div>
         </dl>
       </header>
+      <section id="early-stock-risk" className="scroll-mt-36 space-y-3 rounded-lg border p-3 text-sm">
+        <h3 className="font-semibold">Stok tükenmeden önce uyar</h3>
+        <p className="text-muted-foreground">Minimumun üstündeki ürünlerden, son 30 tamamlanmış günün brüt satış/stok oranına göre en fazla 40 aday incelenir. Yalnızca yeterli doğrulanmış talep ve tarihli teslimatlarla, tedarik süresi içinde stok açığı tahmin edilir. Sipariş veya bütçe onayı değildir.</p>
+        <form action="#early-stock-risk" className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="period" value={selected} />
+          <input type="hidden" name="riskWatch" value="review" />
+          {planningFields}
+          {Object.entries(sectionQuery).filter(([key]) => key !== "riskWatch" && key !== "watchLead").map(([key, value]) => <input key={key} name={key} value={value} type="hidden" />)}
+          <label>Tahmini tedarik süresi (gün, 1–30)<input className="mt-1 block min-h-11 w-full rounded border bg-background p-2" name="watchLead" type="number" min={1} max={30} required defaultValue={riskLead !== undefined && Number.isInteger(riskLead) ? riskLead : undefined} /></label>
+          <button className="min-h-11 rounded border px-3 font-medium">Erken stok riskini tara</button>
+        </form>
+        {proactiveStock?.status === "LEAD_REQUIRED" && <p role="status">Önce tedarik süresini girin; varsayılan süre uydurulmaz.</p>}
+        {proactiveStock?.status === "LEAD_OUT_OF_RANGE" && <p role="status">Erken stok taraması için 1–30 tam gün girin.</p>}
+        {proactiveStock?.status === "READY" && <>
+          <p role="status"><strong>{proactiveStock.rows.length} risk adayı</strong> · {proactiveStock.eligible} uygun ürün; {proactiveStock.evaluated} tarandı, {proactiveStock.checked} tahmin ve teslimat kontrolünden geçti. {proactiveStock.eligible > proactiveStock.limit && "40 ürün sınırı nedeniyle bu tarama tüm kataloğu kapsamaz."}</p>
+          <p className="text-xs text-muted-foreground">Kapsam dışı: tutarsız geçmiş {proactiveStock.excluded.invalidHistory} · yetersiz geçmiş {proactiveStock.excluded.insufficientHistory} · pozitif tahmin yok {proactiveStock.excluded.noPositiveDemand} · düşük tahmin güveni {proactiveStock.excluded.lowConfidence} · belirsiz teslimat {proactiveStock.excluded.uncertainReceipts}. Teslimatın kayıtlı günün başında gerçekleştiği ve tahmini günlük hızın sabit kaldığı varsayılır.</p>
+          {!proactiveStock.rows.length && <p>İncelenen ve doğrulanabilen örneklemde risk adayı yok; bütün stokların güvende olduğu anlamına gelmez.</p>}
+          {proactiveStock.rows.map(row => <article key={row.id} className="space-y-1 border-t pt-2 [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap justify-between gap-2"><Link prefetch={false} className="font-semibold underline" href={`/products/${encodeURIComponent(row.id)}`}>{row.name}</Link><span className="font-medium">{row.action === "EXPEDITE" ? "Teslimatı erkene almayı incele" : "Alım ihtiyacını incele"}</span></div>
+            <p>Yaklaşık {row.firstShortageDays} gün sonra stok açığı · en yüksek tahmini açık {row.peakShortfall} temel birim · mevcut {row.quantity}, günlük tahmin {row.daily} ({row.quality === "HIGH" ? "yüksek" : "orta"} kanıt, {row.covered} stoklu gün).</p>
+            <p className="text-muted-foreground">Tedarik süresi içinde beklenen {row.pendingInHorizon}, sonrasında {row.pendingAfterHorizon} temel birim. <Link prefetch={false} href="/purchases/orders" className="underline">Açık siparişleri kontrol et</Link></p>
+          </article>)}
+        </>}
+      </section>
       <p className="text-sm text-muted-foreground">En düşük stoklu en fazla 24 kritik ürün. Talep stok geçmişinden tahmin edilir. Yetersiz geçmişte kayıtlı satış ortalaması düşük güvenle kullanılabilir; tutarsız verilerde sipariş önerilmez.</p>
       <form action="#inventory" className="flex flex-wrap items-end gap-3 text-sm">
         <input type="hidden" name="period" value={selected} />

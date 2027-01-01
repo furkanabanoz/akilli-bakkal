@@ -8,7 +8,7 @@ import { getSupplierPrices } from "@/lib/supplier-prices";
 import { supplierPerformance } from "@/lib/supplier-performance";
 import type { BusinessIntent } from "./business-question";
 import { assistantPeriod } from "./conversation";
-import { getAssistantOverview, getDailyBrief, overviewRecommendations } from "./engine";
+import { getAssistantSnapshot, getDailyBrief, overviewRecommendations } from "./engine";
 import { getOpenCashEstimate, getOperatingLiquidity, reviewOverdueCustomers } from "./finance";
 import { formatTL as tl } from "./money";
 import { visibleRecommendations } from "./preferences";
@@ -19,6 +19,8 @@ import { reviewSupplierObligations } from "./supplier-due";
 import { compareSupplierOptions, supplierComparisonPolicy } from "./supplier-comparison";
 import { addCalendarDays, istanbulDateKey } from "./time";
 import { getBasketOpportunities } from "./sales";
+import { buildDecisionBrief, decisionScope, noUrgentDecision } from "./decision-brief";
+import { getProactiveStockRisks } from "./proactive-stock";
 
 type AnswerItem = { label: string; detail: string; href: string };
 type EvidenceKind = "Kesin hesaplama" | "Tahmin" | "Varsayım" | "Eksik veri";
@@ -28,7 +30,7 @@ function answer(kind: EvidenceKind, summary: string, href: string, items: Answer
 }
 
 export async function answerBusinessQuestion(
-  intent: Exclude<BusinessIntent, "purchase-tomorrow">, storeId: string, userId: string, now: Date, reserve: Decimal | null,
+  intent: Exclude<BusinessIntent, "purchase-tomorrow">, storeId: string, userId: string, now: Date, reserve: Decimal | null, watchLead?: number,
 ) {
   switch (intent) {
     case "daily-brief": {
@@ -146,11 +148,36 @@ export async function answerBusinessQuestion(
       })));
       return answer(items.length ? "Tahmin" : "Eksik veri", "Son 30 tamamlanmış günde marj ve sepet verisi, stok için son 60 gün incelendi. Bunlar inceleme adaylarıdır; fiyatı değiştirmeden önce kayıtlı alış maliyetini ve satış hacmini kontrol edin.", "/smart-assistant?margin=review#profitability", items);
     }
+    case "early-stock-risk": {
+      const result = await getProactiveStockRisks(storeId, watchLead, now);
+      if (result.status !== "READY") return answer("Eksik veri",
+        "Erken stok riski için 1–30 tam gün tedarik süresi girin; süre varsayılmadı.",
+        "/smart-assistant?riskWatch=review#early-stock-risk");
+      const source = `/smart-assistant?riskWatch=review&watchLead=${result.leadTimeDays}#early-stock-risk`;
+      const excluded = result.evaluated - result.checked;
+      return answer(result.checked ? "Tahmin" : "Eksik veri",
+        `${result.rows.length} erken stok riski adayı. ${result.eligible} uygun ürünün en fazla ${result.limit} adayı tarandı: ${result.evaluated} incelendi, ${result.checked} doğrulanabildi, ${excluded} veri/kalite/teslimat nedeniyle ayrıldı. Kayıtlı teslimat ve sabit günlük talep varsayımıdır; tüm kataloğun güvenli olduğunu göstermez, sipariş veya bütçe onayı değildir.`,
+        source, result.rows.slice(0, 8).map(row => ({
+          label: row.name,
+          detail: `Yaklaşık ${row.firstShortageDays} gün sonra açık; en yüksek tahmini açık ${row.peakShortfall} temel birim. ${row.quality === "HIGH" ? "Yüksek" : "Orta"} model kanıtı. ${row.action === "EXPEDITE" ? "Teslimatı erkene almayı inceleyin." : "Alım ihtiyacını inceleyin."}`,
+          href: `/products/${encodeURIComponent(row.id)}`,
+        })));
+    }
     case "top-actions": {
-      const data = await getAssistantOverview(storeId, "30", now);
-      const items = await visibleRecommendations(storeId, userId, "30", overviewRecommendations(data), now);
-      return answer("Kesin hesaplama", items.length ? "Güncel işletme sinyallerine göre öncelikli işler." : "Mevcut veride açık öncelikli öneri yok.", "/smart-assistant#recommendations",
-        items.slice(0, 3).map(item => ({ label: item.label, detail: item.reason, href: item.destination })));
+      const { data, liquidity } = await getAssistantSnapshot(storeId, "30", now, {
+        supplierDetails: false, detailedLiquidity: true, receivables: false,
+      });
+      const rules = overviewRecommendations(data);
+      const visible = await visibleRecommendations(storeId, userId, "30", rules, now);
+      const items = buildDecisionBrief({
+        available: liquidity.available?.toString() ?? null, outgoing: liquidity.horizons[0].outgoing.toString(),
+        expense: liquidity.horizons[0].projectedExpense?.toString() ?? null, reserve: reserve?.toString() ?? null,
+        payablesIncomplete: liquidity.incomplete, rules, visibleIds: visible.map(item => item.id),
+      });
+      const first = items[0];
+      return answer(first?.kind === "Eksik veri" ? "Eksik veri" : first?.kind === "Senaryo" ? "Tahmin" : "Varsayım",
+        first ? `${first.title}. Son 30 günlük görev verisi ve mağazanın kayıtlı rezerv ayarı esas alındı. ${decisionScope}` : `${noUrgentDecision} ${decisionScope}`, first?.href ?? "/smart-assistant#recommendations",
+        items.slice(0, 3).map(item => ({ label: item.title, detail: `${item.kind} · ${item.detail}`, href: item.href })));
     }
   }
 }

@@ -91,6 +91,8 @@ test("assistant budget safety and responsive financial presentation", async ({ p
     expect(response?.ok()).toBeTruthy();
 
     await expect(page.locator("#inventory")).toBeVisible();
+    await expect(page.locator("#daily-brief")).toContainText("Stoksuz ürünleri kontrol edin");
+    await expect(page.getByText("Finansal kayıt kapsamını tamamlayın", { exact: true }).first()).toBeVisible();
     await expect(page.locator("#inventory")).toContainText("Geçersiz bütçe");
     await expect(page.locator("#inventory")).toContainText("Bütçe geçersiz; bütçeli plan oluşturulmadı.");
     await expect(page.locator("#inventory").getByRole("link", { name: /Taslağı incele/ })).toHaveCount(0);
@@ -99,9 +101,19 @@ test("assistant budget safety and responsive financial presentation", async ({ p
     await expect(page.locator("#finance")).toContainText("Hesaplanamadı");
     await expect(page.locator("#stock-intelligence")).toContainText("Net ciro ABC");
 
+    await page.goto("/smart-assistant?budget=-500&riskWatch=review&watchLead=0#early-stock-risk");
+    await expect(page.locator("#early-stock-risk")).toContainText("1–30 tam gün");
+    await page.goto("/smart-assistant?budget=-500&riskWatch=review&watchLead=7#early-stock-risk");
+    await expect(page.locator("#early-stock-risk")).toContainText("0 risk adayı");
+    await expect(page.locator("#early-stock-risk")).toContainText("bütün stokların güvende olduğu anlamına gelmez");
+    await expect(page.locator("#inventory")).toContainText("Geçersiz bütçe");
+    await page.getByLabel("Sorunuz").fill("Tedarik süresinden önce hangi ürünlerin stoğu tükenebilir?");
+    await page.getByRole("button", { name: "Sor", exact: true }).click();
+    await expect(page.getByRole("log", { name: "Sohbet mesajları" })).toContainText("0 erken stok riski adayı");
+
     await page.goto("/smart-assistant?budget=0&liquidity=review");
     await expect(page.locator("#inventory")).not.toContainText("Bütçe geçersiz");
-    await expect(page.locator("#inventory input[name=budget]")).toHaveValue(/^0([.,]00)?$/);
+    await expect(page.locator("#inventory").getByRole("textbox", { name: /KDV hariç bütçe/ })).toHaveValue(/^0([.,]00)?$/);
 
     await page.goto("/smart-assistant?budget=10000&reserve=-500&commitments=100&cashGuard=1");
 
@@ -111,8 +123,8 @@ test("assistant budget safety and responsive financial presentation", async ({ p
       await expect(inventory).toContainText(
         "Kasa koruma bilgileri geçersiz; satın alma planı oluşturulmadı."
       );
-      await expect(inventory.locator('input[name="reserve"]')).toHaveValue("-500");
-      await expect(inventory.locator('input[name="cashGuard"]')).toBeChecked();
+      await expect(inventory.getByRole("textbox", { name: "Kasa rezervi (TL)" })).toHaveValue("-500");
+      await expect(inventory.getByRole("checkbox", { name: "Kasa sınırını uygula" })).toBeChecked();
       await expect(inventory.getByRole("link", {
         name: /Taslağı incele|Taslak önizlemesini aç/i
       })).toHaveCount(0);
@@ -190,7 +202,8 @@ test("assistant budget safety and responsive financial presentation", async ({ p
       ["Hangi müşterilerden tahsilat yapmalıyım?", "Belgeli gecikme ve tanımlı limit aşımına göre"],
       ["Hangi tedarikçiyle çalışmak daha avantajlı?", "Kritik stok örnekleminde aynı ürün"],
       ["Kârımı artırmak için ne yapmalıyım?", "Son 30 tamamlanmış günde"],
-      ["Bugün yapmam gereken en önemli üç işlem nedir?", "Güncel işletme sinyallerine göre"],
+      ["Bugün yapmam gereken en önemli üç işlem nedir?", "Stoksuz ürünleri kontrol edin"],
+      ["Tedarik süresinden önce hangi ürünlerin stoğu tükenebilir?", "1–30 tam gün tedarik süresi girin"],
     ] as const) {
       await page.getByLabel("Sorunuz").fill(question);
       await page.getByRole("button", { name: "Sor", exact: true }).click();

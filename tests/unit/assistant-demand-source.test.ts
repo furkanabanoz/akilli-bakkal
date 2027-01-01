@@ -3,6 +3,7 @@ import { selectDemandSource } from "@/lib/smart-assistant/demand-source";
 
 const base = {
   forecastDaily: "3.125",
+  forecastQuality: "MEDIUM" as const,
   recordedDaily: "2",
   historyDays: 90,
   coveredDays: 60,
@@ -51,16 +52,23 @@ describe("Shared assistant demand source", () => {
     }).daily).toBeNull();
   });
 
-  it("requires at least 21 stocked days", () => {
+  it("requires at least 35 stocked days for medium evidence", () => {
     expect(selectDemandSource({
-      ...base, coveredDays: 20,
+      ...base, coveredDays: 34,
     }).daily).toBeNull();
   });
 
-  it("accepts exactly 21 stocked days", () => {
+  it("accepts exactly 35 stocked days for medium evidence", () => {
     expect(selectDemandSource({
-      ...base, coveredDays: 21,
+      ...base, coveredDays: 35,
     }).daily).toBe("3.125");
+  });
+
+  it.each(["LOW", null] as const)("does not turn %s model evidence into a purchase estimate or recorded-sales fallback", forecastQuality => {
+    expect(selectDemandSource({ ...base, forecastQuality }).daily).toBeNull();
+  });
+  it("requires at least 56 stocked days for high evidence", () => {
+    expect(selectDemandSource({ ...base, forecastQuality: "HIGH", coveredDays: 55 }).daily).toBeNull();
   });
 
   it("requires 30 days for recorded sales fallback", () => {

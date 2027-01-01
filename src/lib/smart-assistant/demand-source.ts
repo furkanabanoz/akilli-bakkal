@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 
 type DemandInput = {
   forecastDaily: string | null;
+  forecastQuality: "HIGH" | "MEDIUM" | "LOW" | null;
   recordedDaily: string | null;
   historyDays: number;
   coveredDays: number;
@@ -40,7 +41,8 @@ export function selectDemandSource(input: DemandInput) {
     if (
       forecast === null ||
       input.integrity !== "VERIFIED" ||
-      input.coveredDays < 21
+      (input.forecastQuality !== "HIGH" && input.forecastQuality !== "MEDIUM") ||
+      input.coveredDays < (input.forecastQuality === "HIGH" ? 56 : 35)
     ) return unavailable;
 
     return {
