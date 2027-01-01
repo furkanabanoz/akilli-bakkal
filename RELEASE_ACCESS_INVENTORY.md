@@ -70,7 +70,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET`, `POST` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Sunucu sayfaları (56, ayrı okuma yüzeyi)
+## Sunucu sayfaları (59, ayrı okuma yüzeyi)
 
 - [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
 - [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
@@ -115,6 +115,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/(workspace)/suppliers/[id]/page.tsx](<src/app/(workspace)/suppliers/[id]/page.tsx>)
 - [src/app/(workspace)/suppliers/page.tsx](<src/app/(workspace)/suppliers/page.tsx>)
 - [src/app/(workspace)/support/page.tsx](<src/app/(workspace)/support/page.tsx>)
+- [src/app/forgot-password/page.tsx](<src/app/forgot-password/page.tsx>)
 - [src/app/login/page.tsx](<src/app/login/page.tsx>)
 - [src/app/platform/(secure)/analytics/page.tsx](<src/app/platform/(secure)/analytics/page.tsx>)
 - [src/app/platform/(secure)/audit/page.tsx](<src/app/platform/(secure)/audit/page.tsx>)
@@ -128,6 +129,8 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/register/page.tsx](<src/app/register/page.tsx>)
 - [src/app/tanitim/page.tsx](<src/app/tanitim/page.tsx>)
 - [src/app/verify-email/page.tsx](<src/app/verify-email/page.tsx>)
+- [src/app/verify-email/resend/page.tsx](<src/app/verify-email/resend/page.tsx>)
+- [src/app/yardim/page.tsx](<src/app/yardim/page.tsx>)
 
 ## Dosya ve yönetim sınırı
 

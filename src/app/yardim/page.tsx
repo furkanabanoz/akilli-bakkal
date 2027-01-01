@@ -19,7 +19,7 @@ const setup = [
 ];
 const answers = [
   { q: "Kayıt oldum ama e-posta gelmedi. Ne yapmalıyım?", a: "E-posta adresinizi doğru yazdığınızdan emin olun. Gelen kutusu ve istenmeyen e-posta klasörünü kontrol edin. Yeni hesap açmak yerine doğrulama bağlantısını yeniden isteyin. Sistem geçici hizmet uyarısı veriyorsa daha sonra tekrar deneyin.", href: "/verify-email/resend", link: "Bağlantıyı yeniden iste" },
-  { q: "Doğrulama bağlantısının süresi doldu.", a: "Doğrulama bağlantısı 24 saat geçerlidir ve tek kullanımlıktır. Yeni bağlantı istendiğinde önceki bağlantı geçersiz olur.", href: "/verify-email/resend", link: "Yeni bağlantı iste" },
+  { q: "Doğrulama bağlantısının süresi doldu.", a: "Doğrulama bağlantısı 24 saat geçerlidir ve tek kullanımlıktır. Her bağlantının süresi ayrıdır. Hesabınızı ilk kez doğruladığınızda o hesaba ait bütün doğrulama bağlantıları geçersiz olur.", href: "/verify-email/resend", link: "Yeni bağlantı iste" },
   { q: "Doğruladım ama giriş yapamıyorum.", a: "Kayıt sırasında kullandığınız adresi ve parolanızı kontrol edin. Bir personel hesabı kullanıyorsanız hesabınızın aktif olup olmadığını işletme yöneticinize sorun.", href: "/login", link: "Giriş ekranı" },
   { q: "Parolamı unuttum.", a: "Şifre sıfırlama sayfasında hesabınıza kayıtlı e-posta adresini girin. Geçerli sıfırlama bağlantısının kullanılması için 15 dakikalık süre vardır.", href: "/forgot-password", link: "Şifremi unuttum" },
   { q: "Başka mağazaların verilerini görebilir miyim?", a: "Ürün, satış, cari ve finans kayıtları giriş yapan kullanıcının mağazasıyla sınırlandırılır. Her işletme kendi hesabını ve personel yetkilerini yönetir." },

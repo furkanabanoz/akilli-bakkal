@@ -167,6 +167,7 @@ for (const [description, suffix] of [
     await expect.poll(() => new URL(page.url()).hash).toBe("");
     expect(posts, "Opening a verification link must not auto-submit").toEqual([]);
     const verify = page.getByRole("button", { name: "E-postayı doğrula", exact: true });
+    await page.getByLabel("Parola", { exact: true }).fill("Synthetic-only-123!");
     for (let attempt = 0; attempt < 2; attempt++) {
       await verify.click();
       await expect(publicMain(page).getByRole("alert")).toContainText("Doğrulama bağlantısı eksik veya geçersiz.");

@@ -65,8 +65,9 @@ describe("Store registration PostgreSQL integration, mocked email delivery", () 
     const token = tokenFromUrl(mail.send.mock.calls[0][1]);
     expect(await prisma.emailVerificationToken.findUnique({ where: { token: createHash("sha256").update(token).digest("hex") } })).toMatchObject({ userId: owner1.id });
     expect(await prisma.emailVerificationToken.findUnique({ where: { token } })).toBeNull();
-    expect(await verifyEmail(token)).toEqual({ success: true });
-    expect(await verifyEmail(token)).toMatchObject({ success: false });
+    expect(await verifyEmail(token, "Incorrect-password-123")).toMatchObject({ success: false });
+    expect(await verifyEmail(token, first.password)).toEqual({ success: true });
+    expect(await verifyEmail(token, first.password)).toMatchObject({ success: false });
     expect(await authenticateCredentials(first)).toMatchObject({ id: owner1.id, storeId: owner1.storeId, role: "OWNER" });
     expect(await authenticateCredentials(second)).toBeNull();
     expect(await readTenantAccess(owner1.storeId)).toMatchObject({ mode: "FULL" });
@@ -77,7 +78,7 @@ describe("Store registration PostgreSQL integration, mocked email delivery", () 
     expect(mail.send).toHaveBeenCalledTimes(2);
   });
 
-  it("recovers an unverified account after delivery failure and invalidates the previous link", async () => {
+  it("recovers an unverified account after delivery failure; activation consumes all links", async () => {
     const values = input();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mail.send.mockRejectedValueOnce(new Error("provider unavailable"));
@@ -90,8 +91,12 @@ describe("Store registration PostgreSQL integration, mocked email delivery", () 
     expect(await resendVerificationEmail(values.email)).toMatchObject({ success: true });
     const newToken = tokenFromUrl(mail.send.mock.calls[1][1]);
     expect(newToken).not.toBe(oldToken);
-    expect(await verifyEmail(oldToken)).toMatchObject({ success: false });
-    expect(await verifyEmail(newToken)).toEqual({ success: true });
+    // A resend must not revoke a previously delivered link. Two simultaneous
+    // valid activations have exactly one winner and consume both tokens.
+    const attempts = await Promise.all([verifyEmail(oldToken, values.password), verifyEmail(newToken, values.password)]);
+    expect(attempts.filter(result => result.success)).toHaveLength(1);
+    expect(await verifyEmail(oldToken, values.password)).toMatchObject({ success: false });
+    expect(await verifyEmail(newToken, values.password)).toMatchObject({ success: false });
     expect(await authenticateCredentials(values)).toMatchObject({ id: owner.id });
     expect(await prisma.store.count({ where: { name: values.storeName } })).toBe(1);
   });

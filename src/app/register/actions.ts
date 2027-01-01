@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { sendEmailVerificationEmail } from "@/lib/mail";
 import { getAppUrl } from "@/lib/app-url";
+import { allowPublicRegistrationAction } from "@/lib/public-registration-limit";
 import { accountEmailAvailabilityError } from "@/lib/account-email-readiness";
 
 const genericMessage =
@@ -94,6 +95,8 @@ export async function registerStore(input: {
     return { success: true, message: genericMessage };
   }
 
+  if (!(await allowPublicRegistrationAction("register"))) return { success: true, message: genericMessage };
+
   const existingUser = await prisma.user.findUnique({
     where: { email },
     select: { id: true },
@@ -175,20 +178,26 @@ export async function resendVerificationEmail(emailInput: string) {
     return { success: true, message: genericMessage };
   }
 
+  if (!(await allowPublicRegistrationAction("resend"))) return { success: true, message: genericMessage };
+
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, emailVerified: true },
+    select: { id: true, emailVerified: true, active: true },
   });
-  if (!user || user.emailVerified) {
+  if (!user || user.emailVerified || !user.active) {
     return { success: true, message: genericMessage };
   }
 
   const rawToken = randomBytes(32).toString("hex");
   const tokenHash = createTokenHash(rawToken);
-  await prisma.$transaction(async (tx) => {
-    await tx.emailVerificationToken.deleteMany({
-      where: { userId: user.id },
-    });
+  const issued = await prisma.$transaction(async tx => {
+    // Serialize issuance and verification on the same active owner row.
+    const pending = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "User" WHERE id = ${user.id} AND active = true AND "emailVerified" = false FOR UPDATE
+    `;
+    if (!pending.length) return false;
+    // Do not revoke a still-valid link just because a subsequent email may fail.
+    await tx.emailVerificationToken.deleteMany({ where: { userId: user.id, expiresAt: { lte: new Date() } } });
     await tx.emailVerificationToken.create({
       data: {
         token: tokenHash,
@@ -196,7 +205,9 @@ export async function resendVerificationEmail(emailInput: string) {
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       },
     });
+    return true;
   });
+  if (!issued) return { success: true, message: genericMessage };
 
   try {
     await sendVerification(email, rawToken);
@@ -209,46 +220,42 @@ export async function resendVerificationEmail(emailInput: string) {
   return { success: true, message: genericMessage };
 }
 
-export async function verifyEmail(token: string) {
-  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
-    return {
-      success: false,
-      error: "Bağlantı geçersiz veya süresi dolmuş.",
-    };
+export async function verifyEmail(token: string, password: string) {
+  const invalid = { success: false, error: "Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı." };
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token) ||
+      typeof password !== "string" || password.length < 10 || password.length > 128) {
+    return invalid;
   }
 
   const tokenHash = createTokenHash(token);
-  const now = new Date();
-  const verified = await prisma.$transaction(async (tx) => {
-    const verification = await tx.emailVerificationToken.findFirst({
-      where: { token: tokenHash, expiresAt: { gt: now } },
-      select: { id: true, userId: true },
-    });
-    if (!verification) {
-      return false;
-    }
+  const candidate = await prisma.emailVerificationToken.findFirst({
+    where: { token: tokenHash, expiresAt: { gt: new Date() } },
+    select: { userId: true, user: { select: { active: true, emailVerified: true, passwordHash: true } } },
+  });
+  if (!candidate || !candidate.user.active || candidate.user.emailVerified) return invalid;
+  const rate = await consumeRateLimit("verify-email-password", candidate.userId, 10, 15 * 60 * 1000);
+  if (!rate.allowed || !(await bcrypt.compare(password, candidate.user.passwordHash))) return invalid;
 
-    const deleted = await tx.emailVerificationToken.deleteMany({
-      where: { id: verification.id, expiresAt: { gt: now } },
+  const verified = await prisma.$transaction(async tx => {
+    // Both token issuance and activation lock this row before changing tokens.
+    const owner = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "User" WHERE id = ${candidate.userId} AND active = true
+        AND "emailVerified" = false AND "passwordHash" = ${candidate.user.passwordHash} FOR UPDATE
+    `;
+    if (!owner.length) return false;
+    const current = await tx.emailVerificationToken.findFirst({
+      where: { token: tokenHash, userId: candidate.userId, expiresAt: { gt: new Date() } },
+      select: { id: true },
     });
-    if (deleted.count !== 1) {
-      return false;
-    }
-
+    if (!current) return false;
     await tx.user.update({
-      where: { id: verification.userId },
-      data: {
-        emailVerified: true,
-        authVersion: { increment: 1 },
-      },
+      where: { id: candidate.userId },
+      data: { emailVerified: true, authVersion: { increment: 1 } },
     });
+    // All sibling links become unusable after the first successful activation.
+    await tx.emailVerificationToken.deleteMany({ where: { userId: candidate.userId } });
     return true;
   });
 
-  return verified
-    ? { success: true }
-    : {
-        success: false,
-        error: "Bağlantı geçersiz veya süresi dolmuş.",
-      };
+  return verified ? { success: true } : invalid;
 }

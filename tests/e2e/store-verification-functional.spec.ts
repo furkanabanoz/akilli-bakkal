@@ -26,13 +26,15 @@ test("pending owner verifies an expiring single-use link and signs into their ow
     await page.getByRole("button", { name: "Giriş yap" }).click();
     await expect(page.getByRole("alert")).toContainText("doğrulanmamış");
     await page.goto("/verify-email#token=" + expiredToken);
+    await page.getByLabel("Parola", { exact: true }).fill(password);
     await page.getByRole("button", { name: "E-postayı doğrula" }).click();
-    await expect(page.getByRole("alert")).toContainText("Bağlantı geçersiz veya süresi dolmuş.");
+    await expect(page.getByRole("alert")).toContainText("Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı.");
     await page.goto("/login");
     await page.goto("/verify-email#token=" + token);
     // Opening (including email scanners) never activates an account.
     await expect.poll(() => new URL(page.url()).hash).toBe("");
     expect((await db.query('SELECT "emailVerified" FROM "User" WHERE id=$1', [userId])).rows).toEqual([{ emailVerified: false }]);
+    await page.getByLabel("Parola", { exact: true }).fill(password);
     await page.getByRole("button", { name: "E-postayı doğrula" }).click();
     await expect(page.getByText("E-posta adresiniz doğrulandı.", { exact: false })).toBeVisible();
     expect((await db.query('SELECT "emailVerified", "authVersion" FROM "User" WHERE id=$1', [userId])).rows).toEqual([{ emailVerified: true, authVersion: 1 }]);
@@ -47,8 +49,9 @@ test("pending owner verifies an expiring single-use link and signs into their ow
     const response = await page.request.get("/api/auth/session");
     expect(await response.json()).toMatchObject({ user: { id: userId, storeId, role: "OWNER" } });
     await page.goto("/verify-email#token=" + token);
+    await page.getByLabel("Parola", { exact: true }).fill(password);
     await page.getByRole("button", { name: "E-postayı doğrula" }).click();
-    await expect(page.getByRole("alert")).toContainText("Bağlantı geçersiz veya süresi dolmuş.");
+    await expect(page.getByRole("alert")).toContainText("Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı.");
   } finally {
     await db.end();
   }
