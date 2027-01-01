@@ -24,11 +24,11 @@ test("pending owner verifies an expiring single-use link and signs into their ow
     await page.getByLabel("E-posta adresi").fill(email);
     await page.getByLabel("Parola").fill(password);
     await page.getByRole("button", { name: "Giriş yap" }).click();
-    await expect(page.getByRole("alert")).toContainText("doğrulanmamış");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("doğrulanmamış");
     await page.goto("/verify-email#token=" + expiredToken);
     await page.getByLabel("Parola", { exact: true }).fill(password);
     await page.getByRole("button", { name: "E-postayı doğrula" }).click();
-    await expect(page.getByRole("alert")).toContainText("Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı.");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı.");
     await page.goto("/login");
     await page.goto("/verify-email#token=" + token);
     // Opening (including email scanners) never activates an account.
@@ -45,13 +45,14 @@ test("pending owner verifies an expiring single-use link and signs into their ow
     await page.getByLabel("Parola").fill(password);
     await page.getByRole("button", { name: "Giriş yap" }).click();
     await expect(page).toHaveURL(new URL("/", baseURL).toString());
+    await expect(page.getByRole("link", { name: "Kurulum adımlarını aç" })).toHaveAttribute("href", "/subscription#owner-onboarding-title");
     // Session is tied to this actual store, not a test cookie.
     const response = await page.request.get("/api/auth/session");
     expect(await response.json()).toMatchObject({ user: { id: userId, storeId, role: "OWNER" } });
     await page.goto("/verify-email#token=" + token);
     await page.getByLabel("Parola", { exact: true }).fill(password);
     await page.getByRole("button", { name: "E-postayı doğrula" }).click();
-    await expect(page.getByRole("alert")).toContainText("Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı.");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Bağlantı geçersiz veya süresi dolmuş ya da parola hatalı.");
   } finally {
     await db.end();
   }
