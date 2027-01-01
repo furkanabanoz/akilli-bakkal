@@ -293,6 +293,29 @@ test("service desk: OWNER opens ticket, admin responds and publishes targeted an
   } finally {await customerContext.close();}
 });
 
+test("signed-out contact paths when automatic email is unavailable", async ({ page }) => {
+  test.skip(process.env.SAAS_BILLING_ENABLED === "true", "Free-mode public onboarding fixture only");
+  let posts = 0;
+  page.on("request", request => { if (request.method() === "POST") posts++; });
+  await page.goto("/tanitim");
+  await expect(page.getByRole("link", { name: "Davetle ücretsiz başla" })).toHaveAttribute("href", "/register");
+  await page.getByRole("link", { name: "Davetle ücretsiz başla" }).click();
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.getByRole("link", { name: "İşletme daveti iste", exact: true })).toHaveAttribute("href", /^mailto:support-fixture@example\.invalid\?subject=/);
+  await expect(page.getByRole("link", { name: "Mevcut hesabım için doğrulama bağlantısı iste" })).toHaveAttribute("href", /^mailto:support-fixture@example\.invalid\?subject=/);
+  await expect(page.getByRole("button", { name: "Hesap oluştur", exact: true })).toHaveCount(0);
+  for (const width of [320, 390, 1440]) await assertWidth(page, width);
+  await page.goto("/verify-email/resend");
+  await expect(page.getByRole("link", { name: "Mevcut hesabım için doğrulama bağlantısı iste" })).toHaveAttribute("href", /^mailto:support-fixture@example\.invalid\?subject=/);
+  await expect(page.getByRole("button", { name: "Bağlantı iste" })).toHaveCount(0);
+  await page.goto("/forgot-password");
+  await expect(page.getByRole("button", { name: "Sıfırlama bağlantısı gönder" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Hesap yardımı" }).click();
+  await expect(page).toHaveURL(/\/yardim$/);
+  await expect(page.getByText("Otomatik e-posta hizmeti geçici olarak kapalı.", { exact: true })).toBeVisible();
+  expect(posts).toBe(0);
+});
+
 test("manual invitation without email provider: MFA admin issues, recipient activates and signs in", async ({ page, browser, baseURL }) => {
   test.skip(process.env.SAAS_BILLING_ENABLED === "true", "Free-mode invitation fixture only");
   const suffix = randomBytes(6).toString("hex");

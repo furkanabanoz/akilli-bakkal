@@ -513,3 +513,8 @@ POS düzeltmesi: Değişmemiş sepetin ikinci sekmede açılması artık kayıt 
 
 - Super Admin ayrı origin/MFA/oturum/tekrar-anahtarı kontrolü ve User satır kilidiyle yalnız aktif, doğrulanmamış, normal OWNER için canonical /verify-email bağlantısı üretir. Ham token bir defa gösterilir; yalnız tam e-posta kutusuna özel gönderilmelidir. Asıl kayıt parolası mevcut public verifyEmail tarafından şart koşulur. Hesabın hiçbir alanı, parola veya mağazası değişmez; yeni mağaza/abonelik yok.
 - Davetle ayrılmış pasif hesaplar, doğrulanmış hesaplar ve personel kapsam dışıdır. Eski geçerli tokenlar korunur, manüel üretim hesapta 5 canlı token varken durur; otomatik yeniden gönderim ayrı hız sınırına tabidir. Platform audit. Otomatik e-posta ve unutulan parola kurtarma hâlâ doğrulanmış gönderici gerektirir.
+
+### 1 Ocak 2027 — Kamuya açık davet iletişimi (yayın adayı)
+
+- Otomatik mail hazır değilken kayıt/davet, doğrulama isteği, parola sıfırlama ve yardım sayfaları gerçek durumu açıklar. Sadece açıkça yapılandırılmış ve doğrulanan biçimdeki `SAAS_SUPPORT_EMAIL` adresine ayrı mailto talepleri; otomatik ağ gönderimi veya gerçek alıcı yok. Destek adresi yoksa ziyaretçiye bu durum açıklanır. Parola sıfırlama formu kullanılamazken gizlenir. Yeni şema veya ücret yok.
+- TypeScript, hedefli lint, izole Turbopack üretim derlemesi ve 90 manifest trace kontrolü geçti. Geçici loopback üretim sunucusunda 5 public rota × 2 iletişim yapılandırması (adres yok/sentetik adres) 10/10 HTTP/HTML doğrulaması; gerçek mail ve canlı DB kullanılmadı. E-posta kapalı platform tarayıcı kontrolü eklendi; uzak exact-head CI zorunlu.
