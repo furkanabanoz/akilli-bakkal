@@ -75,6 +75,7 @@ export default function RegisterForm({ availabilityError, free }: { availability
                 <p className="mt-2">{availabilityError}</p>
                 <p className="mt-2">Mevcut, doğrulanmış hesaplarla giriş yapılabilir. Platform yöneticisinden e-posta adresinize özel bir işletme daveti isteyebilirsiniz.</p>
                 <Link href="/davet" className="mt-3 block font-semibold underline">Davet bağlantısı hakkında</Link>
+                <Link href="/demo" className="mt-3 block font-semibold underline">Misafir olarak dene</Link>
                 <Link href="/login" className="mt-3 inline-block font-semibold underline">Giriş ekranına dön</Link>
               </div>
             ) : sent ? (

@@ -293,3 +293,38 @@ test("price search [MOCKED API]: stale results clear, empty/error states and ret
   }
   expect(queries).toEqual(["sonuç", "boş", "hata", "varsayılan", "bağlantı", "sonuç"]);
 });
+
+test("guest demo: local-only sale, stock, payment, search and reset", async ({ page }) => {
+  await page.goto("/tanitim");
+  await page.getByRole("link", { name: "Misafir olarak dene" }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page.getByRole("heading", { name: "Satış noktasını deneyin" })).toBeVisible();
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+  const demo = page.getByTestId("guest-demo");
+  const search = demo.getByLabel("Ürün veya demo kodu ara");
+  await search.fill("D001");
+  await expect(demo.getByTestId("demo-product-D001")).toBeVisible();
+  await expect(demo.getByTestId("demo-product-D002")).toHaveCount(0);
+  await demo.getByRole("button", { name: "Süt 1 L sepete ekle" }).click();
+  await demo.getByRole("button", { name: "Süt 1 L artır" }).click();
+  await expect(demo.getByTestId("demo-cart-total")).toContainText("79,00");
+  await expect(demo.getByTestId("demo-stock-D001")).toHaveText("Stok: 8");
+  await demo.getByRole("radio", { name: "Kart" }).check();
+  await demo.getByRole("button", { name: "Örnek satışı tamamla" }).click();
+  await expect(demo.getByTestId("demo-stock-D001")).toHaveText("Stok: 6");
+  await expect(demo.getByTestId("demo-card")).toContainText("79,00");
+  await expect(demo.getByTestId("demo-sale-count")).toHaveText("1");
+  await expect(demo.getByRole("button", { name: "Örnek satışı tamamla" })).toBeDisabled();
+  await demo.getByRole("button", { name: "Demoyu sıfırla" }).click();
+  await expect(search).toHaveValue("");
+  await expect(demo.getByTestId("demo-stock-D001")).toHaveText("Stok: 8");
+  await expect(demo.getByTestId("demo-sale-count")).toHaveText("0");
+  await demo.getByRole("button", { name: "Süt 1 L sepete ekle" }).click();
+  await demo.getByRole("button", { name: "Örnek satışı tamamla" }).click();
+  await page.reload();
+  await expect(demo.getByTestId("demo-sale-count")).toHaveText("0");
+  await expect(demo.getByTestId("demo-stock-D001")).toHaveText("Stok: 8");
+});

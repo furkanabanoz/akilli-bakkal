@@ -343,7 +343,7 @@ test("manual invitation without email provider: MFA admin issues, recipient acti
     await customer.getByLabel("Parola").fill(customerPassword);
     await customer.locator('button[type="submit"]').click();
     await expect(customer.getByRole("heading", {name:"Gösterge paneli"})).toBeVisible({timeout:90_000});
-    await expect(customer.getByText(storeName,{exact:false}).first()).toBeVisible();
+    await expect(customer.locator('main[data-ui-page="dashboard"]').getByText(storeName,{exact:false})).toBeVisible();
     await customer.goto("/platform/invitations");
     await expect(customer).toHaveURL(/\/platform\/login$/);
   } finally { await context.close(); }

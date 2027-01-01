@@ -72,7 +72,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/api/purchases/products/search/route.ts](<src/app/api/purchases/products/search/route.ts>) | `GET`, `POST` |
 | [src/app/api/sales/campaign-offer/route.ts](<src/app/api/sales/campaign-offer/route.ts>) | `POST` |
 
-## Sunucu sayfaları (61, ayrı okuma yüzeyi)
+## Sunucu sayfaları (62, ayrı okuma yüzeyi)
 
 - [src/app/(workspace)/accounting/backups/page.tsx](<src/app/(workspace)/accounting/backups/page.tsx>)
 - [src/app/(workspace)/accounting/page.tsx](<src/app/(workspace)/accounting/page.tsx>)
@@ -118,6 +118,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 - [src/app/(workspace)/suppliers/page.tsx](<src/app/(workspace)/suppliers/page.tsx>)
 - [src/app/(workspace)/support/page.tsx](<src/app/(workspace)/support/page.tsx>)
 - [src/app/davet/page.tsx](<src/app/davet/page.tsx>)
+- [src/app/demo/page.tsx](<src/app/demo/page.tsx>)
 - [src/app/forgot-password/page.tsx](<src/app/forgot-password/page.tsx>)
 - [src/app/login/page.tsx](<src/app/login/page.tsx>)
 - [src/app/platform/(secure)/analytics/page.tsx](<src/app/platform/(secure)/analytics/page.tsx>)
