@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/mail";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getAppUrl } from "@/lib/app-url";
+import { accountEmailAvailabilityError } from "@/lib/account-email-readiness";
 
 export async function requestPasswordReset(email: string) {
   if (typeof email !== "string") {
@@ -21,6 +22,9 @@ export async function requestPasswordReset(email: string) {
   ) {
     return { success: false, error: "Geçerli bir e-posta girin." };
   }
+
+  const availabilityError = accountEmailAvailabilityError();
+  if (availabilityError) return { success: false, error: availabilityError };
 
   const genericMessage =
     "Bu e-posta kayıtlıysa şifre sıfırlama bağlantısı gönderilecektir.";

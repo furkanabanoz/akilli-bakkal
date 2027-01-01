@@ -58,7 +58,7 @@ export async function sendEmailVerificationEmail(
     html: `
       <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:30px">
         <h2>Akıllı Bakkal</h2>
-        <p>Mağaza hesabınızı etkinleştirmek için e-posta adresinizi doğrulayın.</p>
+        <p>Mağaza hesabınızı etkinleştirmek için e-posta adresinizi doğrulayın. Açılan sayfada kayıt sırasında seçtiğiniz parolayı girmeniz gerekir.</p>
         <a href="${verificationUrl}"
           style="display:inline-block;background:#047857;color:white;padding:14px 22px;text-decoration:none;border-radius:8px">
           E-posta adresimi doğrula

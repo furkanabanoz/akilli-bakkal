@@ -34,7 +34,7 @@ export default function LoginForm() {
       });
 
       if (!result || result.error) {
-        setError("E-posta veya parola hatalı ya da hesabınız pasif.");
+        setError("E-posta veya parola hatalı, hesap pasif ya da e-posta adresiniz henüz doğrulanmamış olabilir.");
         return;
       }
 
@@ -149,13 +149,15 @@ export default function LoginForm() {
         </form>
 
         <p className="mt-6 text-center text-xs leading-5 text-slate-500">
-          Hesabınıza erişemiyorsanız işletme yöneticinizle iletişime geçin.
+          Hesabınız doğrulama bekliyorsa yeni bağlantı isteyebilirsiniz. Personel hesabınız için işletme yöneticinize danışın.
         </p>
+        <p className="mt-3 text-center text-sm"><Link href="/verify-email/resend" className="font-medium text-brand-600 hover:underline">Doğrulama bağlantısını yeniden iste</Link></p>
         <p className="mt-3 text-center text-sm text-emerald-700">
           <Link href="/register" className="font-medium hover:underline">
             Yeni işletme hesabı oluştur
           </Link>
         </p>
+        <nav aria-label="Tanıtım ve yardım" className="mt-5 flex flex-wrap justify-center gap-4 border-t border-border pt-4 text-sm"><Link href="/tanitim" className="text-muted-foreground hover:underline">Ana sayfa</Link><Link href="/yardim" className="text-muted-foreground hover:underline">Yardım</Link></nav>
       </section>
     </main>
   );

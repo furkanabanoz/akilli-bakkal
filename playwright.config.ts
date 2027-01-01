@@ -53,6 +53,9 @@ export default defineConfig({
       AUTH_SECRET: process.env.AUTH_SECRET,
       NEXTAUTH_URL: baseURL,
       APP_URL: baseURL,
+      // All browser suites use a disposable DB and non-deliverable credentials.
+      RESEND_API_KEY: "re_test_invalid_never_deliver",
+      EMAIL_FROM: "Akıllı Bakkal <fixture@example.invalid>",
     },
   },
 });
