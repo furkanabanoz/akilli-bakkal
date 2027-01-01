@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { paidBillingEnabled, commercialEnforcementEnabled } from "@/lib/saas/commercial-mode";
 import { subscriptionAccess } from "@/lib/saas/subscription-policy";
 import { SAAS_MODULES } from "@/lib/saas/billing-policy";
-import { ArrowUpRight, BadgeCheck, Building2, CircleGauge, CreditCard, Layers3, LogOut, Search, ShieldCheck, Wallet, Activity, Users, ChartNoAxesCombined, Headset, ChevronRight } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Building2, CircleGauge, CreditCard, Layers3, LogOut, Search, ShieldCheck, Wallet, Activity, Users, ChartNoAxesCombined, Headset, ChevronRight, UserRoundPlus } from "lucide-react";
 import MutationForm from "./mutation-form";
 import { storeWhere, storeFilter, queryText, queryPage, STORE_FILTERS, STORE_FILTER_LABELS, auditActionLabel } from "@/lib/saas/platform-tools";
 import { tenantAccess } from "@/lib/saas/tenant-policy";
@@ -67,7 +67,7 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
     prisma.user.count({ where: { active: true } }),
     prisma.offlineReceipt.count({ where: { state: "REVIEW", reviewedAt: null } }),
   ]);
-  const nav = [{ href: "#overview", text: "Genel bakış", icon: CircleGauge }, { href: "#tenants", text: "İşletmeler", icon: Building2 }, { href: "#plans", text: "Paketler", icon: Layers3 }, { href: "/platform/billing", text: "Tahsilat merkezi", icon: Wallet }, { href: "/platform/operations", text: "Operasyon ve güvenlik", icon: Activity }, { href: "/platform/analytics", text: "Büyüme ve aktivasyon", icon: ChartNoAxesCombined }, { href: "/platform/service", text: "Destek ve duyurular", icon: Headset }, { href: "/platform/audit", text: "Denetim merkezi", icon: ShieldCheck }];
+  const nav = [{ href: "#overview", text: "Genel bakış", icon: CircleGauge }, { href: "#tenants", text: "İşletmeler", icon: Building2 }, { href: "/platform/invitations", text: "İşletme davetleri", icon: UserRoundPlus }, { href: "#plans", text: "Paketler", icon: Layers3 }, { href: "/platform/billing", text: "Tahsilat merkezi", icon: Wallet }, { href: "/platform/operations", text: "Operasyon ve güvenlik", icon: Activity }, { href: "/platform/analytics", text: "Büyüme ve aktivasyon", icon: ChartNoAxesCombined }, { href: "/platform/service", text: "Destek ve duyurular", icon: Headset }, { href: "/platform/audit", text: "Denetim merkezi", icon: ShieldCheck }];
   const stats = [{ label: "Toplam işletme", value: count, icon: Building2, note: `${subscriptionCount} abonelik kaydı` },
     { label: billingEnabled ? "Ücretli aktif dönem" : "Ücretsiz erişimli işletme", value: billingEnabled ? active : count, icon: BadgeCheck, note: billingEnabled ? `${trial} devam eden deneme` : "Paket ücreti yok" },
     { label: "Askıdaki abonelik", value: suspended, icon: ShieldCheck, note: "İdari takip" },

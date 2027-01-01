@@ -20,6 +20,9 @@ const privateDeploymentFiles = [
 ];
 
 const nextConfig: NextConfig = {
+  // Next dev logs Server Function arguments by default. Never expose account
+  // passwords, verification links or other sensitive action inputs in logs.
+  logging: { serverFunctions: false },
   // Backups and secret files are never runtime dependencies of a deployable build.
   outputFileTracingExcludes: {
     "/*": privateDeploymentFiles,

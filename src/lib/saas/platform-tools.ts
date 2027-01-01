@@ -29,6 +29,7 @@ export function storeWhere(query: string, filter: StoreFilter, now: Date): Prism
   return conditions.length ? { AND: conditions } : {};
 }
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  OWNER_INVITATION_CREATED: "İşletme daveti oluşturuldu", OWNER_INVITATION_REISSUED: "Davet bağlantısı yenilendi", OWNER_INVITATION_REVOKED: "İşletme daveti iptal edildi",
   SUPPORT_REPLY: "Destek yanıtı gönderildi", SUPPORT_STATUS: "Destek durumu değiştirildi", ANNOUNCEMENT_DRAFT: "Duyuru taslağı oluşturuldu", ANNOUNCEMENT_PUBLISH: "Duyuru yayınlandı", ANNOUNCEMENT_ARCHIVE: "Duyuru arşivlendi",
   PLATFORM_SESSION_STARTED: "Yönetici girişi", PLATFORM_SESSION_ENDED: "Yönetici çıkışı",
   PLATFORM_SESSIONS_REVOKED: "Diğer oturumlar kapatıldı", PLATFORM_ADMIN_CLI_CREATE: "Yönetici oluşturuldu",
