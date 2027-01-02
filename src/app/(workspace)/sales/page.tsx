@@ -1,6 +1,5 @@
 
 import Link from "next/link";
-import { Package2 } from "lucide-react";
 
 import { requireUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
@@ -74,17 +73,13 @@ export default async function SalesPage() {
   return (
     <main data-ui-page="pos" className="flex min-h-screen flex-col bg-background text-foreground">
       <div className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col px-3 py-3 sm:px-5 lg:px-6">
-        <header className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 pt-1">
+        <header className="mb-2 flex flex-wrap items-center justify-between gap-2 pb-1">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 className="text-xl font-semibold tracking-tight">
               Satış noktası
             </h1>
           </div>
-          <div className="flex items-center gap-2 rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
-            <Package2 size={15} aria-hidden="true" />
-            <span className="font-medium tabular-nums">{products.length.toLocaleString("tr-TR")} aktif ürün</span>
-          </div>
-          {(user.role === "OWNER" || user.role === "MANAGER") && <Link href="/sales/payment-terminal" className="rounded-lg border px-3 py-2 text-sm font-semibold hover:bg-muted">Cihaz ve ödeme kurulumu</Link>}
+          {(user.role === "OWNER" || user.role === "MANAGER") && <Link href="/sales/payment-terminal" className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Cihaz ve ödeme kurulumu</Link>}
         </header>
 
         <section

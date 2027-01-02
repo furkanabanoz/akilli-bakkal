@@ -94,6 +94,11 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await expect(card).toBeEnabled();
   await expect(mixed).toBeEnabled();
   const packageScan = page.getByPlaceholder("Ürün adı yaz veya barkod okut...");
+  const catalogToggle = page.getByRole("button", { name: "Ürünlerim", exact: true });
+  const catalog = page.locator("#pos-product-panel");
+  await expect(catalogToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(catalog).toBeHidden();
+  await expect(packageScan).toBeFocused();
   await packageScan.fill("SECONDARY123"); await packageScan.press("Enter");
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveValue("1");
   await page.getByRole("button", {name:"Son eklemeyi geri al",exact:true}).click();
@@ -105,6 +110,15 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveValue("6");
   await page.getByRole("button", {name:"Son eklemeyi geri al",exact:true}).click();
   await context.setOffline(false); await expect(card).toBeEnabled();
+  await expect(catalog).toBeHidden();
+  await catalogToggle.click();
+  await expect(catalog).toBeVisible();
+  await page.getByRole("button", { name: "Ürünleri gizle", exact: true }).click();
+  await expect(catalog).toBeHidden();
+  await expect(packageScan).toBeFocused();
+  await packageScan.fill("Terazi"); // Manual name search reveals results without an extra click.
+  await expect(catalog).toBeVisible();
+  await page.getByRole("button", { name: "Aramayı temizle" }).click();
   await page.getByLabel("Barkodsuz ürünler", {exact:true}).check();
   await page.getByRole("region", {name:"Favori ürünler"}).getByRole("button", {name:/Terazi ürünü/}).click();
   await expect(page.getByRole("dialog", {name:"Hızlı ürün miktarı"})).toBeVisible();
@@ -147,10 +161,12 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await expect(cardSplit).toHaveValue("57.50");
   await expect(creditSplit).toHaveValue("0.00");
   await cardSplit.fill("5");
+  await page.getByText("İndirim ve vergi ayrıntıları", {exact:true}).click();
   await page.getByLabel("İndirim").fill("2.50");
   await expect(creditSplit).toHaveValue("50.00");
   await page.getByLabel("İndirim").fill("0");
   await expect(creditSplit).toHaveValue("52.50");
+  await page.getByText(/^Sepet adı ve notu/).click();
   await page.getByLabel("Satış adı", { exact: true }).fill("Ali'nin sepeti");
   await page.getByLabel("Satış notu").fill("Müşteri alışverişe devam ediyor");
   await page.getByRole("button", { name: "Satışı beklet", exact: true }).click();
@@ -179,6 +195,9 @@ test("multi-cart POS persists held carts, reserves stock and completes offline c
   await page.getByRole("button", {name:"Son eklemeyi geri al",exact:true}).click();
   await scan.fill("PACK002"); await scan.press("Enter");
   await expect(page.getByLabel("Örnek ürün miktarı")).toHaveValue("2");
+  await expect(catalog).toBeHidden();
+  await catalogToggle.click();
+  await page.getByText("İndirim ve vergi ayrıntıları", {exact:true}).click();
   await page.getByRole("button", { name: "Kampanya hesapla", exact: true }).click();
   await expect(page.getByRole("button", { name: "Kampanyayı kaldır", exact: true })).toBeVisible();
   await expect(page.getByText("İndirim sonrası ara toplam (KDV hariç)", { exact: true }).locator("..")).toContainText("16,67");

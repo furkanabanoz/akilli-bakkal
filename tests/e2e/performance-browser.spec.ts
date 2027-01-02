@@ -59,6 +59,8 @@ test("measure production browser flows at the synthetic data volume", async ({ p
 
     await expect(page.getByRole("button", { name: "Kart", exact: true })).toBeEnabled({ timeout: 30_000 });
     const list = page.getByRole("region", { name: "Ürün listesi" });
+    await expect(list).toHaveCount(0);
+    await page.getByRole("button", { name: "Ürünlerim", exact: true }).click();
     await expect(list.getByRole("button")).toHaveCount(60);
     await page.getByRole("button", { name: "Sonraki ürünler" }).click();
     await expect(page.getByText("20000 ürün · 61–120 gösteriliyor")).toBeVisible();

@@ -111,6 +111,7 @@ test("same POS survives browser restart offline, syncs once and respects logout/
     await expect.poll(() => page.evaluate(async () => !!navigator.serviceWorker.controller && !!await caches.match("/pos-offline.html"))).toBe(true);
     const scan = page.getByPlaceholder("Ürün adı yaz veya barkod okut...");
     await scan.fill("8690000000001"); await scan.press("Enter");
+    await page.getByText(/^Sepet adı ve notu/).click();
     await page.getByLabel("Satış notu").fill("A private held basket");
     await page.getByRole("button", { name: "Satışı beklet", exact: true }).click();
     await scan.fill("8690000000001"); await scan.press("Enter");
@@ -147,6 +148,7 @@ test("same POS survives browser restart offline, syncs once and respects logout/
     expect(responseDropped).toBe(true);
     await page.getByPlaceholder("Ürün adı yaz veya barkod okut...").fill("8690000000001");
     await page.getByPlaceholder("Ürün adı yaz veya barkod okut...").press("Enter");
+    await page.getByText(/^Sepet adı ve notu/).click();
     await page.getByLabel("Satış notu").fill("A only private draft");
     await expect.poll(async () => (await records<Drafts>(page, "saleDrafts"))[0].drafts.some((draft) => draft.note === "A only private draft")).toBe(true);
     await page.evaluate(() => window.RecoveryTest.logout());
