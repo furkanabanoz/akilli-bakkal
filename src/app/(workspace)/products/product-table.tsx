@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Barcode, Pencil, Columns3, Download, Tags } from "lucide-react";
+import { Barcode, Pencil, Columns3, Download, Tags, CheckCircle2, CircleOff, SlidersHorizontal } from "lucide-react";
+import { useRouter } from "next/navigation";
+import BulkProductEditor, { type BulkMode } from "./bulk-product-editor";
+import { MAX_BULK_PRODUCTS, type BulkProductPreview } from "@/lib/bulk-product-change";
 import { useState, useSyncExternalStore } from "react";
 
 type Product = {
@@ -74,11 +77,12 @@ function quantity(value: unknown) {
 
 const action = "inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold hover:border-emerald-500";
 
-export default function ProductTable({ products, canViewCosts, canManage, preferenceKey }: {
+export default function ProductTable({ products, canViewCosts, canManage, preferenceKey, categories }: {
   products: Product[];
   canViewCosts: boolean;
   canManage: boolean;
   preferenceKey: string;
+  categories: { id: string; name: string }[];
 }) {
   const saved = useSyncExternalStore(subscribe, () => {
     try { return localStorage.getItem(preferenceKey) ?? ""; }
@@ -95,10 +99,22 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
     catch { /* Preferences still work for this view. */ }
   }
 
+  const router = useRouter();
   const [selection, setSelection] = useState(new Set<string>());
+  const [bulkMode, setBulkMode] = useState<BulkMode | null>(null);
+  const [notice, setNotice] = useState("");
+  function select(next: Set<string>) { setSelection(next); setBulkMode(null); setNotice(""); }
+  function completed(result: BulkProductPreview) {
+    setSelection(new Set());
+    setBulkMode(null);
+    setNotice(`${result.changed.toLocaleString("tr-TR")} ürün başarıyla güncellendi.${result.blocked ? ` ${result.blocked} eksik ürün değişmeden kaldı.` : ""}`);
+    router.refresh();
+  }
   const selected = products.filter(row => selection.has(row.id));
   const all = products.length > 0 && selected.length === products.length;
   const activeProducts = products.filter(row => row.active);
+  const passiveProducts = products.filter(row => !row.active);
+  const missingPrice = products.filter(row => row.salePrice <= 0);
   const lowStockProducts = activeProducts.filter(row => row.stock > 0 && row.stock <= row.minStock);
   const active = selected.filter(row => row.active);
   const labels = new URLSearchParams();
@@ -106,28 +122,38 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
 
   return (
     <>
+      {notice && <p role="status" className="border-b border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900">{notice}</p>}
+      {products.length > 0 && <>
       <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-gray-50 px-3 py-2 text-sm">
         <label className="flex cursor-pointer items-center gap-2 py-2 font-semibold">
           <input type="checkbox" className="size-4 accent-emerald-700" data-testid="products-select-all"
-            checked={all} ref={node => { if (node) node.indeterminate = !!selected.length && !all; }}
-            onChange={() => setSelection(new Set(all ? [] : products.map(row => row.id)))} />
+            disabled={!!bulkMode} checked={all} ref={node => { if (node) node.indeterminate = !!selected.length && !all; }}
+            onChange={() => select(new Set(all ? [] : products.map(row => row.id)))} />
           Tümünü seç ({products.length})
         </label>
-        <span role="status" className="text-xs text-gray-600">{selected.length} seçili</span>
-        <button className={action} data-testid="products-invert"
-          onClick={() => setSelection(new Set(products.filter(row => !selection.has(row.id)).map(row => row.id)))}>
+        <span role="status" className="text-xs text-gray-600">{selected.length} seçili · filtrelenen liste</span>
+        <button className={action} data-testid="products-invert" disabled={!!bulkMode}
+          onClick={() => select(new Set(products.filter(row => !selection.has(row.id)).map(row => row.id)))}>
           Seçimi tersine çevir
         </button>
-        <button type="button" className={action} disabled={!activeProducts.length}
-          onClick={() => setSelection(new Set(activeProducts.map(row => row.id)))}>
+        <button type="button" className={action} disabled={!!bulkMode || !activeProducts.length}
+          onClick={() => select(new Set(activeProducts.map(row => row.id)))}>
           Aktifleri seç ({activeProducts.length})
         </button>
-        <button type="button" className={action} disabled={!lowStockProducts.length}
-          onClick={() => setSelection(new Set(lowStockProducts.map(row => row.id)))}>
+        <button type="button" className={action + " disabled:opacity-50"} disabled={!!bulkMode || !passiveProducts.length}
+          onClick={() => select(new Set(passiveProducts.map(row => row.id)))}>
+          Pasifleri seç ({passiveProducts.length})
+        </button>
+        <button type="button" className={action} disabled={!!bulkMode || !lowStockProducts.length}
+          onClick={() => select(new Set(lowStockProducts.map(row => row.id)))}>
           Azalan stokları seç ({lowStockProducts.length})
         </button>
+        {missingPrice.length > 0 && <button type="button" className={action + " disabled:opacity-50"} disabled={!!bulkMode}
+          onClick={() => select(new Set(missingPrice.map(row => row.id)))}>
+          Eksik fiyatlıları seç ({missingPrice.length})
+        </button>}
         {selected.length > 0 && (
-          <button className={action} data-testid="products-clear" onClick={() => setSelection(new Set())}>
+          <button className={action} data-testid="products-clear" disabled={!!bulkMode} onClick={() => select(new Set())}>
             Seçimi kaldır
           </button>
         )}
@@ -154,6 +180,16 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
       </div>
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-emerald-200 bg-emerald-50 p-3">
+          {canManage && <>
+            <strong className="w-full text-sm text-emerald-900">{selected.length.toLocaleString("tr-TR")} seçili ürünle işlem yap</strong>
+            <button type="button" disabled={!!bulkMode || selected.length > MAX_BULK_PRODUCTS || !selected.some(row => !row.active)} onClick={() => setBulkMode("active")}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40" data-testid="products-activate"><CheckCircle2 size={16}/> Aktif yap ({selected.length - active.length})</button>
+            <button type="button" disabled={!!bulkMode || selected.length > MAX_BULK_PRODUCTS || !active.length} onClick={() => setBulkMode("passive")}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold disabled:opacity-40" data-testid="products-deactivate"><CircleOff size={16}/> Pasif yap ({active.length})</button>
+            <button type="button" disabled={!!bulkMode || selected.length > MAX_BULK_PRODUCTS} onClick={() => setBulkMode("edit")}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold disabled:opacity-40" data-testid="products-bulk-edit"><SlidersHorizontal size={16}/> Toplu düzenle</button>
+            {selected.length > MAX_BULK_PRODUCTS && <p className="w-full text-xs text-red-800">Bir işlemde en fazla 20.000 ürün düzenlenebilir. Kategori veya arama ile seçimi daraltın.</p>}
+          </>}
           <button className={action} data-testid="products-csv" onClick={() => downloadCsv(selected, fields.filter(show))}>
             <Download size={15} /> CSV indir ({selected.length})
           </button>
@@ -175,6 +211,8 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
           </p>
         </div>
       )}
+      {canManage && bulkMode && selected.length > 0 && <BulkProductEditor key={bulkMode} mode={bulkMode}
+        ids={selected.filter(row => bulkMode === "edit" || (bulkMode === "active" ? !row.active : row.active)).map(row => row.id)} categories={categories} onClose={() => setBulkMode(null)} onDone={completed}/>}
       <div className="overflow-x-auto" role="region" aria-label="Ürün sonuçları" tabIndex={0}>
 
         <table className="w-full text-left text-sm max-lg:block lg:min-w-[860px]">
@@ -246,11 +284,11 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
 
                     <input type="checkbox" className="mr-2 size-4 align-middle accent-emerald-700"
                       data-testid="products-row-select" aria-label={`${product.name} seç`}
-                      checked={selection.has(product.id)} onChange={() => {
+                      disabled={!!bulkMode} checked={selection.has(product.id)} onChange={() => {
                         const next = new Set(selection);
                         if (next.has(product.id)) next.delete(product.id);
                         else next.add(product.id);
-                        setSelection(next);
+                        select(next);
                       }} />
                     {canManage ? <Link
                       href={`/products/${product.id}`}
@@ -272,6 +310,8 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
                           ? "Aktif"
                           : "Pasif"}
                       </span>
+
+                      {product.salePrice <= 0 && <span className="text-xs font-medium text-amber-800">Satış fiyatı eksik</span>}
 
                       {isEmpty && (
                         <span className="text-xs font-medium text-red-600">
@@ -410,6 +450,7 @@ export default function ProductTable({ products, canViewCosts, canManage, prefer
         </table>
 
       </div>
+      </>}
     </>
   );
 }

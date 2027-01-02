@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { Client } from "pg";
 
 test("products list searches, filters, views rows and scopes roles", async ({ browser, page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(100_000);
   page.setDefaultTimeout(15_000);
   const db = new Client({ connectionString: process.env.DATABASE_URL });
   const storeId = randomUUID();
@@ -234,7 +234,39 @@ test("products list searches, filters, views rows and scopes roles", async ({ br
     await expect(freshOwnerMain.locator('[data-testid="products-row-select"]:checked')).toHaveCount(1);
     await freshOwnerMain.getByTestId("products-select-all").check();
     await expect(freshOwnerMain.locator('[data-testid="products-row-select"]:checked')).toHaveCount(4);
-    await freshOwnerMain.getByTestId("products-clear").click();
+    await freshOwnerMain.getByTestId("products-bulk-edit").click();
+    await freshOwnerMain.getByLabel("Minimum stok", { exact: true }).fill("7");
+    await freshOwnerMain.getByRole("button", { name: "Değişiklikleri kontrol et" }).click();
+    await freshOwnerMain.getByRole("button", { name: "4 ürüne uygula" }).click();
+    await expect(freshOwnerMain.getByText("4 ürün başarıyla güncellendi.")).toBeVisible();
+    expect((await db.query('SELECT count(*)::int AS count FROM "Product" WHERE "storeId"=$1 AND "minStock"=7', [storeId])).rows[0].count).toBe(4);
+    expect((await db.query('SELECT "minStock"::text AS minimum FROM "Product" WHERE id=$1', [foreignProductId])).rows[0].minimum).not.toBe("7.000");
+
+    await page.goto("/products");
+    await filters.getByRole("combobox", { name: "Kategori filtresi" }).selectOption(otherCategoryId);
+    await filters.getByRole("button", { name: "Ara", exact:true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("category")).toBe(otherCategoryId);
+    await freshOwnerMain.getByRole("link", { name: "Pasif", exact: true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("passive");
+    await freshOwnerMain.getByRole("button", { name: /Pasifleri seç/ }).click();
+    await expect(freshOwnerMain.locator('[data-testid="products-row-select"]:checked')).toHaveCount(1);
+    await freshOwnerMain.getByTestId("products-activate").click();
+    await freshOwnerMain.getByRole("button", { name: "Değişiklikleri kontrol et" }).click();
+    const apply = freshOwnerMain.getByRole("button", { name: "1 ürüne uygula" });
+    await expect(apply).toBeDisabled();
+    await freshOwnerMain.getByLabel(/KDV oranlarının doğru olduğunu onaylıyorum/).check();
+    await apply.click();
+    await expect(freshOwnerMain.getByText("1 ürün başarıyla güncellendi.")).toBeVisible();
+    expect((await db.query('SELECT active FROM "Product" WHERE id=$1', [omegaId])).rows[0].active).toBe(true);
+    await expect(freshOwnerMain.getByText("Ürün bulunamadı", { exact: true })).toBeVisible();
+    await page.goto(`/products?category=${otherCategoryId}`);
+    await listRows(page).filter({ hasText:"Omega product" }).getByTestId("products-row-select").check();
+    await freshOwnerMain.getByTestId("products-deactivate").click();
+    await freshOwnerMain.getByRole("button", { name: "Değişiklikleri kontrol et" }).click();
+    await apply.click();
+    await expect(freshOwnerMain.getByText("1 ürün başarıyla güncellendi.")).toBeVisible();
+    expect((await db.query('SELECT active FROM "Product" WHERE id=$1', [omegaId])).rows[0].active).toBe(false);
+    expect((await db.query('SELECT quantity::text AS quantity FROM "Inventory" WHERE "productId"=$1', [omegaId])).rows[0].quantity).toBe("1.000");
 
     cashierContext = await browser.newContext();
     const cashierPage = await cashierContext.newPage();
@@ -248,6 +280,9 @@ test("products list searches, filters, views rows and scopes roles", async ({ br
     await expect(cashierMain.locator(`a[href="/products/${alphaId}"]`)).toHaveCount(0);
     await expect(cashierMain.locator(`a[href="/products/${alphaId}/stock"]`)).toHaveCount(0);
     await expect(cashierMain.getByText("Alpha product", { exact: true })).toBeVisible();
+    await cashierMain.getByTestId("products-select-all").check();
+    await expect(cashierMain.getByTestId("products-activate")).toHaveCount(0);
+    await expect(cashierMain.getByTestId("products-bulk-edit")).toHaveCount(0);
   } finally {
     await cashierContext?.close().catch(() => undefined);
     await db.end().catch(() => undefined);

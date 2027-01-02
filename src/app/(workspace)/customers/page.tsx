@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireWorkspaceRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
-import { createCustomer } from "./actions";
+import { createCustomer, restoreCustomer } from "./actions";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
@@ -205,12 +205,19 @@ export default async function CustomersPage({ searchParams }: Props) {
                       <span className={`rounded-full px-2 py-1 text-xs font-medium ${customer.active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{customer.active ? "Aktif" : "Arşivlendi"}</span>
                     </td>
                     <td className="px-3 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href={`/customers/${customer.id}`}
                         aria-label={`Ekstre: ${customer.name}`} className="inline-flex min-h-10 items-center rounded-lg bg-emerald-50 px-3 font-semibold text-emerald-800 hover:underline"
                       >
                         Ekstre
                       </Link>
+                      {!customer.active && <form action={restoreCustomer}>
+                        <input type="hidden" name="customerId" value={customer.id}/>
+                        <button type="submit" aria-label={`Aktif yap: ${customer.name}`}
+                          className="min-h-10 rounded-lg border border-emerald-300 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">Aktif yap</button>
+                      </form>}
+                      </div>
                     </td>
                   </tr>
                 ))}

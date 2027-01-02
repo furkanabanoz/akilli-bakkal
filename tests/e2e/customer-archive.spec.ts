@@ -89,6 +89,7 @@ test("customer archive filters, statement history, restore and store isolation",
     await expect(rows()).toContainText(targetName);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await expect(page.getByRole("button", { name: `Aktif yap: ${targetName}` })).toBeVisible();
     await page.getByRole("link", { name: `Ekstre: ${targetName}` }).click();
 
     await submitMutatedForm(restore(), { customerId: foreignId });
@@ -109,6 +110,11 @@ test("customer archive filters, statement history, restore and store isolation",
     await status(/Aktif müşteriler/).click();
     await expect(rows()).toHaveCount(1);
     await expect(rows()).toContainText(targetName);
+    const quick = (await db.query('SELECT id, name FROM "Customer" WHERE "storeId"=$1 AND NOT active ORDER BY name LIMIT 1', [storeId])).rows[0];
+    await page.goto("/customers?tab=archived&q=" + encodeURIComponent(quick.name));
+    await page.getByRole("button", { name: `Aktif yap: ${quick.name}`, exact: true }).click();
+    await expect(page).toHaveURL(/\?restored=1$/);
+    expect((await db.query('SELECT active FROM "Customer" WHERE id=$1', [quick.id])).rows[0].active).toBe(true);
     await login(cashierId);
     await page.goto("/customers?tab=archived");
     await expect(page).toHaveURL(/\/$/);
