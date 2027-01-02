@@ -9,6 +9,8 @@ import {
   useSyncExternalStore,
   type FormEvent,
   type KeyboardEvent,
+  type PointerEvent,
+  type CSSProperties,
 } from "react";
 
 import { useRouter } from "next/navigation";
@@ -25,6 +27,7 @@ import {
   Package,
   ScanLine,
   LayoutGrid,
+  GripVertical,
   X,
   Banknote,
   CreditCard,
@@ -49,6 +52,7 @@ import { retryOfflineSale } from "@/lib/offline/queue";
 import type { OfflineProduct } from "@/lib/offline/catalog-types";
 import { queueReservationKey, queueReservationsFromKey } from "@/lib/offline/queue-reservations";
 import { createPosCatalogSearch } from "@/lib/pos-catalog-search";
+import { DEFAULT_POS_CART_WIDTH, MIN_POS_CART_WIDTH, MAX_POS_CART_WIDTH, clampPosCartWidth, parsePosCartWidth, posCartWidthFromPointer } from "@/lib/pos-panel-width";
 import { markCheckoutPhase } from "@/lib/pos-checkout-timing";
 import { useSaleDrafts } from "@/lib/offline/use-sale-drafts";
 import { isEmptyDraft, type DraftContent, type SaleDraft } from "@/lib/offline/sale-drafts";
@@ -165,6 +169,29 @@ export default function PosTerminal(props: PosProps) {
   const canNavigate = drafts.canNavigate;
   const onlineTransition = props.onReturnOnline;
   const [sessionLocked, setSessionLocked] = useState(false);
+  // A device session starts with a receipt-first view; opening the catalog is
+  // retained across baskets and completed sales, but not a full page reload.
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  // Presentation preference only: no sale, catalog or financial data in storage.
+  const widthKey = `akilli-bakkal:pos-cart-width:v1:${props.storeId}:${props.userId}`;
+  const [widthPreference, setWidthPreference] = useState<{ key: string; width: number } | null>(null);
+  const cartWidth = widthPreference?.key === widthKey ? widthPreference.width : DEFAULT_POS_CART_WIDTH;
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      let width = DEFAULT_POS_CART_WIDTH;
+      try { width = parsePosCartWidth(window.localStorage.getItem(widthKey)); } catch { /* Storage may be unavailable. */ }
+      if (active) setWidthPreference(current => current?.key === widthKey ? current : { key: widthKey, width });
+    });
+    return () => { active = false; };
+  }, [widthKey]);
+  function resizeCart(width: number, persist: boolean) {
+    const value = clampPosCartWidth(width);
+    setWidthPreference({ key: widthKey, width: value });
+    if (persist) {
+      try { window.localStorage.setItem(widthKey, String(value)); } catch { /* In-memory sizing still works. */ }
+    }
+  }
   const returningOnline = useRef(false);
   useEffect(() => subscribePosSession(() => {
     void isCurrentPosUser(props.storeId, props.userId).then((valid) => {
@@ -249,19 +276,21 @@ export default function PosTerminal(props: PosProps) {
         <button type="button" disabled={locked || !!drafts.error || !active.items.length || active.status === "UNCERTAIN" || (workspace.drafts.length >= 10 && !workspace.drafts.some(isEmptyDraft))}
           title="Ctrl+Alt+H" className="min-h-11 shrink-0 rounded-lg disabled:opacity-50 border border-gray-200 px-3 text-xs dark:text-white" onClick={() => drafts.add(true)}>Satışı beklet</button>
       </div>
-      <div className="grid grid-cols-2 items-center gap-2 text-xs text-gray-500 dark:text-gray-300 sm:flex sm:flex-wrap">
-        <span className="col-span-2">{workspace.drafts.filter((draft) => draft.id !== active.id && draft.items.length).length} bekleyen · {workspace.drafts.length}/10</span>
+      <details className="text-xs text-muted-foreground">
+        <summary className="active:opacity-75 cursor-pointer py-1 font-medium">Sepet adı ve notu · {workspace.drafts.filter((draft) => draft.id !== active.id && draft.items.length).length} bekleyen</summary>
+        <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <input aria-label="Satış adı" maxLength={60} value={active.name} disabled={locked || active.status === "UNCERTAIN" || !!drafts.error}
           onChange={(event) => drafts.annotate(active.id, { name: event.target.value })} className="min-h-10 min-w-0 flex-1 rounded-lg border border-gray-200 bg-transparent px-2 py-1 sm:max-w-48" />
         <input aria-label="Satış notu" placeholder="Yerel sepet notu" maxLength={500} value={active.note} disabled={locked || active.status === "UNCERTAIN" || !!drafts.error}
           onChange={(event) => drafts.annotate(active.id, { note: event.target.value })} className="min-h-10 min-w-0 flex-auto rounded-lg border border-gray-200 bg-transparent px-2 py-1" />
-      </div>
+        </div>
+      </details>
       {drafts.error && <p role="alert" className="text-sm text-red-600">{drafts.error}</p>}
     </section>
     <fieldset disabled={!!drafts.error} className="min-w-0 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-[-3px] [&_button:focus-visible]:outline-current">
       <PosTerminalView key={active.id} {...props} favoriteIds={favoriteOverride?.source === favoriteSource ? favoriteOverride.ids : props.favoriteIds}
         onFavoritesSaved={(ids) => setFavoriteOverride({ source: favoriteSource, ids })}
-        initialDraft={active} drafts={drafts} reservations={reservations} onCompleted={completed} checkoutCooldown={checkoutCooldown} onReturnOnline={returnOnline} />
+        catalogOpen={catalogOpen} setCatalogOpen={setCatalogOpen} cartWidth={cartWidth} resizeCart={resizeCart} initialDraft={active} drafts={drafts} reservations={reservations} onCompleted={completed} checkoutCooldown={checkoutCooldown} onReturnOnline={returnOnline} />
     </fieldset>
   </>;
 }
@@ -275,6 +304,10 @@ function PosTerminalView({
   reservations,
   onCompleted,
   checkoutCooldown,
+  catalogOpen,
+  setCatalogOpen,
+  cartWidth,
+  resizeCart,
   favoriteIds = EMPTY_FAVORITES,
   favoritesAvailable = false,
   canManageFavorites = false,
@@ -283,8 +316,48 @@ function PosTerminalView({
   onFavoritesSaved,
   offlineShell = false,
   onReturnOnline,
-}: PosProps & { initialDraft: SaleDraft; drafts: ReturnType<typeof useSaleDrafts>; reservations: Record<string, string>; onCompleted: (id: string, saleId?: string) => Promise<void>; checkoutCooldown: boolean }) {
+}: PosProps & { initialDraft: SaleDraft; drafts: ReturnType<typeof useSaleDrafts>; reservations: Record<string, string>; onCompleted: (id: string, saleId?: string) => Promise<void>; checkoutCooldown: boolean; catalogOpen: boolean; setCatalogOpen: (open: boolean) => void; cartWidth: number; resizeCart: (width: number, persist: boolean) => void }) {
   const router = useRouter();
+  const receiptPanelRef = useRef<HTMLElement>(null);
+  const productPanelRef = useRef<HTMLElement>(null);
+  const resizeDrag = useRef<{ pointerId: number; left: number; available: number; offset: number; width: number } | null>(null);
+  function startResize(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    const receipt = receiptPanelRef.current?.getBoundingClientRect();
+    const products = productPanelRef.current?.getBoundingClientRect();
+    if (!receipt || !products || products.left <= receipt.left) return;
+    const available = receipt.width + products.width;
+    if (available <= 0) return;
+    event.preventDefault();
+    event.currentTarget.focus();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    resizeDrag.current = { pointerId: event.pointerId, left: receipt.left, available,
+      offset: event.clientX - receipt.right, width: cartWidth };
+  }
+  function moveResize(event: PointerEvent<HTMLDivElement>) {
+    const drag = resizeDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const width = posCartWidthFromPointer(event.clientX, drag.left, drag.available, drag.offset);
+    if (drag.width !== width) { drag.width = width; resizeCart(width, false); }
+  }
+  function finishResize(event: PointerEvent<HTMLDivElement>) {
+    const drag = resizeDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    resizeDrag.current = null;
+    resizeCart(drag.width, true);
+  }
+  function resizeWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    let width: number;
+    switch (event.key) {
+      case "ArrowLeft": width = cartWidth - 5; break;
+      case "ArrowRight": width = cartWidth + 5; break;
+      case "Home": width = MIN_POS_CART_WIDTH; break;
+      case "End": width = MAX_POS_CART_WIDTH; break;
+      default: return;
+    }
+    event.preventDefault();
+    resizeCart(width, true);
+  }
   const [barcodelessOnly, setBarcodelessOnly] = useState(false);
   const [cartSearch, setCartSearch] = useState("");
   const highlightedRowRef = useRef<HTMLDivElement>(null);
@@ -461,6 +534,7 @@ function PosTerminalView({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Tümü");
 
+
   const [nekacaItems, setNekacaItems] = useState<NekacaSearchItem[]>([]);
   const [nekacaLoading, setNekacaLoading] = useState(false);
   const [nekacaQueriedQuery, setNekacaQueriedQuery] = useState("");
@@ -562,6 +636,13 @@ function PosTerminalView({
     ],
     [products],
   );
+
+  useEffect(() => {
+    const term = query.trim();
+    if (catalogOpen || term.length < 2 || /^\d+$/.test(term) || productsByBarcode.has(term)) return;
+    const timer = window.setTimeout(() => setCatalogOpen(true), 250);
+    return () => window.clearTimeout(timer);
+  }, [query, catalogOpen, productsByBarcode, setCatalogOpen]);
 
   // Reuse localized searchable strings across keystrokes in this catalog.
   const searchCatalog = useMemo(() => createPosCatalogSearch(products), [products]);
@@ -1079,6 +1160,8 @@ if (items.length === 0) {
         return;
       }
 
+      resetBarcodeBuffer();
+      setCatalogOpen(true);
       setError(
         filteredProducts.length === 0
           ? "Ürün veya barkod bulunamadı."
@@ -1793,28 +1876,9 @@ if (items.length === 0) {
         </form>
       </div>}
 
-      <div className="grid items-start gap-4 tabular-nums lg:grid-cols-[minmax(0,1fr)_minmax(22rem,42%)]">
-
-        {/* ÜRÜN SEÇİM ALANI */}
-
-        <section aria-labelledby="pos-catalog-title" className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-
-          <div className="border-b border-border bg-muted/40 p-3 sm:p-4">
-            <a href="#pos-cart" className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground lg:hidden"><span>Sepete git · {cart.length} kalem</span><span className="tabular-nums">{currency(payableTotal)}</span></a>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 id="pos-catalog-title" className="text-lg font-semibold tracking-tight">
-                  Ürün seçimi
-                </h3>
-
-              </div>
-
-              <kbd className="hidden rounded border border-border bg-card px-2 py-1 text-xs text-muted-foreground lg:inline">F2 · Arama</kbd>
-            </div>
-
-            {/* BARKOD VE ÜRÜN ARAMA */}
-
-            <div className="my-2">
+      <section aria-label="Barkod ve satış araçları" className="mb-3 rounded-xl border border-border bg-card p-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1">
               <div
                 className={`relative rounded-xl border-2 bg-background transition-colors ${
                   scannerFocused
@@ -1868,7 +1932,7 @@ if (items.length === 0) {
                 </p>
 
                 <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-                  <span className="size-2 rounded-full bg-emerald-500" />
+                  <span className={`size-2 rounded-full ${scannerFocused ? "bg-emerald-500" : "bg-muted-foreground"}`} />
 
                   {scannerFocused
                     ? "Okumaya hazır"
@@ -1876,23 +1940,45 @@ if (items.length === 0) {
                 </span>
               </div>
             </div>
-            <PosFavoritesPanel storeId={storeId} products={products} initialIds={favoriteIds} available={favoritesAvailable}
-              onSaved={onFavoritesSaved}
-              canManage={canManageFavorites} offline={isOffline} onSelect={(item) => { const product = products.find((p) => p.id === item.id); if (product) chooseProduct(product); }} />
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <label className="flex min-h-9 items-center gap-1"><input type="checkbox" checked={barcodelessOnly} onChange={(event) => setBarcodelessOnly(event.target.checked)} />Barkodsuz ürünler</label>
-              <label className="flex min-h-9 items-center gap-1"><input type="checkbox" checked={soundEnabled} onChange={(event) => setSoundEnabled(event.target.checked)} />Okutma sesi</label>
+          <button type="button" aria-expanded={catalogOpen} aria-controls="pos-product-panel"
+            disabled={busy && !catalogOpen}
+            onClick={() => {
+              if (catalogOpen) {
+                resetBarcodeBuffer();
+                setQuery("");
+                setCategory("Tümü");
+                setBarcodelessOnly(false);
+                setCatalogOpen(false);
+                searchRef.current?.focus();
+              } else {
+                setCatalogOpen(true);
+              }
+            }}
+            className="flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-primary px-4 text-sm font-semibold text-primary hover:bg-muted disabled:opacity-50">
+            <LayoutGrid size={18} aria-hidden="true" />
+            {catalogOpen ? "Ürünleri gizle" : "Ürünlerim"}
+          </button>
+        </div>
+        {scannerFocused && error && !quantityProduct && (
+          <p role="alert" className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        )}
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
               {canCollect && <PosCollection storeId={storeId} userId={userId} offline={isOffline} disabled={busy || !!unconfirmedSale}
                 onOpen={setToolsModalOpen} onCollected={() => { setBalanceVersion((value) => value + 1); router.refresh(); void offlineCatalog.refreshCatalog(); }} />}
-            </div>
+          <details className="text-muted-foreground">
+            <summary className="cursor-pointer py-1 font-medium">Kasa araçları</summary>
+              <label className="flex min-h-9 items-center gap-1"><input type="checkbox" checked={soundEnabled} onChange={(event) => setSoundEnabled(event.target.checked)} />Okutma sesi</label>
+          </details>
+        </div>
+        <div className="mt-2">
             {/* OFFLINE SENKRONIZASYON DURUMU */}
 
-            <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 ${
+            <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1 ${
               isOffline
                 ? "border-amber-200 bg-amber-50"
                 : offlineSync.isSyncing
                   ? "border-blue-200 bg-blue-50"
-                  : "border-emerald-200 bg-emerald-50"
+                  : "border-border bg-background"
             }`}>
               <div className="flex items-center gap-2">
                 <span className={`size-2.5 rounded-full ${
@@ -1904,7 +1990,7 @@ if (items.length === 0) {
                 }`} />
 
                 <div role="status" aria-atomic="true">
-                  <p className="text-sm font-semibold text-gray-800">
+                  <p className="text-xs font-semibold text-foreground">
                     {isOffline
                       ? "Çevrimdışı · Yerel kayıt"
                       : offlineSync.isSyncing
@@ -1912,14 +1998,13 @@ if (items.length === 0) {
                         : "Çevrimiçi"}
                   </p>
 
-                  <p className="text-xs text-gray-600">
-                    {offlineSync.unsyncedCount} bekleyen işlem
-                    {" · "}{offlineSync.counts.synced} aktarıldı
-                    {offlineSync.counts.failed > 0 ? ` · ${offlineSync.counts.failed} yeniden denenecek` : ""}
-                    {offlineSync.counts.conflicts > 0
-                      ? ` · ${offlineSync.counts.conflicts} inceleme gerekli`
-                      : ""}
-                  </p>
+                  {(isOffline || offlineSync.unsyncedCount > 0 || offlineSync.counts.failed > 0 || offlineSync.counts.conflicts > 0) && (
+                    <p className="text-xs text-muted-foreground">
+                      {offlineSync.unsyncedCount} bekleyen işlem
+                      {offlineSync.counts.failed > 0 ? ` · ${offlineSync.counts.failed} yeniden denenecek` : ""}
+                      {offlineSync.counts.conflicts > 0 ? ` · ${offlineSync.counts.conflicts} inceleme gerekli` : ""}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -1935,14 +2020,18 @@ if (items.length === 0) {
               </button>
             </div>
 
+            <details className="mt-1 text-xs text-muted-foreground">
+              <summary className="cursor-pointer py-1 font-medium">Bağlantı ve yerel kayıt ayrıntıları</summary>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
-              <span>Son başarılı aktarım: {offlineSync.lastSyncAt ? new Date(offlineSync.lastSyncAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "Henüz yok"}</span>
+              <span>{offlineSync.counts.synced} aktarıldı · Son başarılı aktarım: {offlineSync.lastSyncAt ? new Date(offlineSync.lastSyncAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "Henüz yok"}</span>
               {storageState === "persisted" ? <span>Kalıcı depolama izni var</span>
                 : storageState === "unsupported" ? <span>Kalıcı depolama izni desteklenmiyor</span>
                   : <button type="button" className="rounded border px-2 py-1" onClick={() => {
                     void navigator.storage.persist().then((allowed) => setStorageState(allowed ? "persisted" : "denied")).catch(() => setStorageState("unsupported"));
                   }}>Yerel depolamayı koru{storageState === "denied" ? " (izin verilmedi)" : ""}</button>}
             </div>
+
+            </details>
 
             {offlineSync.review.length > 0 && (
               <details className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
@@ -1967,8 +2056,31 @@ if (items.length === 0) {
               </details>
             )}
 
+        </div>
+      </section>
+
+      <div className="@container">
+      <div data-pos-layout style={{ "--pos-cart-fr": `${cartWidth}fr`, "--pos-products-fr": `${100 - cartWidth}fr` } as CSSProperties}
+        className={`grid items-start gap-3 tabular-nums ${catalogOpen
+        ? "@min-[760px]:grid-cols-[minmax(20rem,var(--pos-cart-fr))_1rem_minmax(16rem,var(--pos-products-fr))] @min-[1240px]:grid-cols-[minmax(20rem,var(--pos-cart-fr))_1rem_minmax(16rem,var(--pos-products-fr))_minmax(19rem,27%)]"
+        : "@min-[760px]:grid-cols-[minmax(0,1fr)_minmax(20rem,36%)]"}`}>
+        {/* Catalog is optional. Favorites remain mounted to maintain their local cache. */}
+        <section id="pos-product-panel" ref={productPanelRef} aria-labelledby="pos-catalog-title" hidden={!catalogOpen}
+          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card @min-[760px]:col-start-3 @min-[760px]:row-start-1 @min-[760px]:row-span-2 @min-[1240px]:row-span-1">
+          <div className="border-b border-border bg-muted/40 p-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 id="pos-catalog-title" className="text-base font-semibold">Ürünlerim</h3>
+              <a href="#pos-cart" className="text-sm font-medium text-primary underline @min-[760px]:hidden">Sepete git · {cart.length}</a>
+            </div>
+            <PosFavoritesPanel storeId={storeId} products={products} initialIds={favoriteIds} available={favoritesAvailable}
+              onSaved={onFavoritesSaved}
+              canManage={canManageFavorites} offline={isOffline} onSelect={(item) => { const product = products.find((p) => p.id === item.id); if (product) chooseProduct(product); }} />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <label className="flex min-h-9 items-center gap-1"><input type="checkbox" checked={barcodelessOnly} onChange={(event) => setBarcodelessOnly(event.target.checked)} />Barkodsuz ürünler</label>
+            </div>
           </div>
 
+          {catalogOpen && <>
           {/* KATEGORİLER */}
 
           <div className="border-b border-gray-100 px-3 py-2 sm:px-4">
@@ -2173,6 +2285,8 @@ if (items.length === 0) {
             )}
           </div>
           {/* BAĞIMSIZ BARKOD SORGULAMA */}
+          <details className="border-t border-border p-3">
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">Harici ürün ve fiyat sorgulama</summary>
           <div className="mx-5 my-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:mx-6">
             <div className="flex items-start gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
@@ -2334,11 +2448,26 @@ if (items.length === 0) {
               )}
             </div>
           )}
+          </details>
+          </>}
         </section>
+
+        {catalogOpen && (
+          <div role="separator" aria-label="Sepet genişliği" aria-orientation="vertical" aria-controls="pos-cart pos-product-panel"
+            aria-valuemin={MIN_POS_CART_WIDTH} aria-valuemax={MAX_POS_CART_WIDTH} aria-valuenow={cartWidth}
+            aria-valuetext={`Sepet genişliği yüzde ${cartWidth}`}
+            tabIndex={0} title="Sepeti büyütmek için sağa sürükleyin. Çift tıklama: varsayılan genişlik."
+            onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={finishResize}
+            onPointerCancel={finishResize} onLostPointerCapture={finishResize} onKeyDown={resizeWithKeyboard}
+            onDoubleClick={() => resizeCart(DEFAULT_POS_CART_WIDTH, true)}
+            className="group hidden min-h-28 self-stretch cursor-col-resize touch-none select-none items-center justify-center rounded-lg bg-muted/60 text-muted-foreground hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary @min-[760px]:col-start-2 @min-[760px]:row-start-1 @min-[760px]:row-span-2 @min-[760px]:flex @min-[1240px]:row-span-1">
+            <GripVertical size={18} aria-hidden="true" className="sticky top-1/2 shrink-0" />
+          </div>
+        )}
 
         {/* SEPET ALANI */}
 
-        <section id="pos-cart" aria-label="Satış sepeti" tabIndex={-1} className="min-w-0 scroll-mt-24 rounded-xl border border-border bg-card p-3 sm:p-4 lg:sticky lg:top-16">
+        <section id="pos-cart" ref={receiptPanelRef} aria-label="Satış sepeti" tabIndex={-1} className="min-w-0 scroll-mt-24 rounded-xl border border-border bg-card p-3 sm:p-4 @min-[760px]:col-start-1 @min-[760px]:row-start-1">
 
           <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
             <div>
@@ -2347,7 +2476,7 @@ if (items.length === 0) {
               </h3>
 
               <button type="button" disabled={busy} onClick={() => searchRef.current?.focus()}
-                className="min-h-11 text-sm font-medium text-emerald-700 lg:hidden dark:text-emerald-300">
+                className="min-h-11 text-sm font-medium text-emerald-700 @min-[760px]:hidden dark:text-emerald-300">
                 ← Ürün aramaya dön
               </button>
             </div>
@@ -2385,7 +2514,7 @@ if (items.length === 0) {
           )}
 
           {cartDetails.length === 0 ? (
-            <div className="py-5 text-center">
+            <div className="flex min-h-[clamp(12rem,34dvh,23rem)] flex-col items-center justify-center py-6 text-center">
               <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-gray-50">
                 <ShoppingCart
                   size={30}
@@ -2398,11 +2527,11 @@ if (items.length === 0) {
               </p>
 
               <p className="mt-1 text-sm text-gray-400">
-                Satış yapmak için ürün seçmeye başlayabilirsin.
+                Barkod okutun veya Ürünlerim üzerinden ürün seçin.
               </p>
             </div>
           ) : (
-            <div role="region" aria-label="Sepetteki ürünler" tabIndex={0} className="mt-2 max-h-[clamp(8rem,32dvh,32rem)] divide-y divide-border overflow-y-auto overscroll-contain rounded-lg px-1 tabular-nums">
+            <div role="region" aria-label="Sepetteki ürünler" tabIndex={0} className="mt-2 max-h-[clamp(12rem,48dvh,42rem)] divide-y divide-border overflow-y-auto overscroll-contain rounded-lg px-1 tabular-nums">
               {!visibleCart.length && (
                 <div className="py-3 text-center text-sm">
                   Sepette eşleşen ürün yok.
@@ -2564,12 +2693,35 @@ if (items.length === 0) {
               })),
             }))}>Güncel fiyatları uygula</button>}
 
+        </section>
+
+        <section aria-label="Ödeme" className={`min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4 ${catalogOpen ? "@min-[760px]:col-start-1 @min-[760px]:row-start-2 @min-[1240px]:col-start-4 @min-[1240px]:row-start-1" : "@min-[760px]:col-start-2 @min-[760px]:row-start-1"}`}>
           <form
             ref={checkoutFormRef}
             onSubmit={handleSubmit}
             aria-labelledby="pos-checkout-title"
-            className="mt-3 space-y-3 border-t border-border pt-3"
+            className="space-y-3"
           >
+
+              <div className="rounded-xl bg-[#10382e] p-4 text-[#effbf4]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+
+                  <div>
+                    <p className="text-sm font-medium">
+                      Genel toplam
+                    </p>
+
+                    <p className="mt-1 text-xs text-[#c2e0d0]">
+                      KDV dahil
+                    </p>
+                  </div>
+
+                  <p className="min-w-0 break-words text-[clamp(1.75rem,4vw,2.4rem)] font-semibold leading-none tracking-tight tabular-nums">
+                    {currency(payableTotal)}
+                  </p>
+
+                </div>
+              </div>
 
             {/* ÖDEME YÖNTEMİ */}
 
@@ -2755,8 +2907,10 @@ if (items.length === 0) {
 
             {/* FİYAT HESAPLAMALARI */}
 
-            <div className="space-y-3 border-t border-gray-100 pt-4">
-
+            <div className="space-y-3 border-t border-border pt-3">
+              <details className="rounded-lg border border-border px-3 py-2">
+                <summary className="cursor-pointer text-sm font-medium">İndirim ve vergi ayrıntıları{displayedDiscount > 0 ? ` · −${currency(displayedDiscount)}` : ""}</summary>
+                <div className="mt-3 space-y-3">
               <div className="flex justify-between text-sm text-gray-500">
                 <span>Toplam ürün miktarı</span>
                 <span>{formatQuantity(totalQuantity)}</span>
@@ -2798,32 +2952,15 @@ if (items.length === 0) {
                   timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", second: "2-digit",
                 }).format(currentCampaign.expiresAt)}
               </p>}
-              <div className="rounded-xl bg-[#10382e] p-4 text-[#effbf4]">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-
-                  <div>
-                    <p className="text-sm font-medium">
-                      Genel toplam
-                    </p>
-
-                    <p className="mt-1 text-xs text-[#c2e0d0]">
-                      KDV dahil
-                    </p>
-                  </div>
-
-                  <p className="min-w-0 break-words text-[clamp(1.75rem,4vw,2.4rem)] font-semibold leading-none tracking-tight tabular-nums">
-                    {currency(payableTotal)}
-                  </p>
-
                 </div>
-              </div>
+              </details>
 
               {paymentMethod === "CASH" ||
               (paymentMethod === "MIXED" &&
                 mixedCashCents !== null &&
                 mixedCashCents > 0) ? (
                 <div className="space-y-2 rounded-xl border border-gray-200 p-3">
-                  <div className="flex flex-wrap gap-2">{cashSuggestions(cashDue).map((value, index) => <button key={value} type="button" disabled={busy}
+                  <div className="flex flex-wrap gap-2">{(cart.length > 0 ? cashSuggestions(cashDue) : []).map((value, index) => <button key={value} type="button" disabled={busy}
                     onClick={() => setCashReceivedInput(value)} className="min-h-11 rounded-lg border border-emerald-200 px-3 text-sm font-medium hover:bg-emerald-50 dark:hover:bg-emerald-950 text-emerald-800 dark:text-emerald-200">{index === 0 ? "Tam tutar: " : ""}{currency(Number(value))}</button>)}</div>
                   <label className="flex items-center justify-between gap-3 text-sm">
                     <span className="font-medium text-gray-700">Alınan nakit</span>
@@ -2850,7 +2987,7 @@ if (items.length === 0) {
 
             {/* HATA MESAJI */}
 
-            {error && (
+            {error && !scannerFocused && (
               <div
                 role="alert"
                 className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
@@ -2922,13 +3059,11 @@ if (items.length === 0) {
               )}
             </button>
 
-            <p className="text-center text-xs text-gray-400">
-              Satış tamamlandığında stok miktarı güncellenir.
-            </p>
 
           </form>
         </section>
 
+      </div>
       </div>
     </>
   );

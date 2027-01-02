@@ -156,6 +156,50 @@ test("owner completes all online payment methods and recovers a lost sale respon
     await expect(cardOption).toBeEnabled();
     await expect(multipleOption).toBeEnabled();
     const scanner = page.getByPlaceholder("Ürün adı yaz veya barkod okut...");
+    // The normal cashier surface is receipt-first. Product browsing can be
+    // opened, resized and closed without changing a sale or its payment.
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    const productPanel = page.locator("#pos-product-panel");
+    const cartPanel = page.locator("#pos-cart");
+    const divider = page.getByRole("separator", { name: "Sepet genişliği" });
+    await expect(productPanel).toBeHidden();
+    await page.getByRole("button", { name: "Ürünlerim", exact: true }).click();
+    await expect(productPanel).toBeVisible();
+    await expect(divider).toBeVisible();
+    await expect(divider).toHaveAttribute("aria-valuenow", "60");
+    await divider.press("ArrowRight");
+    await expect(divider).toHaveAttribute("aria-valuenow", "65");
+    await divider.press("Home");
+    await expect(divider).toHaveAttribute("aria-valuenow", "35");
+    await divider.press("End");
+    await expect(divider).toHaveAttribute("aria-valuenow", "78");
+    await divider.dblclick();
+    await expect(divider).toHaveAttribute("aria-valuenow", "60");
+    const before = (await cartPanel.boundingBox())!.width;
+    await divider.scrollIntoViewIfNeeded();
+    const handle = (await divider.boundingBox())!;
+    const x = handle.x + handle.width / 2;
+    const y = handle.y + Math.min(handle.height / 2, 100);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await cartPanel.boundingBox())!.width).toBeGreaterThan(before + 15);
+    const savedWidth = await divider.getAttribute("aria-valuenow");
+    await page.reload();
+    await expect(productPanel).toBeHidden();
+    await page.getByRole("button", { name: "Ürünlerim", exact: true }).click();
+    await expect(divider).toHaveAttribute("aria-valuenow", savedWidth!);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(divider).toBeHidden();
+    await expect(productPanel).toBeVisible();
+    await page.getByRole("button", { name: "Ürünleri gizle", exact: true }).click();
+    await expect(productPanel).toBeHidden();
+    await expect(page.getByRole("region", { name: "Ödeme", exact: true })).toBeVisible();
+    if (viewport) await page.setViewportSize(viewport);
+    await expect(scanner).toBeFocused();
+
     await scanner.fill(barcode);
     await scanner.press("Enter");
     await expect(page.getByRole("heading", { name: "Satış sepeti" })).toBeVisible();
@@ -224,7 +268,7 @@ test("owner completes all online payment methods and recovers a lost sale respon
         await page.setViewportSize({ width, height });
         await expect(page.getByRole("form", { name: "Ödeme yöntemi" })).toBeVisible();
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-        await page.locator("#pos-cart").screenshot({
+        await page.locator("[data-pos-layout]").screenshot({
           path: test.info().outputPath(`checkout-${width}.png`),
           animations: "disabled",
         });
