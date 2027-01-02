@@ -2,7 +2,7 @@
 
 TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --write`. Sayımlar proje tarafından açıkça sunulan işlemlerdir; otomatik HEAD/OPTIONS ayrı işlem sayılmaz. Envanter kapsamı dinamik test kapsamı değildir.
 
-## Server Actions (90)
+## Server Actions (92)
 
 | Kaynak | İşlemler |
 |---|---|
@@ -23,6 +23,7 @@ TypeScript AST üzerinden üretilir: `node scripts/security-inventory.mjs --writ
 | [src/app/(workspace)/products/[id]/edit/actions.ts](<src/app/(workspace)/products/[id]/edit/actions.ts>) | `updateProduct` |
 | [src/app/(workspace)/products/[id]/packages/actions.ts](<src/app/(workspace)/products/[id]/packages/actions.ts>) | `changePackageAction` |
 | [src/app/(workspace)/products/[id]/stock/actions.ts](<src/app/(workspace)/products/[id]/stock/actions.ts>) | `addStockAction`, `removeStockAction`, `setStockCountAction` |
+| [src/app/(workspace)/products/bulk-actions.ts](<src/app/(workspace)/products/bulk-actions.ts>) | `previewBulkProductChange`, `applyBulkProductChange` |
 | [src/app/(workspace)/products/campaigns/actions.ts](<src/app/(workspace)/products/campaigns/actions.ts>) | `createCampaign`, `setCampaignActive` |
 | [src/app/(workspace)/products/counts/actions.ts](<src/app/(workspace)/products/counts/actions.ts>) | `createCountAction`, `changeCountAction` |
 | [src/app/(workspace)/products/import/actions.ts](<src/app/(workspace)/products/import/actions.ts>) | `importProducts` |

@@ -173,19 +173,22 @@ export default async function ProductsPage({
     },
   });
 
-  const activeCount = allProducts.filter(
+  const scopedProducts = selectedCategory
+    ? allProducts.filter(product => product.categoryId === (selectedCategory === "uncategorized" ? null : selectedCategory))
+    : allProducts;
+  const activeCount = scopedProducts.filter(
     (product) => product.active,
   ).length;
 
   const passiveCount =
-    allProducts.length - activeCount;
+    scopedProducts.length - activeCount;
 
-  const emptyCount = allProducts.filter(
+  const emptyCount = scopedProducts.filter(
     (product) =>
       Number(product.inventory?.quantity ?? 0) <= 0,
   ).length;
 
-  const lowCount = allProducts.filter((product) => {
+  const lowCount = scopedProducts.filter((product) => {
     const stock = Number(
       product.inventory?.quantity ?? 0,
     );
@@ -356,7 +359,7 @@ export default async function ProductsPage({
 
         <nav aria-label="Ürün ve stok durumu filtreleri" className="flex flex-wrap divide-x divide-border overflow-hidden rounded-xl border border-border bg-card">
           {[
-            { label: "Toplam ürün", count: allProducts.length, href: filterUrl({ stock: "", status: "" }) },
+            { label: selectedCategory ? "Kategorideki ürün" : "Toplam ürün", count: scopedProducts.length, href: filterUrl({ stock: "", status: "" }) },
             { label: "Aktif ürün", count: activeCount, href: filterUrl({ status: "active", stock: "" }) },
             { label: "Pasif ürün", count: passiveCount, href: filterUrl({ status: "passive", stock: "" }) },
             { label: "Azalan stok", count: lowCount, href: filterUrl({ stock: "low" }) },
@@ -496,16 +499,15 @@ export default async function ProductsPage({
               data-testid="products-filters"
               action="/products"
               method="GET"
-              className="mt-5 flex flex-col gap-3 sm:flex-row"
+              className="mt-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap"
             >
 
-              {selectedCategory && (
-                <input
-                  type="hidden"
-                  name="category"
-                  value={selectedCategory}
-                />
-              )}
+              <select name="category" aria-label="Kategori filtresi" defaultValue={selectedCategory}
+                className="min-w-0 max-w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm sm:max-w-52">
+                <option value="">Tüm kategoriler</option>
+                <option value="uncategorized">Kategorisiz</option>
+                {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
 
               {stockFilter && (
                 <input
@@ -674,7 +676,7 @@ export default async function ProductsPage({
 
           {/* ÜRÜN TABLOSU */}
 
-          {visibleProducts.length === 0 ? (
+          {visibleProducts.length === 0 && (
             <div className="px-5 py-16 text-center">
 
               <Package
@@ -699,12 +701,13 @@ export default async function ProductsPage({
               </Link>
 
             </div>
-          ) : (
+          )}
             <ProductTable
               key={filterUrl({})}
               preferenceKey={`products.columns.v1:${storeId}:${user.id}`}
               canManage={canManage}
               canViewCosts={canViewCosts}
+              categories={categories.map(({ id, name }) => ({ id, name }))}
               products={visibleProducts.map(product => ({
                 id: product.id,
                 name: product.name,
@@ -718,7 +721,6 @@ export default async function ProductsPage({
                 minStock: Number(product.minStock),
               }))}
             />
-          )}
 
           {/* ALT BİLGİ */}
 

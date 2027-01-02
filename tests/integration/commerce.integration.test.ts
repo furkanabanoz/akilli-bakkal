@@ -129,7 +129,9 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
   const entries = [...manifest.matchAll(/^\| \[(src\/app\/\(workspace\)\/[^\r\n]+?\.ts)\]\(<[^>]+>\) \| (.+) \|$/gm)]
     .filter(([, path]) => /(?:^|[-/])actions?\.ts$/.test(path))
     .flatMap(([, path, names]) => [...names.matchAll(/`(\w+)`/g)].map(([, name]) => ({ path, name })));
-  expect(entries).toHaveLength(76);
+  expect(entries).toHaveLength(78);
+  expect(entries).toContainEqual({ path: "src/app/(workspace)/products/bulk-actions.ts", name: "previewBulkProductChange" });
+  expect(entries).toContainEqual({ path: "src/app/(workspace)/products/bulk-actions.ts", name: "applyBulkProductChange" });
   expect(entries).toContainEqual({ path: "src/app/(workspace)/payment-verification-actions.ts", name: "verifyPendingPayment" });
   const operations = await Promise.all(entries.map(async ({ path, name }) => {
     const load = modules[`../../${path}`];
@@ -147,6 +149,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
     SELECT
       (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM "Store" s WHERE s.id = ${storeId}) AS store,
       (SELECT jsonb_agg(to_jsonb(i) ORDER BY i.id) FROM "Inventory" i WHERE i."storeId" = ${storeId}) AS inventory,
+      (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM "Product" p WHERE p."storeId" = ${storeId}) AS products,
       (SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM "Customer" c WHERE c."storeId" = ${storeId}) AS customers,
       (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM "Supplier" s WHERE s."storeId" = ${storeId}) AS suppliers,
       (SELECT count(*) FROM "JournalEntry" WHERE "storeId" = ${storeId}) AS journals,
@@ -179,7 +182,7 @@ it("PostgreSQL rejects unauthorized calls across the authenticated Server Action
     if (label === "inactive") await prisma.user.update({ where: { id: data.owner.id }, data: { active: true } });
     expect(await readState(), label).toEqual(before);
   }
-  expect(cases).toBe(394);
+  expect(cases).toBe(404);
 }, 120_000);
 
 type ReportDashboardTestProps = {

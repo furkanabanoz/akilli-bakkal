@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { updateProduct } from "@/app/(workspace)/products/[id]/edit/actions";
+import { previewBulkProductChange, applyBulkProductChange } from "@/app/(workspace)/products/bulk-actions";
 
 const form = (data: Record<string, string>) => {
   const result = new FormData();
@@ -110,4 +111,55 @@ describe("PostgreSQL product edit tenant scope", () => {
     expect((await prisma.inventory.findUniqueOrThrow({ where: { productId: data.product.id } })).inventoryValue?.toFixed(2)).toBe("14.00");
     expect(await prisma.productBarcode.count({ where: { productId: data.product.id, barcode: managerBarcode } })).toBe(1);
   });
+  it("applies an exact reviewed selection, protects tenant scope and leaves stock and history unchanged", async () => {
+    const f = await fixture();
+    const storeId = f.localStore.id;
+    const incomplete = await prisma.product.create({ data: { storeId, name: "Missing price", active: false, salePrice: 0 } });
+    const ready = await prisma.product.create({ data: { storeId, name: "Ready product", active: false, salePrice: "25", vatRate: "20" } });
+    const scope = [storeId, f.foreignStore.id];
+    const before = await state(scope);
+    expect(await previewBulkProductChange({ ids: [f.product.id, f.foreignProduct.id], status: "passive" })).toMatchObject({ ok: false });
+    expect(await previewBulkProductChange({ ids: [f.product.id], status: "keep", categoryId: f.foreignProduct.categoryId })).toMatchObject({ ok: false });
+    expect(await state(scope)).toEqual(before);
+    f.signIn(f.cashier);
+    await expect(previewBulkProductChange({ ids: [ready.id], status: "active" })).rejects.toThrow("NEXT_REDIRECT:/");
+    await expect(applyBulkProductChange({ ids: [ready.id], status: "active" }, "a".repeat(64), true, true)).rejects.toThrow("NEXT_REDIRECT:/");
+    f.signIn(f.manager);
+
+    const input = { ids: [ready.id, incomplete.id], status: "active" };
+    const review = await previewBulkProductChange(input);
+    expect(review).toMatchObject({ ok: true, preview: { selected: 2, changed: 1, blocked: 1, activating: 1 } });
+    if (!review.ok) throw new Error(review.message);
+    const token = review.preview.fingerprint;
+    expect(await applyBulkProductChange(input, token, true, false)).toMatchObject({ ok: false });
+    expect(await applyBulkProductChange(input, token, false, true)).toMatchObject({ ok: false });
+    expect(await state(scope)).toEqual(before);
+    expect(await applyBulkProductChange(input, token, true, true)).toMatchObject({ ok: true, applied: true });
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: ready.id } })).active).toBe(true);
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: incomplete.id } })).active).toBe(false);
+    expect(await applyBulkProductChange(input, token, true, true)).toMatchObject({ ok: false });
+    expect(await prisma.auditEvent.count({ where: { storeId, action: `PRODUCT_ACTIVATED:${ready.id}` } })).toBe(1);
+
+    const fix = { ids: [incomplete.id], status: "active", salePrice: "40,50", vatRate: "20", categoryId: f.localCategory.id };
+    const fixReview = await previewBulkProductChange(fix);
+    if (!fixReview.ok) throw new Error(fixReview.message);
+    expect(await applyBulkProductChange(fix, fixReview.preview.fingerprint, true, false)).toMatchObject({ ok: true });
+    expect(await prisma.product.findUniqueOrThrow({ where: { id: incomplete.id } })).toMatchObject({ active: true, categoryId: f.localCategory.id });
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: incomplete.id } })).salePrice.toFixed(2)).toBe("40.50");
+
+    const deactivate = { ids: [f.product.id, ready.id], status: "passive" };
+    const old = await previewBulkProductChange(deactivate);
+    if (!old.ok) throw new Error(old.message);
+    await prisma.product.update({ where: { id: f.product.id }, data: { minStock: "2" } });
+    expect(await applyBulkProductChange(deactivate, old.preview.fingerprint, false, false)).toMatchObject({ ok: false });
+    const next = await previewBulkProductChange(deactivate);
+    if (!next.ok) throw new Error(next.message);
+    expect(await applyBulkProductChange(deactivate, next.preview.fingerprint, false, false)).toMatchObject({ ok: true, preview: { changed: 2, deactivating: 2 } });
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } })).active).toBe(false);
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: f.foreignProduct.id } })).active).toBe(true);
+    const after = await state(scope);
+    expect(after[0].inventory).toEqual(before[0].inventory);
+    expect(after[0].barcodes).toEqual(before[0].barcodes);
+  });
+
 });
